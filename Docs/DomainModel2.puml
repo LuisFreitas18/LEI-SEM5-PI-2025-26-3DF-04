@@ -1,0 +1,224 @@
+@startuml PortManagement
+
+skinparam shadowing false
+hide methods
+show circle
+skinparam direction top to bottom
+
+' ====== Vessels ======
+package Vessels {
+    class Vessel <<entity, root>>
+    class IMONumber <<value>>
+    class VesselName <<value>>
+    class VesselType <<entity>>
+    class Operator <<value>>
+
+    class VesselTypeName <<value>>
+    class VesselTypeDescription <<value>>
+    class VesselCapacityTEU <<value>>
+    class OperationalConstraints <<value>> {
+         maxRows
+         maxBays
+         maxTiers
+    }
+
+    Vessel --> IMONumber : id
+    Vessel --> VesselName : has
+    Vessel --> VesselType : classified by
+    Vessel --> Operator : owned by
+
+    VesselType --> VesselTypeName : has
+    VesselType --> VesselTypeDescription : has
+    VesselType --> VesselCapacityTEU : has
+    VesselType --> OperationalConstraints : has
+}
+
+' ====== Vessel Visits ======
+package VesselVisits {
+    class VesselVisit <<entity, root>>
+    class VisitID <<value>>
+    class ETA <<value>>
+    class ETD <<value>>
+    enum VisitStatus {
+        InProgress
+        Submitted
+        Approved
+        Rejected
+    }
+    class RejectionReason <<value>>
+
+    VesselVisit --> VisitID : id
+    VesselVisit --> ETA : has
+    VesselVisit --> ETD : has
+    VesselVisit --> VisitStatus : has
+    VesselVisit --> RejectionReason : has
+    VesselVisit --> Vessel : refers to
+}
+
+' ====== Cargo ======
+package Cargo {
+    class CargoManifest <<entity, root>>
+    class ManifestID <<value>>
+    enum ManifestType {
+        Loading
+        Unloading
+    }
+
+    CargoManifest --> ManifestID : id
+    CargoManifest --> ManifestType : has
+    VesselVisit --> CargoManifest : includes
+}
+
+' ====== Container (agregado separado) ======
+package Containers {
+    class Container <<entity, root>>
+    class ContainerID <<value>>
+    class ContainerContent <<value>>
+    enum CargoType {
+        Refrigerated
+        General
+        Hazardous
+        Oversized
+    }
+    class PositionOnVessel <<value>> {
+         bay
+         row
+         tier
+    }
+
+    Container --> ContainerID : id
+    Container --> ContainerContent : has
+    Container --> CargoType : has
+    Container --> PositionOnVessel : position
+    CargoManifest --> Container : references
+}
+
+' ====== Port Facilities ======
+package PortFacilities {
+    package Docks {
+        class Dock <<entity, root>>
+        class DockID <<value>>
+        class DockName <<value>>
+        class Location <<value>>
+        class Length <<value>>
+        class Depth <<value>>
+        class MaxDraft <<value>>
+
+        Dock --> DockID : id
+        Dock --> DockName : has
+        Dock --> Location : has
+        Dock --> Length : has
+        Dock --> Depth : has
+        Dock --> MaxDraft : has
+
+        VesselVisit --> Dock : assigned to
+    }
+
+    package Storage {
+        class StorageArea <<entity, root>>
+        class StorageAreaID <<value>>
+        enum StorageType { 
+            Yard 
+            Warehouse 
+        }
+        class StorageCapacityTEU <<value>>
+        class Occupancy <<value>>
+
+        StorageArea --> StorageAreaID : id
+        StorageArea --> StorageType : has
+        StorageArea --> StorageCapacityTEU : has
+        StorageArea --> Occupancy : has
+
+        StorageArea --> Container : stores
+    }
+}
+
+' ====== Shipping Agents ======
+package ShippingAgents {
+    class ShippingAgentOrganization <<entity, root>>
+    class OrganizationID <<value>>
+    class LegalName <<value>>
+    class AlternativeName <<value>>
+    class Address <<value>>
+    class TaxNumber <<value>>
+
+    class Representative <<entity>>
+    class RepresentativeID <<value>>
+    class RepresentativeName <<value>>
+    class CredentialReference <<value>>
+
+    ShippingAgentOrganization --> OrganizationID : id
+    ShippingAgentOrganization --> LegalName : has
+    ShippingAgentOrganization --> AlternativeName : has
+    ShippingAgentOrganization --> Address : has
+    ShippingAgentOrganization --> TaxNumber : has
+    ShippingAgentOrganization --> Representative : employs
+
+    Representative --> RepresentativeID : id
+    Representative --> RepresentativeName : has
+    Representative --> CredentialReference : authenticated by
+
+    VesselVisit --> Representative : submitted by
+}
+
+' ====== Logistics ======
+package Logistics {
+    package Staff {
+        class StaffMember <<entity, root>>
+        class StaffID <<value>>
+        class ShortName <<value>>
+        class StaffEmail <<value>>
+        class StaffPhone <<value>>
+        class OperationalWindow <<value>>
+        enum StaffStatus { 
+            Available 
+            Unavailable 
+        }
+
+        class Qualification <<entity>>
+        class QualificationCode <<value>>
+        class QualificationName <<value>>
+
+        StaffMember --> StaffID : id
+        StaffMember --> ShortName : has
+        StaffMember --> StaffEmail : has
+        StaffMember --> StaffPhone : has
+        StaffMember --> OperationalWindow : has
+        StaffMember --> StaffStatus : has
+        StaffMember --> Qualification : has
+
+        Qualification --> QualificationCode : id
+        Qualification --> QualificationName : has
+    }
+
+    package Resources {
+        class Resource <<entity, root>>
+        class ResourceCode <<value>>
+        class ResourceDescription <<value>>
+        enum ResourceType { 
+            STS_Crane 
+            YardCrane 
+            Truck 
+        }
+        class ResourceCapacity <<value>>
+        enum ResourceStatus { 
+            Active 
+            Inactive 
+            Maintenance 
+        }
+        class SetupTime <<value>>
+
+        Resource --> ResourceCode : id
+        Resource --> ResourceDescription : has
+        Resource --> ResourceType : has
+        Resource --> ResourceCapacity : has
+        Resource --> ResourceStatus : has
+        Resource --> SetupTime : has
+        Resource --> Qualification : requires
+
+        VesselVisit --> Resource : uses
+        VesselVisit --> StaffMember : assigns
+    }
+}
+
+@enduml
