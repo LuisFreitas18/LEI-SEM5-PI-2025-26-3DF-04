@@ -39,8 +39,51 @@ jobs:
       - name: Build Project
         run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
 
-      - name: Run Tests
-        run: dotnet test ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-build --verbosity normal
+      - name: Run Tests with Code Coverage
+        run: |
+          dotnet test ${{ env.SOLUTION_FILE }} \
+            --configuration ${{ env.BUILD_CONFIG }} \
+            --no-build \
+            --verbosity normal \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./TestResults \
+            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+
+      - name: Generate Code Coverage Report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.2.0
+        with:
+          reports: './TestResults/**/coverage.cobertura.xml'
+          targetdir: './CoverageReport'
+          reporttypes: 'Html;Cobertura'
+          verbosity: 'Info'
+
+      - name: Upload Code Coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./TestResults/**/coverage.cobertura.xml
+          directory: ./TestResults
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+
+      - name: Upload Coverage Reports as Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            ./CoverageReport/
+            ./TestResults/**/coverage.cobertura.xml
+          retention-days: 30
+
+      - name: Comment PR with Coverage
+        if: github.event_name == 'pull_request'
+        uses: 5monkeys/cobertura-action@master
+        with:
+          path: ./TestResults/**/coverage.cobertura.xml
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_coverage: 75
+          fail_below_threshold: false
+          show_missing: true
 
       - name: Publish Application
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -67,9 +110,16 @@ jobs:
           name: webapp-artifacts
           path: ./publish
 
-      - name: Deploy to Azure WebApp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: ${{ env.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: ./publish
+      - name: Check Deployment Conditions
+        run: echo "Deployment is not possible due to Azure account limitations."
+
+#      - name: Login to Azure
+#        uses: azure/login@v1
+#        with:
+#          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+#      - name: Deploy to Azure WebApp
+#        uses: azure/webapps-deploy@v3
+#        with:
+#          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+#          package: ./publish
