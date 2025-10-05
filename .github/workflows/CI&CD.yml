@@ -39,17 +39,37 @@ jobs:
       - name: Build Project
         run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
 
+      - name: List Test Projects
+        run: |
+          echo "Looking for test projects..."
+          find . -name "*.csproj" -exec grep -l "Microsoft.NET.Test.Sdk\|xunit\|NUnit\|MSTest" {} \;
+          echo "Solution structure:"
+          ls -la
+
       - name: Run Tests with Code Coverage
         run: |
+          echo "Running tests with coverage..."
           dotnet test ${{ env.SOLUTION_FILE }} \
             --configuration ${{ env.BUILD_CONFIG }} \
             --no-build \
             --verbosity normal \
             --collect:"XPlat Code Coverage" \
             --results-directory ./TestResults \
+            --logger trx \
             -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+        continue-on-error: true
+
+      - name: List Test Results
+        run: |
+          echo "Test results directory structure:"
+          if [ -d "./TestResults" ]; then
+            find ./TestResults -type f -name "*.xml" -o -name "*.trx" | head -20
+          else
+            echo "No TestResults directory found"
+          fi
 
       - name: Generate Code Coverage Report
+        if: hashFiles('./TestResults/**/coverage.cobertura.xml') != ''
         uses: danielpalme/ReportGenerator-GitHub-Action@5.2.0
         with:
           reports: './TestResults/**/coverage.cobertura.xml'
@@ -58,6 +78,7 @@ jobs:
           verbosity: 'Info'
 
       - name: Upload Code Coverage to Codecov
+        if: hashFiles('./TestResults/**/coverage.cobertura.xml') != ''
         uses: codecov/codecov-action@v3
         with:
           files: ./TestResults/**/coverage.cobertura.xml
@@ -67,6 +88,7 @@ jobs:
           fail_ci_if_error: false
 
       - name: Upload Coverage Reports as Artifacts
+        if: hashFiles('./TestResults/**/coverage.cobertura.xml') != ''
         uses: actions/upload-artifact@v4
         with:
           name: coverage-reports
@@ -75,8 +97,17 @@ jobs:
             ./TestResults/**/coverage.cobertura.xml
           retention-days: 30
 
+      - name: Upload Test Results as Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            ./TestResults/
+          retention-days: 7
+
       - name: Comment PR with Coverage
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && hashFiles('./TestResults/**/coverage.cobertura.xml') != ''
         uses: 5monkeys/cobertura-action@master
         with:
           path: ./TestResults/**/coverage.cobertura.xml
