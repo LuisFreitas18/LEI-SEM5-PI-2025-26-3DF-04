@@ -17,7 +17,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     },
-    "DDDSample1": {
+    "PortManagement": {
       "commandName": "Project",
       "launchBrowser": true,
       "launchUrl": "api/values",

@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
-using DDDSample1.Domain.Shared;
+using PortManagement.Domain.Shared;
 
-namespace DDDSample1.Domain.Categories
+namespace PortManagement.Domain.Categories
 {
     public class CategoryService
     {

@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 
-namespace DDDSample1.Controllers
+namespace PortManagement.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]

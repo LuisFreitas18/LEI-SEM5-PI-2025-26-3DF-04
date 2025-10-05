@@ -1,8 +1,8 @@
 using System;
-using DDDSample1.Domain.Shared;
-using DDDSample1.Domain.Categories;
+using PortManagement.Domain.Shared;
+using PortManagement.Domain.Categories;
 
-namespace DDDSample1.Domain.Products
+namespace PortManagement.Domain.Products
 {
     public class Product : Entity<ProductId>, IAggregateRoot
     {

@@ -1,6 +1,6 @@
-using DDDSample1.Domain.Shared;
+using PortManagement.Domain.Shared;
 
-namespace DDDSample1.Domain.Products
+namespace PortManagement.Domain.Products
 {
     public interface IProductRepository: IRepository<Product,ProductId>
     {

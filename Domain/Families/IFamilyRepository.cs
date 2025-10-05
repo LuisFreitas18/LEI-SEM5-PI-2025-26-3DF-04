@@ -1,7 +1,7 @@
-using DDDSample1.Domain.Shared;
+using PortManagement.Domain.Shared;
 
 
-namespace DDDSample1.Domain.Families
+namespace PortManagement.Domain.Families
 {
     public interface IFamilyRepository:IRepository<Family,FamilyId>
     {

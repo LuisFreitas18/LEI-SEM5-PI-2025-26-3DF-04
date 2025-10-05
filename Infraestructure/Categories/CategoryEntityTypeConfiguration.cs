@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using DDDSample1.Domain.Categories;
+using PortManagement.Domain.Categories;
 
-namespace DDDSample1.Infrastructure.Categories
+namespace PortManagement.Infrastructure.Categories
 {
     internal class CategoryEntityTypeConfiguration : IEntityTypeConfiguration<Category>
     {
@@ -10,7 +10,7 @@ namespace DDDSample1.Infrastructure.Categories
         {
             // cf. https://www.entityframeworktutorial.net/efcore/fluent-api-in-entity-framework-core.aspx
             
-            //builder.ToTable("Categories", SchemaNames.DDDSample1);
+            //builder.ToTable("Categories", SchemaNames.PortManagement);
             builder.HasKey(b => b.Id);
             //builder.Property<bool>("_active").HasColumnName("Active");
         }

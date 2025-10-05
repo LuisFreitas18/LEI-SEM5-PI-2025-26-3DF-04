@@ -1,6 +1,6 @@
-using DDDSample1.Domain.Categories;
+using PortManagement.Domain.Categories;
 
-namespace DDDSample1.Domain.Products
+namespace PortManagement.Domain.Products
 {
     public class CreatingProductDto
     {

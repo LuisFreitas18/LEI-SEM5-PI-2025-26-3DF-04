@@ -1,12 +1,12 @@
-using DDDSample1.Domain.Categories;
-using DDDSample1.Infrastructure.Shared;
+using PortManagement.Domain.Categories;
+using PortManagement.Infrastructure.Shared;
 
-namespace DDDSample1.Infrastructure.Categories
+namespace PortManagement.Infrastructure.Categories
 {
     public class CategoryRepository : BaseRepository<Category, CategoryId>, ICategoryRepository
     {
     
-        public CategoryRepository(DDDSample1DbContext context):base(context.Categories)
+        public CategoryRepository(PortManagementDbContext context):base(context.Categories)
         {
            
         }

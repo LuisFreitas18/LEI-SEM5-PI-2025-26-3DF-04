@@ -1,12 +1,12 @@
-using DDDSample1.Domain.Families;
-using DDDSample1.Infrastructure.Shared;
+using PortManagement.Domain.Families;
+using PortManagement.Infrastructure.Shared;
 
-namespace DDDSample1.Infrastructure.Families
+namespace PortManagement.Infrastructure.Families
 {
     public class FamilyRepository : BaseRepository<Family, FamilyId>, IFamilyRepository
     {
       
-        public FamilyRepository(DDDSample1DbContext context):base(context.Families)
+        public FamilyRepository(PortManagementDbContext context):base(context.Families)
         {
             
         }

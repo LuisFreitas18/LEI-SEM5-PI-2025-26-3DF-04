@@ -1,11 +1,11 @@
-using DDDSample1.Domain.Products;
-using DDDSample1.Infrastructure.Shared;
+using PortManagement.Domain.Products;
+using PortManagement.Infrastructure.Shared;
 
-namespace DDDSample1.Infrastructure.Products
+namespace PortManagement.Infrastructure.Products
 {
     public class ProductRepository : BaseRepository<Product, ProductId>,IProductRepository
     {
-        public ProductRepository(DDDSample1DbContext context):base(context.Products)
+        public ProductRepository(PortManagementDbContext context):base(context.Products)
         {
            
         }

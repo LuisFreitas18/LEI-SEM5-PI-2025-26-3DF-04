@@ -1,6 +1,6 @@
 using System;
 
-namespace DDDSample1.Domain.Categories
+namespace PortManagement.Domain.Categories
 {
     public class CategoryDto
     {
