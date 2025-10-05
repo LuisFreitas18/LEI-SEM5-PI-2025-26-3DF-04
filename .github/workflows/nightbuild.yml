@@ -1,0 +1,40 @@
+name: Nightly Build (.NET 8)
+
+on:
+  schedule:
+    - cron: "0 4 * * *"  # Runs every day at 04:00 UTC
+  workflow_dispatch:     # Can be triggered manually
+
+env:
+  DOTNET_VERSION: 8.0.x
+  BUILD_CONFIG: Release
+  SOLUTION_FILE: LEI-SEM5-PI-2025-26-3DF-04.sln
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+      - name: Build solution
+        run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
+
+      - name: Publish app
+        run: dotnet publish ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-build --output ./publish
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-build
+          path: ./publish/
+          retention-days: 3
