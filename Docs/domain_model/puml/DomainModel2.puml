@@ -10,9 +10,17 @@ package Vessels {
     class Vessel <<entity, root>>
     class IMONumber <<value>>
     class VesselName <<value>>
-    class VesselType <<entity>>
     class Operator <<value>>
 
+    Vessel --> IMONumber : id
+    Vessel --> VesselName : has
+    Vessel --> Operator : owned by
+
+
+}
+
+package VesselTypes {
+    class VesselType <<entity, root>>
     class VesselTypeName <<value>>
     class VesselTypeDescription <<value>>
     class VesselCapacityTEU <<value>>
@@ -21,17 +29,13 @@ package Vessels {
          maxBays
          maxTiers
     }
-
-    Vessel --> IMONumber : id
-    Vessel --> VesselName : has
-    Vessel --> VesselType : classified by
-    Vessel --> Operator : owned by
-
     VesselType --> VesselTypeName : has
     VesselType --> VesselTypeDescription : has
     VesselType --> VesselCapacityTEU : has
     VesselType --> OperationalConstraints : has
 }
+    Vessel --> VesselType : classified by
+
 
 ' ====== Vessel Visits ======
 package VesselVisits {
@@ -63,34 +67,19 @@ package Cargo {
         Loading
         Unloading
     }
-
-    CargoManifest --> ManifestID : id
-    CargoManifest --> ManifestType : has
-    VesselVisit --> CargoManifest : includes
-}
-
-' ====== Container (agregado separado) ======
-package Containers {
-    class Container <<entity, root>>
-    class ContainerID <<value>>
-    class ContainerContent <<value>>
     enum CargoType {
         Refrigerated
         General
         Hazardous
         Oversized
     }
-    class PositionOnVessel <<value>> {
-         bay
-         row
-         tier
-    }
+    class NumberOfContainers <<value>>
 
-    Container --> ContainerID : id
-    Container --> ContainerContent : has
-    Container --> CargoType : has
-    Container --> PositionOnVessel : position
-    CargoManifest --> Container : references
+    CargoManifest --> ManifestID : id
+    CargoManifest --> ManifestType : has
+    VesselVisit --> CargoManifest : includes
+    CargoManifest --> CargoType : has
+    CargoManifest --> NumberOfContainers : has
 }
 
 ' ====== Port Facilities ======
@@ -111,7 +100,8 @@ package PortFacilities {
         Dock --> Depth : has
         Dock --> MaxDraft : has
 
-        VesselVisit --> Dock : assigned to
+        
+        VesselType --> Dock : assigned to
     }
 
     package Storage {
@@ -128,8 +118,8 @@ package PortFacilities {
         StorageArea --> StorageType : has
         StorageArea --> StorageCapacityTEU : has
         StorageArea --> Occupancy : has
+        Dock --> StorageType : has
 
-        StorageArea --> Container : stores
     }
 }
 
@@ -142,8 +132,8 @@ package ShippingAgents {
     class Address <<value>>
     class TaxNumber <<value>>
 
-    class Representative <<entity>>
-    class RepresentativeID <<value>>
+    class ShippingAgentRepresentative <<entity>>
+    class ShippingAgentRepresentativeID <<value>>
     class RepresentativeName <<value>>
     class CredentialReference <<value>>
 
@@ -152,13 +142,13 @@ package ShippingAgents {
     ShippingAgentOrganization --> AlternativeName : has
     ShippingAgentOrganization --> Address : has
     ShippingAgentOrganization --> TaxNumber : has
-    ShippingAgentOrganization --> Representative : employs
+    ShippingAgentOrganization --> ShippingAgentRepresentative : employs
 
-    Representative --> RepresentativeID : id
-    Representative --> RepresentativeName : has
-    Representative --> CredentialReference : authenticated by
+    ShippingAgentRepresentative --> ShippingAgentRepresentativeID : id
+    ShippingAgentRepresentative --> RepresentativeName : has
+    ShippingAgentRepresentative --> CredentialReference : authenticated by
 
-    VesselVisit --> Representative : submitted by
+    VesselVisit --> ShippingAgentRepresentative : submitted by
 }
 
 ' ====== Logistics ======
@@ -195,10 +185,13 @@ package Logistics {
         class Resource <<entity, root>>
         class ResourceCode <<value>>
         class ResourceDescription <<value>>
-        enum ResourceType { 
-            STS_Crane 
+        class ResourceType <<entity>>
+        enum MovableResourceType {  
             YardCrane 
             Truck 
+        }
+        enum StaticResourceType { 
+            STS_Crane
         }
         class ResourceCapacity <<value>>
         enum ResourceStatus { 
@@ -215,7 +208,10 @@ package Logistics {
         Resource --> ResourceStatus : has
         Resource --> SetupTime : has
         Resource --> Qualification : requires
+        ResourceType --> MovableResourceType : classified by
+        ResourceType --> StaticResourceType : classified by
 
+        Dock --> Resource : has
         VesselVisit --> Resource : uses
         VesselVisit --> StaffMember : assigns
     }
