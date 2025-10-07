@@ -13,12 +13,14 @@ rectangle "Vessels" {
         class Vessel <<entity, root>>
         class IMONumber <<value>>
         class VesselName <<value>>
-        class Operator <<value>>
-
+        class Captain <<value>>
+        class Crew <<value>>
+        class SafetyCrew <<value>>
+        Vessel "1"-->"0..1" SafetyCrew : has
         Vessel "1"-->"1" IMONumber : id
         Vessel "1"-->"1" VesselName : has
-        Vessel "1"-->"1" Operator : owned by
-
+        Vessel "1"-->"1" Captain : has
+        Vessel "1"-->"1" Crew : has
     }
 
     package VesselTypes {
@@ -79,12 +81,13 @@ package Cargo {
         Oversized
     }
     class NumberOfContainers <<value>>
+    class IsDangerousCargo <<value>>
 
     CargoManifest "1"-->"1" ManifestID : id
     CargoManifest "1"-->"1" ManifestType : has
     CargoManifest "1"-->"1" CargoType : has
     CargoManifest "1"-->"1" NumberOfContainers : has
-
+    CargoManifest "1"-->"0..1" IsDangerousCargo  : has
     VesselVisit "*"-->"1" CargoManifest : includes
 }
 
