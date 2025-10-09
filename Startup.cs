@@ -11,6 +11,7 @@ using PortManagement.Domain.Categories;
 using PortManagement.Domain.Products;
 using PortManagement.Domain.Families;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Docks;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Categories;
@@ -18,6 +19,7 @@ using PortManagement.Infrastructure.Products;
 using PortManagement.Infrastructure.Families;
 using PortManagement.Infrastructure.Shared;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
+using PortManagement.Infrastructure.Docks;
 
 namespace PortManagement
 {
@@ -83,6 +85,9 @@ namespace PortManagement
 
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
             services.AddTransient<VesselTypeService>();
+
+            services.AddTransient<IDockRepository, DockRepository>();
+            services.AddTransient<DockService>();
         }
     }
 }
