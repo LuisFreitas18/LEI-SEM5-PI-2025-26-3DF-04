@@ -43,7 +43,10 @@ namespace PortManagement.Controllers.Vessels
 
             if (cat == null)
             {
-                return NotFound();
+                return NotFound(new { 
+                    error = "VesselType not found", 
+                    message = $"No vessel type found with ID: {id}" 
+                });
             }
 
             return cat;
@@ -53,9 +56,37 @@ namespace PortManagement.Controllers.Vessels
         [HttpPost]
         public async Task<ActionResult<VesselTypeDto>> Create(CreatingVesselTypeDto dto)
         {
-            var cat = await _service.AddAsync(dto);
-
-            return CreatedAtAction(nameof(GetGetById), new { id = cat.Id }, cat);
+            try
+            {
+                var cat = await _service.AddAsync(dto);
+                return CreatedAtAction(nameof(GetGetById), new { id = cat.Id }, cat);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Validation Error",
+                    message = ex.Message,
+                    details = "The vessel type name must be unique"
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
         }
 
 
@@ -65,7 +96,11 @@ namespace PortManagement.Controllers.Vessels
         {
             if (id != dto.Id)
             {
-                return BadRequest();
+                return BadRequest(new
+                {
+                    error = "ID Mismatch",
+                    message = "The ID in the URL does not match the ID in the request body"
+                });
             }
 
             try
@@ -74,13 +109,30 @@ namespace PortManagement.Controllers.Vessels
 
                 if (cat == null)
                 {
-                    return NotFound();
+                    return NotFound(new
+                    {
+                        error = "VesselType not found",
+                        message = $"No vessel type found with ID: {id}"
+                    });
                 }
                 return Ok(cat);
             }
             catch (BusinessRuleValidationException ex)
             {
-                return BadRequest(new { Message = ex.Message });
+                return BadRequest(new
+                {
+                    error = "Validation Error",
+                    message = ex.Message,
+                    details = "The vessel type name must be unique"
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
             }
         }
 
@@ -94,7 +146,11 @@ namespace PortManagement.Controllers.Vessels
 
                 if (cat == null)
                 {
-                    return NotFound();
+                    return NotFound(new
+                    {
+                        error = "VesselType not found",
+                        message = $"No vessel type found with ID: {id}"
+                    });
                 }
 
                 return Ok(cat);

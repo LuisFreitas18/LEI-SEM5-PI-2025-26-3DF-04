@@ -19,6 +19,17 @@ namespace PortManagement.Domain.Vessels.VesselTypes
 
         public VesselType(string vesselTypeName, string vesselTypeDescription, double vesselCapacityTEU, OperationalConstraints operationalConstraints)
         {
+            if (string.IsNullOrWhiteSpace(vesselTypeName))
+                throw new ArgumentException("Vessel type name is required");
+            
+            if (vesselCapacityTEU <= 0)
+                throw new ArgumentException("Vessel capacity in TEU must be greater than zero");
+
+            if (operationalConstraints == null)
+                throw new ArgumentException("Operational constraints are required");
+
+            operationalConstraints.Validate();
+
             this.Id = new VesselTypeId(Guid.NewGuid());
             this.VesselTypeName = vesselTypeName;
             this.VesselTypeDescription = vesselTypeDescription;
@@ -28,18 +39,32 @@ namespace PortManagement.Domain.Vessels.VesselTypes
 
         public void ChangeVesselTypeName(string vesselTypeName)
         {
+            if (string.IsNullOrWhiteSpace(vesselTypeName))
+                throw new BusinessRuleValidationException("VesselTypeName is required and cannot be empty.");
+                
             this.VesselTypeName = vesselTypeName;
         }
+
         public void ChangeVesselTypeDescription(string vesselTypeDescription)
         {
             this.VesselTypeDescription = vesselTypeDescription;
         }
+
         public void ChangeVesselCapacityTEU(double vesselCapacityTEU)
         {
+            if (vesselCapacityTEU <= 0)
+                throw new BusinessRuleValidationException("VesselCapacityTEU must be greater than zero.");
+                
             this.VesselCapacityTEU = vesselCapacityTEU;
         }
+
         public void ChangeOperationalConstraints(OperationalConstraints operationalConstraints)
         {
+            if (operationalConstraints == null)
+                throw new BusinessRuleValidationException("OperationalConstraints is required.");
+
+            operationalConstraints.Validate();
+            
             this.OperationalConstraints = operationalConstraints;
         }
 

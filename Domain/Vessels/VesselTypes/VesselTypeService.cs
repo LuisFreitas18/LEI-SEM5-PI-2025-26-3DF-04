@@ -50,6 +50,10 @@ namespace PortManagement.Domain.Vessels.VesselTypes
 
         public async Task<VesselTypeDto> AddAsync(CreatingVesselTypeDto dto)
         {
+            // verify name uniqueness
+            if (await this._repo.ExistsWithNameAsync(dto.VesselTypeName))
+                throw new BusinessRuleValidationException($"A vessel type with name '{dto.VesselTypeName}' already exists.");
+
             var vesselType = new VesselType(dto.VesselTypeName, dto.VesselTypeDescription, dto.VesselCapacityTEU, dto.OperationalConstraints);
 
             await this._repo.AddAsync(vesselType);
@@ -73,8 +77,12 @@ namespace PortManagement.Domain.Vessels.VesselTypes
             if (vesselType == null)
                 return null;
 
+            // verify name uniqueness
+            if (await this._repo.ExistsWithNameExceptIdAsync(dto.VesselTypeName, vesselType.Id))
+                throw new BusinessRuleValidationException($"A vessel type with name '{dto.VesselTypeName}' already exists.");
+
             // change all fields
-            vesselType.ChangeVesselTypeName(dto.VesselTypeName);
+                vesselType.ChangeVesselTypeName(dto.VesselTypeName);
             vesselType.ChangeVesselTypeDescription(dto.VesselTypeDescription);
             vesselType.ChangeVesselCapacityTEU(dto.VesselCapacityTEU);
             vesselType.ChangeOperationalConstraints(dto.OperationalConstraints);

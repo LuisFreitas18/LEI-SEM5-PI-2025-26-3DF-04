@@ -7,16 +7,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 using PortManagement.Domain.Shared;
-using PortManagement.Domain.Categories;
-using PortManagement.Domain.Products;
-using PortManagement.Domain.Families;
 using PortManagement.Domain.Vessels.VesselTypes;
 using PortManagement.Domain.Docks;
 
 using PortManagement.Infrastructure;
-using PortManagement.Infrastructure.Categories;
-using PortManagement.Infrastructure.Products;
-using PortManagement.Infrastructure.Families;
 using PortManagement.Infrastructure.Shared;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Docks;
@@ -73,15 +67,6 @@ namespace PortManagement
         public void ConfigureMyServices(IServiceCollection services)
         {
             services.AddTransient<IUnitOfWork, UnitOfWork>();
-
-            services.AddTransient<ICategoryRepository, CategoryRepository>();
-            services.AddTransient<CategoryService>();
-
-            services.AddTransient<IProductRepository, ProductRepository>();
-            services.AddTransient<ProductService>();
-
-            services.AddTransient<IFamilyRepository, FamilyRepository>();
-            services.AddTransient<FamilyService>();
 
             services.AddTransient<IVesselTypeRepository, VesselTypeRepository>();
             services.AddTransient<VesselTypeService>();
