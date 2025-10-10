@@ -13,12 +13,14 @@ rectangle "Vessels" {
         class Vessel <<entity, root>>
         class IMONumber <<value>>
         class VesselName <<value>>
+        class Owner <<value>>
         class Captain <<value>>
         class Crew <<value>>
         class SafetyCrew <<value>>
         Vessel "1"-->"0..1" SafetyCrew : has
         Vessel "1"-->"1" IMONumber : id
         Vessel "1"-->"1" VesselName : has
+        Vessel "1"-->"1" Owner : has
         Vessel "1"-->"1" Captain : has
         Vessel "1"-->"1" Crew : has
     }
@@ -64,16 +66,16 @@ package VesselVisits {
 
 
     VesselVisit "*"-->"1" Vessel : refers to
-}
 
-' ====== Cargo ======
-package Cargo {
-    class CargoManifest <<entity, root>>
-    class ManifestID <<value>>
-    enum ManifestType {
-        Loading
-        Unloading
-    }
+    class CargoManifestLoading <<value>>
+    class CargoManifestUnloading <<value>>
+
+    VesselVisit "1"-->"0..1" CargoManifestLoading : has
+    VesselVisit "1"-->"0..1" CargoManifestUnloading : has
+
+    class CargoManifest <<entity>>
+
+    class ContainerISO <<value>>
     enum CargoType {
         Refrigerated
         General
@@ -83,11 +85,13 @@ package Cargo {
     class NumberOfContainers <<value>>
     class IsDangerousCargo <<value>>
 
-    CargoManifest "1"-->"1" ManifestID : id
-    CargoManifest "1"-->"1" ManifestType : has
+    CargoManifest "1"-->"*" ContainerISO : id
     CargoManifest "1"-->"1" CargoType : has
     CargoManifest "1"-->"1" NumberOfContainers : has
     CargoManifest "1"-->"0..1" IsDangerousCargo  : has
+
+    CargoManifestLoading --|> CargoManifest : references
+    CargoManifestUnloading --|> CargoManifest : references
 
 }
 
@@ -111,7 +115,7 @@ rectangle PortFacilities {
 
         ' MANY-TO-MANY
         VesselType "*"-->"*" Dock : assigned to
-        VesselVisit "*"-->"1" Dock : berths at  
+        VesselVisit "*"-->"1" Dock : berths at
     }
 
     package Storage {
@@ -148,101 +152,99 @@ rectangle "Shipping Agents" {
         ShippingAgentOrganization "1"-->"1" OrganizationID : id
         ShippingAgentOrganization "1"-->"1" LegalName : has
         ShippingAgentOrganization "1"-->"1" AlternativeName : has
-        ShippingAgentOrganization "1"-->"1" Address : has
-        ShippingAgentOrganization "1"-->"1" TaxNumber : has
+            ShippingAgentOrganization "1"-->"1" Address : has
+            ShippingAgentOrganization "1"-->"1" TaxNumber : has
 
-    }
-
-    package ShippingAgentRepresentatives {
-        class ShippingAgentRepresentative <<entity>>
-        class ShippingAgentRepresentativeID <<value>>
-        class RepresentativeName <<value>>
-        class CredentialReference <<value>>
-
-        ShippingAgentRepresentative "1"-->"1" ShippingAgentRepresentativeID : id
-        ShippingAgentRepresentative "1"-->"1" RepresentativeName : has
-        ShippingAgentRepresentative "1"-->"1" CredentialReference : authenticated by
-
-        ShippingAgentOrganization "1"-->"*" ShippingAgentRepresentative : employs
-        VesselVisit "*"-->"1" ShippingAgentRepresentative : submitted by
-    }
-}
-
-' ====== Logistics ======
-rectangle Logistics {
-    package Staff {
-        class StaffMember <<entity, root>>
-        class StaffID <<value>>
-        class ShortName <<value>>
-        class StaffEmail <<value>>
-        class StaffPhone <<value>>
-        class OperationalWindow <<value>>
-        enum StaffStatus {
-
-            Available
-            Unavailable
         }
 
-        class Qualification <<entity>>
-        class QualificationCode <<value>>
-        class QualificationName <<value>>
+        package ShippingAgentRepresentatives {
+            class ShippingAgentRepresentative <<entity>>
+            class ShippingAgentRepresentativeID <<value>>
+            class RepresentativeName <<value>>
+            class CredentialReference <<value>>
 
-        StaffMember "1"-->"1" StaffID : id
-        StaffMember "1"-->"1" ShortName : has
-        StaffMember "1"-->"1" StaffEmail : has
-        StaffMember "1"-->"1" StaffPhone : has
-        StaffMember "1"-->"1" OperationalWindow : has
-        StaffMember "1"-->"1" StaffStatus : has
-        StaffMember "1"-->"*" Qualification : has
+            ShippingAgentRepresentative "1"-->"1" ShippingAgentRepresentativeID : id
+            ShippingAgentRepresentative "1"-->"1" RepresentativeName : has
+            ShippingAgentRepresentative "1"-->"1" CredentialReference : authenticated by
 
-        Qualification "1"-->"1" QualificationCode : id
-        Qualification "1"-->"1" QualificationName : has
+            ShippingAgentOrganization "1"-->"*" ShippingAgentRepresentative : employs
+            VesselVisit "*"-->"1" ShippingAgentRepresentative : submitted by
+        }
     }
 
-    package Resources {
-        class Resource <<entity, root>>
-        class ResourceCode <<value>>
-        class ResourceDescription <<value>>
-        class ResourceType <<entity>>
-        enum MovableResourceType {
+    ' ====== Logistics ======
+    rectangle Logistics {
+        package Staff {
+            class StaffMember <<entity, root>>
+            class StaffID <<value>>
+            class ShortName <<value>>
+            class StaffEmail <<value>>
+            class StaffPhone <<value>>
+            class OperationalWindow <<value>>
+            enum StaffStatus {
 
-            YardCrane
-            Truck
+                Available
+                Unavailable
+            }
+
+            class Qualification <<entity>>
+            class QualificationCode <<value>>
+            class QualificationName <<value>>
+
+            StaffMember "1"-->"1" StaffID : id
+            StaffMember "1"-->"1" ShortName : has
+            StaffMember "1"-->"1" StaffEmail : has
+            StaffMember "1"-->"1" StaffPhone : has
+            StaffMember "1"-->"1" OperationalWindow : has
+            StaffMember "1"-->"1" StaffStatus : has
+            StaffMember "1"-->"*" Qualification : has
+
+            Qualification "1"-->"1" QualificationCode : id
+            Qualification "1"-->"1" QualificationName : has
         }
-        enum StaticResourceType {
 
-            STS_Crane
+        package Resources {
+            class Resource <<entity, root>>
+            class ResourceCode <<value>>
+            class ResourceDescription <<value>>
+            class ResourceType <<entity>>
+            enum MovableResourceType {
+
+                YardCrane
+                Truck
+            }
+            enum StaticResourceType {
+
+                STS_Crane
+            }
+            class ResourceCapacity <<value>>
+            enum ResourceStatus {
+
+                Active
+                Inactive
+                Maintenance
+            }
+            class SetupTime <<value>>
+
+            Resource "1"-->"1" ResourceCode : id
+            Resource "1"-->"1" ResourceDescription : has
+            Resource "1"-->"1" ResourceType : has
+            Resource "1"-->"1" ResourceCapacity : has
+            Resource "1"-->"1" ResourceStatus : has
+            Resource "1"-->"1" SetupTime : has
+            Resource "1"-->"1" Qualification : requires
+
+            ResourceType "1"-->"1" MovableResourceType : classified by
+            ResourceType "1"-->"1" StaticResourceType : classified by
+
+            ' MANY-TO-MANY
+            Dock "*"-->"*" Resource : has
+
+            ' MANY-TO-MANY
+            VesselVisit "*"-->"*" Resource : uses
+            ' MANY-TO-MANY
+            VesselVisit "*"-->"*" StaffMember : assigns
         }
-        class ResourceCapacity <<value>>
-        enum ResourceStatus {
-
-            Active
-            Inactive
-            Maintenance
-        }
-        class SetupTime <<value>>
-
-        Resource "1"-->"1" ResourceCode : id
-        Resource "1"-->"1" ResourceDescription : has
-        Resource "1"-->"1" ResourceType : has
-        Resource "1"-->"1" ResourceCapacity : has
-        Resource "1"-->"1" ResourceStatus : has
-        Resource "1"-->"1" SetupTime : has
-        Resource "1"-->"1" Qualification : requires
-
-        ResourceType "1"-->"1" MovableResourceType : classified by
-        ResourceType "1"-->"1" StaticResourceType : classified by
-
-        ' MANY-TO-MANY
-        Dock "*"-->"*" Resource : has
-
-        ' MANY-TO-MANY
-        VesselVisit "*"-->"*" Resource : uses
-        ' MANY-TO-MANY
-        VesselVisit "*"-->"*" StaffMember : assigns
-
-        VesselVisit "1"-->"0..2" CargoManifest : has
     }
-}
 
-@enduml
+    @enduml
