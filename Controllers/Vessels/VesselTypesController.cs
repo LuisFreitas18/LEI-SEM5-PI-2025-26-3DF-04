@@ -19,7 +19,7 @@ namespace PortManagement.Controllers.Vessels
         }
 
         // GET: api/VesselTypes
-        // Agora suporta filtros opcionais via query string (ex: ?name=bulk&description=carrier)
+        // Suporta filtros opcionais via query string (ex: ?name=bulk&description=carrier)
         [HttpGet]
         public async Task<ActionResult<IEnumerable<VesselTypeDto>>> GetAll(
             [FromQuery] string name = null,

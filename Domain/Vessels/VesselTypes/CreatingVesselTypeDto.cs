@@ -11,10 +11,10 @@ namespace PortManagement.Domain.Vessels.VesselTypes
 
         public CreatingVesselTypeDto(string vesselTypeName, string vesselTypeDescription, double vesselCapacityTEU, OperationalConstraints operationalConstraints)
         {
-            VesselTypeName = vesselTypeName;
-            VesselTypeDescription = vesselTypeDescription;
-            VesselCapacityTEU = vesselCapacityTEU;
-            OperationalConstraints = operationalConstraints;
+            this.VesselTypeName = vesselTypeName;
+            this.VesselTypeDescription = vesselTypeDescription;
+            this.VesselCapacityTEU = vesselCapacityTEU;
+            this.OperationalConstraints = operationalConstraints;
         }
     }
 }

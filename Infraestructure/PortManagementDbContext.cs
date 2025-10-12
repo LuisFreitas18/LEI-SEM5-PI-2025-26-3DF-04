@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
 
 using PortManagement.Infrastructure.Vessels.VesselTypes;
+using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
 
 
@@ -11,6 +13,7 @@ namespace PortManagement.Infrastructure
     public class PortManagementDbContext : DbContext
     {
         public DbSet<VesselType> VesselTypes { get; set; }
+        public DbSet<Vessel> Vessels { get; set; }
         public DbSet<Dock> Docks { get; set; }
 
         public PortManagementDbContext(DbContextOptions options) : base(options)
@@ -21,6 +24,7 @@ namespace PortManagement.Infrastructure
         {
             modelBuilder.ApplyConfiguration(new VesselTypeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new DockEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new VesselEntityTypeConfiguration());
         }
     }
 }

@@ -1,5 +1,8 @@
 using System;
 using PortManagement.Domain.Shared;
+using System.Collections.Generic;
+using PortManagement.Domain.Vessels.VesselRecords;
+using PortManagement.Domain.Docks;
 
 namespace PortManagement.Domain.Vessels.VesselTypes
 {
@@ -11,10 +14,17 @@ namespace PortManagement.Domain.Vessels.VesselTypes
         public double VesselCapacityTEU { get; private set; }
         public OperationalConstraints OperationalConstraints { get; private set; }
 
+        // Navigation : VesselType ONE-TO-MANY Vessels
+        public List<Vessel> Vessels { get; private set; }
+
+        // Navigation : VesselType MANY-TO-MANY Docks
+        public List<Dock> Docks { get; private set; }
+
 
         public VesselType()
         {
-            // For ORM
+            // For EF
+            Vessels = new List<Vessel>();
         }
 
         public VesselType(string vesselTypeName, string vesselTypeDescription, double vesselCapacityTEU, OperationalConstraints operationalConstraints)
@@ -35,6 +45,8 @@ namespace PortManagement.Domain.Vessels.VesselTypes
             this.VesselTypeDescription = vesselTypeDescription;
             this.VesselCapacityTEU = vesselCapacityTEU;
             this.OperationalConstraints = operationalConstraints;
+
+            Vessels = new List<Vessel>();
         }
 
         public void ChangeVesselTypeName(string vesselTypeName)
@@ -64,8 +76,38 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 throw new BusinessRuleValidationException("OperationalConstraints is required.");
 
             operationalConstraints.Validate();
-            
+
             this.OperationalConstraints = operationalConstraints;
+        }
+
+        public void ChangeVessels(List<Vessel> vessels)
+        {
+            if (vessels == null)
+                throw new BusinessRuleValidationException("Vessels list cannot be null.");
+
+            this.Vessels = vessels;
+        }
+
+        public void AddVessel(Vessel vessel)
+        {
+            if (vessel == null)
+                throw new ArgumentException("Vessel cannot be null");
+
+            if (Vessels.Exists(v => v.Id == vessel.Id))
+                throw new ArgumentException("Vessel with the same ID already exists in this VesselType");
+
+            Vessels.Add(vessel);
+        }
+        
+        public void RemoveVessel(Vessel vessel)
+        {
+            if (vessel == null)
+                throw new ArgumentException("Vessel cannot be null");
+
+            if (!Vessels.Exists(v => v.Id == vessel.Id))
+                throw new ArgumentException("Vessel with the specified ID does not exist in this VesselType");
+
+            Vessels.RemoveAll(v => v.Id == vessel.Id);
         }
 
     }

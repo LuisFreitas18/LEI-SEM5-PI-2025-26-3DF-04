@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.Vessels.VesselTypes;
-using PortManagement.Infrastructure.Shared;
 
 namespace PortManagement.Infrastructure.Vessels.VesselTypes
 {
@@ -45,6 +44,15 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
             // Add unique constraint for VesselTypeName
             builder.HasIndex(o => o.VesselTypeName)
                 .IsUnique();
+
+            // Relationship : VesselType ONE-TO-MANY Vessels
+            builder.HasMany(o => o.Vessels)
+                .WithOne(o => o.VesselType)
+                .HasForeignKey(o => o.VesselTypeId);
+            //    .OnDelete(DeleteBehavior.Restrict); // Prevent cascade delete
+
+            // Relationship : VesselType MANY-TO-MANY Docks
+            
         }
     }
 }

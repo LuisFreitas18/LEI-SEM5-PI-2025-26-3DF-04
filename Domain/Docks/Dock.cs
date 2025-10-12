@@ -18,7 +18,7 @@ namespace PortManagement.Domain.Docks
 
         public Dock()
         {
-            // For ORM
+            // For EF
         }
 
         public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft)

@@ -37,7 +37,7 @@ namespace PortManagement.Domain.Cargo
             this.CargoType = cargoType;
         }
 
-        public void ChangeContainerISO(List<string> containerISO)
+        public void ChangeContainerISOs(List<string> containerISO)
         {
             ValidateAndSetContainerISOs(containerISO, this.NumberOfContainers); 
         }
