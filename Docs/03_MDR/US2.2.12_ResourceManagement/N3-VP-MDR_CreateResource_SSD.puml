@@ -1,0 +1,53 @@
+@startuml
+title N3-VP-MDR — Create Resource (US 2.2.12) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Logistics Operator" as Operator
+
+participant "ResourceController\n(Presentation Layer)" as Ctrl
+participant "ResourceService\n(Application Layer)" as Svc
+participant "ResourceRepository\n(Infrastructure Layer)" as Repo
+participant "Resource\n(Domain Entity)" as Entity
+
+== Resource creation request ==
+Operator -> Ctrl : submitResourceForm(data)
+activate Ctrl
+Ctrl -> Svc : createResource(data)
+activate Svc
+
+== Business validation ==
+Svc -> Repo : checkExistingResource(code)
+activate Repo
+Repo --> Svc : notFound
+deactivate Repo
+
+Svc -> Entity : new Resource(code, description,\ncapacity, status, setupTime)
+activate Entity
+Entity --> Svc : validated resource
+deactivate Entity
+
+== Persistence ==
+Svc -> Repo : save(resource)
+activate Repo
+Repo --> Svc : persisted(resource)
+deactivate Repo
+
+== Response ==
+Svc --> Ctrl : confirmationDTO
+deactivate Svc
+Ctrl --> Operator : HTTP 201 Created
+deactivate Ctrl
+
+@enduml

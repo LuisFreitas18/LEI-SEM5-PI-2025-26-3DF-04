@@ -1,0 +1,78 @@
+@startuml
+title N3-VL-MDR — Resource Management (US 2.2.12) — Vista Lógica
+
+skinparam shadowing false
+hide methods
+show circle
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #f5faff
+  BorderColor #2b5173
+  RoundCorner 15
+}
+skinparam packageStyle rectangle
+
+' === Domain Context: Logistics / Resource Management ===
+package "Logistics :: Resource Management" as LOG {
+
+  class Resource <<entity, root>> {
+    + ResourceCode
+    + ResourceDescription
+    + ResourceCapacity
+    + ResourceStatus
+    + SetupTime
+  }
+
+  class ResourceType <<entity>> {
+    + StaticResourceType
+    + MovableResourceType
+  }
+
+  enum ResourceStatus {
+    Active
+    Inactive
+    Maintenance
+  }
+
+  class ResourceCode <<value>>
+  class ResourceDescription <<value>>
+  class ResourceCapacity <<value>>
+  class SetupTime <<value>>
+
+  ' --- Aggregation relationships ---
+  Resource "1" --> "1" ResourceType : classified by
+  Resource "1" --> "1" ResourceCode : id
+  Resource "1" --> "1" ResourceDescription : has
+  Resource "1" --> "1" ResourceCapacity : has
+  Resource "1" --> "1" SetupTime : requires
+  Resource "1" --> "1" ResourceStatus : has
+}
+
+' === External aggregates ===
+package "Logistics :: Qualifications" as QUAL {
+  class Qualification <<entity>> {
+    + QualificationCode
+    + QualificationName
+  }
+}
+
+package "Port Facilities :: Docks" as DOCKS {
+  class Dock <<entity>> {
+    + DockID
+    + DockName
+  }
+}
+
+package "Logistics :: Staff" as STAFF {
+  class StaffMember <<entity>> {
+    + StaffID
+    + ShortName
+  }
+}
+
+' === Relationships between aggregates ===
+LOG.Resource "*" --> "*" QUAL.Qualification : requires
+LOG.Resource "*" --> "*" DOCKS.Dock : assigned to
+LOG.Resource "*" --> "*" STAFF.StaffMember : operated by
+
+@enduml
