@@ -1,0 +1,56 @@
+@startuml
+title N3-VL-MDR — Resource Module (US 2.2.12) — Vista Lógica
+
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 15
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+' ===== External API / Driver Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+}
+
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "ResourceController\n(Presentation)" as Ctrl
+  component "ResourceRepositoryImpl\n(implements IRepository)" as RepoImpl
+  component "DTO Mapper\n(ResourceDTO <-> Domain)" as Mapper
+}
+
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "ResourceService\n• create()\n• update()\n• deactivate()\n(validates rules)" as Service
+  component "IResourceRepository\n(interface)" as RepoPort
+  component "IMapper\n(interface)" as MapperPort
+}
+
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "Resource\n(Entity)" as Resource
+  component "ResourceType\n(Value Object)" as ResourceType
+  component "Qualification\n(Entity Reference)" as Qualification
+  component "Dock\n(Entity Reference)" as Dock
+}
+
+' ===== Dependencies (inward only) =====
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> MapperPort : uses
+RepoImpl --> RepoPort : implements
+Mapper --> MapperPort : implements
+RepoImpl --> Resource : persists
+RepoImpl --> Persistence : delegates to
+Routing --> Ctrl
+Persistence --> Database
+
+@enduml
