@@ -1,0 +1,249 @@
+@startuml PortManagement
+
+skinparam shadowing false
+hide methods
+show circle
+skinparam direction top to bottom
+
+title Domain Model - Port Management System
+
+' ====== Vessels ======
+rectangle "Vessels" {
+    package Vessels {
+        class Vessel <<entity, root>>
+        class IMONumber <<value>>
+        class VesselName <<value>>
+        class Owner <<value>>
+        class Captain <<value>>
+        class Crew <<value>>
+        class SafetyCrew <<value>>
+        Vessel "1"-->"0..1" SafetyCrew : has
+        Vessel "1"-->"1" IMONumber : id
+        Vessel "1"-->"1" VesselName : has
+        Vessel "1"-->"1" Owner : has
+        Vessel "1"-->"1" Captain : has
+        Vessel "1"-->"1" Crew : has
+    }
+
+    package VesselTypes {
+        class VesselType <<entity, root>>
+        class VesselTypeName <<value>>
+        class VesselTypeDescription <<value>>
+        class VesselCapacityTEU <<value>>
+        class OperationalConstraints <<value>> {
+            maxRows
+            maxBays
+            maxTiers
+        }
+        VesselType "1"-->"1" VesselTypeName : has
+        VesselType "1"-->"1" VesselTypeDescription : has
+        VesselType "1"-->"1" VesselCapacityTEU : has
+        VesselType "1"-->"1" OperationalConstraints : has
+    }
+    Vessel "*"-->"1" VesselType : classified by
+}
+
+
+' ====== Vessel Visits ======
+package VesselVisits {
+    class VesselVisit <<entity, root>>
+    class VisitID <<value>>
+    class ETA <<value>>
+    class ETD <<value>>
+    enum VisitStatus {
+        InProgress
+        Submitted
+        Approved
+        Rejected
+    }
+    class RejectionReason <<value>>
+
+    VesselVisit "1"-->"1" VisitID : id
+    VesselVisit "1"-->"1" ETA : has
+    VesselVisit "1"-->"1" ETD : has
+    VesselVisit "1"-->"1" VisitStatus : has
+    VesselVisit "1"-->"1" RejectionReason : has
+
+    VesselVisit "*"-->"1" Vessel : refers to
+
+    class CargoManifestLoading <<value>>
+    class CargoManifestUnloading <<value>>
+
+    VesselVisit "1"-->"0..1" CargoManifestLoading : has
+    VesselVisit "1"-->"0..1" CargoManifestUnloading : has
+
+    class CargoManifest <<entity>>
+
+    class ContainerISO <<value>>
+    enum CargoType {
+        Refrigerated
+        General
+        Hazardous
+        Oversized
+    }
+    class NumberOfContainers <<value>>
+    class IsDangerousCargo <<value>>
+
+    CargoManifest "1"-->"*" ContainerISO : id
+    CargoManifest "1"-->"1" CargoType : has
+    CargoManifest "1"-->"1" NumberOfContainers : has
+    CargoManifest "1"-->"0..1" IsDangerousCargo  : has
+
+    CargoManifestLoading --|> CargoManifest : references
+    CargoManifestUnloading --|> CargoManifest : references
+
+}
+
+' ====== Port Facilities ======
+rectangle PortFacilities {
+    package Docks {
+        class Dock <<entity, root>>
+        class DockID <<value>>
+        class DockName <<value>>
+        class Location <<value>>
+        class Length <<value>>
+        class Depth <<value>>
+        class MaxDraft <<value>>
+
+        Dock "1"-->"1" DockID : id
+        Dock "1"-->"1" DockName : has
+        Dock "1"-->"1" Location : has
+        Dock "1"-->"1" Length : has
+        Dock "1"-->"1" Depth : has
+        Dock "1"-->"1" MaxDraft : has
+
+        ' MANY-TO-MANY
+        VesselType "*"-->"*" Dock : assigned to
+        VesselVisit "*"-->"1" Dock : berths at
+    }
+
+    package Storage {
+        class StorageArea <<entity, root>>
+        class StorageAreaID <<value>>
+        enum StorageType {
+            Yard
+            Warehouse
+        }
+        class StorageCapacityTEU <<value>>
+        class Occupancy <<value>>
+
+        StorageArea "1"-->"1" StorageAreaID : id
+        StorageArea "1"-->"1" StorageType : has
+        StorageArea "1"-->"1" StorageCapacityTEU : has
+        StorageArea "1"-->"1" Occupancy : has
+
+        Dock "1"-->"*" StorageArea : has
+    }
+}
+
+' ====== Shipping Agents ======
+rectangle "Shipping Agents" {
+    package ShippingAgents {
+        class ShippingAgentOrganization <<entity, root>>
+        class OrganizationID <<value>>
+        class LegalName <<value>>
+        class AlternativeName <<value>>
+        class Address <<value>>
+        class TaxNumber <<value>>
+
+        ShippingAgentOrganization "1"-->"1" OrganizationID : id
+        ShippingAgentOrganization "1"-->"1" LegalName : has
+        ShippingAgentOrganization "1"-->"1" AlternativeName : has
+        ShippingAgentOrganization "1"-->"1" Address : has
+        ShippingAgentOrganization "1"-->"1" TaxNumber : has
+    }
+
+    package ShippingAgentRepresentatives {
+        class ShippingAgentRepresentative <<entity>>
+        class ShippingAgentRepresentativeID <<value>>
+        class RepresentativeName <<value>>
+        class CredentialReference <<value>>
+
+        ShippingAgentRepresentative "1"-->"1" ShippingAgentRepresentativeID : id
+        ShippingAgentRepresentative "1"-->"1" RepresentativeName : has
+        ShippingAgentRepresentative "1"-->"1" CredentialReference : authenticated by
+
+        ShippingAgentOrganization "1"-->"*" ShippingAgentRepresentative : employs
+        VesselVisit "*"-->"1" ShippingAgentRepresentative : submitted by
+    }
+}
+
+' ====== Logistics ======
+rectangle Logistics {
+    package Staff {
+        class StaffMember <<entity, root>>
+        class StaffID <<value>>
+        class ShortName <<value>>
+        class StaffEmail <<value>>
+        class StaffPhone <<value>>
+        class OperationalWindow <<value>>
+        enum StaffStatus {
+            Available
+            Unavailable
+            Inactive
+        }
+
+        class AuditRecord <<value>> {
+            deactivationDate
+            reason
+        }
+
+        class Qualification <<entity>>
+        class QualificationCode <<value>>
+        class QualificationName <<value>>
+
+        StaffMember "1"-->"1" StaffID : id
+        StaffMember "1"-->"1" ShortName : has
+        StaffMember "1"-->"1" StaffEmail : has
+        StaffMember "1"-->"1" StaffPhone : has
+        StaffMember "1"-->"1" OperationalWindow : has
+        StaffMember "1"-->"1" StaffStatus : has
+        StaffMember "*"-->"*" Qualification : has
+        StaffMember "0..1"-->"1" AuditRecord : keeps
+
+        Qualification "1"-->"1" QualificationCode : id
+        Qualification "1"-->"1" QualificationName : has
+    }
+
+    package Resources {
+        class Resource <<entity, root>>
+        class ResourceCode <<value>>
+        class ResourceDescription <<value>>
+        class ResourceType <<entity>>
+        enum MovableResourceType {
+            YardCrane
+            Truck
+        }
+        enum StaticResourceType {
+            STS_Crane
+        }
+        class ResourceCapacity <<value>>
+        enum ResourceStatus {
+            Active
+            Inactive
+            Maintenance
+        }
+        class SetupTime <<value>>
+
+        Resource "1"-->"1" ResourceCode : id
+        Resource "1"-->"1" ResourceDescription : has
+        Resource "1"-->"1" ResourceType : has
+        Resource "1"-->"1" ResourceCapacity : has
+        Resource "1"-->"1" ResourceStatus : has
+        Resource "1"-->"1" SetupTime : has
+        Resource "1"-->"1" Qualification : requires
+
+        ResourceType "1"-->"1" MovableResourceType : classified by
+        ResourceType "1"-->"1" StaticResourceType : classified by
+
+        ' MANY-TO-MANY
+        Dock "*"-->"*" Resource : has
+
+        ' MANY-TO-MANY
+        VesselVisit "*"-->"*" Resource : uses
+        ' MANY-TO-MANY
+        VesselVisit "*"-->"*" StaffMember : assigns
+    }
+}
+
+@enduml
