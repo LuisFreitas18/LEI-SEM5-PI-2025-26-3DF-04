@@ -9,11 +9,11 @@ namespace PortManagement.Controllers.Vessels
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class VesselController : ControllerBase
+    public class VesselsController : ControllerBase
     {
         private readonly VesselService _service;
 
-        public VesselController(VesselService service)
+        public VesselsController(VesselService service)
         {
             _service = service;
         }

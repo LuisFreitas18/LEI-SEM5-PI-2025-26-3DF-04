@@ -21,7 +21,6 @@ namespace PortManagement.Domain.Vessels.VesselRecords
 
         // Foreign Key
         public VesselTypeId VesselTypeId { get; private set; }
-
         // Navigation : Vessel MANY-TO-ONE VesselType
         public VesselType VesselType { get; private set; }
 

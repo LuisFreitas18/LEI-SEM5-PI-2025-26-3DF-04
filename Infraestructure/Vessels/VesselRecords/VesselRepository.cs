@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using PortManagement.Domain.Vessels.VesselRecords;
@@ -12,6 +13,21 @@ namespace PortManagement.Infrastructure.Vessels.VesselRecords
         public VesselRepository(PortManagementDbContext context) : base(context.Vessels)
         {
             _context = context;
+        }
+
+        // Override to include related VesselType when fetching a Vessel by Id
+        public new async Task<Vessel> GetByIdAsync(VesselId id)
+        {
+            return await _context.Vessels
+                .Include(v => v.VesselType) 
+                .FirstOrDefaultAsync(v => v.Id == id);
+        }
+
+        public new async Task<List<Vessel>> GetAllAsync()
+        {
+            return await _context.Vessels
+                .Include(v => v.VesselType)
+                .ToListAsync();
         }
 
         public async Task<bool> ExistsWithIMONumberAsync(string imoNumber)

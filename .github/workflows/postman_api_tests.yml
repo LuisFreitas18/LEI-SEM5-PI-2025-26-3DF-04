@@ -1,0 +1,76 @@
+name: Postman API Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  postman-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      - name: Check if Postman files exist
+        id: check-postman
+        run: |
+          if [ -f "./postman/PortManagement.postman_collection.json" ]; then
+            echo "collection_exists=true" >> $GITHUB_OUTPUT
+            echo "Postman collection found"
+          else
+            echo "collection_exists=false" >> $GITHUB_OUTPUT
+            echo "Postman collection not found"
+          fi
+          
+          if [ -f "./postman/dev.postman_environment.json" ]; then
+            echo "environment_exists=true" >> $GITHUB_OUTPUT
+            echo "Postman environment found"
+          else
+            echo "environment_exists=false" >> $GITHUB_OUTPUT
+            echo "Postman environment not found - will run without environment"
+          fi
+
+      - name: Install Newman
+        if: steps.check-postman.outputs.collection_exists == 'true'
+        run: npm install -g newman
+
+      - name: Create results directory
+        if: steps.check-postman.outputs.collection_exists == 'true'
+        run: mkdir -p ./newman-results
+
+      - name: Run Postman collection with environment
+        if: steps.check-postman.outputs.collection_exists == 'true' && steps.check-postman.outputs.environment_exists == 'true'
+        run: |
+          newman run ./postman/PortManagement.postman_collection.json \
+            -e ./postman/dev.postman_environment.json \
+            --reporters cli,junit \
+            --reporter-junit-export ./newman-results/results.xml
+
+      - name: Run Postman collection without environment
+        if: steps.check-postman.outputs.collection_exists == 'true' && steps.check-postman.outputs.environment_exists == 'false'
+        run: |
+          newman run ./postman/PortManagement.postman_collection.json \
+            --reporters cli,junit \
+            --reporter-junit-export ./newman-results/results.xml
+
+      - name: Skip Postman tests
+        if: steps.check-postman.outputs.collection_exists == 'false'
+        run: |
+          echo "Skipping Postman tests - collection file not found"
+          echo "Expected file: ./postman/PortManagement.postman_collection.json"
+          echo "To enable Postman tests, add your collection file to the postman/ directory"
+
+      - name: Upload test results
+        if: steps.check-postman.outputs.collection_exists == 'true' && always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: newman-test-results
+          path: ./newman-results/

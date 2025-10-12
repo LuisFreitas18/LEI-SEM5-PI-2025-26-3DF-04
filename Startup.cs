@@ -8,12 +8,16 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
+using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
+
+using Newtonsoft.Json;
 
 namespace PortManagement
 {
@@ -34,9 +38,12 @@ namespace PortManagement
                 .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
 
             ConfigureMyServices(services);
-            
 
-            services.AddControllers().AddNewtonsoftJson();
+            services.AddControllers().AddNewtonsoftJson(options =>
+            {
+                options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+            });
+            
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -73,6 +80,9 @@ namespace PortManagement
 
             services.AddTransient<IDockRepository, DockRepository>();
             services.AddTransient<DockService>();
+
+            services.AddTransient<IVesselRepository, VesselRepository>();
+            services.AddTransient<VesselService>();
         }
     }
 }

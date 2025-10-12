@@ -1,4 +1,4 @@
-/* using System;
+ using System;
 using System.Collections.Generic;
 using PortManagement.Domain.Shared;
 //using PortManagement.Domain.Qualifications;
@@ -13,7 +13,7 @@ namespace PortManagement.Domain.StaffMembers
         public OperationalWindow OperationalWindow { get; private set; }
         public StaffStatus Status { get; private set; }
         //public ICollection<Qualification> Qualifications { get; private set; } = new List<Qualification>();
-        public AuditRecord? AuditRecord { get; private set; }
+        public AuditRecord AuditRecord { get; private set; }
 
         protected StaffMember() { }
 
@@ -50,4 +50,4 @@ namespace PortManagement.Domain.StaffMembers
         }
     }
 }
-*/
+

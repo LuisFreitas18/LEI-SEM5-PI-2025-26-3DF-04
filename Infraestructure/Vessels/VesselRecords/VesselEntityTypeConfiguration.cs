@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.Vessels.VesselRecords;
+using PortManagement.Domain.Vessels.VesselTypes;
 
 namespace PortManagement.Infrastructure.Vessels.VesselRecords
 {
@@ -61,12 +62,13 @@ namespace PortManagement.Infrastructure.Vessels.VesselRecords
 
             // Relationship : Vessel MANY-TO-ONE VesselType
             builder.HasOne(v => v.VesselType)
-                .WithMany()
+                .WithMany(vt => vt.Vessels)
                 .HasForeignKey(v => v.VesselTypeId)
                 .HasConstraintName("FK_Vessels_VesselTypes")
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.Property(v => v.VesselTypeId)
+                .HasConversion(id => id.AsGuid(), guid => new VesselTypeId(guid))
                 .IsRequired();
         }
     }

@@ -46,10 +46,10 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
                 .IsUnique();
 
             // Relationship : VesselType ONE-TO-MANY Vessels
-            builder.HasMany(o => o.Vessels)
-                .WithOne(o => o.VesselType)
-                .HasForeignKey(o => o.VesselTypeId);
-            //    .OnDelete(DeleteBehavior.Restrict); // Prevent cascade delete
+            builder.HasMany(vt => vt.Vessels)
+                .WithOne(v => v.VesselType)
+                .HasForeignKey(v => v.VesselTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Relationship : VesselType MANY-TO-MANY Docks
             

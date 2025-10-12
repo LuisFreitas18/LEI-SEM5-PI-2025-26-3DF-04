@@ -25,6 +25,7 @@ namespace PortManagement.Domain.Vessels.VesselTypes
         {
             // For EF
             Vessels = new List<Vessel>();
+            Docks = new List<Dock>();
         }
 
         public VesselType(string vesselTypeName, string vesselTypeDescription, double vesselCapacityTEU, OperationalConstraints operationalConstraints)
@@ -47,6 +48,7 @@ namespace PortManagement.Domain.Vessels.VesselTypes
             this.OperationalConstraints = operationalConstraints;
 
             Vessels = new List<Vessel>();
+            Docks = new List<Dock>();
         }
 
         public void ChangeVesselTypeName(string vesselTypeName)

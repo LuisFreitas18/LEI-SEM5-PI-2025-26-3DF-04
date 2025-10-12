@@ -25,7 +25,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = vt.VesselTypeName,
                 VesselTypeDescription = vt.VesselTypeDescription,
                 VesselCapacityTEU = vt.VesselCapacityTEU,
-                OperationalConstraints = vt.OperationalConstraints
+                OperationalConstraints = vt.OperationalConstraints,
+                Vessels = vt.Vessels,
+                Docks = vt.Docks
             });
 
             return listDto;
@@ -44,7 +46,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = vt.VesselTypeName,
                 VesselTypeDescription = vt.VesselTypeDescription,
                 VesselCapacityTEU = vt.VesselCapacityTEU,
-                OperationalConstraints = vt.OperationalConstraints
+                OperationalConstraints = vt.OperationalConstraints,
+                Vessels = vt.Vessels,
+                Docks = vt.Docks
             };
         }
 
@@ -66,7 +70,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = vesselType.VesselTypeName,
                 VesselTypeDescription = vesselType.VesselTypeDescription,
                 VesselCapacityTEU = vesselType.VesselCapacityTEU,
-                OperationalConstraints = vesselType.OperationalConstraints
+                OperationalConstraints = vesselType.OperationalConstraints,
+                Vessels = vesselType.Vessels,
+                Docks = vesselType.Docks
             };
         }
 
@@ -82,7 +88,7 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 throw new BusinessRuleValidationException($"A vessel type with name '{dto.VesselTypeName}' already exists.");
 
             // change all fields
-                vesselType.ChangeVesselTypeName(dto.VesselTypeName);
+            vesselType.ChangeVesselTypeName(dto.VesselTypeName);
             vesselType.ChangeVesselTypeDescription(dto.VesselTypeDescription);
             vesselType.ChangeVesselCapacityTEU(dto.VesselCapacityTEU);
             vesselType.ChangeOperationalConstraints(dto.OperationalConstraints);
@@ -95,7 +101,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = vesselType.VesselTypeName,
                 VesselTypeDescription = vesselType.VesselTypeDescription,
                 VesselCapacityTEU = vesselType.VesselCapacityTEU,
-                OperationalConstraints = vesselType.OperationalConstraints
+                OperationalConstraints = vesselType.OperationalConstraints,
+                Vessels = vesselType.Vessels,
+                Docks = vesselType.Docks
             };
         }
 
@@ -114,7 +122,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = vesselType.VesselTypeName,
                 VesselTypeDescription = vesselType.VesselTypeDescription,
                 VesselCapacityTEU = vesselType.VesselCapacityTEU,
-                OperationalConstraints = vesselType.OperationalConstraints
+                OperationalConstraints = vesselType.OperationalConstraints,
+                Vessels = vesselType.Vessels,
+                Docks = vesselType.Docks
             };
         }
 
@@ -136,7 +146,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
                 VesselTypeName = v.VesselTypeName,
                 VesselTypeDescription = v.VesselTypeDescription,
                 VesselCapacityTEU = v.VesselCapacityTEU,
-                OperationalConstraints = v.OperationalConstraints
+                OperationalConstraints = v.OperationalConstraints,
+                Vessels = v.Vessels,
+                Docks = v.Docks
             });
         }
     }

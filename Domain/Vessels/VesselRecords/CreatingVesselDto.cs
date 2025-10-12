@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using PortManagement.Domain.Vessels.VesselTypes;
 
 namespace PortManagement.Domain.Vessels.VesselRecords
 {
@@ -12,10 +11,16 @@ namespace PortManagement.Domain.Vessels.VesselRecords
         public VesselPersonnel Captain { get; set; }
         public List<VesselPersonnel> Crew { get; set; }
         public List<VesselPersonnel> SafetyCrew { get; set; } // Optional
-        public VesselTypeId VesselTypeId { get; set; }
+        public Guid VesselTypeId { get; set; }
+
+        public CreatingVesselDto()
+        {
+            Crew = new List<VesselPersonnel>();
+            SafetyCrew = new List<VesselPersonnel>();
+        }
 
         public CreatingVesselDto(string vesselName, string imoNumber, string owner, VesselPersonnel captain,
-                                List<VesselPersonnel> crew, List<VesselPersonnel> safetyCrew, VesselTypeId vesselTypeId)
+                                List<VesselPersonnel> crew, List<VesselPersonnel> safetyCrew, Guid vesselTypeId)
         {
             this.VesselName = vesselName;
             this.IMONumber = imoNumber;
@@ -25,7 +30,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
 
             // SafetyCrew is optional
             this.SafetyCrew = safetyCrew != null ? new List<VesselPersonnel>(safetyCrew) : new List<VesselPersonnel>();
-            
+
             this.VesselTypeId = vesselTypeId;
         }
         

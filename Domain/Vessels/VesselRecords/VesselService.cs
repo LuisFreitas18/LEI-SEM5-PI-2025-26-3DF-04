@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.Vessels.VesselTypes;
 
 namespace PortManagement.Domain.Vessels.VesselRecords
 {
@@ -28,8 +29,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
-                VesselTypeName = v.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = v.VesselTypeId
             });
 
             return listDto;
@@ -51,8 +51,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
-                VesselTypeName = v.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = v.VesselTypeId
             };
         }
 
@@ -62,7 +61,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
             if (await this._repo.ExistsWithIMONumberAsync(dto.IMONumber))
                 throw new BusinessRuleValidationException($"A vessel with IMO number '{dto.IMONumber}' already exists.");
 
-            var vessel = new Vessel(dto.VesselName, dto.IMONumber, dto.Owner, dto.Captain, dto.Crew, dto.SafetyCrew, dto.VesselTypeId);
+            var vessel = new Vessel(dto.VesselName, dto.IMONumber, dto.Owner, dto.Captain, dto.Crew, dto.SafetyCrew, new VesselTypeId(dto.VesselTypeId));
 
             await this._repo.AddAsync(vessel);
 
@@ -77,8 +76,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
-                VesselTypeName = vessel.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = vessel.VesselTypeId
             };
         }
 
@@ -113,8 +111,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
-                VesselTypeName = vessel.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = vessel.VesselTypeId
             };
         }
 
@@ -136,8 +133,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
-                VesselTypeName = vessel.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = vessel.VesselTypeId
             };
         }
 
@@ -165,8 +161,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
-                VesselTypeName = v.VesselType?.VesselTypeName // Optional, for convenience
+                VesselTypeId = v.VesselTypeId
             });
         }
     }
