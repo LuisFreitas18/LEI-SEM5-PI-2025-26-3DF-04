@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Shared;
 
 namespace PortManagement.Domain.Docks
@@ -16,12 +18,16 @@ namespace PortManagement.Domain.Docks
 
         public double MaxDraft { get; private set; }
 
+        // Navigation : Docks MANY-TO-MANY StorageAreas
+        public List<StorageArea> StorageAreas { get; private set; }
+
         public Dock()
         {
             // For EF
+            StorageAreas = new List<StorageArea>();
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft)
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas)
         {
             this.Id = new DockId(Guid.NewGuid());
             this.DockName = dockName;
@@ -29,6 +35,7 @@ namespace PortManagement.Domain.Docks
             this.Length = length;
             this.Depth = depth;
             this.MaxDraft = maxDraft;
+            this.StorageAreas = storageAreas ?? new List<StorageArea>();
         }
 
         public void ChangeDockName(string dockName)
@@ -54,6 +61,33 @@ namespace PortManagement.Domain.Docks
         public void ChangeMaxDraft(double maxDraft)
         {
             this.MaxDraft = maxDraft;
+        }
+
+        public void ChangeStorageAreas(List<StorageArea> storageAreas)
+        {
+            this.StorageAreas = storageAreas ?? new List<StorageArea>();
+        }
+
+        public void AddStorageArea(StorageArea storageArea)
+        {
+            if (storageArea == null)
+                throw new ArgumentNullException(nameof(storageArea));
+
+            if (!StorageAreas.Contains(storageArea))
+            {
+                StorageAreas.Add(storageArea);
+            }
+        }
+
+        public void RemoveStorageArea(StorageArea storageArea)
+        {
+            if (storageArea == null)
+                throw new ArgumentNullException(nameof(storageArea));
+
+            if (StorageAreas.Contains(storageArea))
+            {
+                StorageAreas.Remove(storageArea);
+            }
         }
     }
 }

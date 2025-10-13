@@ -1,9 +1,9 @@
 using System;
 using System.ComponentModel;
 
-namespace PortManagement.Domain.Shared
+namespace PortManagement.Domain.VesselVisits.Cargo
 {
-    public enum CargoType
+    public enum CargoTypeEnum
     {
         [Description("Refrigerated")]
         Refrigerated = 1,
@@ -20,26 +20,26 @@ namespace PortManagement.Domain.Shared
 
     public static class CargoTypeExtensions
     {
-        public static string GetDescription(this CargoType cargoType)
+        public static string GetDescription(this CargoTypeEnum cargoType)
         {
             return cargoType switch
             {
-                CargoType.Refrigerated => "Refrigerated",
-                CargoType.General => "General",
-                CargoType.Hazardous => "Hazardous",
-                CargoType.Oversized => "Oversized",
+                CargoTypeEnum.Refrigerated => "Refrigerated",
+                CargoTypeEnum.General => "General",
+                CargoTypeEnum.Hazardous => "Hazardous",
+                CargoTypeEnum.Oversized => "Oversized",
                 _ => throw new ArgumentOutOfRangeException(nameof(cargoType), cargoType, null)
             };
         }
 
         public static bool IsValidCargoType(string value)
         {
-            return Enum.TryParse<CargoType>(value, true, out _);
+            return Enum.TryParse<CargoTypeEnum>(value, true, out _);
         }
 
-        public static CargoType FromString(string value)
+        public static CargoTypeEnum FromString(string value)
         {
-            if (Enum.TryParse<CargoType>(value, true, out var result))
+            if (Enum.TryParse<CargoTypeEnum>(value, true, out var result))
                 return result;
 
             throw new ArgumentException($"Invalid cargo type: {value}");
