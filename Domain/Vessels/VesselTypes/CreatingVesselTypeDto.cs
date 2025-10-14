@@ -1,5 +1,3 @@
-using System;
-
 namespace PortManagement.Domain.Vessels.VesselTypes
 {
     public class CreatingVesselTypeDto

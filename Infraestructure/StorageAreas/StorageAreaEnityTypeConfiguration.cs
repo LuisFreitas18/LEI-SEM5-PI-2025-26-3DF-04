@@ -1,4 +1,4 @@
-/* using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.StorageAreas;
 
@@ -41,4 +41,4 @@ namespace PortManagement.Infrastructure.StorageAreas
                 .UsingEntity("StorageAreaDocks");
         }
     }
-} */
+}

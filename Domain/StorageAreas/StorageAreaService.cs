@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.Docks;
+using System;
 
 namespace PortManagement.Domain.StorageAreas
 {
@@ -9,10 +11,13 @@ namespace PortManagement.Domain.StorageAreas
         private readonly IUnitOfWork _unitOfWork;
         private readonly IStorageAreaRepository _repo;
 
-        public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository repo)
+        private readonly IDockRepository _dockRepo;
+
+        public StorageAreaService(IUnitOfWork unitOfWork, IStorageAreaRepository repo, IDockRepository dockRepo)
         {
             this._unitOfWork = unitOfWork;
             this._repo = repo;
+            this._dockRepo = dockRepo;
         }
 
         public async Task<List<StorageAreaDto>> GetAllAsync()
@@ -21,6 +26,7 @@ namespace PortManagement.Domain.StorageAreas
 
             List<StorageAreaDto> listDto = list.ConvertAll<StorageAreaDto>(v => new StorageAreaDto
             {
+                Id = v.Id.AsGuid(),
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,
@@ -41,6 +47,7 @@ namespace PortManagement.Domain.StorageAreas
 
             return new StorageAreaDto
             {
+                Id = v.Id.AsGuid(),
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,
@@ -64,6 +71,73 @@ namespace PortManagement.Domain.StorageAreas
 
             return new StorageAreaDto
             {
+                Id = storageArea.Id.AsGuid(),
+                AreaId = storageArea.AreaId,
+                MaxCapacityTEU = storageArea.MaxCapacityTEU,
+                CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
+                Location = storageArea.Location,
+                StorageType = storageArea.StorageType,
+                Docks = storageArea.Docks
+            };
+        }
+
+        public async Task<StorageAreaDto> AddWithAllDocksAsync(CreatingStorageAreaDto dto)
+        {
+            // verify area ID uniqueness
+            if (await this._repo.ExistsWithAreaIdAsync(dto.AreaId))
+                throw new BusinessRuleValidationException($"A storage area with ID '{dto.AreaId}' already exists.");
+
+            // fetch all docks to assign to the new storage area
+            var allDocks = await this._dockRepo.GetAllAsync();
+
+            var storageArea = new StorageArea(dto.AreaId, dto.MaxCapacityTEU, dto.CurrentOccupancyTEU, dto.Location, dto.StorageType, allDocks);
+
+            await this._repo.AddAsync(storageArea);
+
+            await this._unitOfWork.CommitAsync();
+
+            return new StorageAreaDto
+            {
+                Id = storageArea.Id.AsGuid(),
+                AreaId = storageArea.AreaId,
+                MaxCapacityTEU = storageArea.MaxCapacityTEU,
+                CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
+                Location = storageArea.Location,
+                StorageType = storageArea.StorageType,
+                Docks = storageArea.Docks
+            };
+        }
+
+        public async Task<StorageAreaDto> AddWithDocksAsync(CreatingStorageAreaWithDocksDto dto)
+        {
+            // verify area ID uniqueness
+            if (await this._repo.ExistsWithAreaIdAsync(dto.AreaId))
+                throw new BusinessRuleValidationException($"A storage area with ID '{dto.AreaId}' already exists.");
+
+            // fetch specified docks to assign to the new storage area
+            var docksToAssign = new List<Dock>();
+            foreach (var dockId in dto.DockIds)
+            {
+                var dock = await this._dockRepo.GetByIdAsync(new DockId(dockId));
+                if (dock != null)
+                {
+                    docksToAssign.Add(dock);
+                }
+                else
+                {
+                    throw new ArgumentException($"Dock with ID '{dockId}' does not exist.");
+                }
+            }
+
+            var storageArea = new StorageArea(dto.AreaId, dto.MaxCapacityTEU, dto.CurrentOccupancyTEU, dto.Location, dto.StorageType, docksToAssign);
+
+            await this._repo.AddAsync(storageArea);
+
+            await this._unitOfWork.CommitAsync();
+
+            return new StorageAreaDto
+            {
+                Id = storageArea.Id.AsGuid(),
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
@@ -95,6 +169,7 @@ namespace PortManagement.Domain.StorageAreas
 
             return new StorageAreaDto
             {
+                Id = storageArea.Id.AsGuid(),
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
@@ -115,6 +190,7 @@ namespace PortManagement.Domain.StorageAreas
 
             return new StorageAreaDto
             {
+                Id = storageArea.Id.AsGuid(),
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
@@ -124,7 +200,7 @@ namespace PortManagement.Domain.StorageAreas
             };
         }
 
-        public async Task<List<StorageAreaDto>> SearchAsync(string areaId, double? maxCapacityTEU, double? currentOccupancyTEU, string location, StorageTypeEnum? storageType)
+        public async Task<List<StorageAreaDto>> SearchAsync(string areaId)
         {
             var allStorageAreas = await this._repo.GetAllAsync();
 
@@ -133,20 +209,9 @@ namespace PortManagement.Domain.StorageAreas
             if (!string.IsNullOrWhiteSpace(areaId))
                 filtered = filtered.FindAll(v => v.AreaId != null && v.AreaId.Contains(areaId, System.StringComparison.OrdinalIgnoreCase));
 
-            if (maxCapacityTEU.HasValue)
-                filtered = filtered.FindAll(v => v.MaxCapacityTEU == maxCapacityTEU.Value);
-
-            if (currentOccupancyTEU.HasValue)
-                filtered = filtered.FindAll(v => v.CurrentOccupancyTEU == currentOccupancyTEU.Value);
-
-            if (!string.IsNullOrWhiteSpace(location))
-                filtered = filtered.FindAll(v => v.Location != null && v.Location.Contains(location, System.StringComparison.OrdinalIgnoreCase));    
-
-            if (storageType.HasValue)
-                filtered = filtered.FindAll(v => v.StorageType == storageType.Value);
-
             return filtered.ConvertAll<StorageAreaDto>(v => new StorageAreaDto
             {
+                Id = v.Id.AsGuid(),
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,

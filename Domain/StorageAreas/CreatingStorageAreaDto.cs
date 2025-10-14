@@ -12,6 +12,10 @@ namespace PortManagement.Domain.StorageAreas
         public string Location { get; set; }
         public StorageTypeEnum StorageType { get; set; }
 
+        public CreatingStorageAreaDto()
+        {
+        }
+
         public CreatingStorageAreaDto(string areaId, double maxCapacityTEU, double currentOccupancyTEU, string location, StorageTypeEnum storageType)
         {
             this.AreaId = areaId;

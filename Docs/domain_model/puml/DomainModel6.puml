@@ -119,20 +119,22 @@ rectangle PortFacilities {
 
     package Storage {
         class StorageArea <<entity, root>>
-        class StorageAreaID <<value>>
+        class AreaID <<value>>
         enum StorageType {
             Yard
             Warehouse
         }
-        class StorageCapacityTEU <<value>>
-        class Occupancy <<value>>
+        class MaxCapacityTEU <<value>>
+        class CurrentOccupancyTEU <<value>>
+        class Location <<value>>
 
-        StorageArea "1"-->"1" StorageAreaID : id
+        StorageArea "1"-->"1" AreaID : id
         StorageArea "1"-->"1" StorageType : has
-        StorageArea "1"-->"1" StorageCapacityTEU : has
-        StorageArea "1"-->"1" Occupancy : has
+        StorageArea "1"-->"1" MaxCapacityTEU : has
+        StorageArea "1"-->"1" CurrentOccupancyTEU : has
+        StorageArea "1"-->"1" Location : has
 
-        Dock "1"-->"*" StorageArea : has
+        Dock "*"-->"*" StorageArea : has
     }
 }
 

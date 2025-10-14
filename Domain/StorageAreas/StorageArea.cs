@@ -33,9 +33,6 @@ namespace PortManagement.Domain.StorageAreas
             if (!Enum.IsDefined(typeof(StorageTypeEnum), storageType))
                 throw new ArgumentException("Invalid StorageType.");
 
-            if (maxCapacityTEU <= 0)
-                throw new ArgumentException("MaxCapacityTEU must be greater than zero.");
-
             if (this.CurrentOccupancyTEU > maxCapacityTEU)
                 throw new BusinessRuleValidationException("CurrentOccupancyTEU cannot exceed MaxCapacityTEU.");
 
@@ -69,9 +66,6 @@ namespace PortManagement.Domain.StorageAreas
 
         public void ChangeMaxCapacityTEU(double maxCapacityTEU)
         {
-            if (maxCapacityTEU <= 0)
-                throw new ArgumentException("MaxCapacityTEU must be greater than zero.");
-
             if (this.CurrentOccupancyTEU > maxCapacityTEU)
                 throw new BusinessRuleValidationException("CurrentOccupancyTEU cannot exceed MaxCapacityTEU.");
 

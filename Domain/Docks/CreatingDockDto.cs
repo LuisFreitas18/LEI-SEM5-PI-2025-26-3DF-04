@@ -1,5 +1,3 @@
-using System;
-
 namespace PortManagement.Domain.Docks
 {
     public class CreatingDockDto

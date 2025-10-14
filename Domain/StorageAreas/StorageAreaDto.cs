@@ -6,6 +6,7 @@ namespace PortManagement.Domain.StorageAreas
 {
     public class StorageAreaDto
     {
+        public Guid Id { get; set; }
         public string AreaId { get; set; }
         public double MaxCapacityTEU { get; set; }
         public double CurrentOccupancyTEU { get; set; }
