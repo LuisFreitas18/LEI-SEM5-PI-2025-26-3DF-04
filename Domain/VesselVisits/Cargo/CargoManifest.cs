@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using PortManagement.Domain.Shared;
 
-namespace PortManagement.Domain.Cargo
+namespace PortManagement.Domain.VesselVisits.Cargo
 {
     public class CargoManifest
     {
@@ -13,7 +13,7 @@ namespace PortManagement.Domain.Cargo
         public List<string> ContainerISO { get; private set; }
         public int NumberOfContainers { get; private set; }
         public bool IsDangerousCargo { get; private set; }
-        public CargoType CargoType { get; private set; }
+        public CargoTypeEnum CargoType { get; private set; }
 
         public CargoManifest()
         {
@@ -21,7 +21,7 @@ namespace PortManagement.Domain.Cargo
             ContainerISO = new List<string>();
         }
 
-        public CargoManifest(List<string> containerISO, int numberOfContainers, bool isDangerousCargo, CargoType cargoType)
+        public CargoManifest(List<string> containerISO, int numberOfContainers, bool isDangerousCargo, CargoTypeEnum cargoType)
         {
             if (numberOfContainers <= 0)
                 throw new ArgumentException("Number of containers must be greater than zero");
@@ -59,7 +59,7 @@ namespace PortManagement.Domain.Cargo
             this.IsDangerousCargo = isDangerousCargo;
         }
 
-        public void ChangeCargoType(CargoType cargoType)
+        public void ChangeCargoType(CargoTypeEnum cargoType)
         {
             if (CargoTypeExtensions.IsValidCargoType(cargoType.ToString()) == false)
                 throw new ArgumentException("Invalid CargoType Enum.");
@@ -96,7 +96,7 @@ namespace PortManagement.Domain.Cargo
             if (containerISO.Count != expectedCount)
                 throw new ArgumentException($"Number of ContainerISO items ({containerISO.Count}) must match NumberOfContainers ({expectedCount}).");
 
-            // Verify no duplicates
+            // Verify no duplicates in the list
             var duplicates = containerISO.GroupBy(x => x?.Trim().ToUpper())
                                        .Where(g => g.Count() > 1)
                                        .Select(g => g.Key)

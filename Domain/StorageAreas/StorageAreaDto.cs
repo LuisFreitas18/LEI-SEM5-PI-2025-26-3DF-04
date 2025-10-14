@@ -1,0 +1,15 @@
+using System;
+using System.Collections.Generic;
+using PortManagement.Domain.Docks;
+
+namespace PortManagement.Domain.StorageAreas
+{
+    public class StorageAreaDto
+    {
+        public string AreaId { get; set; }
+        public double MaxCapacityTEU { get; set; }
+        public double CurrentOccupancyTEU { get; set; }
+        public StorageTypeEnum StorageType { get; set; }
+        public List<Dock> Docks { get; set; }
+    }
+}
