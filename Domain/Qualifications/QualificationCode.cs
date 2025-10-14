@@ -1,9 +1,11 @@
+using Newtonsoft.Json;
 using PortManagement.Domain.Shared;
 
-namespace PortManagement.Domain.StaffMembers
+namespace PortManagement.Domain.Qualifications
 {
     public class QualificationCode : EntityId
     {
+        [JsonConstructor]
         public QualificationCode(string value) : base(ValidateAndNormalize(value))
         {
         }
@@ -12,7 +14,7 @@ namespace PortManagement.Domain.StaffMembers
         {
             if (string.IsNullOrWhiteSpace(value))
                 throw new BusinessRuleValidationException("Qualification code cannot be empty.");
-            if (value.Length > 20)
+            if (value.Length > 15)
                 throw new BusinessRuleValidationException("Qualification code too long.");
             
             // Validação alfanumérica

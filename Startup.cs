@@ -10,12 +10,14 @@ using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
+using PortManagement.Domain.Qualifications;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
+using PortManagement.Infrastructure.Qualifications; 
 
 using Newtonsoft.Json;
 
@@ -83,6 +85,9 @@ namespace PortManagement
 
             services.AddTransient<IVesselRepository, VesselRepository>();
             services.AddTransient<VesselService>();
+
+            services.AddTransient<IQualificationRepository, QualificationRepository>();
+            services.AddTransient<QualificationService>();
         }
     }
 }

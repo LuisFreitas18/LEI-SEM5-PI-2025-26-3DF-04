@@ -1,7 +1,7 @@
 using PortManagement.Domain.Shared;
 using System.Text.RegularExpressions;
 
-namespace PortManagement.Domain.StaffMembers
+namespace PortManagement.Domain.Qualifications
 {
     public class QualificationName : IValueObject
     {

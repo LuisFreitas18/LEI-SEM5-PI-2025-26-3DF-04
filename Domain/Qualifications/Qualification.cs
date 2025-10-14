@@ -1,8 +1,8 @@
 using PortManagement.Domain.Shared;
 
-namespace PortManagement.Domain.StaffMembers
+namespace PortManagement.Domain.Qualifications
 {
-    public class Qualification : Entity<QualificationCode>
+    public class Qualification : Entity<QualificationCode>, IAggregateRoot
     {
         public string Code { get; private set; }
         public QualificationName Name { get; private set; }
@@ -14,11 +14,17 @@ namespace PortManagement.Domain.StaffMembers
 
         public Qualification(string code, QualificationName name)
         {
+            if (string.IsNullOrWhiteSpace(code))
+                throw new BusinessRuleValidationException("Qualification code cannot be empty.");
+            
+            if (name == null)
+                throw new BusinessRuleValidationException("Qualification name is required.");
+
             var normalizedCode = ValidateAndNormalizeCode(code);
             
             this.Id = new QualificationCode(normalizedCode);
             this.Code = normalizedCode;
-            this.Name = name ?? throw new BusinessRuleValidationException("Qualification name is required.");
+            this.Name = name;
         }
 
         public void UpdateName(QualificationName name)

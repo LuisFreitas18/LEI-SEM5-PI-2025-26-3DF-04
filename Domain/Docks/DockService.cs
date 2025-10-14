@@ -52,7 +52,7 @@ namespace PortManagement.Domain.Docks
 
         public async Task<DockDto> AddAsync(CreatingDockDto dto)
         {
-            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, null);
+            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft);
 
             await this._repo.AddAsync(dock);
 

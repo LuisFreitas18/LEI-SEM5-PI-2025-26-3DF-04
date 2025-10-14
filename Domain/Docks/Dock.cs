@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using PortManagement.Domain.StorageAreas;
+/* using PortManagement.Domain.StorageAreas; */
 using PortManagement.Domain.Shared;
 
 namespace PortManagement.Domain.Docks
@@ -19,15 +19,15 @@ namespace PortManagement.Domain.Docks
         public double MaxDraft { get; private set; }
 
         // Navigation : Docks MANY-TO-MANY StorageAreas
-        public List<StorageArea> StorageAreas { get; private set; }
+        //public List<StorageArea> StorageAreas { get; private set; }
 
         public Dock()
         {
             // For EF
-            StorageAreas = new List<StorageArea>();
+            /* StorageAreas = new List<StorageArea>(); */
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas)
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft) //Falta isto ,  List<StorageArea> storageAreas
         {
             this.Id = new DockId(Guid.NewGuid());
             this.DockName = dockName;
@@ -35,7 +35,7 @@ namespace PortManagement.Domain.Docks
             this.Length = length;
             this.Depth = depth;
             this.MaxDraft = maxDraft;
-            this.StorageAreas = storageAreas ?? new List<StorageArea>();
+            /* this.StorageAreas = storageAreas ?? new List<StorageArea>(); */
         }
 
         public void ChangeDockName(string dockName)
@@ -63,7 +63,7 @@ namespace PortManagement.Domain.Docks
             this.MaxDraft = maxDraft;
         }
 
-        public void ChangeStorageAreas(List<StorageArea> storageAreas)
+        /* public void ChangeStorageAreas(List<StorageArea> storageAreas)
         {
             this.StorageAreas = storageAreas ?? new List<StorageArea>();
         }
@@ -88,6 +88,6 @@ namespace PortManagement.Domain.Docks
             {
                 StorageAreas.Remove(storageArea);
             }
-        }
+        } */
     }
 }
