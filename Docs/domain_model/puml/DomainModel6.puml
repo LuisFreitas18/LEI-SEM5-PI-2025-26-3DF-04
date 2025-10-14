@@ -188,9 +188,7 @@ rectangle Logistics {
             reason
         }
 
-        class Qualification <<entity>>
-        class QualificationCode <<value>>
-        class QualificationName <<value>>
+        
 
         StaffMember "1"-->"1" StaffID : id
         StaffMember "1"-->"1" ShortName : has
@@ -198,11 +196,18 @@ rectangle Logistics {
         StaffMember "1"-->"1" StaffPhone : has
         StaffMember "1"-->"1" OperationalWindow : has
         StaffMember "1"-->"1" StaffStatus : has
-        StaffMember "*"-->"*" Qualification : has
         StaffMember "0..1"-->"1" AuditRecord : keeps
+
+        
+    }
+    package Qualifications{
+        class Qualification <<entity,root>>
+        class QualificationCode <<value>>
+        class QualificationName <<value>>
 
         Qualification "1"-->"1" QualificationCode : id
         Qualification "1"-->"1" QualificationName : has
+
     }
 
     package Resources {
@@ -231,7 +236,6 @@ rectangle Logistics {
         Resource "1"-->"1" ResourceCapacity : has
         Resource "1"-->"1" ResourceStatus : has
         Resource "1"-->"1" SetupTime : has
-        Resource "1"-->"1" Qualification : requires
 
         ResourceType "1"-->"1" MovableResourceType : classified by
         ResourceType "1"-->"1" StaticResourceType : classified by
@@ -243,7 +247,12 @@ rectangle Logistics {
         VesselVisit "*"-->"*" Resource : uses
         ' MANY-TO-MANY
         VesselVisit "*"-->"*" StaffMember : assigns
+
+        
     }
+    ' ==== Relationships between aggregates ====
+    StaffMember "*"-->"*" Qualification : has
+    Resource "*"-->"*" Qualification : requires
 }
 
 @enduml
