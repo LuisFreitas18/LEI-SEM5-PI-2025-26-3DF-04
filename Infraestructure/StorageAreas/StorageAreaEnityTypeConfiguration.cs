@@ -28,6 +28,9 @@ namespace PortManagement.Infrastructure.StorageAreas
             builder.Property(sa => sa.CurrentOccupancyTEU)
                 .IsRequired();
 
+            builder.Property(sa => sa.Location)
+                .IsRequired();    
+
             builder.Property(sa => sa.StorageType)
                 .IsRequired()
                 .HasConversion<string>();

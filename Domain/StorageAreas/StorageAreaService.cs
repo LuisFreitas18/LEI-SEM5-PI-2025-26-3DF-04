@@ -24,6 +24,7 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,
+                Location = v.Location,
                 StorageType = v.StorageType,
                 Docks = v.Docks
             });
@@ -43,6 +44,7 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,
+                Location = v.Location,
                 StorageType = v.StorageType,
                 Docks = v.Docks
             };
@@ -54,7 +56,7 @@ namespace PortManagement.Domain.StorageAreas
             if (await this._repo.ExistsWithAreaIdAsync(dto.AreaId))
                 throw new BusinessRuleValidationException($"A storage area with ID '{dto.AreaId}' already exists.");
 
-            var storageArea = new StorageArea(dto.AreaId, dto.MaxCapacityTEU, dto.CurrentOccupancyTEU, dto.StorageType, null);
+            var storageArea = new StorageArea(dto.AreaId, dto.MaxCapacityTEU, dto.CurrentOccupancyTEU, dto.Location, dto.StorageType, null);
 
             await this._repo.AddAsync(storageArea);
 
@@ -65,6 +67,7 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
+                Location = storageArea.Location,
                 StorageType = storageArea.StorageType,
                 Docks = storageArea.Docks
             };
@@ -84,6 +87,7 @@ namespace PortManagement.Domain.StorageAreas
             // change all fields
             storageArea.ChangeMaxCapacityTEU(dto.MaxCapacityTEU);
             storageArea.ChangeCurrentOccupancyTEU(dto.CurrentOccupancyTEU);
+            storageArea.ChangeLocation(dto.Location);
             storageArea.ChangeStorageType(dto.StorageType);
             storageArea.ChangeDocks(dto.Docks);
 
@@ -94,6 +98,7 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
+                Location = storageArea.Location,
                 StorageType = storageArea.StorageType,
                 Docks = storageArea.Docks
             };
@@ -113,12 +118,13 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = storageArea.AreaId,
                 MaxCapacityTEU = storageArea.MaxCapacityTEU,
                 CurrentOccupancyTEU = storageArea.CurrentOccupancyTEU,
+                Location = storageArea.Location,
                 StorageType = storageArea.StorageType,
                 Docks = storageArea.Docks
             };
         }
 
-        public async Task<List<StorageAreaDto>> SearchAsync(string areaId, double? maxCapacityTEU, double? currentOccupancyTEU, StorageTypeEnum? storageType)
+        public async Task<List<StorageAreaDto>> SearchAsync(string areaId, double? maxCapacityTEU, double? currentOccupancyTEU, string location, StorageTypeEnum? storageType)
         {
             var allStorageAreas = await this._repo.GetAllAsync();
 
@@ -133,6 +139,9 @@ namespace PortManagement.Domain.StorageAreas
             if (currentOccupancyTEU.HasValue)
                 filtered = filtered.FindAll(v => v.CurrentOccupancyTEU == currentOccupancyTEU.Value);
 
+            if (!string.IsNullOrWhiteSpace(location))
+                filtered = filtered.FindAll(v => v.Location != null && v.Location.Contains(location, System.StringComparison.OrdinalIgnoreCase));    
+
             if (storageType.HasValue)
                 filtered = filtered.FindAll(v => v.StorageType == storageType.Value);
 
@@ -141,6 +150,7 @@ namespace PortManagement.Domain.StorageAreas
                 AreaId = v.AreaId,
                 MaxCapacityTEU = v.MaxCapacityTEU,
                 CurrentOccupancyTEU = v.CurrentOccupancyTEU,
+                Location = v.Location,
                 StorageType = v.StorageType,
                 Docks = v.Docks
             });

@@ -10,6 +10,7 @@ namespace PortManagement.Domain.StorageAreas
         public string AreaId { get; private set; }
         public double MaxCapacityTEU { get; private set; }
         public double CurrentOccupancyTEU { get; private set; }
+        public string Location { get; private set; }
         public StorageTypeEnum StorageType { get; private set; }
 
         // Navigation : StorageArea MANY-TO-MANY Docks
@@ -21,7 +22,7 @@ namespace PortManagement.Domain.StorageAreas
             Docks = new List<Dock>();
         }
 
-        public StorageArea(string areaId, double maxCapacityTEU, double currentOccupancyTEU, StorageTypeEnum storageType, List<Dock> docks)
+        public StorageArea(string areaId, double maxCapacityTEU, double currentOccupancyTEU, string location, StorageTypeEnum storageType, List<Dock> docks)
         {
             if (string.IsNullOrWhiteSpace(areaId))
                 throw new ArgumentException("AreaId cannot be null or empty.");
@@ -38,10 +39,14 @@ namespace PortManagement.Domain.StorageAreas
             if (this.CurrentOccupancyTEU > maxCapacityTEU)
                 throw new BusinessRuleValidationException("CurrentOccupancyTEU cannot exceed MaxCapacityTEU.");
 
+            if (string.IsNullOrWhiteSpace(location))
+                throw new ArgumentException("Location cannot be null or empty.");    
+
             this.Id = new StorageAreaId(Guid.NewGuid());
             this.AreaId = areaId;
             this.MaxCapacityTEU = maxCapacityTEU;
             this.CurrentOccupancyTEU = currentOccupancyTEU;
+            this.Location = location;
             this.StorageType = storageType;
             this.Docks = docks ?? new List<Dock>();
         }
@@ -52,6 +57,14 @@ namespace PortManagement.Domain.StorageAreas
                 throw new ArgumentException("AreaId cannot be null or empty.");
 
             this.AreaId = areaId;
+        }
+
+        public void ChangeLocation(string location)
+        {
+            if (string.IsNullOrWhiteSpace(location))
+                throw new ArgumentException("Location cannot be null or empty.");
+
+            this.Location = location;
         }
 
         public void ChangeMaxCapacityTEU(double maxCapacityTEU)

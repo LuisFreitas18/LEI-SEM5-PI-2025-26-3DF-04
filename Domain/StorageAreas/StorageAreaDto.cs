@@ -9,6 +9,7 @@ namespace PortManagement.Domain.StorageAreas
         public string AreaId { get; set; }
         public double MaxCapacityTEU { get; set; }
         public double CurrentOccupancyTEU { get; set; }
+        public string Location { get; set; }
         public StorageTypeEnum StorageType { get; set; }
         public List<Dock> Docks { get; set; }
     }
