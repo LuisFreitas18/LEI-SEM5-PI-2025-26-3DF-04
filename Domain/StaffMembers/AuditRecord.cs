@@ -8,9 +8,12 @@ namespace PortManagement.Domain.StaffMembers
         public DateTime DeactivationDate { get; private set; }
         public string Reason { get; private set; }
 
-        public AuditRecord(DateTime date, string reason)
+        // Parameterless constructor for EF Core
+        private AuditRecord() { }
+
+        public AuditRecord(DateTime deactivationDate, string reason)
         {
-            DeactivationDate = date;
+            DeactivationDate = deactivationDate;
             Reason = string.IsNullOrWhiteSpace(reason) ? "No reason specified" : reason.Trim();
         }
 

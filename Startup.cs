@@ -12,6 +12,7 @@ using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Qualifications;
+using PortManagement.Domain.StaffMembers;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -19,7 +20,8 @@ using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
 using PortManagement.Infrastructure.StorageAreas;
-using PortManagement.Infrastructure.Qualifications; 
+using PortManagement.Infrastructure.Qualifications;
+using PortManagement.Infrastructure.StaffMembers;
 
 using Newtonsoft.Json;
 using PortManagement.Domain.ShippingAgents.Representatives;
@@ -96,10 +98,14 @@ namespace PortManagement
 
             services.AddTransient<IQualificationRepository, QualificationRepository>();
             services.AddTransient<QualificationService>();
+            
             services.AddTransient<IShippingAgentOrganizationRepository, ShippingAgentOrganizationRepository>();
             services.AddTransient<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
             services.AddTransient<ShippingAgentOrganizationService>();
             services.AddTransient<ShippingAgentRepresentativeService>();
+            
+            services.AddTransient<IStaffMemberRepository, StaffMemberRepository>();
+            services.AddTransient<StaffMemberService>();
         }
     }
 }

@@ -1,7 +1,8 @@
  using System;
 using System.Collections.Generic;
+using System.Linq;
 using PortManagement.Domain.Shared;
-//using PortManagement.Domain.Qualifications;
+using PortManagement.Domain.Qualifications;
 
 namespace PortManagement.Domain.StaffMembers
 {
@@ -12,7 +13,7 @@ namespace PortManagement.Domain.StaffMembers
         public StaffPhone Phone { get; private set; }
         public OperationalWindow OperationalWindow { get; private set; }
         public StaffStatus Status { get; private set; }
-        //public ICollection<Qualification> Qualifications { get; private set; } = new List<Qualification>();
+        public ICollection<Qualification> Qualifications { get; private set; } = new List<Qualification>();
         public AuditRecord AuditRecord { get; private set; }
 
         protected StaffMember() { }
@@ -31,6 +32,30 @@ namespace PortManagement.Domain.StaffMembers
 
         public void SetAvailable() => Status = StaffStatus.Available;
 
+        public void ChangeShortName(ShortName name)
+        {
+            if (name == null) throw new BusinessRuleValidationException("ShortName is required.");
+            ShortName = name;
+        }
+
+        public void ChangeEmail(StaffEmail email)
+        {
+            if (email == null) throw new BusinessRuleValidationException("Email is required.");
+            Email = email;
+        }
+
+        public void ChangePhone(StaffPhone phone)
+        {
+            if (phone == null) throw new BusinessRuleValidationException("Phone is required.");
+            Phone = phone;
+        }
+
+        public void ChangeOperationalWindow(OperationalWindow window)
+        {
+            if (window == null) throw new BusinessRuleValidationException("Operational window is required.");
+            OperationalWindow = window;
+        }
+
         public void Deactivate(string reason)
         {
             if (Status == StaffStatus.Inactive)
@@ -47,6 +72,34 @@ namespace PortManagement.Domain.StaffMembers
 
             Status = StaffStatus.Available;
             AuditRecord = null;
+        }
+
+        public void AddQualification(Qualification qualification)
+        {
+            if (qualification == null)
+                throw new BusinessRuleValidationException("Qualification cannot be null.");
+
+            if (Qualifications.Any(q => q.Id.Equals(qualification.Id)))
+                throw new BusinessRuleValidationException($"Staff member already has qualification '{qualification.Code}'.");
+
+            Qualifications.Add(qualification);
+        }
+
+        public void RemoveQualification(QualificationCode qualificationCode)
+        {
+            if (qualificationCode == null)
+                throw new BusinessRuleValidationException("Qualification code cannot be null.");
+
+            var qualification = Qualifications.FirstOrDefault(q => q.Id.Equals(qualificationCode));
+            if (qualification == null)
+                throw new BusinessRuleValidationException($"Staff member does not have qualification '{qualificationCode.AsString()}'.");
+
+            Qualifications.Remove(qualification);
+        }
+
+        public IReadOnlyCollection<Qualification> GetQualifications()
+        {
+            return Qualifications.ToList().AsReadOnly();
         }
     }
 }
