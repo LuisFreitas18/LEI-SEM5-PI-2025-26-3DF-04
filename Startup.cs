@@ -22,6 +22,9 @@ using PortManagement.Infrastructure.StorageAreas;
 using PortManagement.Infrastructure.Qualifications; 
 
 using Newtonsoft.Json;
+using PortManagement.Domain.ShippingAgents.Representatives;
+using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
+using PortManagement.Infrastructure.ShippingAgents;
 
 namespace PortManagement
 {
@@ -93,6 +96,10 @@ namespace PortManagement
 
             services.AddTransient<IQualificationRepository, QualificationRepository>();
             services.AddTransient<QualificationService>();
+            services.AddTransient<IShippingAgentOrganizationRepository, ShippingAgentOrganizationRepository>();
+            services.AddTransient<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
+            services.AddTransient<ShippingAgentOrganizationService>();
+            services.AddTransient<ShippingAgentRepresentativeService>();
         }
     }
 }

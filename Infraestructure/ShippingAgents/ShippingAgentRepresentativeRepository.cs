@@ -1,5 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Infrastructure.Shared;
@@ -12,7 +12,7 @@ namespace PortManagement.Infrastructure.ShippingAgents
         private readonly PortManagementDbContext _context;
 
 
-        public ShippingAgentRepresentativeRepository(PortManagementDbContext context) : base(context.Set<ShippingAgentRepresentative>())
+        public ShippingAgentRepresentativeRepository(PortManagementDbContext context) : base(context.ShippingAgentRepresentatives)
         {
             _context = context;
         }
@@ -20,42 +20,42 @@ namespace PortManagement.Infrastructure.ShippingAgents
 
         public async Task<bool> ExistsWithEmailAsync(string email)
         {
-            return await _context.Set<ShippingAgentRepresentative>()
+            return await _context.ShippingAgentRepresentatives
                 .AnyAsync(r => r.Credential.Email == email);
         }
 
 
         public async Task<bool> ExistsWithPhoneNumberAsync(string phoneNumber)
         {
-            return await _context.Set<ShippingAgentRepresentative>()
+            return await _context.ShippingAgentRepresentatives
                 .AnyAsync(r => r.Credential.PhoneNumber == phoneNumber);
         }
 
 
         public async Task<bool> ExistsWithCitizenIdAsync(string citizenId)
         {
-            return await _context.Set<ShippingAgentRepresentative>()
+            return await _context.ShippingAgentRepresentatives
                 .AnyAsync(r => r.Credential.CitizenId == citizenId);
         }
 
 
         public async Task AddAsync(ShippingAgentRepresentative representative)
         {
-            await _context.Set<ShippingAgentRepresentative>().AddAsync(representative);
+            await _context.ShippingAgentRepresentatives.AddAsync(representative);
             await _context.SaveChangesAsync();
         }
 
 
         public async Task<ShippingAgentRepresentative> GetByIdAsync(ShippingAgentRepresentativeId id)
         {
-            return await _context.Set<ShippingAgentRepresentative>()
+            return await _context.ShippingAgentRepresentatives
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
 
         public async Task UpdateAsync(ShippingAgentRepresentative representative)
         {
-            _context.Set<ShippingAgentRepresentative>().Update(representative);
+            _context.ShippingAgentRepresentatives.Update(representative);
             await _context.SaveChangesAsync();
         }
 
@@ -65,7 +65,7 @@ namespace PortManagement.Infrastructure.ShippingAgents
             var entity = await GetByIdAsync(id);
             if (entity != null)
             {
-                _context.Set<ShippingAgentRepresentative>().Remove(entity);
+                _context.ShippingAgentRepresentatives.Remove(entity);
                 await _context.SaveChangesAsync();
             }
         }

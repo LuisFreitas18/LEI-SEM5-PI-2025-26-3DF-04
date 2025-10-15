@@ -7,6 +7,7 @@ namespace PortManagement.Domain.ShippingAgents.Representatives
     {
         public RepresentativeName Name { get; private set; }  // Value object
         public CredentialReference Credential { get; private set; }
+        private ShippingAgentRepresentative() { }
 
         public ShippingAgentRepresentative(RepresentativeName name, CredentialReference credential)
         {

@@ -13,6 +13,7 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
         private readonly IShippingAgentRepresentativeRepository _representativeRepository;
         private readonly IUnitOfWork _unitOfWork;
 
+        
         public ShippingAgentOrganizationService(
             IShippingAgentOrganizationRepository organizationRepository,
             IShippingAgentRepresentativeRepository representativeRepository,
@@ -71,7 +72,53 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                 }).ToList()
             };
         }
+        public async Task<IEnumerable<ShippingAgentOrganizationDto>> GetAllAsync()
+        {
+            var orgs = await _organizationRepository.GetAllAsync();
+            return orgs.Select(org => new ShippingAgentOrganizationDto
+            {
+                Id = org.Id.AsGuid(),
+                LegalName = org.LegalName,
+                AlternativeName = org.AlternativeName,
+                Address = org.Address,
+                TaxNumber = org.TaxNumber,
+                Representatives = org.Representatives.Select(r => new ShippingAgentRepresentativeDto
+                {
+                    Id = r.Id.AsGuid().ToString(),
+                    Name = r.Name.Value,
+                    CitizenId = r.Credential.CitizenId,
+                    Nationality = r.Credential.Nationality,
+                    Email = r.Credential.Email,
+                    PhoneNumber = r.Credential.PhoneNumber
+                }).ToList()
+            });
+        }
 
+        public async Task<IEnumerable<ShippingAgentOrganizationDto>> SearchAsync(
+            string legalName, string alternativeName, string taxNumber)
+        {
+            // Call the repository to get filtered organizations
+            var orgs = await _organizationRepository.SearchAsync(legalName, alternativeName, taxNumber);
+
+            // Map domain entities to DTOs
+            return orgs.Select(org => new ShippingAgentOrganizationDto
+            {
+                Id = org.Id.AsGuid(),
+                LegalName = org.LegalName,
+                AlternativeName = org.AlternativeName,
+                Address = org.Address,
+                TaxNumber = org.TaxNumber,
+                Representatives = org.Representatives.Select(r => new ShippingAgentRepresentativeDto
+                {
+                    Id = r.Id.AsGuid().ToString(),
+                    Name = r.Name.Value,
+                    CitizenId = r.Credential.CitizenId,
+                    Nationality = r.Credential.Nationality,
+                    Email = r.Credential.Email,
+                    PhoneNumber = r.Credential.PhoneNumber
+                }).ToList()
+            });
+        }
         // Add a representative to an existing organization
         public async Task AddRepresentativeAsync(ShippingAgentOrganizationId organizationId, CreatingShippingAgentRepresentativeDto repDto)
         {
@@ -93,6 +140,31 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
             org.AddRepresentative(rep);
 
             await _unitOfWork.CommitAsync();
+        }
+        
+    
+        public async Task<ShippingAgentOrganizationDto> GetByIdAsync(ShippingAgentOrganizationId id)
+        {
+            var org = await _organizationRepository.GetByIdAsync(id);
+            if (org == null) return null;
+
+            return new ShippingAgentOrganizationDto
+            {
+                Id = org.Id.AsGuid(),
+                LegalName = org.LegalName,
+                AlternativeName = org.AlternativeName,
+                Address = org.Address,
+                TaxNumber = org.TaxNumber,
+                Representatives = org.Representatives.Select(r => new ShippingAgentRepresentativeDto
+                {
+                    Id = r.Id.AsGuid().ToString(),
+                    Name = r.Name.Value,
+                    CitizenId = r.Credential.CitizenId,
+                    Nationality = r.Credential.Nationality,
+                    Email = r.Credential.Email,
+                    PhoneNumber = r.Credential.PhoneNumber
+                }).ToList()
+            };
         }
     }
 }
