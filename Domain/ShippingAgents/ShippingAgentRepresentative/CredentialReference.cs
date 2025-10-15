@@ -4,10 +4,10 @@ namespace PortManagement.Domain.ShippingAgents.Representatives
 {
     public class CredentialReference
     {
-        public string CitizenId { get; }
-        public string Nationality { get; }
-        public string Email { get; }
-        public string PhoneNumber { get; }
+        public string CitizenId { get; set; }
+        public string Nationality { get; set; }
+        public string Email { get; set; }
+        public string PhoneNumber { get; set; }
 
         public CredentialReference(string citizenId, string nationality, string email, string phoneNumber)
         {
