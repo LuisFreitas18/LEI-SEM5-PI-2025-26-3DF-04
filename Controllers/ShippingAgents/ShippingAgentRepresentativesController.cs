@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using PortManagement.Domain.ShippingAgents.Representatives;
 
@@ -18,6 +20,21 @@ namespace PortManagement.Controllers.ShippingAgents
             _service = service;
         }
 
+        public async Task<ActionResult<IEnumerable<ShippingAgentRepresentativeDto>>> GetAll()
+        {
+            var reps = await _service.GetAllAsync();
+            var result = reps.Select(r => new ShippingAgentRepresentativeDto
+            {
+                Id = r.Id.AsGuid().ToString(),
+                Name = r.Name.Value,
+                CitizenId = r.Credential.CitizenId,
+                Nationality = r.Credential.Nationality,
+                Email = r.Credential.Email,
+                PhoneNumber = r.Credential.PhoneNumber
+            }).ToList();
+
+            return Ok(result);
+        }
 
 // POST: api/ShippingAgentRepresentatives
         [HttpPost]

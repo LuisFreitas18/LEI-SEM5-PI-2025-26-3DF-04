@@ -4,7 +4,7 @@ namespace PortManagement.Domain.ShippingAgents.Representatives
 {
     public class RepresentativeName
     {
-        public string Value { get; }
+        public string Value { get; set; }
 
         public RepresentativeName(string value)
         {
