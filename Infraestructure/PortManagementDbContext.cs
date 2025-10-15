@@ -3,13 +3,16 @@ using PortManagement.Domain.Vessels.VesselTypes;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
 using PortManagement.Domain.StorageAreas;
-using PortManagement.Domain.Qualifications; 
-
+using PortManagement.Domain.Qualifications;
+using PortManagement.Domain.ShippingAgents.Representatives;
+using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
 using PortManagement.Infrastructure.StorageAreas;
-using PortManagement.Infrastructure.Qualifications; 
+using PortManagement.Infrastructure.Qualifications;
+using PortManagement.Infrastructure.ShippingAgents;
+using PortManagement.Infrastructure.ShippingAgents.Representatives;
 
 
 namespace PortManagement.Infrastructure
@@ -22,7 +25,10 @@ namespace PortManagement.Infrastructure
         public DbSet<StorageArea> StorageAreas { get; set; }
 
         public DbSet<Qualification> Qualifications { get; set; }
-
+        
+        public DbSet<ShippingAgentOrganization> ShippingAgentOrganizations { get; set; }
+        
+        public DbSet<ShippingAgentRepresentative> ShippingAgentRepresentatives { get; set; }
         public PortManagementDbContext(DbContextOptions options) : base(options)
         {
         }
@@ -33,7 +39,8 @@ namespace PortManagement.Infrastructure
             modelBuilder.ApplyConfiguration(new DockEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new VesselEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new StorageAreaEntityTypeConfiguration());
-
+            modelBuilder.ApplyConfiguration(new ShippingAgentOrganizationEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new ShippingAgentRepresentativeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
         }
     }
