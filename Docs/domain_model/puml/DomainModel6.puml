@@ -190,8 +190,6 @@ rectangle Logistics {
             reason
         }
 
-        
-
         StaffMember "1"-->"1" StaffID : id
         StaffMember "1"-->"1" ShortName : has
         StaffMember "1"-->"1" StaffEmail : has
@@ -199,17 +197,15 @@ rectangle Logistics {
         StaffMember "1"-->"1" OperationalWindow : has
         StaffMember "1"-->"1" StaffStatus : has
         StaffMember "0..1"-->"1" AuditRecord : keeps
-
-        
     }
-    package Qualifications{
-        class Qualification <<entity,root>>
+
+    package Qualifications {
+        class Qualification <<entity, root>>
         class QualificationCode <<value>>
         class QualificationName <<value>>
 
         Qualification "1"-->"1" QualificationCode : id
         Qualification "1"-->"1" QualificationName : has
-
     }
 
     package Resources {
@@ -218,18 +214,26 @@ rectangle Logistics {
         class ResourceDescription <<value>>
         class ResourceType <<entity>>
         enum MovableResourceType {
-            YardCrane
             Truck
+            YardCrane
         }
         enum StaticResourceType {
             STS_Crane
         }
-        class ResourceCapacity <<value>>
+
+        
+        class ResourceCapacity <<value>> {
+            craneContainersPerHour
+            truckContainersPerTrip
+            truckAverageSpeedPerHour
+        }
+
         enum ResourceStatus {
             Active
             Inactive
             Maintenance
         }
+
         class SetupTime <<value>>
 
         Resource "1"-->"1" ResourceCode : id
@@ -249,9 +253,8 @@ rectangle Logistics {
         VesselVisit "*"-->"*" Resource : uses
         ' MANY-TO-MANY
         VesselVisit "*"-->"*" StaffMember : assigns
-
-        
     }
+
     ' ==== Relationships between aggregates ====
     StaffMember "*"-->"*" Qualification : has
     Resource "*"-->"*" Qualification : requires
