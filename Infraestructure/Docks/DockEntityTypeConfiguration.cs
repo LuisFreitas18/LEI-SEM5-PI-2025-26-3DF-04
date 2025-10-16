@@ -38,6 +38,11 @@ namespace PortManagement.Infrastructure.Docks
             // Add unique constraint for DockName
             builder.HasIndex(o => o.DockName)
                 .IsUnique();
+
+            // Relationship : Docks MANY-TO-MANY StorageAreas
+            builder.HasMany(d => d.StorageAreas)
+                .WithMany()
+                .UsingEntity("DockStorageAreas");    
         }
     }
 }

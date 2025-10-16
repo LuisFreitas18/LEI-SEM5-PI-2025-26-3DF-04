@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.StorageAreas;
+using System;
 
 namespace PortManagement.Domain.Docks
 {
@@ -8,25 +10,28 @@ namespace PortManagement.Domain.Docks
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IDockRepository _repo;
+        private readonly IStorageAreaRepository _storageAreaRepo;
 
-        public DockService(IUnitOfWork unitOfWork, IDockRepository repo)
+        public DockService(IUnitOfWork unitOfWork, IDockRepository repo, IStorageAreaRepository storageAreaRepo)
         {
             this._unitOfWork = unitOfWork;
             this._repo = repo;
+            this._storageAreaRepo = storageAreaRepo;
         }
 
         public async Task<List<DockDto>> GetAllAsync()
         {
             var list = await this._repo.GetAllAsync();
 
-            List<DockDto> listDto = list.ConvertAll<DockDto>(dock => new DockDto
+            List<DockDto> listDto = list.ConvertAll(dock => new DockDto
             {
                 Id = dock.Id.AsGuid(),
                 DockName = dock.DockName,
                 DockLocation = dock.DockLocation,
                 Length = dock.Length,
                 Depth = dock.Depth,
-                MaxDraft = dock.MaxDraft
+                MaxDraft = dock.MaxDraft,
+                StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
             });
 
             return listDto;
@@ -46,13 +51,26 @@ namespace PortManagement.Domain.Docks
                 DockLocation = dock.DockLocation,
                 Length = dock.Length,
                 Depth = dock.Depth,
-                MaxDraft = dock.MaxDraft
+                MaxDraft = dock.MaxDraft,
+                StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
             };
         }
 
         public async Task<DockDto> AddAsync(CreatingDockDto dto)
         {
-            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft);
+            var storageAreasToAssign = new List<StorageArea>();
+
+            foreach (var storageAreaId in dto.StorageAreas)
+            {
+                var storageArea = await this._storageAreaRepo.GetByIdAsync(new StorageAreaId(storageAreaId));
+                if (storageArea == null)
+                {
+                    throw new BusinessRuleValidationException($"StorageArea with ID {storageAreaId} does not exist.");
+                }
+                storageAreasToAssign.Add(storageArea);
+            }
+            
+            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign);
 
             await this._repo.AddAsync(dock);
 
@@ -65,7 +83,9 @@ namespace PortManagement.Domain.Docks
                 DockLocation = dock.DockLocation,
                 Length = dock.Length,
                 Depth = dock.Depth,
-                MaxDraft = dock.MaxDraft
+                MaxDraft = dock.MaxDraft,
+                StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
+
             };
         }
 
@@ -82,6 +102,19 @@ namespace PortManagement.Domain.Docks
             dock.ChangeDepth(dto.Depth);
             dock.ChangeMaxDraft(dto.MaxDraft);
 
+            if (dto.StorageAreas != null)
+            {
+                var newStorageAreas = new List<StorageArea>();
+                foreach (var saId in dto.StorageAreas)
+                {
+                    var sa = await _storageAreaRepo.GetByIdAsync(new StorageAreaId(saId));
+                    if (sa != null) newStorageAreas.Add(sa);
+                    else throw new ArgumentException($"StorageArea with ID '{saId}' does not exist.");
+                }
+                dock.ChangeStorageAreas(newStorageAreas);
+            }
+
+
             await this._unitOfWork.CommitAsync();
 
             return new DockDto
@@ -91,7 +124,8 @@ namespace PortManagement.Domain.Docks
                 DockLocation = dock.DockLocation,
                 Length = dock.Length,
                 Depth = dock.Depth,
-                MaxDraft = dock.MaxDraft
+                MaxDraft = dock.MaxDraft,
+                StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
             };
         }
 
@@ -112,7 +146,8 @@ namespace PortManagement.Domain.Docks
                 DockLocation = dock.DockLocation,
                 Length = dock.Length,
                 Depth = dock.Depth,
-                MaxDraft = dock.MaxDraft
+                MaxDraft = dock.MaxDraft,
+                StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
             };
         }
 
@@ -135,7 +170,8 @@ namespace PortManagement.Domain.Docks
                 DockLocation = d.DockLocation,
                 Length = d.Length,
                 Depth = d.Depth,
-                MaxDraft = d.MaxDraft
+                MaxDraft = d.MaxDraft,
+                StorageAreas = d.StorageAreas.ConvertAll(sa => sa.Id.AsGuid())
             });
         }
     }
