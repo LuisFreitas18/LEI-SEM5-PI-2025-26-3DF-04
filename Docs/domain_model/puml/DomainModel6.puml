@@ -257,7 +257,7 @@ rectangle Logistics {
 
     ' ==== Relationships between aggregates ====
     StaffMember "*"-->"*" Qualification : has
-    Resource "*"-->"*" Qualification : requires
+    Resource "*"-->"0..*" Qualification : requires
 }
 
 @enduml
