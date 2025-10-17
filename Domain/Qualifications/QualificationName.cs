@@ -12,17 +12,12 @@ namespace PortManagement.Domain.Qualifications
             if (string.IsNullOrWhiteSpace(value))
                 throw new BusinessRuleValidationException("Qualification name cannot be empty.");
 
-                        // Remove espaços duplicados e normaliza
-            value = Regex.Replace(value.Trim(), @"\s+", " ");    
+            value = Regex.Replace(value.Trim(), @"\s+", " ");
 
-                // Must contain at least 2 words
-            if (value.Split(' ').Length < 2)
-                throw new BusinessRuleValidationException("Qualification name must contain at least two words.");
-            
             if (value.Length > 150)
                 throw new BusinessRuleValidationException("Qualification name cannot exceed 150 characters.");
 
-            Value = value.Trim();
+            Value = value;
         }
 
         public override string ToString() => Value;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace PortManagement.Domain.StaffMembers
 {
@@ -13,5 +14,6 @@ namespace PortManagement.Domain.StaffMembers
         public DayOfWeek EndDay { get; set; }
         public TimeSpan StartHour { get; set; }
         public TimeSpan EndHour { get; set; }
+        public List<string> Qualifications { get; set; } = new List<string>();
     }
 }

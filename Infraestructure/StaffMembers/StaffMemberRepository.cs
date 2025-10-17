@@ -16,6 +16,21 @@ namespace PortManagement.Infrastructure.StaffMembers
             _context = context;
         }
 
+
+        public new async Task<List<StaffMember>> GetAllAsync()
+        {
+            return await _context.StaffMembers
+                .Include(s => s.Qualifications)
+                .ToListAsync();
+        }
+
+        public new async Task<StaffMember> GetByIdAsync(StaffId id)
+        {
+            return await _context.StaffMembers
+                .Include(s => s.Qualifications)
+                .FirstOrDefaultAsync(s => s.Id == id);
+        }
+
         public async Task<bool> ExistsWithEmailAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email))
@@ -32,6 +47,7 @@ namespace PortManagement.Infrastructure.StaffMembers
 
             var normalized = email.Trim().ToLower();
             return await _context.StaffMembers
+                .Include(s => s.Qualifications)
                 .FirstOrDefaultAsync(s => s.Email != null && s.Email.Value.ToLower() == normalized);
         }
 
@@ -52,6 +68,7 @@ namespace PortManagement.Infrastructure.StaffMembers
 
             var term = searchTerm.Trim().ToLower();
             return await _context.StaffMembers
+                .Include(s => s.Qualifications)
                 .Where(s => s.ShortName != null && s.ShortName.Value.ToLower().Contains(term))
                 .ToListAsync();
         }
