@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using PortManagement.Domain.StorageAreas;
 
 namespace PortManagement.Domain.Docks
 {
@@ -10,5 +12,6 @@ namespace PortManagement.Domain.Docks
         public double Length { get; set; }
         public double Depth { get; set; }
         public double MaxDraft { get; set; }
+        public List<Guid> StorageAreas { get; set; }
     }
 }

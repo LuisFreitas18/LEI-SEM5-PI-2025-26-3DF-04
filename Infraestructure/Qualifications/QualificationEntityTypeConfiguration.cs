@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.Qualifications;
+using PortManagement.Infrastructure;
 
 namespace PortManagement.Infrastructure.Qualifications
 {
@@ -12,26 +13,32 @@ namespace PortManagement.Infrastructure.Qualifications
 
             builder.HasKey(q => q.Id);
 
+            // ID é mapeado para a coluna Code
             builder.Property(q => q.Id)
                 .HasConversion(
                     id => id.AsString(),
                     value => new QualificationCode(value))
-                .HasMaxLength(15);
-
-            builder.Property(q => q.Code)
+                .HasColumnName("Code")
                 .IsRequired()
                 .HasMaxLength(15);
 
+            // Code property - pode ser computed ou ignored se é igual ao ID
+            builder.Property(q => q.Code)
+                .HasColumnName("Code")  // Mesma coluna que ID
+                .IsRequired()
+                .HasMaxLength(15);
+
+            // Name como Owned Type
             builder.OwnsOne(q => q.Name, name =>
             {
                 name.Property(n => n.Value)
                     .HasColumnName("Name")
                     .IsRequired()
-                    .HasMaxLength(150);
+                    .HasMaxLength(100);
             });
 
-            // Unique constraint for Code
-            builder.HasIndex(q => q.Code)
+            // Unique constraint
+            builder.HasIndex(q => q.Id)
                 .IsUnique();
         }
     }

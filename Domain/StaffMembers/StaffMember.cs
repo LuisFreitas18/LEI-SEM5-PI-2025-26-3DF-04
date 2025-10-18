@@ -97,6 +97,25 @@ namespace PortManagement.Domain.StaffMembers
             Qualifications.Remove(qualification);
         }
 
+        public void UpdateQualifications(IEnumerable<Qualification> newQualifications)
+        {
+            if (newQualifications == null)
+                throw new BusinessRuleValidationException("Qualifications list cannot be null.");
+
+            // Clear existing qualifications and add new ones
+            Qualifications.Clear();
+            foreach (var qual in newQualifications)
+            {
+                if (qual == null)
+                    throw new BusinessRuleValidationException("Qualification cannot be null.");
+                
+                if (Qualifications.Any(q => q.Id.Equals(qual.Id)))
+                    throw new BusinessRuleValidationException($"Duplicate qualification '{qual.Code}' in the list.");
+
+                Qualifications.Add(qual);
+            }
+        }
+
         public IReadOnlyCollection<Qualification> GetQualifications()
         {
             return Qualifications.ToList().AsReadOnly();

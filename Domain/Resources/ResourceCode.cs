@@ -5,6 +5,10 @@ namespace PortManagement.Domain.Resources
 {
     public class ResourceCode : EntityId
     {
+
+        protected ResourceCode() : base("")
+        {
+        }
         [JsonConstructor]
         public ResourceCode(string value) : base(ValidateAndNormalize(value))
         {

@@ -42,7 +42,11 @@ namespace PortManagement.Controllers.Docks
 
             if (dock == null)
             {
-                return NotFound();
+                return NotFound(new
+                {
+                    error = "Dock not found",
+                    message = $"No dock found with ID: {id}"
+                });
             }
 
             return dock;
@@ -52,9 +56,36 @@ namespace PortManagement.Controllers.Docks
         [HttpPost]
         public async Task<ActionResult<DockDto>> Create(CreatingDockDto dto)
         {
-            var dock = await _service.AddAsync(dto);
-
-            return CreatedAtAction(nameof(GetById), new { id = dock.Id }, dock);
+            try
+            {
+                var dock = await _service.AddAsync(dto);
+                return CreatedAtAction(nameof(GetById), new { id = dock.Id }, dock);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Validation Error",
+                    message = ex.Message
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
         }
 
         // PUT: api/Docks/5
@@ -63,7 +94,11 @@ namespace PortManagement.Controllers.Docks
         {
             if (id != dto.Id)
             {
-                return BadRequest();
+                return BadRequest(new
+                {
+                    error = "ID Mismatch",
+                    message = "The ID in the URL does not match the ID in the request body"
+                });
             }
 
             try
@@ -72,13 +107,29 @@ namespace PortManagement.Controllers.Docks
 
                 if (dock == null)
                 {
-                    return NotFound();
+                    return NotFound(new
+                    {
+                        error = "Dock not found",
+                        message = $"No dock found with ID: {id}"
+                    });
                 }
                 return Ok(dock);
             }
             catch (BusinessRuleValidationException ex)
             {
-                return BadRequest(new { Message = ex.Message });
+                return BadRequest(new
+                {
+                    error = "Validation Error",
+                    message = ex.Message
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
             }
         }
 
@@ -92,7 +143,13 @@ namespace PortManagement.Controllers.Docks
 
                 if (dock == null)
                 {
-                    return NotFound();
+                    return NotFound(
+                        new
+                        {
+                            error = "Dock not found",
+                            message = $"No dock found with ID: {id}"
+                        }
+                    );
                 }
 
                 return Ok(dock);

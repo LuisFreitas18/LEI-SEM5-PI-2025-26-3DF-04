@@ -8,45 +8,58 @@ namespace PortManagement.Domain.Resources
         public double? TruckContainersPerTrip { get; private set; }
         public double? TruckAverageSpeedPerHour { get; private set; }
 
+        public ResourceCapacity(double? craneContainersPerHour = null, 
+                               double? truckContainersPerTrip = null, 
+                               double? truckAverageSpeedPerHour = null)
+        {
+            // Validar apenas se os valores fornecidos são válidos
+            if (craneContainersPerHour.HasValue && craneContainersPerHour.Value <= 0)
+                throw new BusinessRuleValidationException("Crane capacity must be positive.");
+
+            if (truckContainersPerTrip.HasValue && truckContainersPerTrip.Value <= 0)
+                throw new BusinessRuleValidationException("Truck containers per trip must be positive.");
+
+            if (truckAverageSpeedPerHour.HasValue && truckAverageSpeedPerHour.Value <= 0)
+                throw new BusinessRuleValidationException("Truck average speed must be positive.");
+
+            CraneContainersPerHour = craneContainersPerHour;
+            TruckContainersPerTrip = truckContainersPerTrip;
+            TruckAverageSpeedPerHour = truckAverageSpeedPerHour;
+        }
+
         // For EF Core
         protected ResourceCapacity() { }
 
-        // Para Crane (STS_Crane, YardCrane)
-        public static ResourceCapacity ForCrane(double containersPerHour)
+        // ✅ VALIDAÇÃO CONTEXTUAL CORRIGIDA
+        public void ValidateForResourceType(ResourceType resourceType)
         {
-            if (containersPerHour <= 0)
-                throw new BusinessRuleValidationException("Crane containers per hour must be greater than zero.");
-
-            return new ResourceCapacity
+            if (resourceType.IsMovable)
             {
-                CraneContainersPerHour = containersPerHour
-            };
-        }
-
-        // Para Truck
-        public static ResourceCapacity ForTruck(double containersPerTrip, double averageSpeedPerHour)
-        {
-            if (containersPerTrip <= 0)
-                throw new BusinessRuleValidationException("Truck containers per trip must be greater than zero.");
-            if (averageSpeedPerHour <= 0)
-                throw new BusinessRuleValidationException("Truck average speed per hour must be greater than zero.");
-
-            return new ResourceCapacity
+                // Resources móveis
+                if (resourceType.MovableType == MovableResourceType.Truck) // = 1
+                {
+                    if (!TruckContainersPerTrip.HasValue)
+                        throw new BusinessRuleValidationException("Truck capacity (containers/trip) is required.");
+                    if (!TruckAverageSpeedPerHour.HasValue)
+                        throw new BusinessRuleValidationException("Truck average speed is required.");
+                }
+                else if (resourceType.MovableType == MovableResourceType.YardCrane) // = 0
+                {
+                    if (!CraneContainersPerHour.HasValue)
+                        throw new BusinessRuleValidationException("Yard Crane capacity (containers/hour) is required.");
+                }
+                // Futuros types móveis (Forklift, etc.) podem não ter capacidades obrigatórias
+            }
+            else
             {
-                TruckContainersPerTrip = containersPerTrip,
-                TruckAverageSpeedPerHour = averageSpeedPerHour
-            };
-        }
-
-        public override string ToString()
-        {
-            if (CraneContainersPerHour.HasValue)
-                return $"Crane: {CraneContainersPerHour} containers/hour";
-            
-            if (TruckContainersPerTrip.HasValue && TruckAverageSpeedPerHour.HasValue)
-                return $"Truck: {TruckContainersPerTrip} containers/trip, {TruckAverageSpeedPerHour} km/h";
-
-            return "No capacity defined";
+                // Resources estáticos (todas as gruas imóveis)
+                if (resourceType.StaticType == StaticResourceType.STS_Crane) // = 0
+                {
+                    if (!CraneContainersPerHour.HasValue)
+                        throw new BusinessRuleValidationException("STS Crane capacity (containers/hour) is required.");
+                }
+                // Futuros static types podem ter validações diferentes
+            }
         }
 
         public override bool Equals(object obj)
@@ -59,7 +72,7 @@ namespace PortManagement.Domain.Resources
 
         public override int GetHashCode()
         {
-            return (CraneContainersPerHour, TruckContainersPerTrip, TruckAverageSpeedPerHour).GetHashCode();
+            return System.HashCode.Combine(CraneContainersPerHour, TruckContainersPerTrip, TruckAverageSpeedPerHour);
         }
     }
 }

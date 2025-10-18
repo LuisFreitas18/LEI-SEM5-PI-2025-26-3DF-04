@@ -72,5 +72,53 @@ namespace PortManagement.Controllers.StaffMembers
                 return BadRequest(new { Message = ex.Message });
             }
         }
+
+        [HttpPatch("{id}")]
+        public async Task<ActionResult<StaffMemberDto>> Patch(string id, PatchingStaffMemberDto dto)
+        {
+            if (!string.IsNullOrWhiteSpace(dto.Id) && dto.Id != id)
+                return BadRequest("Cannot change 'id'.");
+            dto.Id = id;
+
+            try
+            {
+                var updated = await _service.PatchAsync(dto);
+                if (updated == null)
+                    return NotFound();
+                return Ok(updated);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpPost("{id}/qualifications/{qualificationCode}")]
+        public async Task<ActionResult<StaffMemberDto>> AddQualification(string id, string qualificationCode)
+        {
+            try
+            {
+                var updated = await _service.AddQualificationAsync(id, qualificationCode);
+                return Ok(updated);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpDelete("{id}/qualifications/{qualificationCode}")]
+        public async Task<ActionResult<StaffMemberDto>> RemoveQualification(string id, string qualificationCode)
+        {
+            try
+            {
+                var updated = await _service.RemoveQualificationAsync(id, qualificationCode);
+                return Ok(updated);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
     }
 }
