@@ -8,6 +8,8 @@ namespace PortManagement.Domain.Resources
         public MovableResourceType? MovableType { get; private set; }
         public StaticResourceType? StaticType { get; private set; }
 
+        protected ResourceType() { }
+
         public ResourceType(MovableResourceType movableType)
         {
             IsMovable = true;

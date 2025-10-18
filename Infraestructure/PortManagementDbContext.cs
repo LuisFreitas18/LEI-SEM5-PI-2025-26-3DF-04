@@ -7,6 +7,7 @@ using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.StaffMembers;
+using PortManagement.Domain.Resources;
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
 using PortManagement.Infrastructure.Docks;
@@ -15,6 +16,7 @@ using PortManagement.Infrastructure.Qualifications;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.StaffMembers;
+using PortManagement.Infrastructure.Resources; 
 
 
 namespace PortManagement.Infrastructure
@@ -33,13 +35,27 @@ namespace PortManagement.Infrastructure
         public DbSet<ShippingAgentRepresentative> ShippingAgentRepresentatives { get; set; }
         
         public DbSet<StaffMember> StaffMembers { get; set; }
-        
+
+        public DbSet<Resource> Resources{ get; set; }
+
         public PortManagementDbContext(DbContextOptions options) : base(options)
         {
         }
+        
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Explicit ignore de Value Objects
+            modelBuilder.Ignore<QualificationCode>();
+            modelBuilder.Ignore<ResourceCode>();
+            modelBuilder.Ignore<ResourceDescription>();
+            modelBuilder.Ignore<ResourceCapacity>();
+            modelBuilder.Ignore<SetupTime>();
+            modelBuilder.Ignore<ResourceType>();
+            modelBuilder.Ignore<VesselTypeId>();
+            modelBuilder.Ignore<VesselId>();
+            modelBuilder.Ignore<DockId>();
+
             modelBuilder.ApplyConfiguration(new VesselTypeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new DockEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new VesselEntityTypeConfiguration());
@@ -48,6 +64,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.ApplyConfiguration(new ShippingAgentRepresentativeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new StaffMemberEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new ResourceEntityTypeConfiguration());
         }
     }
 }

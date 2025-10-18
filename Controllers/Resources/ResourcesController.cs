@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using PortManagement.Domain.Shared;
+using PortManagement.Domain.Resources;
+
+namespace PortManagement.Controllers.Resources
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ResourcesController : ControllerBase
+    {
+        private readonly ResourceService _service;
+
+        public ResourcesController(ResourceService service)
+        {
+            _service = service;
+        }
+
+        // GET: api/resources
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<ResourceDto>>> GetAll(
+            [FromQuery] string search = null)
+        {
+            if (!string.IsNullOrEmpty(search))
+            {
+                var results = await _service.SearchAsync(search);
+                return Ok(results);
+            }
+
+            return await _service.GetAllAsync();
+        }
+
+        // GET: api/resources/STS_CRANE_01
+        [HttpGet("{code}")]
+        public async Task<ActionResult<ResourceDto>> GetByCode(string code)
+        {
+            var resource = await _service.GetByCodeAsync(code);
+            if (resource == null)
+                return NotFound(new { 
+                    error = "Resource not found", 
+                    message = $"No resource found with code: {code}" 
+                });
+
+            return resource;
+        }
+
+        // POST: api/resources
+        [HttpPost]
+        public async Task<ActionResult<ResourceDto>> Create(CreatingResourceDto dto)
+        {
+            try
+            {
+                var resource = await _service.AddAsync(dto);
+                return CreatedAtAction(nameof(GetByCode), new { code = resource.Code }, resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // PUT: api/resources/STS_CRANE_01
+        [HttpPut("{code}")]
+        public async Task<ActionResult<ResourceDto>> Update(string code, CreatingResourceDto dto)
+        {
+            if (code != dto.Code)
+                return BadRequest(new { 
+                    error = "Code Mismatch",
+                    message = "The code in the URL does not match the code in the request body"
+                });
+
+            try
+            {
+                var resource = await _service.UpdateAsync(code, dto);
+                if (resource == null)
+                    return NotFound(new { 
+                        error = "Resource not found", 
+                        message = $"No resource found with code: {code}" 
+                    });
+
+                return Ok(resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // PATCH: api/resources/STS_CRANE_01/deactivate
+        [HttpPatch("{code}/deactivate")]
+        public async Task<ActionResult<ResourceDto>> Deactivate(string code)
+        {
+            try
+            {
+                var resource = await _service.DeactivateAsync(code);
+                if (resource == null)
+                    return NotFound(new { 
+                        error = "Resource not found", 
+                        message = $"No resource found with code: {code}" 
+                    });
+
+                return Ok(resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // PATCH: api/resources/STS_CRANE_01/activate
+        [HttpPatch("{code}/activate")]
+        public async Task<ActionResult<ResourceDto>> Activate(string code)
+        {
+            try
+            {
+                var resource = await _service.ActivateAsync(code);
+                if (resource == null)
+                    return NotFound(new { 
+                        error = "Resource not found", 
+                        message = $"No resource found with code: {code}" 
+                    });
+
+                return Ok(resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+    }
+}

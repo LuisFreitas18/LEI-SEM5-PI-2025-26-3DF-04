@@ -1,0 +1,95 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PortManagement.Domain.Qualifications;  // ✅ ADICIONAR ESTE IMPORT
+using PortManagement.Infrastructure;   
+using PortManagement.Domain.Resources;
+using System.Collections.Generic; 
+using System.Linq;
+using System;
+
+
+
+
+namespace PortManagement.Infrastructure.Resources
+{
+    internal class ResourceEntityTypeConfiguration : IEntityTypeConfiguration<Resource>
+    {
+        public void Configure(EntityTypeBuilder<Resource> builder)
+        {
+            builder.ToTable("Resources", SchemaNames.PortManagement);
+
+            builder.HasKey(r => r.Id);
+
+            builder.Property(r => r.Id)
+                .HasConversion(
+                    id => id.AsString(),
+                    value => new ResourceCode(value))    
+                    .HasColumnName("Code") 
+                    .IsRequired()
+                    .HasMaxLength(20);
+
+            
+
+            // Resource Description
+            builder.OwnsOne(r => r.Description, desc =>
+            {
+                desc.Property(d => d.Value)
+                    .HasColumnName("Description")
+                    .IsRequired()
+                    .HasMaxLength(500);
+            });
+
+            // Resource Type
+            builder.OwnsOne(r => r.Type, type =>
+            {
+                type.Property(t => t.IsMovable)
+                    .HasColumnName("IsMovable")
+                    .IsRequired();
+
+                type.Property(t => t.MovableType)
+                    .HasColumnName("MovableType")
+                    .HasConversion<string>();
+
+                type.Property(t => t.StaticType)
+                    .HasColumnName("StaticType")
+                    .HasConversion<string>();
+            });
+
+            // Resource Capacity
+            builder.OwnsOne(r => r.Capacity, capacity =>
+            {
+                capacity.Property(c => c.CraneContainersPerHour)
+                    .HasColumnName("CraneContainersPerHour");
+
+                capacity.Property(c => c.TruckContainersPerTrip)
+                    .HasColumnName("TruckContainersPerTrip");
+
+                capacity.Property(c => c.TruckAverageSpeedPerHour)
+                    .HasColumnName("TruckAverageSpeedPerHour");
+            });
+
+            // Setup Time
+            builder.OwnsOne(r => r.SetupTime, setupTime =>
+            {
+                setupTime.Property(st => st.Seconds)
+                    .HasColumnName("SetupTimeSeconds")
+                    .IsRequired();
+            });
+
+            // Resource Status
+            builder.Property(r => r.Status)
+                .IsRequired()
+                .HasConversion<string>();
+
+            builder.Property("_requiredQualificationsAsString")
+                .HasColumnName("RequiredQualifications")
+                .HasMaxLength(1000)
+                .IsRequired(false); // Pode ser null/empty
+
+
+            // Unique constraint for Code
+            builder.HasIndex(r => r.Id)
+                .IsUnique();
+        }
+    }
+}

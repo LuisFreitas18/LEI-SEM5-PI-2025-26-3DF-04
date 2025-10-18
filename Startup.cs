@@ -13,6 +13,7 @@ using PortManagement.Domain.Docks;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.StaffMembers;
+using PortManagement.Domain.Resources;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -22,6 +23,7 @@ using PortManagement.Infrastructure.Docks;
 using PortManagement.Infrastructure.StorageAreas;
 using PortManagement.Infrastructure.Qualifications;
 using PortManagement.Infrastructure.StaffMembers;
+using PortManagement.Infrastructure.Resources;
 
 using Newtonsoft.Json;
 using PortManagement.Domain.ShippingAgents.Representatives;
@@ -106,6 +108,9 @@ namespace PortManagement
             
             services.AddTransient<IStaffMemberRepository, StaffMemberRepository>();
             services.AddTransient<StaffMemberService>();
+
+            services.AddTransient<IResourceRepository, ResourceRepository>();
+            services.AddTransient<ResourceService>();
         }
     }
 }
