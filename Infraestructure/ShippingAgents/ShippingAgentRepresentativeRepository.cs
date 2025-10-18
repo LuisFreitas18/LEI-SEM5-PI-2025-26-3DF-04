@@ -38,15 +38,15 @@ namespace PortManagement.Infrastructure.ShippingAgents
                 .AnyAsync(r => r.Credential.CitizenId == citizenId);
         }
 
-
-        public async Task AddAsync(ShippingAgentRepresentative representative)
+        // Override AddAsync from BaseRepository
+        public new async Task AddAsync(ShippingAgentRepresentative representative)
         {
             await _context.ShippingAgentRepresentatives.AddAsync(representative);
             await _context.SaveChangesAsync();
         }
 
-
-        public async Task<ShippingAgentRepresentative> GetByIdAsync(ShippingAgentRepresentativeId id)
+        // Override GetByIdAsync from BaseRepository
+        public new async Task<ShippingAgentRepresentative> GetByIdAsync(ShippingAgentRepresentativeId id)
         {
             return await _context.ShippingAgentRepresentatives
                 .FirstOrDefaultAsync(r => r.Id == id);
