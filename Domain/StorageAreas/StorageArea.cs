@@ -33,7 +33,7 @@ namespace PortManagement.Domain.StorageAreas
             if (!Enum.IsDefined(typeof(StorageTypeEnum), storageType))
                 throw new ArgumentException("Invalid StorageType.");
 
-            if (this.CurrentOccupancyTEU > maxCapacityTEU)
+            if (currentOccupancyTEU > maxCapacityTEU)
                 throw new BusinessRuleValidationException("CurrentOccupancyTEU cannot exceed MaxCapacityTEU.");
 
             if (string.IsNullOrWhiteSpace(location))

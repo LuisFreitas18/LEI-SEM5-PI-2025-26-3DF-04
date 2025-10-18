@@ -5,7 +5,7 @@ using PortManagement.Domain.Vessels.VesselTypes;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Shared;
 
-namespace PortManagement.Tests.Domain.Vessels.VesselTypes
+namespace Domain.Tests.Vessels
 {
     public class VesselTypeTests
     {
