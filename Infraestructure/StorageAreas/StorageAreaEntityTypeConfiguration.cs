@@ -29,11 +29,15 @@ namespace PortManagement.Infrastructure.StorageAreas
                 .IsRequired();
 
             builder.Property(sa => sa.Location)
-                .IsRequired();    
+                .IsRequired();
 
             builder.Property(sa => sa.StorageType)
                 .IsRequired()
                 .HasConversion<string>();
+                
+            // Add unique constraint for AreaId
+            builder.HasIndex(sa => sa.AreaId)
+                .IsUnique();
 
             // Relationship : StorageArea MANY-TO-MANY Docks
             builder.HasMany(sa => sa.Docks)

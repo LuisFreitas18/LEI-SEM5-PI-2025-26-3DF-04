@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using PortManagement.Domain.Shared;
 
-namespace PortManagement.Domain.VesselVisits.Cargo
+namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
 {
     public class CargoManifest
     {
@@ -23,18 +23,21 @@ namespace PortManagement.Domain.VesselVisits.Cargo
 
         public CargoManifest(List<string> containerISO, int numberOfContainers, bool isDangerousCargo, CargoTypeEnum cargoType)
         {
-            if (numberOfContainers <= 0)
-                throw new ArgumentException("Number of containers must be greater than zero");
-
-            if (CargoTypeExtensions.IsValidCargoType(cargoType.ToString()) == false)
-                throw new ArgumentException("Invalid CargoType Enum.");
-
-            ValidateAndSetContainerISOs(containerISO, numberOfContainers); 
-
             this.ContainerISO = containerISO;
             this.NumberOfContainers = numberOfContainers;
             this.IsDangerousCargo = isDangerousCargo;
             this.CargoType = cargoType;
+        }
+        
+        public void Validate()
+        {
+            if (NumberOfContainers <= 0)
+                throw new ArgumentException("NumberOfContainers must be greater than zero.");
+
+            if (ContainerISO == null || ContainerISO.Count != NumberOfContainers)
+                throw new ArgumentException("ContainerISO list must match NumberOfContainers.");
+
+            ValidateAndSetContainerISOs(ContainerISO, NumberOfContainers);
         }
 
         public void ChangeContainerISOs(List<string> containerISO)

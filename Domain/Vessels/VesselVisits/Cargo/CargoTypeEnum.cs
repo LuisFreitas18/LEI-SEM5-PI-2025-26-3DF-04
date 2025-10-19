@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel;
 
-namespace PortManagement.Domain.VesselVisits.Cargo
+namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
 {
     public enum CargoTypeEnum
     {
