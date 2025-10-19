@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.Vessels.VesselTypes;
 
 namespace PortManagement.Domain.Docks
 {
@@ -21,13 +22,15 @@ namespace PortManagement.Domain.Docks
         // Navigation : Docks MANY-TO-MANY StorageAreas
         public List<StorageArea> StorageAreas { get; private set; }
 
+        public List<VesselType> VesselTypes { get; private set; }
+
         public Dock()
         {
             // For EF
             StorageAreas = new List<StorageArea>(); 
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas) 
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes) 
         {
             this.Id = new DockId(Guid.NewGuid());
             this.DockName = dockName;
@@ -36,6 +39,8 @@ namespace PortManagement.Domain.Docks
             this.Depth = depth;
             this.MaxDraft = maxDraft;
             this.StorageAreas = storageAreas ?? new List<StorageArea>(); 
+            this.VesselTypes = vesselTypes ?? new List<VesselType>();
+
         }
 
         public void ChangeDockName(string dockName)
@@ -107,5 +112,13 @@ namespace PortManagement.Domain.Docks
                 StorageAreas.Remove(storageArea);
             }
         } 
+
+        public void ChangeVesselTypes(List<VesselType> vesselTypes)
+        {
+            if (vesselTypes == null)
+                throw new ArgumentNullException(nameof(vesselTypes));
+
+            this.VesselTypes = vesselTypes;   
+        }
     }
 }

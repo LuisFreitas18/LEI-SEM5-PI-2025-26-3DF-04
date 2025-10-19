@@ -42,7 +42,11 @@ namespace PortManagement.Infrastructure.Docks
             // Relationship : Docks MANY-TO-MANY StorageAreas
             builder.HasMany(d => d.StorageAreas)
                 .WithMany()
-                .UsingEntity("DockStorageAreas");    
+                .UsingEntity("DockStorageAreas");   
+
+            builder.HasMany(d => d.VesselTypes)
+                .WithMany()
+                .UsingEntity("DockVesselTypes"); 
         }
     }
 }

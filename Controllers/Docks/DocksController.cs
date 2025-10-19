@@ -23,14 +23,15 @@ namespace PortManagement.Controllers.Docks
         [HttpGet]
         public async Task<ActionResult<IEnumerable<DockDto>>> GetAll(
             [FromQuery] string name = null,
-            [FromQuery] string location = null)
+            [FromQuery] string location = null,
+            [FromQuery] string vesselTypeName = null)
         {
-            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(location))
+            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(location) && string.IsNullOrEmpty(vesselTypeName))
             {
                 return await _service.GetAllAsync();
             }
 
-            var results = await _service.SearchAsync(name, location);
+            var results = await _service.SearchAsync(name, location, vesselTypeName);
             return Ok(results);
         }
 

@@ -4,6 +4,7 @@ using Xunit;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Docks;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.Vessels.VesselTypes;
 
 namespace PortManagement.Domain.Tests.StorageAreas
 {
@@ -536,7 +537,8 @@ namespace PortManagement.Domain.Tests.StorageAreas
                 250.0,  // length
                 12.0,   // depth
                 10.0,   // maxDraft
-                new List<StorageArea>()
+                new List<StorageArea>(),
+                new List<VesselType>()
             );
         }
 
