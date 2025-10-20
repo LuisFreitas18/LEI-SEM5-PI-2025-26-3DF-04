@@ -17,9 +17,6 @@ namespace PortManagement.Domain.Resources
         
         public int SetupTimeSeconds { get; set; }
         
-        public string AssignedDockId { get; set; }
-        public string AssignedStorageAreaId { get; set; }
-        
         // Lista de qualifications necessárias (pode estar vazia)
         public List<string> RequiredQualificationCodes { get; set; }
 

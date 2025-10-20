@@ -235,10 +235,6 @@ rectangle Logistics {
         }
 
         class SetupTime <<value>>
-        class AssignedArea <<value>> {
-            dockId
-            storageAreaId
-        }
 
         Resource "1"-->"1" ResourceCode : id
         Resource "1"-->"1" ResourceDescription : has
@@ -246,7 +242,6 @@ rectangle Logistics {
         Resource "1"-->"1" ResourceCapacity : has
         Resource "1"-->"1" ResourceStatus : has
         Resource "1"-->"1" SetupTime : has
-        Resource "1"-->"0..1" AssignedArea : assigned to
 
         ResourceType "1"-->"1" MovableResourceType : classified by
         ResourceType "1"-->"1" StaticResourceType : classified by
