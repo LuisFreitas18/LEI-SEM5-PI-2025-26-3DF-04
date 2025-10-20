@@ -81,12 +81,32 @@ namespace PortManagement.Infrastructure.Resources
                 .IsRequired()
                 .HasConversion<string>();
 
-            builder.Property("_requiredQualificationsAsString")
-                .HasColumnName("RequiredQualifications")
-                .HasMaxLength(1000)
-                .IsRequired(false); // Pode ser null/empty
+                builder.HasMany<Qualification>()
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>(
+                    "ResourceQualifications",
+                    j => j.HasOne<Qualification>().WithMany().HasForeignKey("QualificationId"),
+                    j => j.HasOne<Resource>().WithMany().HasForeignKey("ResourceId"),
+                    j =>
+                    {
+                        j.HasKey("ResourceId", "QualificationId");
+                        j.ToTable("ResourceQualifications");
+                    });
 
 
+            // Assigned Area
+            builder.OwnsOne(r => r.AssignedArea, assignedArea =>
+            {
+                assignedArea.Property(a => a.DockId)
+                    .HasColumnName("AssignedDockId")
+                    .HasMaxLength(50)
+                    .IsRequired(false);
+
+                assignedArea.Property(a => a.StorageAreaId)
+                    .HasColumnName("AssignedStorageAreaId")
+                    .HasMaxLength(50)
+                    .IsRequired(false);
+            });
             // Unique constraint for Code
             builder.HasIndex(r => r.Id)
                 .IsUnique();

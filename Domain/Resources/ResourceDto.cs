@@ -20,6 +20,10 @@ namespace PortManagement.Domain.Resources
         public string FormattedSetupTime { get; set; }
         public List<string> RequiredQualifications { get; set; }
 
+        public string AssignedDockId { get; set; }
+        public string AssignedStorageAreaId { get; set; }
+        public string AssignedAreaDisplay { get; set; }
+
         public ResourceDto()
         {
             RequiredQualifications = new List<string>();

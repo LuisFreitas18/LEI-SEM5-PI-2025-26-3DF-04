@@ -55,6 +55,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.Ignore<VesselTypeId>();
             modelBuilder.Ignore<VesselId>();
             modelBuilder.Ignore<DockId>();
+            modelBuilder.Ignore<AssignedArea>();
 
             modelBuilder.ApplyConfiguration(new VesselTypeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new DockEntityTypeConfiguration());

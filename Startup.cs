@@ -110,7 +110,14 @@ namespace PortManagement
             services.AddTransient<StaffMemberService>();
 
             services.AddTransient<IResourceRepository, ResourceRepository>();
-            services.AddTransient<ResourceService>();
+            services.AddTransient<ResourceService>(provider =>
+            new ResourceService(
+                provider.GetService<IUnitOfWork>(),
+                provider.GetService<IResourceRepository>(),
+                provider.GetService<IQualificationRepository>(),
+                provider.GetService<IDockRepository>(),           
+                provider.GetService<IStorageAreaRepository>()     
+            ));
         }
     }
 }

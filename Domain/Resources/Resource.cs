@@ -15,31 +15,13 @@ namespace PortManagement.Domain.Resources
         public ResourceStatus Status { get; private set; }
         public SetupTime SetupTime { get; private set; } // CORRIGIDO: Value Object
         
+        public AssignedArea AssignedArea { get; private set; }
+        
         // Navigation: Resource MANY-TO-MANY Qualifications (requirements)
         private readonly List<QualificationCode> _requiredQualifications;
         public IReadOnlyList<QualificationCode> RequiredQualifications => _requiredQualifications.AsReadOnly();
 
-        private string _requiredQualificationsAsString
-        {
-            get => _requiredQualifications?.Count > 0 
-                ? string.Join(',', _requiredQualifications.Select(q => q.AsString()))
-                : string.Empty;
-            set
-            {
-                if (_requiredQualifications == null)
-                    return; // Durante construção do EF Core
-                
-                _requiredQualifications.Clear();
-                if (!string.IsNullOrEmpty(value))
-                {
-                    var codes = value.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                    foreach (var code in codes)
-                    {
-                        _requiredQualifications.Add(new QualificationCode(code.Trim()));
-                    }
-                }
-            }
-        }
+        
 
         protected Resource()
         {
@@ -47,7 +29,7 @@ namespace PortManagement.Domain.Resources
         }
 
         public Resource(string code, ResourceDescription description, ResourceType type, 
-                       ResourceCapacity capacity, SetupTime setupTime)
+                       ResourceCapacity capacity, SetupTime setupTime, AssignedArea assignedArea = null)
         {
             if (string.IsNullOrWhiteSpace(code))
                 throw new BusinessRuleValidationException("Resource code cannot be empty.");
@@ -60,6 +42,7 @@ namespace PortManagement.Domain.Resources
             this.Type = type ?? throw new BusinessRuleValidationException("Resource type is required.");
             this.Capacity = capacity ?? throw new BusinessRuleValidationException("Resource capacity is required.");
             this.SetupTime = setupTime ?? throw new BusinessRuleValidationException("Setup time is required.");
+            this.AssignedArea = assignedArea;
             this.Status = ResourceStatus.Active;
             
             _requiredQualifications = new List<QualificationCode>();
@@ -123,6 +106,16 @@ namespace PortManagement.Domain.Resources
             _requiredQualifications.Remove(qualificationCode);
         }
 
+
+
+        public void UpdateAssignedArea (AssignedArea assignedArea){
+            this.AssignedArea = assignedArea;
+        }
+
+            public void RemoveAssignedArea()
+        {
+            this.AssignedArea = null;
+        }
         public bool IsAvailable => Status == ResourceStatus.Active;
 
 
