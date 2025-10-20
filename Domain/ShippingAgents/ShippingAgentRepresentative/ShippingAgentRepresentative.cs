@@ -25,7 +25,6 @@ public class ShippingAgentRepresentative : Entity<ShippingAgentRepresentativeId>
         Credential = credential ?? throw new ArgumentNullException(nameof(credential));
     }
 
-    // ✅ Add this method here
     public void UpdateDetails(RepresentativeName name, string citizenId, string nationality, string email, string phoneNumber)
     {
         UpdateName(name);

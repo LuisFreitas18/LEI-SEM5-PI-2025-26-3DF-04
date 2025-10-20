@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 using PortManagement.Domain.Shared;
 
 namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
@@ -21,6 +22,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
             ContainerISO = new List<string>();
         }
 
+        [JsonConstructor]
         public CargoManifest(List<string> containerISO, int numberOfContainers, bool isDangerousCargo, CargoTypeEnum cargoType)
         {
             this.ContainerISO = containerISO;

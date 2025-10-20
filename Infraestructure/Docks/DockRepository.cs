@@ -20,6 +20,7 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+                .Include(d => d.VesselVisits)
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
@@ -28,6 +29,7 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+                .Include(d => d.VesselVisits)
                 .ToListAsync();
         }
 
@@ -47,6 +49,7 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+                .Include(d => d.VesselVisits)
                 .FirstOrDefaultAsync(d => d.DockName == dockName);
         }
 

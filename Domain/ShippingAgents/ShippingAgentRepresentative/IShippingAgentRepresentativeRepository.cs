@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using PortManagement.Domain.ShippingAgents.Representatives;
 
-namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
+namespace PortManagement.Domain.ShippingAgents.Representatives
 {
     public interface IShippingAgentRepresentativeRepository
     {

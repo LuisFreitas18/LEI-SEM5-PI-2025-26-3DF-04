@@ -36,8 +36,8 @@ namespace PortManagement.Domain.Docks
                 Depth = dock.Depth,
                 MaxDraft = dock.MaxDraft,
                 StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
-
+                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = dock.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             });
 
             return listDto;
@@ -59,7 +59,8 @@ namespace PortManagement.Domain.Docks
                 Depth = dock.Depth,
                 MaxDraft = dock.MaxDraft,
                 StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
+                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = dock.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             };
         }
 
@@ -104,8 +105,8 @@ namespace PortManagement.Domain.Docks
                 Depth = dock.Depth,
                 MaxDraft = dock.MaxDraft,
                 StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
-
+                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = dock.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             };
         }
 
@@ -158,7 +159,8 @@ namespace PortManagement.Domain.Docks
                 Depth = dock.Depth,
                 MaxDraft = dock.MaxDraft,
                 StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
+                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = dock.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             };
         }
 
@@ -181,7 +183,8 @@ namespace PortManagement.Domain.Docks
                 Depth = dock.Depth,
                 MaxDraft = dock.MaxDraft,
                 StorageAreas = dock.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
+                VesselTypes = dock.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = dock.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             };
         }
 
@@ -209,7 +212,8 @@ namespace PortManagement.Domain.Docks
                 Depth = d.Depth,
                 MaxDraft = d.MaxDraft,
                 StorageAreas = d.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
-                VesselTypes = d.VesselTypes.ConvertAll(vt => vt.Id.AsGuid())
+                VesselTypes = d.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
+                VesselVisits = d.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
             });
         }
     }

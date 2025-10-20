@@ -29,7 +29,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId
+                VesselTypeId = v.VesselTypeId,
+                VesselVisits = v.VesselVisits
             });
 
             return listDto;
@@ -51,7 +52,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId
+                VesselTypeId = v.VesselTypeId,
+                VesselVisits = v.VesselVisits
             };
         }
 
@@ -76,7 +78,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId
+                VesselTypeId = vessel.VesselTypeId,
+                VesselVisits = vessel.VesselVisits
             };
         }
 
@@ -111,7 +114,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId
+                VesselTypeId = vessel.VesselTypeId,
+                VesselVisits = vessel.VesselVisits
             };
         }
 
@@ -133,7 +137,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId
+                VesselTypeId = vessel.VesselTypeId,
+                VesselVisits = vessel.VesselVisits
             };
         }
 
@@ -161,7 +166,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId
+                VesselTypeId = v.VesselTypeId,
+                VesselVisits = v.VesselVisits
             });
         }
     }

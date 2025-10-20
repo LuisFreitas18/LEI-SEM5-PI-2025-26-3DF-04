@@ -1,3 +1,4 @@
+using System;
 using Newtonsoft.Json;
 using PortManagement.Domain.Shared;
 
@@ -6,10 +7,10 @@ namespace PortManagement.Domain.Resources
     public class ResourceCode : EntityId
     {
 
-        protected ResourceCode() : base("")
+        [JsonConstructor]
+        public ResourceCode(Guid value) : base(value)
         {
         }
-        [JsonConstructor]
         public ResourceCode(string value) : base(ValidateAndNormalize(value))
         {
         }
