@@ -8,5 +8,7 @@ namespace PortManagement.Domain.Docks
         Task<bool> ExistsWithDockNameAsync(string dockName);
         Task<Dock> GetByDockNameAsync(string dockName);
         Task<bool> ExistsWithDockNameExceptIdAsync(string dockName, DockId excludeId);
+        
+        Task<bool> IsDockLinkedToStorageAreaAsync(string dockName, string storageAreaId);
     }
 }

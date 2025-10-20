@@ -101,7 +101,7 @@ namespace PortManagement.Domain.Resources
             var newSetupTime = new SetupTime(dto.SetupTimeSeconds);
             var newAssignedArea = CreateAssignedArea(dto);
 
-
+        
             newCapacity.ValidateForResourceType(newResourceType);
 
             // Update properties
@@ -176,7 +176,7 @@ namespace PortManagement.Domain.Resources
         {
             if (!string.IsNullOrWhiteSpace(dockId))
             {
-                var dockExists = await _dockRepo.ExistsWithNameAsync(dockId);
+                var dockExists = await _dockRepo.ExistsWithDockNameAsync(dockId);
                 if (!dockExists)
                     throw new BusinessRuleValidationException($"Dock with ID '{dockId}' does not exist.");
             }

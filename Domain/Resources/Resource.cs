@@ -14,7 +14,7 @@ namespace PortManagement.Domain.Resources
         public ResourceCapacity Capacity { get; private set; }
         public ResourceStatus Status { get; private set; }
         public SetupTime SetupTime { get; private set; } // CORRIGIDO: Value Object
-        
+
         public AssignedArea AssignedArea { get; private set; }
         
         // Navigation: Resource MANY-TO-MANY Qualifications (requirements)

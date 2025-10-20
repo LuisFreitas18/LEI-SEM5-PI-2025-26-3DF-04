@@ -16,7 +16,7 @@ namespace PortManagement.Domain.Resources
         public double? TruckAverageSpeedPerHour { get; set; }
         
         public int SetupTimeSeconds { get; set; }
-        
+
         public string AssignedDockId { get; set; }
         public string AssignedStorageAreaId { get; set; }
         

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +59,35 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks.AnyAsync(d =>
                 d.DockName == dockName &&
                 !d.Id.Equals(excludeId));
+        }
+        public async Task<bool> IsDockLinkedToStorageAreaAsync(string dockName, string storageAreaId)
+        {
+            if (string.IsNullOrWhiteSpace(dockName) || string.IsNullOrWhiteSpace(storageAreaId))
+                return false;
+
+            
+            var dock = await _context.Docks
+                .AsNoTracking()
+                .Include(d => d.StorageAreas)
+                .FirstOrDefaultAsync(d => d.DockName == dockName);
+
+            
+            if (dock?.StorageAreas == null || dock.StorageAreas.Count == 0)
+                return false;
+
+            
+            var normalizedAreaId = storageAreaId.Trim();
+            
+            foreach (var storageArea in dock.StorageAreas)
+            {
+                if (storageArea.AreaId != null && 
+                    string.Equals(storageArea.AreaId.Trim(), normalizedAreaId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
