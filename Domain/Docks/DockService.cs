@@ -89,7 +89,7 @@ namespace PortManagement.Domain.Docks
                 vesselTypesToAssign.Add(vesselType);
             }
             
-            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign, vesselTypesToAssign);
+            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign, vesselTypesToAssign,null);
 
             await this._repo.AddAsync(dock);
 

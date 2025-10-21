@@ -45,6 +45,10 @@ namespace PortManagement.Infrastructure
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            //Rever depois !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+            modelBuilder.Entity<VesselType>().Ignore(vt => vt.Docks);
+            modelBuilder.Entity<Dock>().Ignore(d => d.VesselTypes);
+
             // Explicit ignore de Value Objects
             modelBuilder.Ignore<QualificationCode>();
             modelBuilder.Ignore<ResourceCode>();
@@ -52,9 +56,10 @@ namespace PortManagement.Infrastructure
             modelBuilder.Ignore<ResourceCapacity>();
             modelBuilder.Ignore<SetupTime>();
             modelBuilder.Ignore<ResourceType>();
+           
             modelBuilder.Ignore<VesselTypeId>();
             modelBuilder.Ignore<VesselId>();
-            modelBuilder.Ignore<DockId>();
+            
 
             modelBuilder.ApplyConfiguration(new VesselTypeEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new DockEntityTypeConfiguration());

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Resources;
 
 namespace PortManagement.Domain.Docks
 {
@@ -24,13 +25,17 @@ namespace PortManagement.Domain.Docks
 
         public List<VesselType> VesselTypes { get; private set; }
 
+        public List<Resource> AssignedResources { get; private set; }
+
         public Dock()
         {
             // For EF
             StorageAreas = new List<StorageArea>(); 
+            VesselTypes = new List<VesselType>();
+            AssignedResources = new List<Resource>();
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes) 
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> assignedResources) 
         {
             this.Id = new DockId(Guid.NewGuid());
             this.DockName = dockName;
@@ -38,8 +43,9 @@ namespace PortManagement.Domain.Docks
             this.Length = length;
             this.Depth = depth;
             this.MaxDraft = maxDraft;
-            this.StorageAreas = storageAreas ?? new List<StorageArea>(); 
+            this.StorageAreas = storageAreas ?? new List<StorageArea>();
             this.VesselTypes = vesselTypes ?? new List<VesselType>();
+            this.AssignedResources = assignedResources ?? new List<Resource>();
 
         }
 

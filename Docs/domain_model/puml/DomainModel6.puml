@@ -246,8 +246,8 @@ rectangle Logistics {
         ResourceType "1"-->"1" MovableResourceType : classified by
         ResourceType "1"-->"1" StaticResourceType : classified by
 
-        ' MANY-TO-MANY
-        Dock "*"-->"*" Resource : has
+        ' Resource assignment to Dock (unidirectional from Resource)
+        Resource "*"-->"0..1" Dock : assigned
 
         ' MANY-TO-MANY
         VesselVisit "*"-->"*" Resource : uses

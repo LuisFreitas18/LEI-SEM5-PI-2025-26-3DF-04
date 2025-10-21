@@ -89,5 +89,25 @@ namespace PortManagement.Infrastructure.Resources
                 .Where(r => r.RequiredQualifications.Any(q => q.AsString() == normalizedCode))
                 .ToListAsync();
         }
+
+
+        public async Task<List<Resource>> GetResourcesAssignedToDockAsync(string dockId)
+        {
+            if (string.IsNullOrWhiteSpace(dockId))
+                return new List<Resource>();
+
+            return await _context.Resources
+                .Include(r => r.AssignedDocks)
+                .Where(r => r.AssignedDocks.Any(d => d.Id.AsString() == dockId))
+                .ToListAsync();
+        }
+
+        public async Task<List<Resource>> GetUnassignedResourcesAsync()
+        {
+            return await _context.Resources
+                .Include(r => r.AssignedDocks)
+                .Where(r => !r.AssignedDocks.Any())
+                .ToListAsync();
+        }
     }
 }

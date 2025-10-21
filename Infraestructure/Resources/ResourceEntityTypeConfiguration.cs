@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.Qualifications;  // ✅ ADICIONAR ESTE IMPORT
-using PortManagement.Infrastructure;   
+using PortManagement.Infrastructure;
 using PortManagement.Domain.Resources;
+using PortManagement.Domain.Docks;
 using System.Collections.Generic; 
 using System.Linq;
 using System;
@@ -68,6 +69,26 @@ namespace PortManagement.Infrastructure.Resources
                     .HasColumnName("TruckAverageSpeedPerHour");
             });
 
+            
+            builder.HasMany(r => r.AssignedDocks)
+            .WithMany(d => d.AssignedResources)
+            .UsingEntity<Dictionary<string, object>>(
+                "ResourceDocks",
+                j => j.HasOne<Dock>()
+                        .WithMany()
+                        .HasForeignKey("DockId")
+                        .OnDelete(DeleteBehavior.Cascade),
+                j => j.HasOne<Resource>()
+                        .WithMany()
+                        .HasForeignKey("ResourceCode")
+                        .OnDelete(DeleteBehavior.Cascade),
+                j =>
+                {
+                    j.HasKey("ResourceCode", "DockId");
+                    j.ToTable("ResourceDocks");
+                }
+            );
+
             // Setup Time
             builder.OwnsOne(r => r.SetupTime, setupTime =>
             {
@@ -81,10 +102,24 @@ namespace PortManagement.Infrastructure.Resources
                 .IsRequired()
                 .HasConversion<string>();
 
-            builder.Property("_requiredQualificationsAsString")
-                .HasColumnName("RequiredQualifications")
-                .HasMaxLength(1000)
-                .IsRequired(false); // Pode ser null/empty
+            builder.HasMany<Qualification>()
+            .WithMany()
+            .UsingEntity<Dictionary<string, object>>(
+                "ResourceQualifications",
+                j => j.HasOne<Qualification>()
+                    .WithMany()
+                    .HasForeignKey("QualificationCode")
+                    .OnDelete(DeleteBehavior.Cascade),
+                j => j.HasOne<Resource>()
+                    .WithMany()
+                    .HasForeignKey("ResourceCode")
+                    .OnDelete(DeleteBehavior.Cascade),
+                j =>
+                {
+                    j.HasKey("ResourceCode", "QualificationCode");
+                    j.ToTable("ResourceQualifications");
+                }
+            );
 
 
             // Unique constraint for Code

@@ -14,5 +14,9 @@ namespace PortManagement.Domain.Resources
         Task<List<Resource>> GetResourcesByStatusAsync(ResourceStatus status);
         Task<List<Resource>> GetResourcesByTypeAsync(bool isMovable);
         Task<List<Resource>> GetResourcesRequiringQualificationAsync(string qualificationCode);
+
+        Task<List<Resource>> GetResourcesAssignedToDockAsync(string dockId);
+
+        Task<List<Resource>> GetUnassignedResourcesAsync();
     }
 }
