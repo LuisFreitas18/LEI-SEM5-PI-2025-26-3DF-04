@@ -1,15 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PortManagement.Domain.Qualifications;  // ✅ ADICIONAR ESTE IMPORT
-using PortManagement.Infrastructure;
+using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.Docks;
 using System.Collections.Generic; 
-using System.Linq;
-using System;
-
-
-
 
 namespace PortManagement.Infrastructure.Resources
 {
@@ -121,6 +115,10 @@ namespace PortManagement.Infrastructure.Resources
                 }
             );
 
+            // Relationship : Resource MANY-TO-MANY VesselVisits
+            builder.HasMany(r => r.VesselVisits)
+                .WithMany(vv => vv.Resources)
+                .UsingEntity("VesselVisitResources");
 
             // Unique constraint for Code
             builder.HasIndex(r => r.Id)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Qualifications;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.StaffMembers
 {
@@ -16,6 +17,9 @@ namespace PortManagement.Domain.StaffMembers
         public ICollection<Qualification> Qualifications { get; private set; } = new List<Qualification>();
         public AuditRecord AuditRecord { get; private set; }
 
+        // Navigation : StaffMember MANY-TO-MANY VesselVisits
+        public List<VesselVisit> VesselVisits { get; private set; }
+
         protected StaffMember() { }
 
         public StaffMember(StaffId id, ShortName name, StaffEmail email, StaffPhone phone, OperationalWindow window)
@@ -26,6 +30,7 @@ namespace PortManagement.Domain.StaffMembers
             Phone = phone ?? throw new BusinessRuleValidationException("Phone is required.");
             OperationalWindow = window ?? throw new BusinessRuleValidationException("Operational window is required.");
             Status = StaffStatus.Available;
+            VesselVisits = new List<VesselVisit>();
         }
 
         public void SetUnavailable() => Status = StaffStatus.Unavailable;

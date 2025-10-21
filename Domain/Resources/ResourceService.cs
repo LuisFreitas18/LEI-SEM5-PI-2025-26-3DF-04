@@ -252,6 +252,7 @@ namespace PortManagement.Domain.Resources
                 FormattedSetupTime = resource.SetupTime.GetFormattedTime(),
                 RequiredQualifications = resource.RequiredQualifications.Select(q => q.AsString()).ToList(),
                 AssignedDockIds = resource.AssignedDocks.Select(d => d.Id.AsString()).ToList(),
+                VesselVisitIds = resource.VesselVisits.Select(vv => vv.Id.AsString()).ToList(),
                 AssignedDocksDisplay = assignedDocksDisplay
             };
         }

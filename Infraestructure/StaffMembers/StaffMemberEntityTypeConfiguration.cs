@@ -68,6 +68,12 @@ namespace PortManagement.Infrastructure.StaffMembers
                         j.ToTable("StaffMemberQualifications", SchemaNames.PortManagement);
                         j.HasKey("StaffMemberId", "QualificationCode");
                     });
+
+            // Relationship : StaffMember MANY-TO-MANY VesselVisits
+            builder.HasMany(s => s.VesselVisits)
+                .WithMany(vv => vv.StaffMembers)
+                .UsingEntity("VesselVisitStaffMembers");
+                
         }
     }
 }

@@ -5,6 +5,7 @@ using PortManagement.Domain.Docks;
 using System;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.ShippingAgents.Representatives;
+using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
 
@@ -14,19 +15,17 @@ namespace PortManagement.Domain.Vessels.VesselVisits
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IVesselVisitRepository _repo;
-        private readonly IVesselRepository _vesselRepo;
         private readonly IDockRepository _dockRepo;
-        private readonly IShippingAgentRepresentativeRepository _shippingAgentRepresentativeRepo;
+        private readonly IShippingAgentOrganizationRepository _shippingAgentOrganizationRepo;
         private readonly IStaffMemberRepository _staffMemberRepo;
         private readonly IResourceRepository _resourceRepo;
 
-        public VesselVisitService(IUnitOfWork unitOfWork, IVesselVisitRepository repo, IVesselRepository vesselRepo, IDockRepository dockRepo, IShippingAgentRepresentativeRepository shippingAgentRepresentativeRepo, IStaffMemberRepository staffMemberRepo, IResourceRepository resourceRepo)
+        public VesselVisitService(IUnitOfWork unitOfWork, IVesselVisitRepository repo, IDockRepository dockRepo, IShippingAgentOrganizationRepository shippingAgentOrganizationRepo, IStaffMemberRepository staffMemberRepo, IResourceRepository resourceRepo)
         {
             this._unitOfWork = unitOfWork;
             this._repo = repo;
-            this._vesselRepo = vesselRepo;
             this._dockRepo = dockRepo;
-            this._shippingAgentRepresentativeRepo = shippingAgentRepresentativeRepo;
+            this._shippingAgentOrganizationRepo = shippingAgentOrganizationRepo;
             this._staffMemberRepo = staffMemberRepo;
             this._resourceRepo = resourceRepo;
         }
@@ -113,36 +112,6 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             }
 
             await this._repo.AddAsync(vesselVisit);
-
-            await this._unitOfWork.CommitAsync();
-
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
-        }
-
-        public async Task<VesselVisitDto> ApproveVisitAsync(VesselVisitId id)
-        {
-            var vesselVisit = await this._repo.GetByIdAsync(id);
-
-            if (vesselVisit == null)
-                return null;
-
-            vesselVisit.ChangeVisitStatus(VisitStatusEnum.Approved, null);
 
             await this._unitOfWork.CommitAsync();
 
@@ -315,14 +284,57 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<List<VesselVisitDto>> SearchAsync(string visitId)
+        public async Task<List<VesselVisitDto>> SearchAsync(string vesselId, string status, string shippingAgentRepresentativeId, DateTime? eta, DateTime? etd)
         {
             var allVesselVisits = await this._repo.GetAllAsync();
 
             var filtered = allVesselVisits;
 
-            if (!string.IsNullOrWhiteSpace(visitId))
-                filtered = filtered.FindAll(v => v.VisitId != null && v.VisitId.Contains(visitId, System.StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(vesselId))
+                filtered = filtered.FindAll(v => v.VesselId != null);
+
+            if (!string.IsNullOrWhiteSpace(status))
+                filtered = filtered.FindAll(v => v.VisitStatus.ToString().Equals(status, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(shippingAgentRepresentativeId))
+                filtered = filtered.FindAll(v => v.ShippingAgentRepresentativeId != null && v.ShippingAgentRepresentativeId.AsGuid().ToString() == shippingAgentRepresentativeId);
+
+            if (eta.HasValue)
+                filtered = filtered.FindAll(v => v.ETA.Date == eta.Value.Date);
+
+            if (etd.HasValue)
+                filtered = filtered.FindAll(v => v.ETD.Date == etd.Value.Date);
+
+            return filtered.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
+            {
+                Id = v.Id.AsGuid(),
+                VisitId = v.VisitId,
+                ETA = v.ETA,
+                ETD = v.ETD,
+                VisitStatus = v.VisitStatus,
+                RejectionReason = v.RejectionReason,
+                DecisionLogs = v.DecisionLogs,
+                CargoManifestLoading = v.CargoManifestLoading,
+                CargoManifestUnloading = v.CargoManifestUnloading,
+                VesselId = v.VesselId,
+                DockId = v.DockId,
+                StaffMembers = v.StaffMembers,
+                Resources = v.Resources,
+                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
+            });
+        }
+
+        public async Task<List<VesselVisitDto>> GetAllFromMyShippingAgentOrganizationAsync(ShippingAgentRepresentativeId shippingAgentId)
+        {
+            var allVesselVisits = await this._repo.GetAllAsync();
+
+            var shippingAgentOrganization = await this._shippingAgentOrganizationRepo.GetByRepresentativeIdAsync(shippingAgentId);
+
+            var shippingAgentsFromSameOrganization = await this._shippingAgentOrganizationRepo.GetRepresentativesByOrganizationIdAsync(shippingAgentOrganization.Id);
+
+            var filtered = allVesselVisits.FindAll(vv =>
+                shippingAgentsFromSameOrganization.Exists(sa => sa.Id.Equals(vv.ShippingAgentRepresentativeId))
+            );
 
             return filtered.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
             {

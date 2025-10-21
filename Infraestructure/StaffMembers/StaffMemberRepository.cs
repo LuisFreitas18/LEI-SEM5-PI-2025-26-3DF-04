@@ -21,6 +21,7 @@ namespace PortManagement.Infrastructure.StaffMembers
         {
             return await _context.StaffMembers
                 .Include(s => s.Qualifications)
+                .Include(s => s.VesselVisits)
                 .ToListAsync();
         }
 
@@ -28,6 +29,7 @@ namespace PortManagement.Infrastructure.StaffMembers
         {
             return await _context.StaffMembers
                 .Include(s => s.Qualifications)
+                .Include(s => s.VesselVisits)
                 .FirstOrDefaultAsync(s => s.Id == id);
         }
 

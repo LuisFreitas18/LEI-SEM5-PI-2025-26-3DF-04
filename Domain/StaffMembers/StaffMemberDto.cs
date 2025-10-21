@@ -20,6 +20,8 @@ namespace PortManagement.Domain.StaffMembers
 
         public DateTime? AuditTimestamp { get; set; }
         public string AuditReason { get; set; }
+
+        public List<string> VesselVisitIds { get; set; }
     public List<PortManagement.Domain.Qualifications.CreatingQualificationDto> Qualifications { get; set; }
     }
 }

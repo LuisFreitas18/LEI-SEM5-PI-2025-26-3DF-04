@@ -4,6 +4,7 @@ using System.Linq;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.Docks;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.Resources
 {
@@ -22,13 +23,15 @@ namespace PortManagement.Domain.Resources
         private readonly List<QualificationCode> _requiredQualifications;
         public IReadOnlyList<QualificationCode> RequiredQualifications => _requiredQualifications.AsReadOnly();
 
-        // Removed cross-aggregate navigation to Dock
+        // Navigation : Resource MANY-TO-MANY VesselVisits
+        public List<VesselVisit> VesselVisits { get; private set; }
 
 
         protected Resource()
         {
             _requiredQualifications = new List<QualificationCode>();
             AssignedDocks = new List<Dock>();
+            VesselVisits = new List<VesselVisit>();
         }
 
         public Resource(string code, ResourceDescription description, ResourceType type, 
@@ -50,6 +53,7 @@ namespace PortManagement.Domain.Resources
 
             _requiredQualifications = new List<QualificationCode>();
             AssignedDocks = new List<Dock>();
+            VesselVisits = new List<VesselVisit>();
         }
 
         public void UpdateDescription(ResourceDescription description)

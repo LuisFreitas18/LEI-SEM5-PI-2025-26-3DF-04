@@ -205,7 +205,8 @@ namespace PortManagement.Domain.StaffMembers
                 Status = s.Status.ToString(),
                 AuditTimestamp = s.AuditRecord?.DeactivationDate,
                 AuditReason = s.AuditRecord?.Reason,
-                Qualifications = qualifications
+                Qualifications = qualifications,
+                VesselVisitIds = s.VesselVisits.Select(vv => vv.Id.AsString()).ToList()
             };
         }
     }

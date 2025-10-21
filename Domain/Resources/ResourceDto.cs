@@ -21,6 +21,7 @@ namespace PortManagement.Domain.Resources
         public List<string> RequiredQualifications { get; set; }
 
         public List<string> AssignedDockIds { get; set; }
+        public List<string> VesselVisitIds { get; set; }
         
         public string AssignedDocksDisplay { get; set; }
         
@@ -29,6 +30,7 @@ namespace PortManagement.Domain.Resources
         {
             RequiredQualifications = new List<string>();
             AssignedDockIds = new List<string>();
+            VesselVisitIds = new List<string>();
             
         }
     }

@@ -125,14 +125,14 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Relationship : VesselVisit MANY-TO-MANY StaffMembers
-            /*builder.HasMany(o => o.StaffMembers)
+            builder.HasMany(o => o.StaffMembers)
                 .WithMany(s => s.VesselVisits)
-                .UsingEntity("VesselVisitStaffMembers"); */
+                .UsingEntity("VesselVisitStaffMembers");
 
             // Relationship : VesselVisit MANY-TO-MANY Resources
-            /*builder.HasMany(o => o.Resources)
+            builder.HasMany(o => o.Resources)
                 .WithMany(r => r.VesselVisits)
-                .UsingEntity("VesselVisitResources");*/
+                .UsingEntity("VesselVisitResources");
 
             // Indexes for performance
             builder.HasIndex(o => o.ETA);
