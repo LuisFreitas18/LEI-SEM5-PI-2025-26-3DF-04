@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Qualifications;
-using PortManagement.Domain.Docks;         
-using PortManagement.Domain.StorageAreas;  
+using PortManagement.Domain.Docks;          
 
 namespace PortManagement.Domain.Resources
 {
@@ -14,19 +13,17 @@ namespace PortManagement.Domain.Resources
         private readonly IResourceRepository _repo;
         private readonly IQualificationRepository _qualificationRepo;
         private readonly IDockRepository _dockRepo;                     
-        private readonly IStorageAreaRepository _storageAreaRepo;       
+        // removed storage area dependency for dock-only assignment
 
-        public ResourceService(IUnitOfWork unitOfWork, 
+                public ResourceService(IUnitOfWork unitOfWork, 
                              IResourceRepository repo, 
                              IQualificationRepository qualificationRepo,
-                             IDockRepository dockRepo,                  
-                             IStorageAreaRepository storageAreaRepo)    
+                             IDockRepository dockRepo)                  
         {
             this._unitOfWork = unitOfWork;
             this._repo = repo;
             this._qualificationRepo = qualificationRepo;
             this._dockRepo = dockRepo;                                 
-            this._storageAreaRepo = storageAreaRepo;                   
         }
 
         public async Task<List<ResourceDto>> GetAllAsync()
@@ -49,21 +46,25 @@ namespace PortManagement.Domain.Resources
 
             // Validate qualifications exist
             await ValidateQualifications(dto.RequiredQualificationCodes);
-
-            await ValidateAssignedAreas(dto.AssignedDockId, dto.AssignedStorageAreaId);
+            var validatedDocks = await ValidateAndGetDocks(dto.AssignedDockIds);
 
             // Create Value Objects
             var description = new ResourceDescription(dto.Description);
             var resourceType = CreateResourceType(dto);
             var capacity = CreateResourceCapacity(dto);
             var setupTime = new SetupTime(dto.SetupTimeSeconds);
-            var assignedArea = CreateAssignedArea(dto);
+            
 
             
             capacity.ValidateForResourceType(resourceType);
 
             // Create resource
-            var resource = new Resource(dto.Code, description, resourceType, capacity, setupTime,assignedArea);
+            var resource = new Resource(dto.Code, description, resourceType, capacity, setupTime);
+
+            foreach (var dock in validatedDocks)
+            {
+                resource.AssignToDock(dock);
+            }
 
             // Add qualifications
             if (dto.RequiredQualificationCodes != null)
@@ -92,14 +93,14 @@ namespace PortManagement.Domain.Resources
 
             // Validate qualifications exist
             await ValidateQualifications(dto.RequiredQualificationCodes);
-            await ValidateAssignedAreas(dto.AssignedDockId, dto.AssignedStorageAreaId);
+            var validatedDocks = await ValidateAndGetDocks(dto.AssignedDockIds);
 
             // Create new Value Objects
             var newDescription = new ResourceDescription(dto.Description);
             var newResourceType = CreateResourceType(dto);
             var newCapacity = CreateResourceCapacity(dto);
             var newSetupTime = new SetupTime(dto.SetupTimeSeconds);
-            var newAssignedArea = CreateAssignedArea(dto);
+            
 
         
             newCapacity.ValidateForResourceType(newResourceType);
@@ -108,7 +109,13 @@ namespace PortManagement.Domain.Resources
             resource.UpdateDescription(newDescription);
             resource.UpdateCapacity(newCapacity);
             resource.UpdateSetupTime(newSetupTime);
-            resource.UpdateAssignedArea(newAssignedArea);
+            
+
+            resource.UnassignFromAllDocks();
+            foreach (var dock in validatedDocks)
+            {
+                resource.AssignToDock(dock);
+            }
 
             // Update qualifications - remove all and add new ones
             var currentQualifications = resource.RequiredQualifications.ToList();
@@ -116,7 +123,7 @@ namespace PortManagement.Domain.Resources
             {
                 resource.RemoveQualificationRequirement(qualCode);
             }
-
+            
             if (dto.RequiredQualificationCodes != null)
             {
                 foreach (var qualCode in dto.RequiredQualificationCodes)
@@ -172,33 +179,32 @@ namespace PortManagement.Domain.Resources
             }
         }
 
-        private async Task ValidateAssignedAreas(string dockId, string storageAreaId)
+
+
+        private async Task<List<Dock>> ValidateAndGetDocks(List<string> dockIds)
         {
-            if (!string.IsNullOrWhiteSpace(dockId))
+            var docks = new List<Dock>();
+            
+            if (dockIds == null || !dockIds.Any())
+                return docks; // Lista vazia é válida (resource sem dock atribuído)
+
+            foreach (var dockId in dockIds.Where(id => !string.IsNullOrWhiteSpace(id)))
             {
-                var dockExists = await _dockRepo.ExistsWithDockNameAsync(dockId);
-                if (!dockExists)
+                // Assumindo que dockId é um GUID string
+                if (!System.Guid.TryParse(dockId, out var guidId))
+                    throw new BusinessRuleValidationException($"Invalid dock ID format: '{dockId}'.");
+                
+                var dock = await _dockRepo.GetByIdAsync(new DockId(guidId));
+                if (dock == null)
                     throw new BusinessRuleValidationException($"Dock with ID '{dockId}' does not exist.");
+                
+                docks.Add(dock);
             }
-
-            if (!string.IsNullOrWhiteSpace(storageAreaId))
-            {
-                var storageAreaExists = await _storageAreaRepo.ExistsWithAreaIdAsync(storageAreaId);
-                if (!storageAreaExists)
-                    throw new BusinessRuleValidationException($"Storage Area with ID '{storageAreaId}' does not exist.");
-            }
-            if (!string.IsNullOrWhiteSpace(dockId) && !string.IsNullOrWhiteSpace(storageAreaId))
-            {
-                var isDockLinkedToStorageArea = await _dockRepo.IsDockLinkedToStorageAreaAsync(dockId, storageAreaId);
-                if (isDockLinkedToStorageArea)
-                {
-                    throw new BusinessRuleValidationException(
-                        $"Resource cannot be assigned to both Dock '{dockId}' and StorageArea '{storageAreaId}' " +
-                        $"because they are already associated. Assign to either the Dock or the StorageArea, not both.");
-                }
-            }
-
+            
+            return docks;
         }
+
+        
 
         private static ResourceCapacity CreateResourceCapacity(CreatingResourceDto dto)
         {
@@ -224,17 +230,13 @@ namespace PortManagement.Domain.Resources
                 return new ResourceType(dto.StaticType.Value);
             }
         }
-        private static AssignedArea CreateAssignedArea(CreatingResourceDto dto)
-        {
-            if (string.IsNullOrWhiteSpace(dto.AssignedDockId) && 
-                string.IsNullOrWhiteSpace(dto.AssignedStorageAreaId))
-                return null; // Nenhuma área atribuída
-
-            return new AssignedArea(dto.AssignedDockId, dto.AssignedStorageAreaId);
-        }
 
         private static ResourceDto ToDto(Resource resource)
         {
+            var assignedDockNames = resource.AssignedDocks.Select(d => d.DockName).ToList();
+            var assignedDocksDisplay = assignedDockNames.Any() 
+                ? string.Join(", ", assignedDockNames) 
+                : "No docks assigned";
             return new ResourceDto
             {
                 Id = resource.Id.AsString(),
@@ -246,12 +248,11 @@ namespace PortManagement.Domain.Resources
                 TruckContainersPerTrip = resource.Capacity.TruckContainersPerTrip,
                 TruckAverageSpeedPerHour = resource.Capacity.TruckAverageSpeedPerHour,
                 Status = resource.Status,
-                AssignedDockId = resource.AssignedArea?.DockId,
-                AssignedStorageAreaId = resource.AssignedArea?.StorageAreaId,
-                AssignedAreaDisplay = resource.AssignedArea?.GetDisplayName(),
                 SetupTimeSeconds = resource.SetupTime.Seconds,
                 FormattedSetupTime = resource.SetupTime.GetFormattedTime(),
-                RequiredQualifications = resource.RequiredQualifications.Select(q => q.AsString()).ToList()
+                RequiredQualifications = resource.RequiredQualifications.Select(q => q.AsString()).ToList(),
+                AssignedDockIds = resource.AssignedDocks.Select(d => d.Id.AsString()).ToList(),
+                AssignedDocksDisplay = assignedDocksDisplay
             };
         }
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Qualifications;
+using PortManagement.Domain.Docks;
 
 namespace PortManagement.Domain.Resources
 {
@@ -15,21 +16,23 @@ namespace PortManagement.Domain.Resources
         public ResourceStatus Status { get; private set; }
         public SetupTime SetupTime { get; private set; } // CORRIGIDO: Value Object
 
-        public AssignedArea AssignedArea { get; private set; }
+        public List<Dock> AssignedDocks { get; private set; }
         
         // Navigation: Resource MANY-TO-MANY Qualifications (requirements)
         private readonly List<QualificationCode> _requiredQualifications;
         public IReadOnlyList<QualificationCode> RequiredQualifications => _requiredQualifications.AsReadOnly();
 
-        
+        // Removed cross-aggregate navigation to Dock
+
 
         protected Resource()
         {
             _requiredQualifications = new List<QualificationCode>();
+            AssignedDocks = new List<Dock>();
         }
 
         public Resource(string code, ResourceDescription description, ResourceType type, 
-                       ResourceCapacity capacity, SetupTime setupTime, AssignedArea assignedArea = null)
+                       ResourceCapacity capacity, SetupTime setupTime)
         {
             if (string.IsNullOrWhiteSpace(code))
                 throw new BusinessRuleValidationException("Resource code cannot be empty.");
@@ -42,10 +45,11 @@ namespace PortManagement.Domain.Resources
             this.Type = type ?? throw new BusinessRuleValidationException("Resource type is required.");
             this.Capacity = capacity ?? throw new BusinessRuleValidationException("Resource capacity is required.");
             this.SetupTime = setupTime ?? throw new BusinessRuleValidationException("Setup time is required.");
-            this.AssignedArea = assignedArea;
             this.Status = ResourceStatus.Active;
-            
+
+
             _requiredQualifications = new List<QualificationCode>();
+            AssignedDocks = new List<Dock>();
         }
 
         public void UpdateDescription(ResourceDescription description)
@@ -61,6 +65,59 @@ namespace PortManagement.Domain.Resources
         public void UpdateSetupTime(SetupTime setupTime)
         {
             this.SetupTime = setupTime ?? throw new BusinessRuleValidationException("Setup time is required.");
+        }
+
+        public void AssignToDock(Dock dock)
+        {
+            if (dock == null)
+                throw new BusinessRuleValidationException("Dock cannot be null.");
+
+            if (AssignedDocks.Any(d => d.Id.Equals(dock.Id)))
+                throw new BusinessRuleValidationException($"Resource is already assigned to dock '{dock.DockName}'.");
+
+            AssignedDocks.Add(dock);
+        }
+
+                public void UnassignFromDock(Dock dock)
+        {
+            if (dock == null)
+                throw new BusinessRuleValidationException("Dock cannot be null.");
+
+            var existingDock = AssignedDocks.FirstOrDefault(d => d.Id.Equals(dock.Id));
+            if (existingDock == null)
+                throw new BusinessRuleValidationException($"Resource is not assigned to dock '{dock.DockName}'.");
+
+            AssignedDocks.Remove(existingDock);
+        }
+
+        public void UnassignFromAllDocks()
+        {
+            AssignedDocks.Clear();
+        }
+
+        public void UpdateAssignedDocks(List<Dock> newDocks)
+        {
+            if (newDocks == null)
+                throw new BusinessRuleValidationException("Docks list cannot be null.");
+
+            AssignedDocks.Clear();
+            foreach (var dock in newDocks)
+            {
+                if (dock != null)
+                {
+                    AssignedDocks.Add(dock);
+                }
+            }
+        }
+
+        public bool IsAssignedToDock(DockId dockId)
+        {
+            return AssignedDocks.Any(d => d.Id.Equals(dockId));
+        }
+
+        public IReadOnlyList<Dock> GetAssignedDocks()
+        {
+            return AssignedDocks.AsReadOnly();
         }
 
         public void Activate()
@@ -106,16 +163,6 @@ namespace PortManagement.Domain.Resources
             _requiredQualifications.Remove(qualificationCode);
         }
 
-
-
-        public void UpdateAssignedArea (AssignedArea assignedArea){
-            this.AssignedArea = assignedArea;
-        }
-
-            public void RemoveAssignedArea()
-        {
-            this.AssignedArea = null;
-        }
         public bool IsAvailable => Status == ResourceStatus.Active;
 
 

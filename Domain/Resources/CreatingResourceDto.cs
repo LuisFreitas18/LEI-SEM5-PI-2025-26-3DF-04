@@ -17,15 +17,15 @@ namespace PortManagement.Domain.Resources
         
         public int SetupTimeSeconds { get; set; }
 
-        public string AssignedDockId { get; set; }
-        public string AssignedStorageAreaId { get; set; }
+        public List<string> AssignedDockIds { get; set; }
         
         // Lista de qualifications necessárias (pode estar vazia)
         public List<string> RequiredQualificationCodes { get; set; }
 
         public CreatingResourceDto() 
-        { 
+        {
             RequiredQualificationCodes = new List<string>();
+            AssignedDockIds = new List<string>();
         }
     }
 }
