@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Newtonsoft.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,6 +15,9 @@ using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
+using PortManagement.Domain.ShippingAgents.Representatives;
+using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -24,11 +28,9 @@ using PortManagement.Infrastructure.StorageAreas;
 using PortManagement.Infrastructure.Qualifications;
 using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
-
-using Newtonsoft.Json;
-using PortManagement.Domain.ShippingAgents.Representatives;
-using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
+using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.ShippingAgents;
+using PortManagement.Infrastructure.Vessels.VesselVisits;
 
 namespace PortManagement
 {
@@ -54,7 +56,7 @@ namespace PortManagement
             {
                 options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
             });
-            
+
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -100,17 +102,20 @@ namespace PortManagement
 
             services.AddTransient<IQualificationRepository, QualificationRepository>();
             services.AddTransient<QualificationService>();
-            
+
             services.AddTransient<IShippingAgentOrganizationRepository, ShippingAgentOrganizationRepository>();
-            services.AddTransient<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
             services.AddTransient<ShippingAgentOrganizationService>();
+            services.AddTransient<IShippingAgentRepresentativeRepository, ShippingAgentRepresentativeRepository>();
             services.AddTransient<ShippingAgentRepresentativeService>();
-            
+
             services.AddTransient<IStaffMemberRepository, StaffMemberRepository>();
             services.AddTransient<StaffMemberService>();
 
             services.AddTransient<IResourceRepository, ResourceRepository>();
             services.AddTransient<ResourceService>();
+
+            services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
+            services.AddTransient<VesselVisitService>();
         }
     }
 }
