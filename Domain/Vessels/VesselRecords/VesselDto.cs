@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.Vessels.VesselRecords
 {
@@ -14,6 +15,8 @@ namespace PortManagement.Domain.Vessels.VesselRecords
         public List<VesselPersonnel> Crew { get; set; }
         public List<VesselPersonnel> SafetyCrew { get; set; } // Optional
         public VesselTypeId VesselTypeId { get; set; }
+
+        public List<VesselVisit> VesselVisits { get; set; }
 
     }
 }

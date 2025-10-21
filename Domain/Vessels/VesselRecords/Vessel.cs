@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.Vessels.VesselRecords
 {
@@ -19,16 +20,19 @@ namespace PortManagement.Domain.Vessels.VesselRecords
         public List<VesselPersonnel> Crew { get; private set; }
         public List<VesselPersonnel> SafetyCrew { get; private set; } // Optional
 
-        // Foreign Key
-        public VesselTypeId VesselTypeId { get; private set; }
         // Navigation : Vessel MANY-TO-ONE VesselType
         public VesselType VesselType { get; private set; }
+        public VesselTypeId VesselTypeId { get; private set; }
+
+        // Navigation : Vessel ONE-TO-MANY VesselVisits
+        public List<VesselVisit> VesselVisits { get; private set; }
 
         public Vessel()
         {
             // For EF
             Crew = new List<VesselPersonnel>();
             SafetyCrew = new List<VesselPersonnel>();
+            VesselVisits = new List<VesselVisit>();
         }
 
         public Vessel(string vesselName, string imoNumber, string owner, VesselPersonnel captain,
@@ -43,9 +47,9 @@ namespace PortManagement.Domain.Vessels.VesselRecords
             ValidateVesselTypeId(vesselTypeId);
 
             this.Id = new VesselId(Guid.NewGuid());
-            this.VesselName = vesselName.Trim();
-            this.IMONumber = imoNumber.Trim();
-            this.Owner = owner.Trim();
+            this.VesselName = vesselName;
+            this.IMONumber = imoNumber;
+            this.Owner = owner;
             this.Captain = captain;
             this.Crew = new List<VesselPersonnel>(crew);
 
@@ -65,25 +69,27 @@ namespace PortManagement.Domain.Vessels.VesselRecords
             {
                 safetyMember.Validate();
             }
+
+            this.VesselVisits = new List<VesselVisit>();
         }
 
         // Change methods for all properties
         public void ChangeVesselName(string vesselName)
         {
             ValidateVesselName(vesselName);
-            this.VesselName = vesselName.Trim();
+            this.VesselName = vesselName;
         }
 
         public void ChangeIMONumber(string imoNumber)
         {
             ValidateIMONumber(imoNumber);
-            this.IMONumber = imoNumber.Trim();
+            this.IMONumber = imoNumber;
         }
 
         public void ChangeOwner(string owner)
         {
             ValidateOwner(owner);
-            this.Owner = owner.Trim();
+            this.Owner = owner;
         }
 
         public void ChangeCaptain(VesselPersonnel captain)

@@ -1,16 +1,34 @@
+using System;
 using PortManagement.Domain.Shared;
+using Newtonsoft.Json;
 
 namespace PortManagement.Domain.StaffMembers
 {
     public class StaffId : EntityId
     {
-        public StaffId(string value) : base(value) { }
 
-        protected override object createFromString(string text)
+        [JsonConstructor]
+        public StaffId(Guid value) : base(value)
         {
-            return text.Trim();
+        }
+        public StaffId(string value) : base(value)
+        {
         }
 
-        public override string AsString() => (string)ObjValue;
+        override
+        protected  Object createFromString(String text){
+            return new Guid(text);
+        }
+
+        override
+        public String AsString(){
+            Guid obj = (Guid) base.ObjValue;
+            return obj.ToString();
+        }
+        
+       
+        public Guid AsGuid(){
+            return (Guid) base.ObjValue;
+        }
     }
 }

@@ -15,11 +15,12 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
             _context = context;
         }
 
-        // Override to include related Vessels when fetching a VesselType by Id
+        // Override to include related Vessels and Docks when fetching a VesselType by Id
         public new async Task<VesselType> GetByIdAsync(VesselTypeId id)
         {
             return await _context.VesselTypes
                 .Include(vt => vt.Vessels)
+                .Include(vt => vt.Docks)
                 .FirstOrDefaultAsync(vt => vt.Id == id);
         }
 
@@ -27,6 +28,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
         {
             return await _context.VesselTypes
                 .Include(vt => vt.Vessels)
+                .Include(vt => vt.Docks)
                 .ToListAsync();
         }
 
@@ -43,7 +45,8 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
             if (string.IsNullOrWhiteSpace(vesselTypeName))
                 return null;
                 
-            return await _context.VesselTypes.FirstOrDefaultAsync(vt => vt.VesselTypeName == vesselTypeName);
+            return await _context.VesselTypes
+            .FirstOrDefaultAsync(vt => vt.VesselTypeName == vesselTypeName);
         }
 
         public async Task<bool> ExistsWithNameExceptIdAsync(string vesselTypeName, VesselTypeId excludeId)

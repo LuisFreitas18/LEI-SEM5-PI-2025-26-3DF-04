@@ -16,5 +16,6 @@ namespace PortManagement.Domain.Docks
         public double MaxDraft { get; set; }
         public List<Guid> StorageAreas { get; set; }
         public List<Guid> VesselTypes { get; set; }
+        public List<Guid> VesselVisits { get; set; }
     }
 }

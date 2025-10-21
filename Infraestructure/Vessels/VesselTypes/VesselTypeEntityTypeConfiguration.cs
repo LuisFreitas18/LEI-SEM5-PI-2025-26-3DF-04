@@ -52,7 +52,9 @@ namespace PortManagement.Infrastructure.Vessels.VesselTypes
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Relationship : VesselType MANY-TO-MANY Docks
-            
+            builder.HasMany(vt => vt.Docks)
+                .WithMany()
+                .UsingEntity("VesselTypeDocks");
         }
     }
 }

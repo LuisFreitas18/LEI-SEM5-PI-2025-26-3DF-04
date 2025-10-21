@@ -4,6 +4,7 @@ using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
 using PortManagement.Domain.Resources;
+using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.Docks
 {
@@ -23,9 +24,12 @@ namespace PortManagement.Domain.Docks
         // Navigation : Docks MANY-TO-MANY StorageAreas
         public List<StorageArea> StorageAreas { get; private set; }
 
+        // Navigation : Docks MANY-TO-MANY VesselTypes
         public List<VesselType> VesselTypes { get; private set; }
 
         public List<Resource> AssignedResources { get; private set; }
+        // Navigation : Docks ONE-TO-MANY VesselVisits
+        public List<VesselVisit> VesselVisits { get; private set; }
 
         public Dock()
         {
@@ -33,6 +37,9 @@ namespace PortManagement.Domain.Docks
             StorageAreas = new List<StorageArea>(); 
             VesselTypes = new List<VesselType>();
             AssignedResources = new List<Resource>();
+            StorageAreas = new List<StorageArea>();
+            VesselTypes = new List<VesselType>();
+            VesselVisits = new List<VesselVisit>();
         }
 
         public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> assignedResources) 
@@ -46,6 +53,7 @@ namespace PortManagement.Domain.Docks
             this.StorageAreas = storageAreas ?? new List<StorageArea>();
             this.VesselTypes = vesselTypes ?? new List<VesselType>();
             this.AssignedResources = assignedResources ?? new List<Resource>();
+            this.VesselVisits = new List<VesselVisit>();
 
         }
 
@@ -126,5 +134,6 @@ namespace PortManagement.Domain.Docks
 
             this.VesselTypes = vesselTypes;   
         }
+        
     }
 }
