@@ -72,5 +72,86 @@ namespace PortManagement.Infrastructure.StaffMembers
                 .Where(s => s.ShortName != null && s.ShortName.Value.ToLower().Contains(term))
                 .ToListAsync();
         }
+
+        public async Task<List<StaffMember>> SearchAsync(string id, string name, string status, string qualificationCode)
+        {
+            var query = _context.StaffMembers.Include(s => s.Qualifications).AsQueryable();
+
+            // Filter by id (exact match)
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                query = query.Where(s => s.Id.AsString() == id.Trim());
+            }
+
+            // Filter by name (partial match, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                var nameLower = name.Trim().ToLower();
+                query = query.Where(s => s.ShortName != null && s.ShortName.Value.ToLower().Contains(nameLower));
+            }
+
+            // Filter by status (case-insensitive)
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                var statusLower = status.Trim().ToLower();
+                query = query.Where(s => s.Status.ToString().ToLower() == statusLower);
+            }
+
+            // Filter by qualification code (staff must have this qualification)
+            if (!string.IsNullOrWhiteSpace(qualificationCode))
+            {
+                var qualCodeUpper = qualificationCode.Trim().ToUpper();
+                query = query.Where(s => s.Qualifications.Any(q => q.Code.ToUpper() == qualCodeUpper));
+            }
+
+            return await query.ToListAsync();
+        }
+
+        public async Task<List<StaffMember>> SearchByMultipleQualificationsAsync(string id, string name, string status, List<string> qualificationCodes, bool matchAll)
+        {
+            var query = _context.StaffMembers.Include(s => s.Qualifications).AsQueryable();
+
+            // Filter by id (exact match)
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                query = query.Where(s => s.Id.AsString() == id.Trim());
+            }
+
+            // Filter by name (partial match, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                var nameLower = name.Trim().ToLower();
+                query = query.Where(s => s.ShortName != null && s.ShortName.Value.ToLower().Contains(nameLower));
+            }
+
+            // Filter by status (case-insensitive)
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                var statusLower = status.Trim().ToLower();
+                query = query.Where(s => s.Status.ToString().ToLower() == statusLower);
+            }
+
+            // Filter by multiple qualifications
+            if (qualificationCodes != null && qualificationCodes.Count > 0)
+            {
+                var qualCodesUpper = qualificationCodes.Select(c => c.Trim().ToUpper()).ToList();
+
+                if (matchAll)
+                {
+                    // Staff must have ALL qualifications
+                    foreach (var qualCode in qualCodesUpper)
+                    {
+                        query = query.Where(s => s.Qualifications.Any(q => q.Code.ToUpper() == qualCode));
+                    }
+                }
+                else
+                {
+                    // Staff must have AT LEAST ONE qualification
+                    query = query.Where(s => s.Qualifications.Any(q => qualCodesUpper.Contains(q.Code.ToUpper())));
+                }
+            }
+
+            return await query.ToListAsync();
+        }
     }
 }

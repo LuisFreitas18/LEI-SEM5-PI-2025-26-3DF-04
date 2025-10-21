@@ -119,6 +119,18 @@ namespace PortManagement.Domain.StaffMembers
             return list.ConvertAll(ToDto);
         }
 
+        public async Task<List<StaffMemberDto>> SearchByFiltersAsync(string id, string name, string status, string qualificationCode)
+        {
+            var list = await _repo.SearchAsync(id, name, status, qualificationCode);
+            return list.ConvertAll(ToDto);
+        }
+
+        public async Task<List<StaffMemberDto>> SearchByMultipleQualificationsAsync(string id, string name, string status, List<string> qualificationCodes, bool matchAll)
+        {
+            var list = await _repo.SearchByMultipleQualificationsAsync(id, name, status, qualificationCodes, matchAll);
+            return list.ConvertAll(ToDto);
+        }
+
         public async Task<StaffMemberDto> PatchAsync(PatchingStaffMemberDto dto)
         {
             var staff = await _repo.GetByIdAsync(new StaffId(dto.Id));

@@ -9,5 +9,7 @@ namespace PortManagement.Domain.StaffMembers
         Task<bool> ExistsWithEmailAsync(string email);
         Task<bool> ExistsWithEmailExceptIdAsync(string email, StaffId excludeId);
         Task<System.Collections.Generic.List<StaffMember>> SearchByShortNameAsync(string searchTerm);
+        Task<System.Collections.Generic.List<StaffMember>> SearchAsync(string id, string name, string status, string qualificationCode);
+        Task<System.Collections.Generic.List<StaffMember>> SearchByMultipleQualificationsAsync(string id, string name, string status, System.Collections.Generic.List<string> qualificationCodes, bool matchAll);
     }
 }

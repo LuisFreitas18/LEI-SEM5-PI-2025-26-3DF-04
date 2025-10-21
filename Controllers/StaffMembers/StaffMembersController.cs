@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.StaffMembers;
@@ -18,8 +19,32 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<StaffMemberDto>>> GetAll([FromQuery] string shortName = null)
+        public async Task<ActionResult<IEnumerable<StaffMemberDto>>> GetAll(
+            [FromQuery] string id = null,
+            [FromQuery] string name = null,
+            [FromQuery] string status = null,
+            [FromQuery] string qualification = null,
+            [FromQuery] string qualifications = null,
+            [FromQuery] bool matchAll = false,
+            [FromQuery] string shortName = null)
         {
+            // If multiple qualifications provided (comma-separated)
+            if (!string.IsNullOrEmpty(qualifications))
+            {
+                var qualCodes = qualifications.Split(',').Select(q => q.Trim()).Where(q => !string.IsNullOrEmpty(q)).ToList();
+                var results = await _service.SearchByMultipleQualificationsAsync(id, name, status, qualCodes, matchAll);
+                return Ok(results);
+            }
+
+            // If any filter is provided, use the new combined search
+            if (!string.IsNullOrEmpty(id) || !string.IsNullOrEmpty(name) || 
+                !string.IsNullOrEmpty(status) || !string.IsNullOrEmpty(qualification))
+            {
+                var results = await _service.SearchByFiltersAsync(id, name, status, qualification);
+                return Ok(results);
+            }
+
+            // Legacy support: shortName filter
             if (!string.IsNullOrEmpty(shortName))
             {
                 var results = await _service.SearchAsync(shortName);

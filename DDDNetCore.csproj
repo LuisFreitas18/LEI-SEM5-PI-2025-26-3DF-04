@@ -4,7 +4,15 @@
     <TargetFramework>net8.0</TargetFramework>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
     <StartupObject>PortManagement.Program</StartupObject>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Controllers.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Controllers.Tests/**" />
+    <EmbeddedResource Remove="Controllers.Tests/**" />
+    <None Remove="Controllers.Tests/**" />
+    <Content Remove="Controllers.Tests/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4">
