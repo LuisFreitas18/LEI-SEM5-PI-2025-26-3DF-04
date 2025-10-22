@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PortManagement.Domain.Shared;
+using System;
 
 namespace PortManagement.Domain.Vessels.VesselTypes
 {
@@ -76,9 +77,9 @@ namespace PortManagement.Domain.Vessels.VesselTypes
             };
         }
 
-        public async Task<VesselTypeDto> UpdateAsync(VesselTypeDto dto)
+        public async Task<VesselTypeDto> UpdateAsync(Guid id, VesselTypeDto dto)
         {
-            var vesselType = await this._repo.GetByIdAsync(new VesselTypeId(dto.Id));
+            var vesselType = await this._repo.GetByIdAsync(new VesselTypeId(id));
 
             if (vesselType == null)
                 return null;
@@ -113,6 +114,8 @@ namespace PortManagement.Domain.Vessels.VesselTypes
 
             if (vesselType == null)
                 return null;
+
+            this._repo.Remove(vesselType);
 
             await this._unitOfWork.CommitAsync();
 

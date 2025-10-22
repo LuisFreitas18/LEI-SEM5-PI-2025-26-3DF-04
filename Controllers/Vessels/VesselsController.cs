@@ -95,25 +95,16 @@ namespace PortManagement.Controllers.Vessels
         [HttpPut("{id}")]
         public async Task<ActionResult<VesselDto>> Update(Guid id, VesselDto dto)
         {
-            if (id != dto.Id)
-            {
-                return BadRequest(new
-                {
-                    error = "ID Mismatch",
-                    message = "The ID in the URL does not match the ID in the request body"
-                });
-            }
-
             try
             {
-                var cat = await _service.UpdateAsync(dto);
+                var cat = await _service.UpdateAsync(id, dto);
 
                 if (cat == null)
                 {
                     return NotFound(new
                     {
-                        error = "VesselType not found",
-                        message = $"No vessel type found with ID: {id}"
+                        error = "Vessel not found",
+                        message = $"No vessel IMO number found with ID: {id}"
                     });
                 }
                 return Ok(cat);
@@ -124,7 +115,7 @@ namespace PortManagement.Controllers.Vessels
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel type name must be unique"
+                    details = "The vessel IMO number must be unique"
                 });
             }
             catch (ArgumentException ex)
@@ -149,8 +140,8 @@ namespace PortManagement.Controllers.Vessels
                 {
                     return NotFound(new
                     {
-                        error = "VesselType not found",
-                        message = $"No vessel type found with ID: {id}"
+                        error = "Vessel not found",
+                        message = $"No vessel found with ID: {id}"
                     });
                 }
 

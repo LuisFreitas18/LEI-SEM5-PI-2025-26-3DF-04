@@ -94,18 +94,9 @@ namespace PortManagement.Controllers.Vessels
         [HttpPut("{id}")]
         public async Task<ActionResult<VesselTypeDto>> Update(Guid id, VesselTypeDto dto)
         {
-            if (id != dto.Id)
-            {
-                return BadRequest(new
-                {
-                    error = "ID Mismatch",
-                    message = "The ID in the URL does not match the ID in the request body"
-                });
-            }
-
             try
             {
-                var cat = await _service.UpdateAsync(dto);
+                var cat = await _service.UpdateAsync(id, dto);
 
                 if (cat == null)
                 {

@@ -68,7 +68,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel IMO number must be unique"
+                    details = "The storage area areaId must be unique"
                 });
             }
             catch (ArgumentException ex)
@@ -106,7 +106,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel IMO number must be unique"
+                    details = "The storage area areaId must be unique"
                 });
             }
             catch (ArgumentException ex)
@@ -144,7 +144,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel IMO number must be unique"
+                    details = "The storage area areaId must be unique"
                 });
             }
             catch (ArgumentException ex)
@@ -171,25 +171,16 @@ namespace PortManagement.Controllers.StorageAreas
         [HttpPut("{id}")]
         public async Task<ActionResult<StorageAreaDto>> Update(Guid id, StorageAreaDto dto)
         {
-            if (id != dto.Id)
-            {
-                return BadRequest(new
-                {
-                    error = "ID Mismatch",
-                    message = "The ID in the URL does not match the ID in the request body"
-                });
-            }
-
             try
             {
-                var cat = await _service.UpdateAsync(dto);
+                var cat = await _service.UpdateAsync(id, dto);
 
                 if (cat == null)
                 {
                     return NotFound(new
                     {
-                        error = "VesselType not found",
-                        message = $"No vessel type found with ID: {id}"
+                        error = "StorageArea not found",
+                        message = $"No storage area found with ID: {id}"
                     });
                 }
                 return Ok(cat);
@@ -200,7 +191,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel type name must be unique"
+                    details = "The storage area name must be unique"
                 });
             }
             catch (ArgumentException ex)
@@ -213,7 +204,7 @@ namespace PortManagement.Controllers.StorageAreas
             }
         }
 
-        // DELETE: api/StorageAreas/5
+        // DELETE: api/StorageAreas/5/hard
         [HttpDelete("{id}/hard")]
         public async Task<ActionResult<StorageAreaDto>> HardDelete(Guid id)
         {
@@ -225,8 +216,8 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     return NotFound(new
                     {
-                        error = "VesselType not found",
-                        message = $"No vessel type found with ID: {id}"
+                        error = "StorageArea not found",
+                        message = $"No storage area found with ID: {id}"
                     });
                 }
 

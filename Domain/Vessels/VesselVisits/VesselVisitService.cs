@@ -134,9 +134,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<VesselVisitDto> UpdateAsync(VesselVisitDto dto)
+        public async Task<VesselVisitDto> UpdateAsync(Guid id, VesselVisitDto dto)
         {
-            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(dto.Id));
+            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(id));
 
             if (vesselVisit == null)
                 return null;
@@ -262,6 +262,8 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             if (vesselVisit == null)
                 return null;
+
+            this._repo.Remove(vesselVisit);
 
             await this._unitOfWork.CommitAsync();
 

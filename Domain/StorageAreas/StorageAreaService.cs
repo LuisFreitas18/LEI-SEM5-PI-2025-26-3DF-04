@@ -147,9 +147,9 @@ namespace PortManagement.Domain.StorageAreas
             };
         }
 
-        public async Task<StorageAreaDto> UpdateAsync(StorageAreaDto dto)
+        public async Task<StorageAreaDto> UpdateAsync(Guid id, StorageAreaDto dto)
         {
-            var storageArea = await this._repo.GetByIdAsync(new StorageAreaId(dto.AreaId));
+            var storageArea = await this._repo.GetByIdAsync(new StorageAreaId(id));
 
             if (storageArea == null)
                 return null;
@@ -185,6 +185,8 @@ namespace PortManagement.Domain.StorageAreas
 
             if (storageArea == null)
                 return null;
+
+            this._repo.Remove(storageArea);
 
             await this._unitOfWork.CommitAsync();
 
