@@ -189,8 +189,8 @@ namespace PortManagement.Domain.StaffMembers
         private static StaffMemberDto ToDto(StaffMember s)
         {
             var qualifications = s.GetQualifications()
-                .Select(q => new PortManagement.Domain.Qualifications.CreatingQualificationDto(q.Code, q.Name?.ToString()))
-                .ToList();
+                ?.Select(q => new PortManagement.Domain.Qualifications.CreatingQualificationDto(q.Code, q.Name?.ToString()))
+                .ToList() ?? new List<PortManagement.Domain.Qualifications.CreatingQualificationDto>();
 
             return new StaffMemberDto
             {

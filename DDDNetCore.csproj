@@ -4,14 +4,16 @@
     <TargetFramework>net8.0</TargetFramework>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
     <StartupObject>PortManagement.Program</StartupObject>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**\*;Tests\**</DefaultItemExcludes>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Tests/**" />
-    <EmbeddedResource Remove="Tests/**" />
-    <None Remove="Tests/**" />
-    <Content Remove="Tests/**" />
+    <Compile Remove="Tests\**\*.cs" />
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <Content Remove="Tests\**" />
   </ItemGroup>
 
   <ItemGroup>

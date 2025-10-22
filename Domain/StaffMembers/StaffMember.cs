@@ -20,7 +20,11 @@ namespace PortManagement.Domain.StaffMembers
         // Navigation : StaffMember MANY-TO-MANY VesselVisits
         public List<VesselVisit> VesselVisits { get; private set; }
 
-        protected StaffMember() { }
+        protected StaffMember() 
+        {
+            Qualifications = new List<Qualification>();
+            VesselVisits = new List<VesselVisit>();
+        }
 
         public StaffMember(StaffId id, ShortName name, StaffEmail email, StaffPhone phone, OperationalWindow window)
         {
