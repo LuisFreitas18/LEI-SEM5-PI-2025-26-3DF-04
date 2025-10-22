@@ -1,0 +1,83 @@
+@startuml
+title Port Management - Qualifications (US 2.2.13)\nComponent View - Level 3
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 12
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  BackgroundColor #e8f0ff
+  FontStyle bold
+}
+
+' ===== External boundary =====
+interface "HR Admin UI\n(portal / Postman / Swagger)" as EXT_UI
+
+' ===== Main container =====
+package "component\ncontainer (C4)\nPort Management API - Qualification Management" as QUAL_API {
+
+  ' ---- Boundary contracts ----
+  interface "Controller API"  as API_CTRL
+  interface "DTO API"         as API_DTO
+  interface "Service API"     as API_SVC
+  interface "Repository API"  as API_REPO
+  interface "UnitOfWork API"  as API_UOW
+  interface "Persistence API" as API_PERSIST
+  interface "Domain Model API" as API_MODEL
+
+  ' ---- Domain ----
+  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
+    component "Qualification aggregate (DDD)\n- QualificationCode, QualificationName\n- invariants: unique code, code format,\n  name required and <=150 chars" as DOMAIN_AGG
+  }
+
+  ' ---- Application ----
+  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
+    component "QualificationService\n- Add, Update, Search\n- ensures unique codes\n- coordinates unit of work" as APP_SERVICE
+  }
+
+  ' ---- Interface Adapters ----
+  package "Interface Adapters Layer" as adapters #e7ffe7 {
+    component "QualificationsController (REST)\n- GET /api/qualifications\n- GET /{code}\n- POST /api/qualifications\n- PUT /{code}" as CTRL
+    component "DTOs (CreatingQualificationDto)\n- transfer representation for API" as DTO
+    component "QualificationRepository (port)\n- IQualificationRepository abstraction" as REPO_PORT
+  }
+
+  ' ---- Frameworks & Drivers ----
+  package "Frameworks & Drivers Layer" as drivers #dcfffb {
+    component "EF Core Repository\nQualificationRepository.cs" as EF_REPO
+    component "PortManagementDbContext\n(SQL Server)" as DB_CONTEXT
+    component "UnitOfWork implementation" as UOW_IMPL
+  }
+}
+
+' ---- Internal wiring ----
+CTRL -- API_CTRL
+CTRL -- API_DTO
+API_CTRL -- APP_SERVICE
+API_DTO -- DTO
+
+APP_SERVICE -- API_SVC
+APP_SERVICE -- API_REPO
+APP_SERVICE -- API_UOW
+APP_SERVICE -- API_MODEL
+
+REPO_PORT -- API_REPO
+EF_REPO -- API_PERSIST
+EF_REPO -- DB_CONTEXT
+API_PERSIST -- REPO_PORT
+UOW_IMPL -- API_UOW
+
+API_MODEL -- DOMAIN_AGG
+DOMAIN_AGG ..> DTO : maps to DTOs
+
+' ===== Boundary wiring =====
+EXT_UI -- CTRL
+@enduml

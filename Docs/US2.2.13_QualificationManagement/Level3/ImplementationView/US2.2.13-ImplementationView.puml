@@ -1,0 +1,57 @@
+@startuml
+title Port Management - US 2.2.13 (Qualifications)\nImplementation View - Level 3
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam rectangle {
+  BackgroundColor #8bd0ff
+  BorderColor #0f4c75
+  FontColor #10253d
+  RoundCorner 12
+}
+skinparam ArrowColor #0f4c75
+skinparam backgroundColor #b9e6ff
+skinparam defaultFontSize 13
+top to bottom direction
+
+rectangle "System" as system #8bd0ff {
+
+  rectangle "Infrastructure" as infrastructure #8bd0ff {
+    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs\nInfraestructure/Configuration/DependencyInjection.cs" as hosting #bfe4ff
+    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nQualificationRepository\nQualificationEntityTypeConfiguration\nBaseRepository" as persistence #bfe4ff
+  }
+
+  rectangle "Interface Adapters" as adapters #8bd0ff {
+    rectangle "**<size:14>Controllers</size>**\nControllers/Qualifications/QualificationsController.cs" as controllers #bfe4ff
+    rectangle "**<size:14>Repository Ports</size>**\nDomain/Qualifications/IQualificationRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
+  }
+
+  rectangle "Application Services / Use Cases" as application #8bd0ff {
+    rectangle "**<size:14>Services</size>**\nDomain/Qualifications/QualificationService.cs" as services #bfe4ff
+    rectangle "**<size:14>DTOs</size>**\nDomain/Qualifications/CreatingQualificationDto.cs" as dtos #bfe4ff
+  }
+
+  rectangle "Domain / Core" as domain #8bd0ff {
+    rectangle "**<size:14>Aggregate</size>**\nQualification (Entity<QualificationCode>)" as aggregate #bfe4ff
+    rectangle "**<size:14>Value Objects</size>**\nQualificationCode\nQualificationName" as valueObjects #bfe4ff
+    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
+  }
+
+  infrastructure -down[hidden]-> adapters
+  adapters -down[hidden]-> application
+  application -down[hidden]-> domain
+}
+
+hosting ..> controllers
+controllers ..> services
+services ..> ports
+services ..> dtos
+services ..> aggregate
+services ..> valueObjects
+ports ..> persistence
+aggregate ..> valueObjects
+aggregate ..> shared
+valueObjects ..> shared
+persistence ..> shared
+
+@enduml

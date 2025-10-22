@@ -1,0 +1,31 @@
+@startuml
+title Port Management - US 2.2.13 (Qualifications)\nPhysical View - Level 3
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "HR Administrator Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+}
+
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>QualificationsController</size>**\nControllers/Qualifications/QualificationsController.cs" as CTRL #ffffff
+    component "**<size:14>QualificationService</size>**\nDomain/Qualifications/QualificationService.cs" as APP_SVC #ffffff
+    component "**<size:14>Repository Adapter</size>**\nInfraestructure/Qualifications/QualificationRepository.cs" as REPO_ADAPTER #ffffff
+  }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
+}
+
+CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests
+CTRL -[#1b4b5a]-> APP_SVC : invoke commands
+APP_SVC -[#1b4b5a]-> REPO_ADAPTER : repository port
+REPO_ADAPTER -[#1b4b5a]-> DBCONTEXT : EF Core
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+@enduml

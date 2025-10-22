@@ -1,0 +1,22 @@
+@startuml
+title US 2.2.13 - Manage Qualifications (Level 1 SSD)
+
+actor "HR Administrator" as Admin
+participant "Port Management System" as PMS
+
+== Create qualification ==
+Admin -> PMS : Request "New Qualification" form
+PMS --> Admin : Show fields (code, name)
+Admin -> PMS : Submit code + name
+PMS --> Admin : Confirm qualification created
+
+== Update qualification ==
+Admin -> PMS : Open qualification record
+PMS --> Admin : Display current details
+Admin -> PMS : Edit code or name
+PMS --> Admin : Confirm update or validation error
+
+== Search catalogue ==
+Admin -> PMS : Search by code or name
+PMS --> Admin : Return filtered list
+@enduml

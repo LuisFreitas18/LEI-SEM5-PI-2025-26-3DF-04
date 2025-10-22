@@ -1,0 +1,59 @@
+@startuml
+title US 2.2.13 - Manage Qualifications (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "HR Administrator" as Admin
+participant "Port Management Web UI" as UI
+participant "Qualification API\n(ASP.NET Core)" as API
+participant "PortManagementDbContext" as DbContext
+
+== Create qualification ==
+Admin -> UI : Open "New Qualification"
+UI -> API : GET /api/qualifications?search=
+API -> DbContext : SELECT Qualifications
+DbContext --> API : existing records
+API --> UI : qualification list
+Admin -> UI : Submit code + name
+UI -> API : POST /api/qualifications {dto}
+API -> DbContext : SELECT Qualification by code
+DbContext --> API : record?
+alt Code already exists
+  API --> UI : 409 Conflict (duplicate code)
+  UI --> Admin : show validation error
+else New qualification
+  API -> DbContext : INSERT Qualification (code, name)
+  DbContext --> API : created entity
+  API --> UI : 201 Created (summary)
+  UI --> Admin : confirm creation
+end
+
+== Update qualification ==
+Admin -> UI : Edit qualification
+UI -> API : PUT /api/qualifications/{code} {dto}
+API -> DbContext : SELECT Qualification by code
+DbContext --> API : current entity
+alt No qualification found
+  API --> UI : 404 Not Found
+  UI --> Admin : notify missing record
+else Qualification found
+  API -> DbContext : UPDATE Qualification (code, name)
+  DbContext --> API : updated entity
+  API --> UI : 200 OK (updated summary)
+  UI --> Admin : confirm update
+end
+
+== Search catalogue ==
+Admin -> UI : Search by code or name
+UI -> API : GET /api/qualifications?search=term
+API -> DbContext : SELECT Qualifications WHERE code/name LIKE term
+DbContext --> API : filtered list
+API --> UI : 200 OK (list)
+UI --> Admin : render table
+@enduml

@@ -1,0 +1,29 @@
+@startuml GetQualifications
+Title US 2.2.13 - List Qualifications (Level 4 Process)
+
+actor Client
+participant "QualificationsController" as Controller
+participant "QualificationService" as Service
+participant "IQualificationRepository" as RepoPort
+participant "QualificationRepository" as Repo
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : GET /api/qualifications?search
+Controller -> Service : GetAllAsync()/SearchAsync(search)
+alt search term provided
+  Service -> RepoPort : SearchByCodeOrNameAsync(search)
+else no search term
+  Service -> RepoPort : GetAllAsync()
+end
+
+RepoPort -> Repo : delegate call
+Repo -> DbContext : Query Qualifications table
+DbContext --> Repo : Qualification[]
+Repo --> RepoPort : Qualification[]
+RepoPort --> Service : Qualification[]
+
+Service -> Service : Convert to CreatingQualificationDto[]
+Service --> Controller : OK(dto list)
+Controller --> Client : HTTP 200 OK (CreatingQualificationDto[])
+
+@enduml

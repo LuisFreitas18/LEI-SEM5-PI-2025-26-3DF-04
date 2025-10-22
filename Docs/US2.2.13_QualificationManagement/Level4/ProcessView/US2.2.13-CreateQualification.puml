@@ -1,0 +1,45 @@
+@startuml CreateQualification
+Title US 2.2.13 - Create Qualification (Level 4 Process)
+
+actor Client
+participant "QualificationsController" as Controller
+participant "QualificationService" as Service
+participant "IQualificationRepository" as RepoPort
+participant "QualificationRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "QualificationName" as NameVo
+participant "Qualification" as Aggregate
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : POST /api/qualifications {code, name}
+Controller -> Service : AddAsync(dto)
+Service -> RepoPort : ExistsWithCodeAsync(dto.Code)
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT Qualifications WHERE Code = code
+DbContext --> Repo : Qualification?
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt code already exists
+  Service --> Controller : throws BusinessRuleValidationException
+  Controller --> Client : HTTP 409 Conflict
+else code available
+  Service -> NameVo : new QualificationName(dto.Name)
+  NameVo --> Service : qualificationName
+  Service -> Aggregate : new Qualification(dto.Code, qualificationName)
+  Aggregate --> Service : qualification
+  Service -> RepoPort : AddAsync(qualification)
+  RepoPort -> Repo : delegate add
+  Repo -> DbContext : INSERT Qualifications
+  DbContext --> Repo : created entity
+  Repo --> RepoPort : qualification
+  RepoPort --> Service : qualification
+  Service -> UoW : CommitAsync()
+  UoW -> DbContext : SAVE CHANGES
+  DbContext --> UoW : committed
+  UoW --> Service : ok
+  Service --> Controller : CreatedAtAction(dto)
+  Controller --> Client : HTTP 201 Created (dto)
+end
+
+@enduml

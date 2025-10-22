@@ -1,0 +1,55 @@
+@startuml
+actor "HR Administrator" as Admin
+participant "QualificationsController" as Controller
+participant "QualificationService" as Service
+participant "QualificationRepository" as Repository
+participant "UnitOfWork" as UoW
+database "PortManagementDbContext" as DbContext
+
+== Create qualification ==
+Admin -> Controller : POST /api/qualifications {code, name}
+Controller -> Service : AddAsync(dto)
+Service -> Repository : ExistsWithCodeAsync(code)
+Repository -> DbContext : SELECT Qualifications WHERE Code = code
+DbContext --> Repository : found?
+alt duplicate code
+  Repository --> Service : true
+  Service --> Controller : BusinessRuleValidationException
+  Controller --> Admin : 409 Conflict (duplicate code)
+else new qualification
+  Repository --> Service : false
+  Service -> Service : build Qualification aggregate\n(Validate code and name)
+  Service -> Repository : AddAsync(qualification)
+  Repository -> DbContext : INSERT Qualifications
+  DbContext --> Repository : created
+  Repository --> Service : qualification
+  Service -> UoW : CommitAsync()
+  UoW -> DbContext : SAVE CHANGES
+  DbContext --> UoW : committed
+  UoW --> Service : ok
+  Service --> Controller : CreatingQualificationDto
+  Controller --> Admin : 201 Created (body)
+end
+
+== Update qualification ==
+Admin -> Controller : PUT /api/qualifications/{code} {dto}
+Controller -> Service : UpdateAsync(code, dto)
+Service -> Repository : GetByCodeAsync(code)
+Repository -> DbContext : SELECT Qualifications WHERE Code = code
+DbContext --> Repository : qualification?
+alt not found
+  Repository --> Service : null
+  Service --> Controller : null
+  Controller --> Admin : 404 Not Found
+else record exists
+  Repository --> Service : qualification
+  Service -> Service : apply new code + name (validation)
+  Service -> UoW : CommitAsync()
+  UoW -> DbContext : SAVE CHANGES
+  DbContext --> UoW : committed
+  UoW --> Service : ok
+  Service --> Controller : updated dto
+  Controller --> Admin : 200 OK (dto)
+end
+
+@enduml
