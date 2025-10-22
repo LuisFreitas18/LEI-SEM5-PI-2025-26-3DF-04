@@ -37,13 +37,22 @@ namespace PortManagement.Domain.Docks
             StorageAreas = new List<StorageArea>(); 
             VesselTypes = new List<VesselType>();
             AssignedResources = new List<Resource>();
-            StorageAreas = new List<StorageArea>();
-            VesselTypes = new List<VesselType>();
             VesselVisits = new List<VesselVisit>();
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> assignedResources) 
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> assignedResources)
         {
+            if (string.IsNullOrWhiteSpace(dockName))
+                throw new ArgumentException("DockName cannot be null or empty.");
+            if (string.IsNullOrWhiteSpace(dockLocation))
+                throw new ArgumentException("DockLocation cannot be null or empty.");
+            if (length <= 0)
+                throw new ArgumentException("Length must be greater than zero.");
+            if (depth <= 0)
+                throw new ArgumentException("Depth must be greater than zero.");
+            if (maxDraft <= 0)
+                throw new ArgumentException("MaxDraft must be greater than zero.");
+
             this.Id = new DockId(Guid.NewGuid());
             this.DockName = dockName;
             this.DockLocation = dockLocation;
@@ -108,24 +117,34 @@ namespace PortManagement.Domain.Docks
         public void AddStorageArea(StorageArea storageArea)
         {
             if (storageArea == null)
-                throw new ArgumentNullException(nameof(storageArea));
+                throw new ArgumentException("StorageArea cannot be null.");  // Mudança para ArgumentException
 
             if (!StorageAreas.Contains(storageArea))
             {
                 StorageAreas.Add(storageArea);
             }
+            else
+            {
+                throw new BusinessRuleValidationException("Storage area is already associated with this Dock.");
+            }
         }
+
 
         public void RemoveStorageArea(StorageArea storageArea)
         {
             if (storageArea == null)
-                throw new ArgumentNullException(nameof(storageArea));
+                throw new ArgumentException("StorageArea cannot be null."); // Mudança de ArgumentNullException para ArgumentException
 
             if (StorageAreas.Contains(storageArea))
             {
                 StorageAreas.Remove(storageArea);
             }
-        } 
+            else
+            {
+                throw new BusinessRuleValidationException("StorageArea is not associated with this Dock.");
+            }
+        }
+
 
         public void ChangeVesselTypes(List<VesselType> vesselTypes)
         {
