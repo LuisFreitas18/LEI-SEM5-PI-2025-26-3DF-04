@@ -120,7 +120,7 @@ namespace Tests.Services
             _mockDockRepo.Verify(r => r.AddAsync(It.IsAny<Dock>()), Times.Once);
             _mockUnitOfWork.Verify(u => u.CommitAsync(), Times.Once);
         }
-
+        
         [Fact]
         public async Task AddAsync_WithDuplicateDockName_ShouldThrowBusinessRuleValidationException()
         {
@@ -141,12 +141,14 @@ namespace Tests.Services
             // Act & Assert
             var exception = await Assert.ThrowsAsync<BusinessRuleValidationException>(() => _service.AddAsync(dto));
             Assert.Equal($"Dock with name '{dto.DockName}' already exists.", exception.Message);
+
+            _mockDockRepo.Verify(r => r.ExistsWithDockNameAsync(dto.DockName), Times.Once);
         }
 
         #endregion
 
         #region UpdateAsync Tests
-
+        
         [Fact]
         public async Task UpdateAsync_WithValidData_ShouldUpdateDock()
         {
@@ -179,7 +181,7 @@ namespace Tests.Services
         }
 
         #endregion
-
+        
         #region DeleteAsync Tests
 
         [Fact]
@@ -190,8 +192,8 @@ namespace Tests.Services
             var dockId = dock.Id;
 
             _mockDockRepo.Setup(r => r.GetByIdAsync(dockId)).ReturnsAsync(dock);
-            _mockDockRepo.Setup(r => r.Remove(It.IsAny<Dock>()));
-            _mockUnitOfWork.Setup(u => u.CommitAsync()).ReturnsAsync(1);
+            _mockDockRepo.Setup(r => r.Remove(It.IsAny<Dock>())).Verifiable();
+            _mockUnitOfWork.Setup(u => u.CommitAsync()).ReturnsAsync(1).Verifiable();
 
             // Act
             var result = await _service.DeleteAsync(dockId);
@@ -201,7 +203,7 @@ namespace Tests.Services
             _mockDockRepo.Verify(r => r.Remove(It.IsAny<Dock>()), Times.Once);
             _mockUnitOfWork.Verify(u => u.CommitAsync(), Times.Once);
         }
-
+        
         [Fact]
         public async Task DeleteAsync_WithNonExistingId_ShouldReturnNull()
         {
@@ -265,8 +267,9 @@ namespace Tests.Services
             Assert.Contains(result, dto => dto.DockName == "Dock B");
             _mockDockRepo.Verify(r => r.GetAllAsync(), Times.Once);
         }
-
+        
         #endregion
-
-    }
+        
+    } 
+    
 }

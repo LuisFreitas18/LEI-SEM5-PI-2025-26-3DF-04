@@ -89,6 +89,12 @@ namespace PortManagement.Domain.Docks
                 }
                 vesselTypesToAssign.Add(vesselType);
             }
+
+            var exists = await _repo.ExistsWithDockNameAsync(dto.DockName);
+            if (exists)
+            {
+                throw new BusinessRuleValidationException($"Dock with name '{dto.DockName}' already exists.");
+            }
             
             var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign, vesselTypesToAssign,null);
 
@@ -170,6 +176,8 @@ namespace PortManagement.Domain.Docks
 
             if (dock == null)
                 return null;
+
+            _repo.Remove(dock);
 
 
             await this._unitOfWork.CommitAsync();
