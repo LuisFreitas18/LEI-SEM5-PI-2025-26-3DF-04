@@ -50,6 +50,21 @@ package VesselVisits {
     class VisitID <<value>>
     class ETA <<value>>
     class ETD <<value>>
+    class DecisionLog<<value>> {
+        
+    }
+    class Timestamp <<value>>
+    enum DecisionStatus <<value>>{
+        InProgress
+        Submitted
+        Approved
+        Rejected  
+    }
+    
+    class OfficerId <<value>>
+    DecisionLog "1"-->"1" Timestamp : has
+    DecisionLog "1"-->"1" DecisionStatus : has
+    DecisionLog "1"-->"1" OfficerId : has
     enum VisitStatus {
         InProgress
         Submitted
@@ -63,6 +78,7 @@ package VesselVisits {
     VesselVisit "1"-->"1" ETD : has
     VesselVisit "1"-->"1" VisitStatus : has
     VesselVisit "1"-->"1" RejectionReason : has
+    VesselVisit "1"-->"*" DecisionLog : has
 
     VesselVisit "*"-->"1" Vessel : refers to
 
@@ -72,7 +88,7 @@ package VesselVisits {
     VesselVisit "1"-->"0..1" CargoManifestLoading : has
     VesselVisit "1"-->"0..1" CargoManifestUnloading : has
 
-    class CargoManifest <<entity>>
+    class CargoManifest <<value>>
 
     class ContainerISO <<value>>
     enum CargoType {
