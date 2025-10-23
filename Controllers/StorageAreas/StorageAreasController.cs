@@ -227,6 +227,14 @@ namespace PortManagement.Controllers.StorageAreas
             {
                 return BadRequest(new { Message = ex.Message });
             }
+            catch (ArgumentException ex)
+            {
+                return NotFound(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
+            }
         }
     }
 }

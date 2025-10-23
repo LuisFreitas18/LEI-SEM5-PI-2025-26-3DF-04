@@ -125,7 +125,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
             var vessel = await this._repo.GetByIdAsync(id);
 
             if (vessel == null)
-                return null;
+                throw new ArgumentException($"Vessel with id '{id}' not found.");
 
             this._repo.Remove(vessel);
 

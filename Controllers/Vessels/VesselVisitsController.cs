@@ -208,7 +208,7 @@ namespace PortManagement.Controllers.Vessels
             }
         }
 
-        // DELETE: api/VesselVisits/5
+        // DELETE: api/VesselVisits/5/hard
         [HttpDelete("{id}/hard")]
         public async Task<ActionResult<VesselVisitDto>> HardDelete(Guid id)
         {
@@ -230,6 +230,14 @@ namespace PortManagement.Controllers.Vessels
             catch (BusinessRuleValidationException ex)
             {
                 return BadRequest(new { Message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return NotFound(new
+                {
+                    error = "Invalid Data",
+                    message = ex.Message
+                });
             }
         }
     }

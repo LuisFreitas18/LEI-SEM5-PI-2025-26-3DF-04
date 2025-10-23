@@ -261,7 +261,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             var vesselVisit = await this._repo.GetByIdAsync(id);
 
             if (vesselVisit == null)
-                return null;
+                throw new ArgumentException($"Vessel visit with id '{id}' not found.");
 
             this._repo.Remove(vesselVisit);
 

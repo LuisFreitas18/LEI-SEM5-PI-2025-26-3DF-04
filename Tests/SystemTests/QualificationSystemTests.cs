@@ -9,7 +9,7 @@ using Xunit;
 using PortManagement;
 using PortManagement.Domain.Qualifications;
 
-namespace Controllers.Tests.SystemTests
+namespace Tests.SystemTests
 {
     /// <summary>
     /// Testes funcionais com SUT = sistema (isolamento do exterior)

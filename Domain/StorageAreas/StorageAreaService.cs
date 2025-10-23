@@ -184,7 +184,7 @@ namespace PortManagement.Domain.StorageAreas
             var storageArea = await this._repo.GetByIdAsync(id);
 
             if (storageArea == null)
-                return null;
+                throw new ArgumentException($"Storage area with id '{id}' not found.");
 
             this._repo.Remove(storageArea);
 

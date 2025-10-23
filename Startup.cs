@@ -68,13 +68,28 @@ namespace PortManagement
                 app.UseDeveloperExceptionPage();
 
                 var shouldSeed = Environment.GetEnvironmentVariable("SEED_DATABASE");
+                Console.WriteLine($"SEED_DATABASE environment variable: '{shouldSeed}'"); // ← Adicionar log
+
                 if (shouldSeed == "true" || shouldSeed == "1")
                 {
+                    Console.WriteLine("Starting database seeding..."); // ← Adicionar log
                     using (var scope = app.ApplicationServices.CreateScope())
                     {
                         var bootstrap = scope.ServiceProvider.GetRequiredService<Bootstrap>();
-                        bootstrap.SeedAsync().Wait();
+                        try
+                        {
+                            bootstrap.SeedAsync().Wait();
+                            Console.WriteLine("Database seeding completed!"); // ← Adicionar log
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Seeding failed: {ex.Message}"); // ← Adicionar log
+                        }
                     }
+                }
+                else
+                {
+                    Console.WriteLine("Database seeding skipped - SEED_DATABASE not set to true"); // ← Adicionar log
                 }
             }
             else
