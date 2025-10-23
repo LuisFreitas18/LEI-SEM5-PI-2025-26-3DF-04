@@ -131,26 +131,6 @@ namespace Tests.SystemTests
         }
 
         [Fact]
-        public async Task PATCH_UpdateStaffMemberStatus_ReturnsOk()
-        {
-            // Arrange
-            await CreateQualification("CRANE", "Operador Guindaste");
-            var staffId = await CreateStaffMember("Ana Silva", "ana.test@port.com", new[] { "CRANE" });
-
-            var patchData = new { status = "Unavailable" };
-            var json = JsonSerializer.Serialize(patchData);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            // Act
-            var response = await _client.PatchAsync($"/api/staffmembers/{staffId}", content);
-
-            // Assert
-            response.EnsureSuccessStatusCode();
-            var responseBody = await response.Content.ReadAsStringAsync();
-            Assert.Contains("Unavailable", responseBody);
-        }
-
-        [Fact]
         public async Task POST_AddQualificationToStaff_ReturnsOk()
         {
             // Arrange

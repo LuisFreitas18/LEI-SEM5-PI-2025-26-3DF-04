@@ -33,10 +33,10 @@ namespace Tests.Services
             // Arrange
             var constraints1 = new OperationalConstraints(24, 22, 10);
             var constraints2 = new OperationalConstraints(20, 18, 8);
-            
+
             var vesselType1 = new VesselType("Container Ship", "Large container", 20000.0, constraints1);
             var vesselType2 = new VesselType("Bulk Carrier", "Dry bulk", 15000.0, constraints2);
-            
+
             var vesselTypes = new List<VesselType> { vesselType1, vesselType2 };
 
             _mockRepository.Setup(r => r.GetAllAsync()).ReturnsAsync(vesselTypes);
@@ -235,7 +235,7 @@ namespace Tests.Services
             var constraints = new OperationalConstraints(24, 22, 10);
             var vesselType = new VesselType("Container Ship", "Description", 20000.0, constraints);
             var id = vesselType.Id.AsGuid();
-            
+
             var dto = new VesselTypeDto
             {
                 Id = id,
@@ -266,10 +266,10 @@ namespace Tests.Services
             // Arrange
             var constraints1 = new OperationalConstraints(24, 22, 10);
             var constraints2 = new OperationalConstraints(20, 18, 8);
-            
+
             var vesselType1 = new VesselType("Container Ship", "Large container", 20000.0, constraints1);
             var vesselType2 = new VesselType("Bulk Carrier", "Dry bulk", 15000.0, constraints2);
-            
+
             var allVesselTypes = new List<VesselType> { vesselType1, vesselType2 };
 
             _mockRepository.Setup(r => r.GetAllAsync()).ReturnsAsync(allVesselTypes);
@@ -289,10 +289,10 @@ namespace Tests.Services
             // Arrange
             var constraints1 = new OperationalConstraints(24, 22, 10);
             var constraints2 = new OperationalConstraints(20, 18, 8);
-            
+
             var vesselType1 = new VesselType("Container Ship", "Large container", 20000.0, constraints1);
             var vesselType2 = new VesselType("Bulk Carrier", "Dry bulk", 15000.0, constraints2);
-            
+
             var allVesselTypes = new List<VesselType> { vesselType1, vesselType2 };
 
             _mockRepository.Setup(r => r.GetAllAsync()).ReturnsAsync(allVesselTypes);
@@ -334,20 +334,19 @@ namespace Tests.Services
         }
 
         [Fact]
-        public async Task DeleteAsync_WithNonExistingId_ShouldReturnNull()
+        public async Task DeleteAsync_WithNonExistingId_ShouldThrowArgumentException()
         {
             // Arrange
             var vesselTypeId = new VesselTypeId(Guid.NewGuid());
             _mockRepository.Setup(r => r.GetByIdAsync(vesselTypeId)).ReturnsAsync((VesselType)null);
 
-            // Act
-            var result = await _service.DeleteAsync(vesselTypeId);
+            // Act & Assert
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() => _service.DeleteAsync(vesselTypeId));
 
-            // Assert
-            Assert.Null(result);
+            Assert.Contains("not found", exception.Message);
             _mockRepository.Verify(r => r.GetByIdAsync(vesselTypeId), Times.Once);
-            _mockRepository.Verify(r => r.Remove(It.IsAny<VesselType>()), Times.Never);
             _mockUnitOfWork.Verify(u => u.CommitAsync(), Times.Never);
+            _mockRepository.Verify(r => r.Remove(It.IsAny<VesselType>()), Times.Never);
         }
 
         #endregion
@@ -416,7 +415,7 @@ namespace Tests.Services
             // Arrange
             var constraints = new OperationalConstraints(24, 22, 10);
             var vesselType = new VesselType("Container Ship", "Original description", 20000.0, constraints);
-            
+
             var dto = new VesselTypeDto
             {
                 Id = vesselType.Id.AsGuid(),
