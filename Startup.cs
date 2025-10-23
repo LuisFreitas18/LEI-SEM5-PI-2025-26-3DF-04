@@ -31,6 +31,7 @@ using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
+using System;
 
 namespace PortManagement
 {
@@ -65,6 +66,16 @@ namespace PortManagement
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
+
+                var shouldSeed = Environment.GetEnvironmentVariable("SEED_DATABASE");
+                if (shouldSeed == "true" || shouldSeed == "1")
+                {
+                    using (var scope = app.ApplicationServices.CreateScope())
+                    {
+                        var bootstrap = scope.ServiceProvider.GetRequiredService<Bootstrap>();
+                        bootstrap.SeedAsync().Wait();
+                    }
+                }
             }
             else
             {
@@ -116,6 +127,8 @@ namespace PortManagement
 
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
+
+            services.AddTransient<Bootstrap>();
         }
     }
 }
