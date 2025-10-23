@@ -18,7 +18,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
             builder.ToTable("VesselVisits", SchemaNames.PortManagement);
 
             builder.HasKey(o => o.Id);
-            
+
             // Use delegate-based conversion instead of the generic converter
             builder.Property(o => o.Id)
                 .HasConversion(
@@ -28,7 +28,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
             builder.Property(o => o.VisitId)
                 .IsRequired()
                 .HasMaxLength(50);
-                
+
             builder.HasIndex(o => o.VisitId)
                 .IsUnique();
 
@@ -46,7 +46,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 .HasMaxLength(500);
 
             // Complex types / Value objects - CargoManifest
-            builder.OwnsOne(o => o.CargoManifestLoading, 
+            builder.OwnsOne(o => o.CargoManifestLoading,
                 (OwnedNavigationBuilder<VesselVisit, CargoManifest> cm) =>
             {
                 cm.Property(c => c.NumberOfContainers);
@@ -56,26 +56,29 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 cm.Property(c => c.ContainerISO)
                     .HasConversion(
                         v => v != null ? string.Join(';', v) : null,
-                        v => !string.IsNullOrEmpty(v)
-                            ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList()
-                            : new List<string>())
-                    .HasColumnType("nvarchar(max)");
+                        v => !string.IsNullOrEmpty(v) ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : new List<string>())
+                    .HasColumnType("nvarchar(max)")
+                    .Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
+                        (c1, c2) => c1.SequenceEqual(c2),
+                        c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
+                        c => c.ToList()));
             });
 
-            builder.OwnsOne(o => o.CargoManifestUnloading, 
-                (OwnedNavigationBuilder<VesselVisit, CargoManifest> cm) =>
+            builder.OwnsOne(o => o.CargoManifestUnloading, cm =>
             {
                 cm.Property(c => c.NumberOfContainers);
                 cm.Property(c => c.IsDangerousCargo);
                 cm.Property(c => c.CargoType).HasConversion<string>();
-
+    
                 cm.Property(c => c.ContainerISO)
-                    .HasConversion(
-                        v => v != null ? string.Join(';', v) : null,
-                        v => !string.IsNullOrEmpty(v)
-                            ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList()
-                            : new List<string>())
-                    .HasColumnType("nvarchar(max)");
+                .HasConversion(
+                    v => v != null ? string.Join(';', v) : null,
+                    v => !string.IsNullOrEmpty(v) ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : new List<string>())
+                .HasColumnType("nvarchar(max)")
+                .Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
+                        (c1, c2) => c1.SequenceEqual(c2),
+                        c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
+                        c => c.ToList()));
             });
 
             // Collections (Complex Type) - DecisionLogs

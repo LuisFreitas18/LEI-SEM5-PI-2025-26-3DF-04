@@ -22,11 +22,10 @@ namespace PortManagement.Infrastructure.Qualifications
                 .IsRequired()
                 .HasMaxLength(15);
 
-            // Code property - pode ser computed ou ignored se é igual ao ID
+            // Code como propriedade computed - não armazenada, calculada do ID
             builder.Property(q => q.Code)
-                .HasColumnName("Code")  // Mesma coluna que ID
-                .IsRequired()
-                .HasMaxLength(15);
+                .HasComputedColumnSql("Code")
+                .ValueGeneratedOnAddOrUpdate();
 
             // Name como Owned Type
             builder.OwnsOne(q => q.Name, name =>

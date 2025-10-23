@@ -66,6 +66,12 @@ namespace PortManagement.Domain.Docks
 
         public async Task<DockDto> AddAsync(CreatingDockDto dto)
         {
+            var existingDock = await this._repo.GetByDockNameAsync(dto.DockName);
+            if (existingDock != null)
+            {
+                throw new ArgumentException($"A dock with name '{dto.DockName}' already exists.");
+            }
+
             var storageAreasToAssign = new List<StorageArea>();
 
             foreach (var storageAreaId in dto.StorageAreas)
@@ -89,8 +95,8 @@ namespace PortManagement.Domain.Docks
                 }
                 vesselTypesToAssign.Add(vesselType);
             }
-            
-            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign, vesselTypesToAssign,null);
+
+            var dock = new Dock(dto.DockName, dto.DockLocation, dto.Length, dto.Depth, dto.MaxDraft, storageAreasToAssign, vesselTypesToAssign, null);
 
             await this._repo.AddAsync(dock);
 
@@ -135,7 +141,7 @@ namespace PortManagement.Domain.Docks
                 dock.ChangeStorageAreas(newStorageAreas);
             }
 
-            if(dto.VesselTypes != null)
+            if (dto.VesselTypes != null)
             {
                 var newVesselTypes = new List<VesselType>();
                 foreach (var vtId in dto.VesselTypes)
@@ -188,7 +194,8 @@ namespace PortManagement.Domain.Docks
             };
         }
 
-        public async Task<List<DockDto>> SearchAsync(string dockName, string dockLocation, string vesselTypeName) {
+        public async Task<List<DockDto>> SearchAsync(string dockName, string dockLocation, string vesselTypeName)
+        {
             var allDocks = await this._repo.GetAllAsync();
 
             var filtered = allDocks;
@@ -200,7 +207,7 @@ namespace PortManagement.Domain.Docks
                 filtered = filtered.FindAll(d => d.DockLocation != null && d.DockLocation.Contains(dockLocation, System.StringComparison.OrdinalIgnoreCase));
 
             if (!string.IsNullOrWhiteSpace(vesselTypeName))
-                filtered = filtered.FindAll(d => d.VesselTypes != null && d.VesselTypes.Exists(vt =>vt.VesselTypeName != null && vt.VesselTypeName.Contains(vesselTypeName, StringComparison.OrdinalIgnoreCase)));
+                filtered = filtered.FindAll(d => d.VesselTypes != null && d.VesselTypes.Exists(vt => vt.VesselTypeName != null && vt.VesselTypeName.Contains(vesselTypeName, StringComparison.OrdinalIgnoreCase)));
 
 
             return filtered.ConvertAll<DockDto>(d => new DockDto

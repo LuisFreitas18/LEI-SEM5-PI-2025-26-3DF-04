@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.SqlServer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -47,9 +48,21 @@ namespace PortManagement
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            services.AddDbContext<PortManagementDbContext>(opt =>
-                opt.UseInMemoryDatabase("PortManagementDB")
-                .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+
+            if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Testing")
+            {
+                // In-Memory Database Configuration for Testing
+                services.AddDbContext<PortManagementDbContext>(opt =>
+                    opt.UseInMemoryDatabase("PortManagementDB_Testing")
+                    .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
+            } else 
+            {
+                // SQL Server Configuration
+                services.AddDbContext<PortManagementDbContext>(opt =>
+                    opt.UseSqlServer(Configuration.GetConnectionString("DefaultConnection"))
+                    .EnableSensitiveDataLogging() // Only for development
+                );
+            }
 
             ConfigureMyServices(services);
 
