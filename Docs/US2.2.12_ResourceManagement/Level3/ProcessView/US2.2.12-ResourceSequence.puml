@@ -1,0 +1,137 @@
+@startuml
+title US 2.2.12 - Resource Management\nResource Lifecycle Sequence - Level 3
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as Operator
+participant "ResourcesController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "IQualificationRepository" as QualRepo
+participant "IDockRepository" as DockRepo
+participant "Resource\n<<Aggregate>>" as Aggregate
+participant "IUnitOfWork" as UoW
+
+== Resource Creation Lifecycle ==
+Operator -> Controller : POST /api/resources\n{code, description, type,\ncapacity, setupTime,\nqualifications[], docks[]}
+Controller -> Service : AddAsync(dto)
+
+Service -> RepoPort : ExistsWithCodeAsync(code)
+RepoPort --> Service : false
+
+Service -> QualRepo : validate qualifications exist
+QualRepo --> Service : valid
+
+Service -> DockRepo : validate docks exist
+DockRepo --> Service : valid docks
+
+Service -> Aggregate : new Resource(\ncode, description,\ntype, capacity, setupTime)
+Aggregate --> Service : resource\n[Status = Active]
+
+Service -> Aggregate : AssignToDock(dock) [for each]
+Service -> Aggregate : AddQualificationRequirement(qual) [for each]
+
+Service -> RepoPort : AddAsync(resource)
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : ResourceDto
+Controller --> Operator : HTTP 201 Created
+
+== Resource Update Lifecycle ==
+Operator -> Controller : PUT /api/resources/{code}\n{updated properties}
+Controller -> Service : UpdateAsync(code, dto)
+
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort --> Service : resource
+
+Service -> QualRepo : validate new qualifications
+QualRepo --> Service : valid
+
+Service -> DockRepo : validate new docks
+DockRepo --> Service : valid docks
+
+Service -> Aggregate : UpdateDescription(newDescription)
+Service -> Aggregate : UpdateCapacity(newCapacity)
+Service -> Aggregate : UpdateSetupTime(newSetupTime)
+Service -> Aggregate : UnassignFromAllDocks()
+Service -> Aggregate : AssignToDock(dock) [for each new]
+Service -> Aggregate : remove old qualifications
+Service -> Aggregate : AddQualificationRequirement(qual) [for each new]
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : ResourceDto
+Controller --> Operator : HTTP 200 OK
+
+== Resource Deactivation Lifecycle ==
+Operator -> Controller : PATCH /api/resources/{code}/deactivate
+Controller -> Service : DeactivateAsync(code)
+
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort --> Service : resource\n[Status = Active]
+
+Service -> Aggregate : Deactivate()
+note right
+  Status changes to Inactive
+  All data preserved (audit trail)
+  Resource not available for planning
+end note
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : ResourceDto\n[Status = Inactive]
+Controller --> Operator : HTTP 200 OK
+
+== Resource Reactivation Lifecycle ==
+Operator -> Controller : PATCH /api/resources/{code}/activate
+Controller -> Service : ActivateAsync(code)
+
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort --> Service : resource\n[Status = Inactive]
+
+Service -> Aggregate : Activate()
+note right
+  Status changes to Active
+  Resource available again
+  for planning and scheduling
+end note
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : ResourceDto\n[Status = Active]
+Controller --> Operator : HTTP 200 OK
+
+== Resource Search ==
+Operator -> Controller : GET /api/resources?search=term
+Controller -> Service : SearchAsync(term)
+
+Service -> RepoPort : SearchByCodeOrDescriptionAsync(term)
+RepoPort --> Service : List<Resource>
+
+Service --> Controller : List<ResourceDto>
+Controller --> Operator : HTTP 200 OK (filtered list)
+
+note over Aggregate
+  **Resource State Transitions:**
+  - Active → Inactive (deactivate)
+  - Inactive → Active (activate)
+  - Active → Maintenance (manual)
+  - Maintenance → Active (manual)
+  
+  **Invariants maintained:**
+  - Unique code across system
+  - Valid capacity for resource type
+  - Assigned docks must exist
+  - Required qualifications must exist
+end note
+@enduml

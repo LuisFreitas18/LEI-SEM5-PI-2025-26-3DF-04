@@ -1,0 +1,192 @@
+@startuml GetResources
+title US 2.2.12 - Get and Search Resources (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "ResourcesController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "ResourceRepository" as Repo
+participant "PortManagementDbContext" as DbContext
+
+== Get All Resources ==
+Client -> Controller : GET /api/resources
+Controller -> Controller : check query parameters
+note right
+  No search parameter provided
+  Returns all resources
+end note
+
+Controller -> Service : GetAllAsync()
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT * FROM Resources\nINCLUDE AssignedDocks\nINCLUDE RequiredQualifications\nINCLUDE VesselVisits
+DbContext --> Repo : List<Resource>
+Repo --> RepoPort : List<Resource>
+RepoPort --> Service : List<Resource>
+
+loop for each resource
+  Service -> Service : ToDto(resource)
+  note right
+    Maps to ResourceDto:
+    - Id, Code, Description
+    - TypeName, IsMovable
+    - Capacity properties
+    - Status, SetupTime
+    - RequiredQualifications (codes)
+    - AssignedDockIds
+    - VesselVisitIds
+    - AssignedDocksDisplay
+  end note
+end
+
+Service --> Controller : List<ResourceDto>
+Controller --> Client : HTTP 200 OK\n[{ResourceDto}, ...]
+
+|||
+
+== Get Resource by Code ==
+Client -> Controller : GET /api/resources/{code}
+Controller -> Service : GetByCodeAsync(code)
+
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort -> Repo : delegate call
+Repo -> Repo : normalize code = UPPER(code)
+Repo -> DbContext : SELECT * FROM Resources\nWHERE Code = UPPER('{code}')\nINCLUDE AssignedDocks\nINCLUDE RequiredQualifications\nINCLUDE VesselVisits
+DbContext --> Repo : Resource or null
+Repo --> RepoPort : Resource or null
+RepoPort --> Service : Resource or null
+
+alt resource not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No resource found with code: {code}"
+else resource found
+  Service -> Service : ToDto(resource)
+  Service --> Controller : ResourceDto
+  Controller --> Client : HTTP 200 OK\n{ResourceDto}
+end
+
+|||
+
+== Search Resources ==
+Client -> Controller : GET /api/resources?search=term
+Controller -> Controller : extract search parameter
+note right
+  Search term can be:
+  - Part of resource code
+  - Part of description
+  - Case-insensitive
+end note
+
+Controller -> Service : SearchAsync(searchTerm)
+
+alt search term is null or empty
+  Service -> Service : return GetAllAsync()
+  note right
+    Empty search = get all resources
+  end note
+else search term provided
+  Service -> RepoPort : SearchByCodeOrDescriptionAsync(searchTerm)
+  RepoPort -> Repo : delegate call
+  Repo -> Repo : normalize term = UPPER(searchTerm)
+  Repo -> DbContext : SELECT * FROM Resources\nWHERE Code LIKE '%{term}%'\n   OR UPPER(Description) LIKE '%{term}%'\nINCLUDE AssignedDocks\nINCLUDE RequiredQualifications
+  note right
+    LINQ query:
+    Where(r => 
+      r.Code.Contains(term) || 
+      r.Description.Value
+        .ToUpper()
+        .Contains(term))
+  end note
+  DbContext --> Repo : List<Resource> (filtered)
+  Repo --> RepoPort : List<Resource>
+  RepoPort --> Service : List<Resource>
+end
+
+loop for each resource
+  Service -> Service : ToDto(resource)
+end
+
+Service --> Controller : List<ResourceDto>
+Controller --> Client : HTTP 200 OK\n[{filtered ResourceDto}, ...]
+
+|||
+
+== Additional Repository Methods (Available but not exposed) ==
+
+note over RepoPort, Repo
+  **Other Query Methods in IResourceRepository:**
+  
+  GetActiveResourcesAsync()
+    - Returns only Active resources
+    - WHERE Status = 'Active'
+  
+  GetResourcesByStatusAsync(status)
+    - Filter by specific status
+    - WHERE Status = {status}
+  
+  GetResourcesByTypeAsync(isMovable)
+    - Filter by movable/static
+    - WHERE Type.IsMovable = {isMovable}
+  
+  GetResourcesRequiringQualificationAsync(qualCode)
+    - Resources requiring specific qualification
+    - JOIN ResourceQualifications
+  
+  GetResourcesAssignedToDockAsync(dockId)
+    - Resources assigned to specific dock
+    - JOIN ResourceDocks
+  
+  GetUnassignedResourcesAsync()
+    - Resources with no dock assignments
+    - WHERE NOT EXISTS (ResourceDocks)
+  
+  ExistsWithCodeAsync(code)
+    - Check if code exists
+    - Used for validation
+  
+  ExistsWithCodeExceptIdAsync(code, excludeId)
+    - Check uniqueness when updating
+end note
+
+note right of Service
+  **Service Layer Mapping:**
+  
+  ToDto(resource) creates ResourceDto:
+  - Maps all value objects to strings
+  - Converts collections to lists
+  - Formats setup time (HH:MM:SS)
+  - Creates display strings for docks
+  - Includes all IDs for relationships
+  
+  **Performance Considerations:**
+  - EF Core eager loading
+  - Includes related entities
+  - Prevents N+1 queries
+  - Repository handles normalization
+end note
+
+note right of Controller
+  **Controller Responsibilities:**
+  - Parse query parameters
+  - Route to appropriate service method
+  - Handle null results (404)
+  - Return proper HTTP status codes
+  - Consistent error responses
+  
+  **API Endpoints:**
+  GET /api/resources
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/resources/{code}
+    → GetByCodeAsync(code)
+  
+  GET /api/resources?search=term
+    → SearchAsync(term)
+end note
+@enduml

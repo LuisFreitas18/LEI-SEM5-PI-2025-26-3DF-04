@@ -1,0 +1,123 @@
+@startuml
+title US 2.2.12 - Manage Physical Resources (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as Operator
+participant "Port Management Web UI" as UI
+participant "Resource API\n(ASP.NET Core)" as API
+participant "PortManagementDbContext" as DbContext
+
+== Create Resource ==
+Operator -> UI : Open "New Resource"
+UI -> API : GET /api/resources?search=
+API -> DbContext : SELECT Resources
+DbContext --> API : existing records
+API --> UI : resource list
+Operator -> UI : Submit resource data\n(code, description, type, capacity,\nsetup time, qualifications, docks)
+UI -> API : POST /api/resources {dto}
+API -> DbContext : SELECT Resource by code
+DbContext --> API : record?
+alt Code already exists
+  API --> UI : 400 Bad Request (duplicate code)
+  UI --> Operator : show validation error
+else Code available
+  API -> DbContext : SELECT Qualifications by codes
+  DbContext --> API : qualifications
+  alt Invalid qualifications
+    API --> UI : 400 Bad Request (invalid qualification)
+    UI --> Operator : show validation error
+  else Valid qualifications
+    API -> DbContext : SELECT Docks by ids
+    DbContext --> API : docks
+    alt Invalid docks
+      API --> UI : 400 Bad Request (invalid dock)
+      UI --> Operator : show validation error
+    else Valid docks
+      API -> DbContext : INSERT Resource\n(with qualifications, docks, status=Active)
+      DbContext --> API : created entity
+      API --> UI : 201 Created (resource dto)
+      UI --> Operator : confirm creation
+    end
+  end
+end
+
+== Update Resource ==
+Operator -> UI : Edit resource by code
+UI -> API : PUT /api/resources/{code} {dto}
+API -> DbContext : SELECT Resource by code
+DbContext --> API : current entity
+alt No resource found
+  API --> UI : 404 Not Found
+  UI --> Operator : notify missing record
+else Resource found
+  API -> DbContext : SELECT Qualifications by codes
+  DbContext --> API : qualifications
+  alt Invalid qualifications
+    API --> UI : 400 Bad Request
+    UI --> Operator : show validation error
+  else Valid qualifications
+    API -> DbContext : SELECT Docks by ids
+    DbContext --> API : docks
+    alt Invalid docks
+      API --> UI : 400 Bad Request
+      UI --> Operator : show validation error
+    else Valid docks
+      API -> DbContext : UPDATE Resource\n(description, capacity, setup time,\nqualifications, docks)
+      DbContext --> API : updated entity
+      API --> UI : 200 OK (updated dto)
+      UI --> Operator : confirm update
+    end
+  end
+end
+
+== Deactivate Resource ==
+Operator -> UI : Request deactivate resource
+UI -> API : PATCH /api/resources/{code}/deactivate
+API -> DbContext : SELECT Resource by code
+DbContext --> API : resource
+alt Resource not found
+  API --> UI : 404 Not Found
+  UI --> Operator : notify error
+else Resource already inactive
+  API --> UI : 400 Bad Request
+  UI --> Operator : show validation error
+else Resource active
+  API -> DbContext : UPDATE Resource SET Status=Inactive
+  DbContext --> API : updated entity (data preserved)
+  API --> UI : 200 OK (dto with Inactive status)
+  UI --> Operator : confirm deactivation
+end
+
+== Activate Resource ==
+Operator -> UI : Request activate resource
+UI -> API : PATCH /api/resources/{code}/activate
+API -> DbContext : SELECT Resource by code
+DbContext --> API : resource
+alt Resource not found
+  API --> UI : 404 Not Found
+  UI --> Operator : notify error
+else Resource already active
+  API --> UI : 400 Bad Request
+  UI --> Operator : show validation error
+else Resource inactive
+  API -> DbContext : UPDATE Resource SET Status=Active
+  DbContext --> API : updated entity
+  API --> UI : 200 OK (dto with Active status)
+  UI --> Operator : confirm activation
+end
+
+== Search Resources ==
+Operator -> UI : Search by code, description, type, or status
+UI -> API : GET /api/resources?search=term
+API -> DbContext : SELECT Resources\nWHERE code/description LIKE term
+DbContext --> API : filtered list
+API --> UI : 200 OK (resource list)
+UI --> Operator : render filtered table
+@enduml

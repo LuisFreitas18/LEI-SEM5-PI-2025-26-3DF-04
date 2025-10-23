@@ -1,0 +1,113 @@
+@startuml
+title Port Management - Physical Resources (US 2.2.12)\nComponent View - Level 3 (Onion Architecture)
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 12
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  BackgroundColor #e8f0ff
+  FontStyle bold
+}
+
+' ===== External boundary =====
+interface "Logistics Operator UI\n(portal / Postman / Swagger)" as EXT_UI
+
+' ===== Main container =====
+package "component\ncontainer (C4)\nPort Management API - Resource Management" as RESOURCE_API {
+
+  ' ---- Boundary contracts ----
+  interface "Controller API"  as API_CTRL
+  interface "DTO API"         as API_DTO
+  interface "Service API"     as API_SVC
+  interface "Repository API"  as API_REPO
+  interface "UnitOfWork API"  as API_UOW
+  interface "Persistence API" as API_PERSIST
+  interface "Domain Model API" as API_MODEL
+
+  ' ---- Domain ----
+  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
+    component "Resource aggregate (DDD)\n- ResourceCode (unique, alphanumeric, <=20 chars)\n- ResourceDescription, ResourceType\n- ResourceCapacity (varies by type)\n- ResourceStatus (Active/Inactive/Maintenance)\n- SetupTime (minutes before operations)\n- AssignedDocks (many-to-many with Dock)\n- RequiredQualifications (many-to-many)\n\ninvariants:\n- unique code validation\n- code format (alphanumeric + _ -)\n- description required\n- capacity validation by resource type\n- status transitions (Active ↔ Inactive ↔ Maintenance)" as DOMAIN_AGG
+    
+    component "Value Objects:\n- ResourceCode\n- ResourceDescription\n- ResourceType (Static/Movable)\n- ResourceCapacity\n- SetupTime\n- ResourceStatus (enum)" as DOMAIN_VO
+    
+    component "Related Aggregates:\n- Qualification (requirements)\n- Dock (assigned areas)\n- VesselVisit (many-to-many)" as DOMAIN_REL
+  }
+
+  ' ---- Application ----
+  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
+    component "ResourceService\n- AddAsync (create with validations)\n- UpdateAsync (modify properties)\n- DeactivateAsync / ActivateAsync\n- SearchAsync (by code/description/type/status)\n- GetAllAsync, GetByCodeAsync\n\nOrchestrates:\n- unique code validation\n- qualification existence validation\n- dock existence validation\n- capacity validation by resource type\n- unit of work coordination" as APP_SERVICE
+  }
+
+  ' ---- Interface Adapters ----
+  package "Interface Adapters Layer" as adapters #e7ffe7 {
+    component "ResourcesController (REST)\n- GET /api/resources (with ?search=)\n- GET /api/resources/{code}\n- POST /api/resources\n- PUT /api/resources/{code}\n- PATCH /api/resources/{code}/deactivate\n- PATCH /api/resources/{code}/activate" as CTRL
+    
+    component "DTOs:\n- CreatingResourceDto (input)\n- ResourceDto (output)\n\nContains:\n- code, description, type\n- capacity properties\n- setup time\n- qualification codes\n- dock ids\n- status" as DTO
+    
+    component "IResourceRepository (port)\nMethods:\n- GetByCodeAsync\n- ExistsWithCodeAsync\n- SearchByCodeOrDescriptionAsync\n- GetActiveResourcesAsync\n- GetResourcesByStatusAsync\n- GetResourcesByTypeAsync" as REPO_PORT
+  }
+
+  ' ---- Frameworks & Drivers ----
+  package "Frameworks & Drivers Layer" as drivers #dcfffb {
+    component "EF Core Repository\nResourceRepository.cs\n\nImplements:\n- BaseRepository<Resource, ResourceCode>\n- IResourceRepository\n- code normalization (UPPER)\n- LINQ queries for search/filter" as EF_REPO
+    
+    component "PortManagementDbContext\n(SQL Server)\n\nTables:\n- Resources (main table)\n- ResourceQualifications (junction)\n- ResourceDocks (junction)\n- Qualifications (foreign)\n- Docks (foreign)" as DB_CONTEXT
+    
+    component "UnitOfWork implementation\n- CommitAsync()\n- transaction management" as UOW_IMPL
+  }
+}
+
+' ---- Internal wiring ----
+CTRL -- API_CTRL
+CTRL -- API_DTO
+API_CTRL -- APP_SERVICE
+API_DTO -- DTO
+
+APP_SERVICE -- API_SVC
+APP_SERVICE -- API_REPO
+APP_SERVICE -- API_UOW
+APP_SERVICE -- API_MODEL
+
+REPO_PORT -- API_REPO
+EF_REPO -- API_PERSIST
+EF_REPO -- DB_CONTEXT
+API_PERSIST -- REPO_PORT
+UOW_IMPL -- API_UOW
+
+API_MODEL -- DOMAIN_AGG
+API_MODEL -- DOMAIN_VO
+DOMAIN_AGG ..> DOMAIN_REL : references
+DOMAIN_AGG ..> DTO : maps to DTOs
+
+' ===== Boundary wiring =====
+EXT_UI -- CTRL
+
+note right of DOMAIN_AGG
+  **Key Business Rules:**
+  - Resources must have unique alphanumeric code
+  - Code normalized to UPPERCASE
+  - Deactivation preserves data (audit trail)
+  - Capacity validation varies by resource type
+  - Only Active resources available for planning
+  - Qualification requirements ensure certified staff
+  - Resources can be assigned to multiple docks
+end note
+
+note right of APP_SERVICE
+  **Application Concerns:**
+  - Validates qualifications exist before assignment
+  - Validates docks exist before assignment
+  - Ensures code uniqueness across system
+  - Coordinates multiple repository operations
+  - Transaction boundary management
+end note
+@enduml

@@ -1,0 +1,157 @@
+@startuml
+title US 2.2.12 - Resource Management\nImplementation View - Level 3
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers.Resources" as Controllers {
+  [ResourcesController]
+}
+
+package "PortManagement.Domain.Resources" as Domain {
+  [Resource <<Aggregate Root>>]
+  [ResourceService]
+  [IResourceRepository <<Interface>>]
+  [ResourceDto]
+  [CreatingResourceDto]
+  [ResourceCode <<Value Object>>]
+  [ResourceDescription <<Value Object>>]
+  [ResourceType <<Value Object>>]
+  [ResourceCapacity <<Value Object>>]
+  [SetupTime <<Value Object>>]
+  [ResourceStatus <<Enum>>]
+  [MovableResourceType <<Enum>>]
+  [StaticResourceType <<Enum>>]
+}
+
+package "PortManagement.Infrastructure.Resources" as Infrastructure {
+  [ResourceRepository]
+  [ResourceEntityConfiguration]
+}
+
+package "PortManagement.Infrastructure.Shared" as InfraShared {
+  [PortManagementDbContext]
+  [UnitOfWork]
+  [BaseRepository]
+}
+
+package "PortManagement.Domain.Shared" as DomainShared {
+  [Entity<T>]
+  [IAggregateRoot <<Interface>>]
+  [IValueObject <<Interface>>]
+  [IUnitOfWork <<Interface>>]
+  [BusinessRuleValidationException]
+}
+
+package "PortManagement.Domain.Qualifications" as Qualifications {
+  [Qualification]
+  [QualificationCode]
+  [IQualificationRepository]
+}
+
+package "PortManagement.Domain.Docks" as Docks {
+  [Dock]
+  [DockId]
+  [IDockRepository]
+}
+
+package "PortManagement.Domain.Vessels.VesselVisits" as VesselVisits {
+  [VesselVisit]
+}
+
+package "Microsoft.EntityFrameworkCore" as EFCore {
+  [DbContext]
+  [DbSet<T>]
+}
+
+package "Microsoft.AspNetCore.Mvc" as AspNetCore {
+  [ControllerBase]
+  [ApiController]
+}
+
+' Dependencies - Controllers Layer
+Controllers ..> Domain : uses DTOs & Service
+[ResourcesController] --> [ResourceService] : calls
+[ResourcesController] --> [CreatingResourceDto] : input
+[ResourcesController] --> [ResourceDto] : output
+
+' Dependencies - Domain Layer
+[ResourceService] --> [IResourceRepository] : uses
+[ResourceService] --> [IUnitOfWork] : uses
+[ResourceService] --> [Resource] : creates/updates
+[ResourceService] --> [CreatingResourceDto] : input
+[ResourceService] --> [ResourceDto] : output
+[ResourceService] --> [IQualificationRepository] : validates
+[ResourceService] --> [IDockRepository] : validates
+
+[Resource] --> [ResourceCode] : identity
+[Resource] --> [ResourceDescription] : has
+[Resource] --> [ResourceType] : has
+[Resource] --> [ResourceCapacity] : has
+[Resource] --> [SetupTime] : has
+[Resource] --> [ResourceStatus] : has
+[Resource] --> [Entity<T>] : extends
+[Resource] ..|> [IAggregateRoot] : implements
+[Resource] --> [Dock] : many-to-many
+[Resource] --> [QualificationCode] : requires
+[Resource] --> [VesselVisit] : many-to-many
+
+[ResourceType] --> [MovableResourceType] : has
+[ResourceType] --> [StaticResourceType] : has
+[ResourceType] ..|> [IValueObject] : implements
+
+[ResourceCode] ..|> [IValueObject] : implements
+[ResourceDescription] ..|> [IValueObject] : implements
+[ResourceCapacity] ..|> [IValueObject] : implements
+[SetupTime] ..|> [IValueObject] : implements
+
+' Dependencies - Infrastructure Layer
+[ResourceRepository] ..|> [IResourceRepository] : implements
+[ResourceRepository] --> [BaseRepository] : extends
+[ResourceRepository] --> [PortManagementDbContext] : uses
+[ResourceRepository] --> [Resource] : persists
+
+[ResourceEntityConfiguration] --> [Resource] : configures mapping
+[PortManagementDbContext] --> [DbContext] : extends
+[PortManagementDbContext] --> [ResourceEntityConfiguration] : applies
+
+[UnitOfWork] ..|> [IUnitOfWork] : implements
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+[BaseRepository] --> [DbSet<T>] : uses
+
+' Framework dependencies
+[ResourcesController] --> [ControllerBase] : extends
+[PortManagementDbContext] --> [DbContext] : extends
+
+note right of Domain
+  **Domain Layer (Core)**
+  - Pure business logic
+  - No infrastructure dependencies
+  - Rich domain model with invariants
+  - Value objects ensure immutability
+  - Aggregate root controls consistency
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - EF Core implementations
+  - Database configurations
+  - Repository patterns
+  - Persistence concerns
+  - Depends on Domain abstractions
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - REST API endpoints
+  - HTTP request/response handling
+  - DTO conversions
+  - Depends on Application services
+end note
+@enduml
