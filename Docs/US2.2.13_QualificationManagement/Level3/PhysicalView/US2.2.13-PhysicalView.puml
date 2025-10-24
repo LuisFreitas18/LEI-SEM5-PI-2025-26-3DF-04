@@ -1,8 +1,9 @@
-@startuml
-title Port Management - US 2.2.13 (Qualifications)\nPhysical View - Level 3
+@startuml PhysicalView_Level3
+title US 2.2.13 - Qualification Management\nPhysical View - Level 3
 
 skinparam defaultFontName Arial
 skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
 skinparam linetype ortho
 skinparam ArrowColor #1b4b5a
 skinparam backgroundColor #f2f8ff

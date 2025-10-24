@@ -1,0 +1,131 @@
+@startuml CreateVesselType
+title US 2.2.1 - Create Vessel Type (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "VesselTypesController" as Controller
+participant "VesselTypeService" as Service
+participant "IVesselTypeRepository" as RepoPort
+participant "VesselTypeRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "OperationalConstraints" as ConstraintsVO
+participant "VesselType" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : POST /api/vesseltypes\n{name, description, capacity,\n{maxRows, maxBays, maxTiers}}
+Controller -> Service : AddAsync(dto)
+
+' Validate unique name
+Service -> RepoPort : ExistsWithNameAsync(dto.VesselTypeName)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT VesselTypes\nWHERE VesselTypeName = '{name}'
+DB --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt name already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A vessel type with name '{name}' already exists"
+  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+else name available
+  
+  ' Create OperationalConstraints Value Object
+  Service -> ConstraintsVO : new OperationalConstraints(\ndto.OperationalConstraints.MaxRows,\ndto.OperationalConstraints.MaxBays,\ndto.OperationalConstraints.MaxTiers)
+  ConstraintsVO --> Service : operationalConstraints
+  
+  ' Create VesselType Aggregate
+  Service -> Aggregate : new VesselType(\ndto.VesselTypeName,\ndto.VesselTypeDescription,\ndto.VesselCapacityTEU,\noperationalConstraints)
+  
+  ' Validate in constructor
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws ArgumentException\n"Vessel type name is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate capacity > 0
+  alt capacity <= 0
+    Aggregate --> Service : throws ArgumentException\n"Vessel capacity must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate constraints not null
+  alt constraints null
+    Aggregate --> Service : throws ArgumentException\n"Operational constraints are required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> ConstraintsVO : Validate()
+  ConstraintsVO -> ConstraintsVO : validate MaxRows > 0
+  alt MaxRows <= 0
+    ConstraintsVO --> Aggregate : throws ArgumentException\n"MaxRows must be greater than zero"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  ConstraintsVO -> ConstraintsVO : validate MaxBays > 0
+  alt MaxBays <= 0
+    ConstraintsVO --> Aggregate : throws ArgumentException\n"MaxBays must be greater than zero"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  ConstraintsVO -> ConstraintsVO : validate MaxTiers > 0
+  alt MaxTiers <= 0
+    ConstraintsVO --> Aggregate : throws ArgumentException\n"MaxTiers must be greater than zero"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  ConstraintsVO --> Aggregate : validation OK
+  
+  Aggregate -> Aggregate : generate new VesselTypeId(Guid)
+  Aggregate -> Aggregate : initialize Vessels = []
+  Aggregate -> Aggregate : initialize Docks = []
+  Aggregate --> Service : vesselType
+
+  ' Persist
+  Service -> RepoPort : AddAsync(vesselType)
+  RepoPort -> Repo : delegate add
+  Repo -> DB : INSERT INTO VesselTypes\n(Id, VesselTypeName, VesselTypeDescription,\nVesselCapacityTEU, MaxRows, MaxBays, MaxTiers)
+  DB --> Repo : created entity
+  Repo --> RepoPort : vesselType
+  RepoPort --> Service : vesselType
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to VesselTypeDto
+  Service --> Controller : VesselTypeDto
+  Controller --> Client : HTTP 201 Created\nLocation: /api/vesseltypes/{id}\n{VesselTypeDto}
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Name: required, not empty
+  - Capacity: must be > 0
+  - Constraints: all values > 0
+  - Collections initialized (Vessels, Docks)
+  - Unique name across system
+end note
+
+note right of ConstraintsVO
+  **Value Object Validation:**
+  - Self-validating on creation
+  - MaxRows, MaxBays, MaxTiers > 0
+  - Immutable after creation
+  - Used for operational planning
+end note
+@enduml

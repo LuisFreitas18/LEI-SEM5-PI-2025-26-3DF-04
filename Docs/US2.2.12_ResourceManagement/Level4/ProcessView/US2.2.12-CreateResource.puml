@@ -1,0 +1,175 @@
+@startuml CreateResource
+title US 2.2.12 - Create Resource (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "ResourcesController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "ResourceRepository" as Repo
+participant "IQualificationRepository" as QualRepo
+participant "IDockRepository" as DockRepo
+participant "UnitOfWork" as UoW
+participant "ResourceDescription" as DescVO
+participant "ResourceType" as TypeVO
+participant "ResourceCapacity" as CapacityVO
+participant "SetupTime" as SetupVO
+participant "Resource" as Aggregate
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : POST /api/resources\n{code, description, type,\ncapacity, setupTime,\nqualifications[], docks[]}
+Controller -> Service : AddAsync(dto)
+
+' Validate unique code
+Service -> RepoPort : ExistsWithCodeAsync(dto.Code)
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT Resources\nWHERE Code = UPPER(dto.Code)
+DbContext --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt code already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"Resource with code 'XXX' already exists"
+  Controller --> Client : HTTP 400 Bad Request
+else code available
+  
+  ' Validate qualifications exist
+  loop for each qualification code in dto.RequiredQualificationCodes
+    Service -> QualRepo : ExistsWithCodeAsync(qualCode)
+    QualRepo --> Service : bool exists
+    alt qualification not found
+      Service --> Controller : throws BusinessRuleValidationException\n"Qualification 'XXX' does not exist"
+      Controller --> Client : HTTP 400 Bad Request
+    end
+  end
+  
+  ' Validate docks exist
+  loop for each dock id in dto.AssignedDockIds
+    Service -> DockRepo : GetByIdAsync(DockId(guidId))
+    DockRepo --> Service : Dock or null
+    alt dock not found
+      Service --> Controller : throws BusinessRuleValidationException\n"Dock 'XXX' does not exist"
+      Controller --> Client : HTTP 400 Bad Request
+    end
+  end
+  
+  ' Create Value Objects
+  Service -> DescVO : new ResourceDescription(dto.Description)
+  alt description invalid (null, empty, >200 chars)
+    DescVO --> Service : throws BusinessRuleValidationException
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else description valid
+    DescVO --> Service : resourceDescription
+  end
+  
+  Service -> TypeVO : CreateResourceType(dto)
+  alt IsMovable && no MovableType
+    TypeVO --> Service : throws BusinessRuleValidationException\n"Movable type required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else !IsMovable && no StaticType
+    TypeVO --> Service : throws BusinessRuleValidationException\n"Static type required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else valid type
+    TypeVO --> Service : resourceType
+  end
+  
+  Service -> CapacityVO : new ResourceCapacity(\ncraneContainersPerHour,\ntruckContainersPerTrip,\ntruckAverageSpeedPerHour)
+  CapacityVO --> Service : resourceCapacity
+  
+  Service -> SetupVO : new SetupTime(dto.SetupTimeSeconds)
+  alt setupTime < 0
+    SetupVO --> Service : throws BusinessRuleValidationException\n"Setup time cannot be negative"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else setupTime valid
+    SetupVO --> Service : setupTime
+  end
+  
+  ' Validate capacity for resource type
+  Service -> CapacityVO : ValidateForResourceType(resourceType)
+  alt capacity invalid for type
+    CapacityVO --> Service : throws BusinessRuleValidationException\n"Invalid capacity for resource type"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else capacity valid
+    CapacityVO --> Service : ok
+  end
+  
+  ' Create Resource Aggregate
+  Service -> Aggregate : new Resource(\ndto.Code,\nresourceDescription,\nresourceType,\nresourceCapacity,\nsetupTime)
+  
+  Aggregate -> Aggregate : ValidateAndNormalizeCode(code)
+  alt code invalid format
+    Aggregate --> Service : throws BusinessRuleValidationException\n"Invalid code format"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else code valid
+    Aggregate -> Aggregate : set Code = UPPER(code)
+    Aggregate -> Aggregate : set Status = Active
+    Aggregate --> Service : resource [Active]
+  end
+  
+  ' Assign Docks
+  loop for each validated dock
+    Service -> Aggregate : AssignToDock(dock)
+    Aggregate -> Aggregate : check if already assigned
+    alt already assigned
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else not assigned
+      Aggregate -> Aggregate : AssignedDocks.Add(dock)
+      Aggregate --> Service : ok
+    end
+  end
+  
+  ' Add Qualifications
+  loop for each qualification code
+    Service -> Aggregate : AddQualificationRequirement(\nnew QualificationCode(qualCode))
+    Aggregate -> Aggregate : check if already required
+    alt already required
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else not required
+      Aggregate -> Aggregate : _requiredQualifications.Add(qualCode)
+      Aggregate --> Service : ok
+    end
+  end
+  
+  ' Persist
+  Service -> RepoPort : AddAsync(resource)
+  RepoPort -> Repo : delegate add
+  Repo -> DbContext : INSERT INTO Resources\n(Code, Description, Type, Capacity,\nStatus, SetupTime)\nINSERT INTO ResourceQualifications\nINSERT INTO ResourceDocks
+  DbContext --> Repo : created entity
+  Repo --> RepoPort : resource
+  RepoPort --> Service : resource
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DbContext : SaveChangesAsync()
+  DbContext --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : ToDto(resource)
+  Service --> Controller : ResourceDto
+  Controller --> Client : HTTP 201 Created\nLocation: /api/resources/{code}\n{ResourceDto}
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Code: alphanumeric + _ -, ≤ 20 chars, UPPERCASE
+  - Description: required, ≤ 200 chars
+  - Capacity: validated per resource type
+  - Status: initialized as Active
+  - Unique code across system
+  - Valid qualifications and docks
+end note
+@enduml

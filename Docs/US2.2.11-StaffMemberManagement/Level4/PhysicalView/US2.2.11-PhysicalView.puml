@@ -1,0 +1,118 @@
+@startuml PhysicalView_Level4
+title US 2.2.11 - Staff Member Management\nPhysical View - Level 4 (Deployment Details)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Runtime" {
+    [StaffMembersController] as Controller
+    [StaffMemberService] as Service
+    [StaffMember Aggregate] as Aggregate
+  }
+  
+  component "Infrastructure Layer" {
+    [StaffMemberRepository] as Repo
+    [DbContext] as Context
+    [UnitOfWork] as UoW
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB" {
+    [StaffMembers Table] as StaffTable
+    [Qualifications Table] as QualTable
+    [VesselVisits Table] as VisitTable
+    [StaffMember_Qualifications Table] as JunctionQualTable
+    [StaffMember_VesselVisits Table] as JunctionVisitTable
+  }
+}
+
+' Connections
+Browser -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
+HTTPClient -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
+
+Controller -down-> Service : Method Calls
+Service -down-> Aggregate : Domain Operations
+Service --> Repo : Repository Calls
+Service --> UoW : Transaction Management
+
+Repo --> Context : EF Core Queries
+Context -down-> StaffTable : SQL Commands\n(TCP 192.168.1.66:1433)
+Context --> QualTable : Foreign Key Relations
+Context --> VisitTable : Foreign Key Relations
+Context --> JunctionQualTable : Many-to-Many Relations
+Context --> JunctionVisitTable : Many-to-Many Relations
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API clients
+  - Development tools
+  - External systems
+end note
+
+note right of Controller
+  **Presentation Layer**
+  - REST API endpoints
+  - HTTP request/response
+  - JSON serialization
+  - Query string parsing
+  - Filters: id, name, status, qualifications
+end note
+
+note right of Service
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction coordination
+  - DTO mapping
+  - Validation rules
+  - SearchByFiltersAsync()
+  - SearchByMultipleQualificationsAsync()
+end note
+
+note right of Repo
+  **Data Access**
+  - EF Core queries
+  - LINQ expressions
+  - Change tracking
+  - SearchByShortNameAsync()
+  - ExistsWithEmailAsync()
+  - ExistsWithEmailExceptIdAsync()
+end note
+
+note right of StaffTable
+  **Database Schema**
+  - Id (PK, uniqueidentifier)
+  - ShortName (nvarchar, 100)
+  - Email (unique, nvarchar, 255)
+  - Phone (nvarchar, 9)
+  - StartDay (int: 0=Sunday...6=Saturday)
+  - EndDay (int: 0=Sunday...6=Saturday)
+  - StartHour (time)
+  - EndHour (time)
+  - Status (int: 0=Available, 1=Unavailable, 2=Inactive)
+  - AuditTimestamp (datetime2, nullable)
+  - AuditReason (nvarchar, 500, nullable)
+end note
+
+note right of JunctionQualTable
+  **Junction Table**
+  - StaffMemberId (FK, uniqueidentifier)
+  - QualificationCode (FK, nvarchar)
+  - PK: (StaffMemberId, QualificationCode)
+end note
+
+note right of JunctionVisitTable
+  **Junction Table**
+  - StaffMemberId (FK, uniqueidentifier)
+  - VesselVisitId (FK, uniqueidentifier)
+  - PK: (StaffMemberId, VesselVisitId)
+end note
+
+@enduml

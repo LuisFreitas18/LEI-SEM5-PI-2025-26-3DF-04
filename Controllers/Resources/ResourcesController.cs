@@ -18,17 +18,15 @@ namespace PortManagement.Controllers.Resources
         }
 
         // GET: api/resources
+        // Supports filtering by: ?search=text&kind=crane|truck&status=Active|Inactive|Maintenance
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ResourceDto>>> GetAll(
-            [FromQuery] string search = null)
+            [FromQuery] string search = null,
+            [FromQuery] string kind = null,
+            [FromQuery] ResourceStatus? status = null)
         {
-            if (!string.IsNullOrEmpty(search))
-            {
-                var results = await _service.SearchAsync(search);
-                return Ok(results);
-            }
-
-            return await _service.GetAllAsync();
+            var results = await _service.SearchWithFiltersAsync(search, kind, status);
+            return Ok(results);
         }
 
         // GET: api/resources/STS_CRANE_01

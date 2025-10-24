@@ -1,0 +1,195 @@
+@startuml UpdateResource
+title US 2.2.12 - Update Resource (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "ResourcesController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "ResourceRepository" as Repo
+participant "IQualificationRepository" as QualRepo
+participant "IDockRepository" as DockRepo
+participant "UnitOfWork" as UoW
+participant "Resource" as Aggregate
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : PUT /api/resources/{code}\n{updated dto}
+Controller -> Controller : validate code matches dto.Code
+alt code mismatch
+  Controller --> Client : HTTP 400 Bad Request\n"Code in URL does not match request body"
+else codes match
+  Controller -> Service : UpdateAsync(code, dto)
+
+  ' Get existing resource
+  Service -> RepoPort : GetByCodeAsync(code)
+  RepoPort -> Repo : delegate call
+  Repo -> DbContext : SELECT Resources\nWHERE Code = UPPER(code)\nINCLUDE Qualifications, Docks
+  DbContext --> Repo : Resource or null
+  Repo --> RepoPort : Resource or null
+  RepoPort --> Service : Resource or null
+
+  alt resource not found
+    Service --> Controller : null
+    Controller --> Client : HTTP 404 Not Found\n"No resource found with code: {code}"
+  else resource found
+    
+    ' Check if code is changing and validate uniqueness
+    alt code != dto.Code
+      Service -> RepoPort : ExistsWithCodeAsync(dto.Code)
+      RepoPort --> Service : bool exists
+      alt new code already exists
+        Service --> Controller : throws BusinessRuleValidationException\n"Resource with code 'XXX' already exists"
+        Controller --> Client : HTTP 400 Bad Request
+      end
+    end
+    
+    ' Validate new qualifications exist
+    loop for each qualification code in dto.RequiredQualificationCodes
+      Service -> QualRepo : ExistsWithCodeAsync(qualCode)
+      QualRepo --> Service : bool exists
+      alt qualification not found
+        Service --> Controller : throws BusinessRuleValidationException\n"Qualification 'XXX' does not exist"
+        Controller --> Client : HTTP 400 Bad Request
+      end
+    end
+    
+    ' Validate new docks exist
+    loop for each dock id in dto.AssignedDockIds
+      Service -> DockRepo : GetByIdAsync(DockId(guidId))
+      DockRepo --> Service : Dock or null
+      alt dock not found
+        Service --> Controller : throws BusinessRuleValidationException\n"Dock 'XXX' does not exist"
+        Controller --> Client : HTTP 400 Bad Request
+      end
+    end
+    
+    ' Create new Value Objects
+    Service -> Service : newDescription = new ResourceDescription(dto.Description)
+    Service -> Service : newResourceType = CreateResourceType(dto)
+    Service -> Service : newCapacity = new ResourceCapacity(...)
+    Service -> Service : newSetupTime = new SetupTime(dto.SetupTimeSeconds)
+    
+    ' Validate capacity for new resource type
+    Service -> Service : newCapacity.ValidateForResourceType(newResourceType)
+    alt capacity invalid for type
+      Service --> Controller : throws BusinessRuleValidationException\n"Invalid capacity for resource type"
+      Controller --> Client : HTTP 400 Bad Request
+    else capacity valid
+      
+      ' Update basic properties
+      Service -> Aggregate : UpdateDescription(newDescription)
+      alt description invalid
+        Aggregate --> Service : throws BusinessRuleValidationException
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else description valid
+        Aggregate -> Aggregate : this.Description = newDescription
+        Aggregate --> Service : ok
+      end
+      
+      Service -> Aggregate : UpdateCapacity(newCapacity)
+      alt capacity null
+        Aggregate --> Service : throws BusinessRuleValidationException
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else capacity valid
+        Aggregate -> Aggregate : this.Capacity = newCapacity
+        Aggregate --> Service : ok
+      end
+      
+      Service -> Aggregate : UpdateSetupTime(newSetupTime)
+      alt setupTime null
+        Aggregate --> Service : throws BusinessRuleValidationException
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else setupTime valid
+        Aggregate -> Aggregate : this.SetupTime = newSetupTime
+        Aggregate --> Service : ok
+      end
+      
+      ' Update Dock assignments
+      Service -> Aggregate : UnassignFromAllDocks()
+      Aggregate -> Aggregate : AssignedDocks.Clear()
+      Aggregate --> Service : ok
+      
+      loop for each validated new dock
+        Service -> Aggregate : AssignToDock(dock)
+        Aggregate -> Aggregate : check if already assigned
+        alt already assigned
+          Aggregate --> Service : throws BusinessRuleValidationException
+          Service --> Controller : exception
+          Controller --> Client : HTTP 400 Bad Request
+        else not assigned
+          Aggregate -> Aggregate : AssignedDocks.Add(dock)
+          Aggregate --> Service : ok
+        end
+      end
+      
+      ' Update Qualifications
+      Service -> Aggregate : get current qualifications
+      Aggregate --> Service : currentQualifications list
+      
+      loop for each current qualification
+        Service -> Aggregate : RemoveQualificationRequirement(qualCode)
+        Aggregate -> Aggregate : check if exists
+        alt does not exist
+          Aggregate --> Service : throws BusinessRuleValidationException
+          Service --> Controller : exception
+          Controller --> Client : HTTP 400 Bad Request
+        else exists
+          Aggregate -> Aggregate : _requiredQualifications.Remove(qualCode)
+          Aggregate --> Service : ok
+        end
+      end
+      
+      loop for each new qualification code
+        Service -> Aggregate : AddQualificationRequirement(\nnew QualificationCode(qualCode))
+        Aggregate -> Aggregate : check if already required
+        alt already required
+          Aggregate --> Service : throws BusinessRuleValidationException
+          Service --> Controller : exception
+          Controller --> Client : HTTP 400 Bad Request
+        else not required
+          Aggregate -> Aggregate : _requiredQualifications.Add(qualCode)
+          Aggregate --> Service : ok
+        end
+      end
+      
+      ' Persist changes
+      Service -> UoW : CommitAsync()
+      UoW -> DbContext : SaveChangesAsync()\nUPDATE Resources\nDELETE/INSERT ResourceQualifications\nDELETE/INSERT ResourceDocks
+      DbContext --> UoW : committed
+      UoW --> Service : ok
+      
+      Service -> Service : ToDto(resource)
+      Service --> Controller : ResourceDto (updated)
+      Controller --> Client : HTTP 200 OK\n{ResourceDto}
+    end
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties can be updated except Id
+  - Code change validates uniqueness
+  - Description, Capacity, SetupTime: null checks
+  - Dock assignments: complete replacement
+  - Qualifications: complete replacement
+  - Status unchanged (use separate endpoints)
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Validates all external references exist
+  - Creates new value objects
+  - Updates aggregate through methods
+  - Ensures transaction boundary
+  - Maps to DTO for response
+end note
+@enduml

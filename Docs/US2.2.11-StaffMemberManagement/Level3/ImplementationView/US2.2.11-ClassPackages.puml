@@ -1,0 +1,217 @@
+@startuml
+title US 2.2.11 - Staff Member Management\nImplementation View - Level 3
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers.StaffMembers" as Controllers {
+  class StaffMembersController {
+    - _service : StaffMemberService
+    + GetAll()
+    + GetById()
+    + Create()
+    + Update()
+    + Patch()
+    + AddQualification()
+    + RemoveQualification()
+  }
+}
+
+package "PortManagement.Domain.StaffMembers" as Domain {
+  class StaffMember <<Aggregate Root>> {
+    - Id : StaffId
+    - ShortName
+    - Email
+    - Phone
+    - OperationalWindow
+    - Status
+    - Qualifications
+    - AuditRecord
+    + SetAvailable()
+    + SetUnavailable()
+    + Deactivate()
+    + AddQualification()
+    + RemoveQualification()
+  }
+  
+  class StaffMemberService {
+    - _repo : IStaffMemberRepository
+    - _unitOfWork : IUnitOfWork
+    - _qualRepo : IQualificationRepository
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + UpdateAsync()
+    + PatchAsync()
+  }
+  
+  interface IStaffMemberRepository {
+    + GetByIdAsync()
+    + GetAllAsync()
+    + AddAsync()
+    + ExistsWithEmailAsync()
+    + SearchAsync()
+  }
+  
+  class CreatingStaffMemberDto
+  class EditingStaffMemberDto
+  class PatchingStaffMemberDto
+  class StaffMemberDto
+  
+  class StaffId <<Value Object>>
+  class ShortName <<Value Object>>
+  class StaffEmail <<Value Object>>
+  class StaffPhone <<Value Object>>
+  class OperationalWindow <<Value Object>>
+  class AuditRecord <<Value Object>>
+  enum StaffStatus
+}
+
+package "PortManagement.Infrastructure.StaffMembers" as Infrastructure {
+  class StaffMemberRepository {
+    - _context : PortManagementDbContext
+    + GetByIdAsync()
+    + GetAllAsync()
+    + AddAsync()
+    + ExistsWithEmailAsync()
+    + SearchAsync()
+  }
+  
+  class StaffMemberEntityTypeConfiguration {
+    + Configure()
+  }
+}
+
+package "PortManagement.Infrastructure.Shared" as InfraShared {
+  class PortManagementDbContext {
+    + StaffMembers : DbSet
+    + Qualifications : DbSet
+    + VesselVisits : DbSet
+    + OnModelCreating()
+  }
+  
+  class UnitOfWork {
+    - _context
+    + CommitAsync()
+  }
+  
+  class BaseRepository
+}
+
+package "PortManagement.Domain.Shared" as DomainShared {
+  abstract class "Entity<T>" as Entity
+  abstract class EntityId
+  interface IAggregateRoot
+  interface IValueObject
+  interface IUnitOfWork
+  class BusinessRuleValidationException
+}
+
+package "PortManagement.Domain.Qualifications" as Qualifications {
+  class Qualification
+  class QualificationCode <<Value Object>>
+  interface IQualificationRepository
+}
+
+package "PortManagement.Domain.Vessels.VesselVisits" as VesselVisits {
+  class VesselVisit
+  class VesselVisitId
+}
+
+package "Microsoft.EntityFrameworkCore" as EFCore {
+  abstract class DbContext
+  class "DbSet<T>" as DbSet
+}
+
+package "Microsoft.AspNetCore.Mvc" as AspNetCore {
+  abstract class ControllerBase
+  interface ApiController
+}
+
+' Controllers Layer
+StaffMembersController --> StaffMemberService
+StaffMembersController --> CreatingStaffMemberDto
+StaffMembersController --> EditingStaffMemberDto
+StaffMembersController --> PatchingStaffMemberDto
+StaffMembersController --> StaffMemberDto
+StaffMembersController --|> ControllerBase
+
+' Domain Layer - Service
+StaffMemberService --> IStaffMemberRepository
+StaffMemberService --> IUnitOfWork
+StaffMemberService --> IQualificationRepository
+StaffMemberService --> StaffMember
+StaffMemberService --> CreatingStaffMemberDto
+StaffMemberService --> EditingStaffMemberDto
+StaffMemberService --> PatchingStaffMemberDto
+StaffMemberService --> StaffMemberDto
+
+' Domain Layer - Aggregate
+StaffMember *-- StaffId
+StaffMember *-- ShortName
+StaffMember *-- StaffEmail
+StaffMember *-- StaffPhone
+StaffMember *-- OperationalWindow
+StaffMember *-- AuditRecord
+StaffMember --> StaffStatus
+StaffMember --|> Entity
+StaffMember ..|> IAggregateRoot
+StaffMember o-- Qualification
+StaffMember o-- VesselVisit
+
+' Value Objects
+StaffId --|> EntityId
+StaffId ..|> IValueObject
+ShortName ..|> IValueObject
+StaffEmail ..|> IValueObject
+StaffPhone ..|> IValueObject
+OperationalWindow ..|> IValueObject
+AuditRecord ..|> IValueObject
+
+' Infrastructure Layer
+StaffMemberRepository ..|> IStaffMemberRepository
+StaffMemberRepository --|> BaseRepository
+StaffMemberRepository --> PortManagementDbContext
+StaffMemberRepository --> StaffMember
+
+StaffMemberEntityTypeConfiguration --> StaffMember
+
+PortManagementDbContext --|> DbContext
+PortManagementDbContext --> StaffMemberEntityTypeConfiguration
+
+UnitOfWork ..|> IUnitOfWork
+UnitOfWork --> PortManagementDbContext
+
+BaseRepository --> DbSet
+
+note right of Domain
+  **Domain Layer (Core)**
+  - Pure business logic
+  - No infrastructure dependencies
+  - Rich domain model with invariants
+  - Value objects ensure immutability
+  - Aggregate root controls consistency
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - EF Core implementations
+  - Database configurations
+  - Repository patterns
+  - Persistence concerns
+  - Depends on Domain abstractions
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - REST API endpoints
+  - HTTP request/response handling
+  - DTO conversions
+  - Depends on Application services
+end note
+@enduml

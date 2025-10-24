@@ -1,0 +1,64 @@
+@startuml UseCases_US221
+title US 2.2.1 - Vessel Type Management\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Port Manager" as PM
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Vessel Type) as UC1
+  usecase (UC2: Update Vessel Type) as UC2
+  usecase (UC3: Delete Vessel Type) as UC3
+  usecase (UC4: Search Vessel Types) as UC4
+  usecase (UC5: View Vessel Type Details) as UC5
+}
+
+PM --> UC1
+PM --> UC2
+PM --> UC3
+PM --> UC4
+PM --> UC5
+
+note right of UC1
+  **Create Vessel Type**
+  - Define unique name
+  - Set operational constraints:
+    * Minimum draft
+    * Maximum draft
+    * Minimum length
+    * Maximum length
+    * Minimum beam
+    * Maximum beam
+end note
+
+note right of UC2
+  **Update Vessel Type**
+  - Modify name (unique validation)
+  - Update operational constraints
+  - Adjust draft/length/beam limits
+end note
+
+note right of UC3
+  **Delete Vessel Type**
+  - Check if type is in use
+  - Prevent deletion if vessels exist
+  - Soft delete (mark as deleted)
+end note
+
+note right of UC4
+  **Search Vessel Types**
+  - Filter by name
+  - Filter by constraints
+  - List all types
+end note
+
+note right of UC5
+  **View Vessel Type Details**
+  - See all constraints
+  - View associated vessels
+  - Check usage statistics
+end note
+
+@enduml

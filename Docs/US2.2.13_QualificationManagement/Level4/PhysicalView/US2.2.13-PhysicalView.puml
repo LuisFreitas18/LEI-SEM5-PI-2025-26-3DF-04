@@ -1,0 +1,69 @@
+@startuml PhysicalView_Level4
+title US 2.2.13 - Qualification Management\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "QualificationsController" as CTRL
+    component "QualificationService" as SVC
+    component "Qualification Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "QualificationRepository" as REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**Qualifications**\n- Code (nvarchar(50), PK)\n- Name (nvarchar(150), NOT NULL)" as TBL_QUAL
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_QUAL : ADO.NET\nSQL queries
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints
+  - Business logic execution
+  - Domain model enforcement
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+end note
+
+note right of SCHEMA
+  **Database Schema**
+  Qualification table structure:
+  - Code: Primary key, unique
+  - Name: Required, max 150 chars
+  - Indexes: PK_Qualifications
+  - Constraints: UQ_Code, CHK_NameLength
+end note
+
+@enduml

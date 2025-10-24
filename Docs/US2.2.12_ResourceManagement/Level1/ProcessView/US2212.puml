@@ -1,0 +1,30 @@
+@startuml
+title US 2.2.12 - Manage Physical Resources (Level 1 SSD)
+
+actor "Logistics Operator" as Operator
+participant "Port Management System" as PMS
+
+== Create Resource ==
+Operator -> PMS : Request "New Resource" form
+PMS --> Operator : Show fields (code, description, type, capacity, setup time, qualifications, docks)
+Operator -> PMS : Submit resource data
+PMS --> Operator : Confirm resource created
+
+== Update Resource ==
+Operator -> PMS : Open resource record by code
+PMS --> Operator : Display current details
+Operator -> PMS : Edit resource properties
+PMS --> Operator : Confirm update or validation error
+
+== Deactivate Resource ==
+Operator -> PMS : Request deactivate resource
+PMS --> Operator : Confirm deactivation (data preserved)
+
+== Reactivate Resource ==
+Operator -> PMS : Request activate resource
+PMS --> Operator : Confirm activation
+
+== Search Resources ==
+Operator -> PMS : Search by code, description, type, or status
+PMS --> Operator : Return filtered resource list
+@enduml

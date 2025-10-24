@@ -1,0 +1,226 @@
+@startuml ClassStructure_Level4
+title US 2.2.1 - Vessel Type Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers (Presentation)" {
+  class VesselTypesController {
+    - _service : IVesselTypeService
+    + <<constructor>> VesselTypesController(service)
+    + GetAll() : Task<ActionResult<IEnumerable<VesselTypeDto>>>
+    + GetById(id) : Task<ActionResult<VesselTypeDto>>
+    + Create(dto) : Task<ActionResult<VesselTypeDto>>
+    + Update(id, dto) : Task<ActionResult<VesselTypeDto>>
+    + Delete(id) : Task<ActionResult>
+  }
+}
+
+package "Domain.Vessels.VesselTypes (Business Logic)" {
+  
+  package "Aggregate" {
+    class VesselType <<Aggregate Root>> {
+      - Id : VesselTypeId
+      - Name : string
+      - OperationalConstraints : OperationalConstraints
+      + UpdateName(name)
+      + UpdateConstraints(constraints)
+    }
+  }
+  
+  package "Services" {
+    interface IVesselTypeService {
+      + GetAllAsync() : Task<List<VesselTypeDto>>
+      + GetByIdAsync(id) : Task<VesselTypeDto>
+      + AddAsync(dto) : Task<VesselTypeDto>
+      + UpdateAsync(id, dto) : Task<VesselTypeDto>
+      + DeleteAsync(id) : Task
+    }
+    
+    class VesselTypeService {
+      - _repo : IVesselTypeRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> VesselTypeService(repo, unitOfWork)
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + UpdateAsync()
+      + DeleteAsync()
+      - ToDto(vesselType) : VesselTypeDto
+    }
+  }
+  
+  package "Value Objects" {
+    class VesselTypeId {
+      - Value : Guid
+      + AsString() : string
+    }
+    
+    class OperationalConstraints {
+      + MinDraft : double
+      + MaxDraft : double
+      + MinLength : double
+      + MaxLength : double
+      + MinBeam : double
+      + MaxBeam : double
+      + Validate()
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingVesselTypeDto {
+      + Name : string
+      + MinDraft : double
+      + MaxDraft : double
+      + MinLength : double
+      + MaxLength : double
+      + MinBeam : double
+      + MaxBeam : double
+    }
+    
+    class VesselTypeDto {
+      + Id : string
+      + Name : string
+      + MinDraft : double
+      + MaxDraft : double
+      + MinLength : double
+      + MaxLength : double
+      + MinBeam : double
+      + MaxBeam : double
+    }
+  }
+  
+  package "Repositories (Interfaces)" {
+    interface IVesselTypeRepository {
+      + GetAllAsync() : Task<List<VesselType>>
+      + GetByIdAsync(id) : Task<VesselType>
+      + AddAsync(vesselType) : Task<VesselType>
+      + Remove(vesselType) : void
+    }
+  }
+}
+
+package "Infrastructure.Vessels.VesselTypes (Data Access)" {
+  class VesselTypeRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> VesselTypeRepository(context)
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + Remove()
+  }
+  
+  class VesselTypeEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + VesselTypes : DbSet<VesselType>
+    # OnModelCreating()
+  }
+  
+  interface IUnitOfWork {
+    + CommitAsync() : Task<int>
+  }
+  
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync()
+  }
+}
+
+package "Base Classes" {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals()
+    + GetHashCode()
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+}
+
+' ========== DEPENDENCIES ==========
+
+' Controller dependencies
+VesselTypesController ..> IVesselTypeService : depends on
+VesselTypesController ..> VesselTypeDto : uses
+VesselTypesController ..> CreatingVesselTypeDto : uses
+
+' Service dependencies
+VesselTypeService ..|> IVesselTypeService : implements
+VesselTypeService ..> IVesselTypeRepository : depends on
+VesselTypeService ..> IUnitOfWork : depends on
+VesselTypeService ..> VesselType : creates/updates
+VesselTypeService ..> VesselTypeDto : creates
+VesselTypeService ..> CreatingVesselTypeDto : receives
+
+' Aggregate composition
+VesselType --|> Entity : extends
+VesselType ..|> IAggregateRoot : implements
+VesselType *-- VesselTypeId : identity
+VesselType *-- OperationalConstraints : has
+
+' Value Object implementations
+VesselTypeId ..|> IValueObject
+OperationalConstraints ..|> IValueObject
+
+' Repository dependencies
+VesselTypeRepository ..|> IVesselTypeRepository : implements
+VesselTypeRepository ..> PortManagementDbContext : depends on
+VesselTypeRepository ..> VesselType : queries
+
+' Configuration
+VesselTypeEntityTypeConfiguration ..> VesselType : configures
+
+' Unit of Work
+UnitOfWork ..|> IUnitOfWork : implements
+UnitOfWork ..> PortManagementDbContext : depends on
+
+PortManagementDbContext ..> VesselTypeEntityTypeConfiguration : uses
+PortManagementDbContext --> VesselType : DbSet
+
+note right of VesselTypesController
+  **Presentation Layer**
+  - HTTP endpoints
+  - Input validation
+  - DTO transformation
+  - Error handling
+end note
+
+note right of VesselTypeService
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction management
+  - Domain object creation
+  - DTO mapping
+end note
+
+note right of VesselType
+  **Domain Layer**
+  - Business rules enforcement
+  - Aggregate boundary
+  - Domain invariants
+  - No infrastructure dependencies
+end note
+
+note right of VesselTypeRepository
+  **Infrastructure Layer**
+  - Database queries
+  - Entity Framework mapping
+  - Persistence implementation
+end note
+
+note bottom of Entity
+  **Base Infrastructure**
+  Generic entity base class
+  Identity management
+end note
+
+@enduml

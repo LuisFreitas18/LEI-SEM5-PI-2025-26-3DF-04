@@ -1,55 +1,53 @@
-@startuml
+@startuml QualificationSequence_Level3
+title N3-VP — Create Qualification (US 2.2.13) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
 actor "HR Administrator" as Admin
-participant "QualificationsController" as Controller
-participant "QualificationService" as Service
-participant "QualificationRepository" as Repository
-participant "UnitOfWork" as UoW
-database "PortManagementDbContext" as DbContext
 
-== Create qualification ==
-Admin -> Controller : POST /api/qualifications {code, name}
-Controller -> Service : AddAsync(dto)
-Service -> Repository : ExistsWithCodeAsync(code)
-Repository -> DbContext : SELECT Qualifications WHERE Code = code
-DbContext --> Repository : found?
-alt duplicate code
-  Repository --> Service : true
-  Service --> Controller : BusinessRuleValidationException
-  Controller --> Admin : 409 Conflict (duplicate code)
-else new qualification
-  Repository --> Service : false
-  Service -> Service : build Qualification aggregate\n(Validate code and name)
-  Service -> Repository : AddAsync(qualification)
-  Repository -> DbContext : INSERT Qualifications
-  DbContext --> Repository : created
-  Repository --> Service : qualification
-  Service -> UoW : CommitAsync()
-  UoW -> DbContext : SAVE CHANGES
-  DbContext --> UoW : committed
-  UoW --> Service : ok
-  Service --> Controller : CreatingQualificationDto
-  Controller --> Admin : 201 Created (body)
-end
+participant "QualificationsController\n(Presentation Layer)" as Controller
+participant "QualificationService\n(Application Layer)" as Service
+participant "QualificationRepository\n(Infrastructure Layer)" as Repository
+participant "Qualification\n(Domain Entity)" as Entity
 
-== Update qualification ==
-Admin -> Controller : PUT /api/qualifications/{code} {dto}
-Controller -> Service : UpdateAsync(code, dto)
-Service -> Repository : GetByCodeAsync(code)
-Repository -> DbContext : SELECT Qualifications WHERE Code = code
-DbContext --> Repository : qualification?
-alt not found
-  Repository --> Service : null
-  Service --> Controller : null
-  Controller --> Admin : 404 Not Found
-else record exists
-  Repository --> Service : qualification
-  Service -> Service : apply new code + name (validation)
-  Service -> UoW : CommitAsync()
-  UoW -> DbContext : SAVE CHANGES
-  DbContext --> UoW : committed
-  UoW --> Service : ok
-  Service --> Controller : updated dto
-  Controller --> Admin : 200 OK (dto)
-end
+== Qualification creation request ==
+Admin -> Controller : submitQualificationForm(data)
+activate Controller
+Controller -> Service : createQualification(dto)
+activate Service
+
+== Business validation ==
+Service -> Repository : existsWithCode(code)
+activate Repository
+Repository --> Service : false (not found)
+deactivate Repository
+
+Service -> Entity : new Qualification(code, name)
+activate Entity
+Entity --> Service : validated qualification
+deactivate Entity
+
+== Persistence ==
+Service -> Repository : save(qualification)
+activate Repository
+Repository --> Service : persisted(qualification)
+deactivate Repository
+
+== Response ==
+Service --> Controller : confirmationDTO
+deactivate Service
+Controller --> Admin : HTTP 201 Created
+deactivate Controller
 
 @enduml

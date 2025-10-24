@@ -1,0 +1,249 @@
+@startuml
+title US 2.2.12 - Resource Aggregate\nDetailed Class Diagram - Level 4
+
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  ArrowColor #1b4b5a
+}
+skinparam stereotypeBackgroundColor #ffd700
+
+' ========== AGGREGATE ROOT ==========
+class Resource <<Aggregate Root>> {
+  - Id : ResourceCode
+  - Code : string
+  - Description : ResourceDescription
+  - Type : ResourceType
+  - Capacity : ResourceCapacity
+  - Status : ResourceStatus
+  - SetupTime : SetupTime
+  - AssignedDocks : List<Dock>
+  - _requiredQualifications : List<QualificationCode>
+  - VesselVisits : List<VesselVisit>
+  
+  + <<constructor>> Resource(code, description, type, capacity, setupTime)
+  + RequiredQualifications : IReadOnlyList<QualificationCode>
+  + IsAvailable : bool
+  
+  ' Update methods
+  + UpdateDescription(description : ResourceDescription) : void
+  + UpdateCapacity(capacity : ResourceCapacity) : void
+  + UpdateSetupTime(setupTime : SetupTime) : void
+  
+  ' Dock assignment
+  + AssignToDock(dock : Dock) : void
+  + UnassignFromDock(dock : Dock) : void
+  + UnassignFromAllDocks() : void
+  + UpdateAssignedDocks(newDocks : List<Dock>) : void
+  + IsAssignedToDock(dockId : DockId) : bool
+  + GetAssignedDocks() : IReadOnlyList<Dock>
+  
+  ' Status management
+  + Activate() : void
+  + Deactivate() : void
+  + SetMaintenance() : void
+  
+  ' Qualification management
+  + AddQualificationRequirement(qualCode : QualificationCode) : void
+  + RemoveQualificationRequirement(qualCode : QualificationCode) : void
+  
+  - ValidateAndNormalizeCode(code : string) : string
+}
+
+' ========== VALUE OBJECTS ==========
+class ResourceCode <<Value Object>> {
+  - _code : string
+  + <<constructor>> ResourceCode(code : string)
+  + AsString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class ResourceDescription <<Value Object>> {
+  + Value : string
+  + <<constructor>> ResourceDescription(value : string)
+  - Validate(value : string) : void
+}
+
+class ResourceType <<Value Object>> {
+  + IsMovable : bool
+  + MovableType : MovableResourceType?
+  + StaticType : StaticResourceType?
+  
+  + <<constructor>> ResourceType(movableType : MovableResourceType)
+  + <<constructor>> ResourceType(staticType : StaticResourceType)
+  + GetTypeName() : string
+  + ToString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class ResourceCapacity <<Value Object>> {
+  + CraneContainersPerHour : double?
+  + TruckContainersPerTrip : double?
+  + TruckAverageSpeedPerHour : double?
+  
+  + <<constructor>> ResourceCapacity(craneContainersPerHour, truckContainersPerTrip, truckAverageSpeedPerHour)
+  + ValidateForResourceType(type : ResourceType) : void
+  - ValidateCapacityValues() : void
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class SetupTime <<Value Object>> {
+  + Seconds : int
+  + <<constructor>> SetupTime(seconds : int)
+  + GetFormattedTime() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+' ========== ENUMERATIONS ==========
+enum ResourceStatus {
+  Active
+  Inactive
+  Maintenance
+}
+
+enum MovableResourceType {
+  Truck
+  MobileCrane
+  Forklift
+  ReachStacker
+}
+
+enum StaticResourceType {
+  STSCrane
+  RTGCrane
+  RMGCrane
+  FixedCrane
+}
+
+' ========== RELATED AGGREGATES ==========
+class Dock <<Aggregate Root>> {
+  + Id : DockId
+  + DockName : string
+  ...
+}
+
+class Qualification <<Aggregate Root>> {
+  + Id : QualificationCode
+  ...
+}
+
+class VesselVisit <<Aggregate Root>> {
+  + Id : VesselVisitId
+  ...
+}
+
+' ========== INTERFACES ==========
+interface IAggregateRoot {
+}
+
+interface IValueObject {
+}
+
+class "Entity<ResourceCode>" as Entity {
+  # Id : ResourceCode
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+' ========== DTOs ==========
+class CreatingResourceDto {
+  + Code : string
+  + Description : string
+  + IsMovable : bool
+  + MovableType : MovableResourceType?
+  + StaticType : StaticResourceType?
+  + CraneContainersPerHour : double?
+  + TruckContainersPerTrip : double?
+  + TruckAverageSpeedPerHour : double?
+  + SetupTimeSeconds : int
+  + AssignedDockIds : List<string>
+  + RequiredQualificationCodes : List<string>
+}
+
+class ResourceDto {
+  + Id : string
+  + Code : string
+  + Description : string
+  + TypeName : string
+  + IsMovable : bool
+  + CraneContainersPerHour : double?
+  + TruckContainersPerTrip : double?
+  + TruckAverageSpeedPerHour : double?
+  + Status : ResourceStatus
+  + SetupTimeSeconds : int
+  + FormattedSetupTime : string
+  + RequiredQualifications : List<string>
+  + AssignedDockIds : List<string>
+  + VesselVisitIds : List<string>
+  + AssignedDocksDisplay : string
+}
+
+' ========== RELATIONSHIPS ==========
+Resource --|> Entity : extends
+Resource ..|> IAggregateRoot : implements
+
+Resource *-- ResourceCode : identity
+Resource *-- ResourceDescription : has
+Resource *-- ResourceType : has
+Resource *-- ResourceCapacity : has
+Resource *-- SetupTime : has
+Resource *-- ResourceStatus : has
+
+Resource "1" o-- "*" Dock : assigned to
+Resource "1" o-- "*" QualificationCode : requires
+Resource "*" o-- "*" VesselVisit : scheduled for
+
+ResourceType *-- MovableResourceType : or
+ResourceType *-- StaticResourceType : or
+
+ResourceCode ..|> IValueObject
+ResourceDescription ..|> IValueObject
+ResourceType ..|> IValueObject
+ResourceCapacity ..|> IValueObject
+SetupTime ..|> IValueObject
+
+Resource ..> CreatingResourceDto : created from
+Resource ..> ResourceDto : mapped to
+
+note right of Resource
+  **Business Rules:**
+  - Code must be unique, alphanumeric (+ _ -), ≤ 20 chars
+  - Code normalized to UPPERCASE
+  - Description required
+  - Capacity validated per resource type
+  - Status transitions: Active ↔ Inactive ↔ Maintenance
+  - Deactivation preserves data (no deletion)
+  - Can be assigned to multiple docks
+  - Can require multiple qualifications
+  - Only Active resources available for operations
+end note
+
+note right of ResourceCapacity
+  **Validation Rules:**
+  - Static cranes: CraneContainersPerHour required
+  - Mobile cranes: CraneContainersPerHour required
+  - Trucks: TruckContainersPerTrip AND 
+           TruckAverageSpeedPerHour required
+  - All capacity values must be > 0
+end note
+
+note right of ResourceType
+  **Type Hierarchy:**
+  IsMovable = true → MovableType (Truck, MobileCrane, etc.)
+  IsMovable = false → StaticType (STSCrane, RTGCrane, etc.)
+  
+  Determines capacity validation rules
+end note
+
+note bottom of SetupTime
+  **Setup Time:**
+  - Time in seconds before resource ready
+  - Formatted as HH:MM:SS for display
+  - Relevant for operational planning
+end note
+@enduml

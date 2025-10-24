@@ -1,0 +1,81 @@
+@startuml Components_Level4
+title US 2.2.13 - Qualification Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Qualification Management" {
+  
+  component "Qualification\n<<Aggregate>>" as Qualification
+  
+  component "Value Objects\n(QualificationCode,\nQualificationName)" as VOs
+  
+  component "QualificationService\n<<Application Service>>" as Service
+  
+  component "IQualificationRepository\n<<Interface>>" as IRepo
+}
+
+package "Infrastructure Layer" {
+  component "QualificationRepository\n<<Concrete Repository>>" as Repo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "QualificationsController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> Qualification : creates/updates
+Service -down-> IRepo : depends on
+Service --> VOs : creates
+Qualification *-right- VOs : composed of
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> Qualification : queries/persists
+
+note bottom of Qualification
+  **Domain Core**
+  - Business logic & rules
+  - Identity: QualificationCode
+  - Properties: Code, Name
+  - Methods: UpdateCode(),
+    UpdateName()
+  - Invariants: unique code,
+    valid format, name ≤150 chars
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: GetAllAsync(),
+    GetByCodeAsync(),
+    AddAsync(), UpdateAsync(),
+    SearchByCodeOrNameAsync()
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interface
+  - Code uniqueness checks
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET, POST, PUT
+  - Query parameter: search
+  - Route parameter: {code}
+end note
+
+@enduml

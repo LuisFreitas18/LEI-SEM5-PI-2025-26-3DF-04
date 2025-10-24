@@ -1,0 +1,180 @@
+@startuml DeactivateActivateResource
+title US 2.2.12 - Deactivate/Activate Resource (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "ResourcesController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "ResourceRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "Resource" as Aggregate
+participant "PortManagementDbContext" as DbContext
+
+== Deactivate Resource ==
+Client -> Controller : PATCH /api/resources/{code}/deactivate
+Controller -> Service : DeactivateAsync(code)
+
+' Get existing resource
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT Resources\nWHERE Code = UPPER(code)
+DbContext --> Repo : Resource or null
+Repo --> RepoPort : Resource or null
+RepoPort --> Service : Resource or null
+
+alt resource not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No resource found with code: {code}"
+else resource found
+  
+  Service -> Aggregate : Deactivate()
+  Aggregate -> Aggregate : check current status
+  
+  alt Status == Inactive
+    Aggregate --> Service : throws BusinessRuleValidationException\n"Resource is already inactive"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request\n"Resource is already inactive"
+  else Status == Active or Maintenance
+    Aggregate -> Aggregate : this.Status = ResourceStatus.Inactive
+    note right
+      **Data Preservation:**
+      - All resource data preserved
+      - Code, description, capacity remain
+      - Dock assignments remain
+      - Qualifications remain
+      - Only Status changes
+      - Audit trail maintained
+    end note
+    Aggregate --> Service : ok [Status = Inactive]
+    
+    ' Persist status change
+    Service -> UoW : CommitAsync()
+    UoW -> DbContext : SaveChangesAsync()\nUPDATE Resources\nSET Status = 'Inactive'\nWHERE Code = '{code}'
+    DbContext --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : ToDto(resource)
+    Service --> Controller : ResourceDto [Status = Inactive]
+    Controller --> Client : HTTP 200 OK\n{ResourceDto with Status=Inactive}
+  end
+end
+
+|||
+
+== Activate Resource ==
+Client -> Controller : PATCH /api/resources/{code}/activate
+Controller -> Service : ActivateAsync(code)
+
+' Get existing resource
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT Resources\nWHERE Code = UPPER(code)
+DbContext --> Repo : Resource or null
+Repo --> RepoPort : Resource or null
+RepoPort --> Service : Resource or null
+
+alt resource not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No resource found with code: {code}"
+else resource found
+  
+  Service -> Aggregate : Activate()
+  Aggregate -> Aggregate : check current status
+  
+  alt Status == Active
+    Aggregate --> Service : throws BusinessRuleValidationException\n"Resource is already active"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request\n"Resource is already active"
+  else Status == Inactive or Maintenance
+    Aggregate -> Aggregate : this.Status = ResourceStatus.Active
+    note right
+      **Reactivation:**
+      - Resource available for planning
+      - All properties restored
+      - IsAvailable = true
+      - Can be assigned to vessel visits
+      - Can be scheduled with staff
+    end note
+    Aggregate --> Service : ok [Status = Active]
+    
+    ' Persist status change
+    Service -> UoW : CommitAsync()
+    UoW -> DbContext : SaveChangesAsync()\nUPDATE Resources\nSET Status = 'Active'\nWHERE Code = '{code}'
+    DbContext --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : ToDto(resource)
+    Service --> Controller : ResourceDto [Status = Active]
+    Controller --> Client : HTTP 200 OK\n{ResourceDto with Status=Active}
+  end
+end
+
+|||
+
+== Set Maintenance Status ==
+note over Aggregate
+  **Additional Status Operation:**
+  SetMaintenance() method also available
+  - Changes status to Maintenance
+  - Resource temporarily unavailable
+  - No validation on current status
+  - Used for scheduled maintenance periods
+end note
+
+Client -> Controller : (Custom endpoint if implemented)\nPATCH /api/resources/{code}/maintenance
+Controller -> Service : (custom method)
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort --> Service : resource
+
+Service -> Aggregate : SetMaintenance()
+Aggregate -> Aggregate : this.Status = ResourceStatus.Maintenance
+Aggregate --> Service : ok [Status = Maintenance]
+
+Service -> UoW : CommitAsync()
+UoW -> DbContext : SaveChangesAsync()\nUPDATE Resources\nSET Status = 'Maintenance'
+DbContext --> UoW : committed
+UoW --> Service : ok
+
+Service --> Controller : ResourceDto [Status = Maintenance]
+Controller --> Client : HTTP 200 OK
+
+note right of Aggregate
+  **Status Transition Rules:**
+  
+  Active → Inactive (Deactivate)
+  Active → Maintenance (SetMaintenance)
+  
+  Inactive → Active (Activate)
+  Inactive → Maintenance (SetMaintenance)
+  
+  Maintenance → Active (Activate)
+  Maintenance → Inactive (Deactivate)
+  
+  **Business Impact:**
+  - Active: Available for operations
+  - Inactive: Soft deleted, audit preserved
+  - Maintenance: Temporarily unavailable
+  
+  Only Active resources have IsAvailable = true
+end note
+
+note right of Service
+  **Service Layer Responsibilities:**
+  - Retrieve resource by code
+  - Delegate status change to aggregate
+  - Handle business rule exceptions
+  - Coordinate transaction commit
+  - Map result to DTO
+  
+  **No Additional Validations:**
+  - Status transitions validated in aggregate
+  - No external reference checks needed
+  - Simple operation, minimal service logic
+end note
+@enduml

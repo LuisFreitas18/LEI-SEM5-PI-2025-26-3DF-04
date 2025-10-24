@@ -1,0 +1,126 @@
+@startuml UpdateVesselType
+title US 2.2.1 - Update Vessel Type (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "VesselTypesController" as Controller
+participant "VesselTypeService" as Service
+participant "IVesselTypeRepository" as RepoPort
+participant "VesselTypeRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "VesselType" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : PUT /api/vesseltypes/{id}\n{updated dto}
+Controller -> Service : UpdateAsync(id, dto)
+
+' Get existing vessel type
+Service -> RepoPort : GetByIdAsync(new VesselTypeId(id))
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT VesselTypes\nWHERE Id = '{id}'\nINCLUDE Vessels, Docks
+DB --> Repo : VesselType or null
+Repo --> RepoPort : VesselType or null
+RepoPort --> Service : VesselType or null
+
+alt vessel type not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No vessel type found with ID: {id}"
+else vessel type found
+  
+  ' Check if name is changing and validate uniqueness
+  Service -> RepoPort : ExistsWithNameExceptIdAsync(\ndto.VesselTypeName,\nvesselType.Id)
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT VesselTypes\nWHERE VesselTypeName = '{name}'\nAND Id != '{id}'
+  DB --> Repo : bool exists
+  Repo --> RepoPort : bool exists
+  RepoPort --> Service : bool exists
+  
+  alt new name already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"A vessel type with name '{name}' already exists"
+    Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+  else name unique or unchanged
+    
+    ' Update Name
+    Service -> Aggregate : ChangeVesselTypeName(dto.VesselTypeName)
+    Aggregate -> Aggregate : validate name not null/empty
+    alt name null or empty
+      Aggregate --> Service : throws BusinessRuleValidationException\n"VesselTypeName is required and cannot be empty"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else name valid
+      Aggregate -> Aggregate : this.VesselTypeName = name
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Description
+    Service -> Aggregate : ChangeVesselTypeDescription(\ndto.VesselTypeDescription)
+    Aggregate -> Aggregate : this.VesselTypeDescription = description
+    Aggregate --> Service : ok
+    
+    ' Update Capacity
+    Service -> Aggregate : ChangeVesselCapacityTEU(\ndto.VesselCapacityTEU)
+    Aggregate -> Aggregate : validate capacity > 0
+    alt capacity <= 0
+      Aggregate --> Service : throws BusinessRuleValidationException\n"VesselCapacityTEU must be greater than zero"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else capacity valid
+      Aggregate -> Aggregate : this.VesselCapacityTEU = capacity
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Operational Constraints
+    Service -> Aggregate : ChangeOperationalConstraints(\ndto.OperationalConstraints)
+    Aggregate -> Aggregate : validate constraints not null
+    alt constraints null
+      Aggregate --> Service : throws BusinessRuleValidationException\n"OperationalConstraints is required"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else constraints not null
+      Aggregate -> Aggregate : operationalConstraints.Validate()
+      alt MaxRows/MaxBays/MaxTiers <= 0
+        Aggregate --> Service : throws ArgumentException\n"Max values must be greater than zero"
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else constraints valid
+        Aggregate -> Aggregate : this.OperationalConstraints = constraints
+        Aggregate --> Service : ok
+      end
+    end
+    
+    ' Persist changes
+    Service -> UoW : CommitAsync()
+    UoW -> DB : SaveChangesAsync()\nUPDATE VesselTypes\nSET VesselTypeName = '{name}',\n    VesselTypeDescription = '{desc}',\n    VesselCapacityTEU = {capacity},\n    MaxRows = {rows},\n    MaxBays = {bays},\n    MaxTiers = {tiers}\nWHERE Id = '{id}'
+    DB --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : map to VesselTypeDto
+    Service --> Controller : VesselTypeDto (updated)
+    Controller --> Client : HTTP 200 OK\n{VesselTypeDto}
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Name uniqueness validated
+  - Capacity must remain > 0
+  - Constraints revalidated
+  - Vessels and Docks unchanged
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Validates name uniqueness
+  - Calls individual Change methods
+  - Each validation enforced
+  - Transaction boundary
+end note
+@enduml

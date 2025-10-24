@@ -1,0 +1,68 @@
+@startuml
+title US 2.2.13 - Qualification Management\nLogical View - Level 2 (Containers)
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Port Management System" {
+  
+  component "Web UI\n(Browser/Client)" as UI
+  
+  component "Qualification API\n(REST Controller)" as API
+  
+  component "Qualification Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repository)" as DataAccess
+  
+  database "Database\n(SQL Server)" as DB
+}
+
+UI --> API : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : EF Core\nLINQ queries
+
+note right of UI
+  **Client Layer**
+  - HR Administrator interface
+  - API testing tools (Postman/Swagger)
+  - HTTP communication
+end note
+
+note right of API
+  **Presentation Layer**
+  - QualificationsController
+  - DTOs (CreatingQualificationDto)
+  - HTTP endpoints (GET, POST, PUT)
+  - Error handling & validation
+end note
+
+note right of Business
+  **Application Layer**
+  - QualificationService
+  - Business validations
+  - Code uniqueness checks
+  - Use case orchestration
+  - Transaction coordination
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - QualificationRepository
+  - Database queries
+  - Entity mapping
+  - Unit of Work pattern
+end note
+
+note right of DB
+  **Data Storage**
+  - Qualifications table
+  - (Code PK, Name)
+  - Unique constraints
+  - Relationships
+end note
+@enduml

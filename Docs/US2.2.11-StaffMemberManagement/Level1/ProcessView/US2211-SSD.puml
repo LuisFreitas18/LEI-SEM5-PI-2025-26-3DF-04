@@ -1,0 +1,34 @@
+@startuml
+title US 2.2.11 - Manage Staff Members (Level 1 SSD)
+
+actor "Logistics Operator" as Operator
+participant "Port Management System" as PMS
+
+== Register Staff Member ==
+Operator -> PMS : Request "New Staff Member" form
+PMS --> Operator : Show fields (name, email, phone, operational window, qualifications)
+Operator -> PMS : Submit staff member data
+PMS --> Operator : Confirm staff member registered
+
+== Update Staff Member ==
+Operator -> PMS : Open staff member record by ID
+PMS --> Operator : Display current details
+Operator -> PMS : Edit staff member properties
+PMS --> Operator : Confirm update or validation error
+
+== Manage Status ==
+Operator -> PMS : Request change staff status
+PMS --> Operator : Confirm status changed (Available/Unavailable/Inactive)
+
+== Assign Qualification ==
+Operator -> PMS : Add qualification to staff member
+PMS --> Operator : Confirm qualification assigned
+
+== Remove Qualification ==
+Operator -> PMS : Remove qualification from staff member
+PMS --> Operator : Confirm qualification removed
+
+== Search Staff Members ==
+Operator -> PMS : Search by name, email, status, or qualifications
+PMS --> Operator : Return filtered staff member list
+@enduml
