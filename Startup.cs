@@ -76,33 +76,33 @@ namespace PortManagement
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            if (env.IsDevelopment())
+            if (env.IsDevelopment() || env.IsEnvironment("Testing"))
             {
                 app.UseDeveloperExceptionPage();
 
                 var shouldSeed = Environment.GetEnvironmentVariable("SEED_DATABASE");
-                Console.WriteLine($"SEED_DATABASE environment variable: '{shouldSeed}'"); // ← Adicionar log
+                Console.WriteLine($"SEED_DATABASE environment variable: '{shouldSeed}'");
 
                 if (shouldSeed == "true" || shouldSeed == "1")
                 {
-                    Console.WriteLine("Starting database seeding..."); // ← Adicionar log
+                    Console.WriteLine("Starting database seeding...");
                     using (var scope = app.ApplicationServices.CreateScope())
                     {
                         var bootstrap = scope.ServiceProvider.GetRequiredService<Bootstrap>();
                         try
                         {
                             bootstrap.SeedAsync().Wait();
-                            Console.WriteLine("Database seeding completed!"); // ← Adicionar log
+                            Console.WriteLine("Database seeding completed!");
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"Seeding failed: {ex.Message}"); // ← Adicionar log
+                            Console.WriteLine($"Seeding failed: {ex.Message}");
                         }
                     }
                 }
                 else
                 {
-                    Console.WriteLine("Database seeding skipped - SEED_DATABASE not set to true"); // ← Adicionar log
+                    Console.WriteLine("Database seeding skipped - SEED_DATABASE not set to true");
                 }
             }
             else
