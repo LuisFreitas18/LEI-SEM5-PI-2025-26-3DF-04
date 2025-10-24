@@ -1,0 +1,86 @@
+@startuml Components_Level4
+title US 2.2.7 - Vessel Visit Review\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Vessel Visit Management" {
+  
+  component "VesselVisit\n<<Aggregate>>" as VesselVisit
+  
+  component "Value Objects\n(VesselVisitId, DecisionLog,\nCargoManifest, VisitStatusEnum)" as VOs
+  
+  component "VesselVisitService\n<<Application Service>>" as Service
+  
+  component "IVesselVisitRepository\n<<Interface>>" as IRepo
+  
+  component "IDockRepository\n<<Interface>>" as IDockRepo
+}
+
+package "Infrastructure Layer" {
+  component "VesselVisitRepository\n<<Concrete Repository>>" as Repo
+  
+  component "DockRepository\n<<Concrete Repository>>" as DockRepo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "VesselVisitsController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> VesselVisit : creates/updates
+Service -down-> IRepo : depends on
+Service -down-> IDockRepo : depends on
+Service --> VOs : creates
+VesselVisit *-right- VOs : composed of
+
+Repo .up.|> IRepo : implements
+DockRepo .up.|> IDockRepo : implements
+Repo -down-> DB : uses
+DockRepo -down-> DB : uses
+Repo -up-> VesselVisit : queries/persists
+
+note bottom of VesselVisit
+  **Domain Core**
+  - Business logic & rules
+  - Identity: VesselVisitId
+  - Methods: ChangeVisitStatus(),
+    AddDecisionLog(),
+    AssignDock()
+  - Status transitions validation
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates review workflow
+  - Transaction management
+  - DTO mapping
+  - Methods: GetPendingAsync(),
+    ApproveVisitAsync(),
+    RejectVisitAsync()
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interface
+  - Status filtering queries
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET (pending), PUT (approve/reject)
+  - Query: ?status=Submitted
+  - Authorization: Port Authority only
+end note
+
+@enduml

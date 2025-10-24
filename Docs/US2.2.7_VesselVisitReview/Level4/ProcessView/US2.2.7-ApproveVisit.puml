@@ -1,0 +1,89 @@
+@startuml ApproveVisit_Level4
+Title US 2.2.7 - Approve Visit (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Port Authority Officer" as Client
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as Repo
+participant "IDockRepository" as DockRepo
+participant "VesselVisit" as Entity
+participant "DecisionLog" as DecLog
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : PUT /api/vesselvisits/{id}/approve\n{dockId, officerId}
+activate Controller
+
+Controller -> Service : ApproveVisitAsync(visitId, dockId, officerId)
+activate Service
+
+Service -> Repo : GetByIdAsync(visitId)
+activate Repo
+Repo --> Service : VesselVisit
+deactivate Repo
+
+alt Visit not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found
+else Visit found
+
+  alt VisitStatus != Submitted
+    Service -> Service : throw BusinessRuleValidationException\n"Only Submitted visits can be approved"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else Status is Submitted
+    
+    Service -> DockRepo : GetByIdAsync(dockId)
+    activate DockRepo
+    DockRepo --> Service : Dock
+    deactivate DockRepo
+    
+    alt Dock not found
+      Service --> Controller : exception
+      Controller --> Client : HTTP 404 Not Found (Dock)
+    else Dock found
+      
+      Service -> Entity : ChangeVisitStatus(VisitStatusEnum.Approved, null)
+      activate Entity
+      Entity -> Entity : ValidateStatusTransition(Approved)
+      Entity -> Entity : this.VisitStatus = Approved\nthis.RejectionReason = null
+      Entity --> Service : status changed
+      deactivate Entity
+      
+      Service -> Entity : AssignDock(dock)
+      activate Entity
+      Entity -> Entity : this.Dock = dock\nthis.DockId = dock.Id
+      Entity --> Service : dock assigned
+      deactivate Entity
+      
+      Service -> DecLog : new DecisionLog(DateTime.Now, Approved, officerId)
+      activate DecLog
+      DecLog -> DecLog : Validate()
+      DecLog --> Service : validated log
+      deactivate DecLog
+      
+      Service -> Entity : AddDecisionLog(decisionLog)
+      activate Entity
+      Entity -> Entity : this.DecisionLogs.Append(decisionLog)
+      Entity --> Service : log added
+      deactivate Entity
+      
+      Service -> UoW : CommitAsync()
+      activate UoW
+      UoW --> Service : changes saved
+      deactivate UoW
+      
+      Service -> Service : ToDto(vesselVisit)
+      Service --> Controller : VesselVisitDto
+      deactivate Service
+      
+      Controller --> Client : HTTP 200 OK\n{id, status: Approved, dockId, ...}
+      deactivate Controller
+    end
+  end
+end
+
+@enduml

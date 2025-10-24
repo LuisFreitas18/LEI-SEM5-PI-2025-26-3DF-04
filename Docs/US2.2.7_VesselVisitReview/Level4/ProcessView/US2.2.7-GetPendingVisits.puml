@@ -1,0 +1,43 @@
+@startuml GetPendingVisits_Level4
+Title US 2.2.7 - Get Pending Visits (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Port Authority Officer" as Client
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as Repo
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : GET /api/vesselvisits?status=Submitted
+activate Controller
+
+Controller -> Service : GetPendingAsync()
+activate Service
+
+Service -> Repo : GetByStatusAsync(VisitStatusEnum.Submitted)
+activate Repo
+
+Repo -> DbContext : VesselVisits.Where(v => v.VisitStatus == Submitted)
+activate DbContext
+DbContext --> Repo : IQueryable<VesselVisit>
+deactivate DbContext
+
+Repo -> DbContext : ToListAsync()
+activate DbContext
+DbContext --> Repo : List<VesselVisit>
+deactivate DbContext
+
+Repo --> Service : List<VesselVisit>
+deactivate Repo
+
+Service -> Service : ConvertAll(v => ToDto(v))
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+Controller --> Client : HTTP 200 OK\n[{visitId, vessel, ETA, ETD, ...}]
+deactivate Controller
+
+@enduml

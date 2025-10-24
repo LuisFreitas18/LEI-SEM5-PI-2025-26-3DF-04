@@ -1,0 +1,69 @@
+@startuml RejectVisit_N3VP
+title N3-VP — Reject Vessel Visit (US 2.2.7) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Port Authority Officer" as Officer
+
+participant "VesselVisitsController\n(Presentation Layer)" as Ctrl
+participant "VesselVisitService\n(Application Layer)" as Svc
+participant "VesselVisitRepository\n(Infrastructure Layer)" as Repo
+participant "VesselVisit\n(Domain Entity)" as Entity
+
+== Reject visit request ==
+Officer -> Ctrl : rejectVisit(visitId, reason, officerId)
+activate Ctrl
+Ctrl -> Svc : rejectVisitAsync(visitId, reason, officerId)
+activate Svc
+
+== Business validation ==
+Svc -> Repo : getByIdAsync(visitId)
+activate Repo
+Repo --> Svc : vesselVisit
+deactivate Repo
+
+alt Visit not found
+  Svc --> Ctrl : null/exception
+  Ctrl --> Officer : HTTP 404 Not Found
+else Rejection reason missing
+  Svc --> Ctrl : BusinessRuleValidationException
+  Ctrl --> Officer : HTTP 400 Bad Request\n"Rejection reason required"
+else Visit not in Submitted status
+  Svc --> Ctrl : BusinessRuleValidationException
+  Ctrl --> Officer : HTTP 400 Bad Request\n"Only Submitted visits can be rejected"
+else Success
+  Svc -> Entity : changeVisitStatus(Rejected, reason)
+  activate Entity
+  Entity --> Svc : status updated + reason set
+  deactivate Entity
+  
+  Svc -> Entity : addDecisionLog(timestamp, Rejected, officerId)
+  activate Entity
+  Entity --> Svc : decision logged
+  deactivate Entity
+  
+  == Persistence ==
+  Svc -> Repo : save(vesselVisit)
+  activate Repo
+  Repo --> Svc : persisted(vesselVisit)
+  deactivate Repo
+  
+  == Response ==
+  Svc --> Ctrl : confirmationDTO
+  deactivate Svc
+  Ctrl --> Officer : HTTP 200 OK
+  deactivate Ctrl
+end
+
+@enduml

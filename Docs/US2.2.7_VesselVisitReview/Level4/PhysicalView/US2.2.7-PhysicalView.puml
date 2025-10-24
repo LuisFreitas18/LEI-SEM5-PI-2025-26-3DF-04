@@ -1,0 +1,84 @@
+@startuml PhysicalView_Level4
+title US 2.2.7 - Vessel Visit Review\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "VesselVisitsController" as CTRL
+    component "VesselVisitService" as SVC
+    component "VesselVisit Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "VesselVisitRepository" as REPO
+    component "DockRepository" as DOCK_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VisitId (nvarchar(50))\n- ETA (datetime2)\n- ETD (datetime2)\n- VisitStatus (int)\n- RejectionReason (nvarchar(500))\n- DecisionLogs (nvarchar(MAX), JSON)\n- VesselId (FK)\n- DockId (FK, nullable)\n- ShippingAgentRepresentativeId (FK)" as TBL_VISITS
+      
+      collections "**Docks**\n- Id (uniqueidentifier, PK)\n- DockId (nvarchar(50))\n- DockName (nvarchar(150))\n- MaxCapacity (int)" as TBL_DOCKS
+      
+      collections "**Vessels**\n- Id (uniqueidentifier, PK)\n- VesselName (nvarchar(150))\n- IMOCode (nvarchar(20))" as TBL_VESSELS
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS\n(GET pending, PUT approve/reject)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> DOCK_REPO
+REPO -down-> CTX
+DOCK_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_VISITS : ADO.NET\nSQL queries
+CTX -down-> TBL_DOCKS
+CTX -down-> TBL_VESSELS
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints
+  - Business logic execution
+  - Status transition validation
+  - DecisionLog creation
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+  - Query by status (Submitted)
+end note
+
+note right of SCHEMA
+  **Database Schema (US 2.2.7)**
+  VesselVisits table:
+  - VisitStatus enum: 1=InProgress, 2=Submitted,
+    3=Approved, 4=Rejected
+  - DecisionLogs: JSON array
+    [{timestamp, decisionStatus, officerId}]
+  - DockId: NULL for Rejected, NOT NULL for Approved
+  - Indexes: IX_VisitStatus, IX_ETA
+  - Constraints: FK_VesselVisits_Vessels,
+    FK_VesselVisits_Docks
+end note
+
+@enduml
