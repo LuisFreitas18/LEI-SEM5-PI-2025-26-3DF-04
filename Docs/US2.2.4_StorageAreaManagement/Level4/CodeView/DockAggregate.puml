@@ -1,0 +1,124 @@
+@startuml StorageAreaAggregate
+title US 2.2.4 - Storage Area Aggregate\nDetailed Class Diagram - Level 4
+
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  ArrowColor #1b4b5a
+}
+skinparam stereotypeBackgroundColor #ffd700
+
+' ========== AGGREGATE ROOT ========== 
+class StorageArea <<Aggregate Root>> {
+  - Id : StorageAreaId
+  - AreaName : string
+  - Location : string
+  - MaxCapacityTEU : double
+  - CurrentOccupancyTEU : double
+  - StorageType : string
+  - Docks : List<Dock>
+  
+  + <<constructor>> StorageArea(areaName, location, maxCapacityTEU, currentOccupancyTEU, storageType)
+  
+  ' Update methods
+  + ChangeAreaName(name : string) : void
+  + ChangeLocation(location : string) : void
+  + ChangeMaxCapacityTEU(maxCapacityTEU : double) : void
+  + ChangeCurrentOccupancyTEU(currentOccupancyTEU : double) : void
+  + ChangeStorageType(storageType : string) : void
+  
+  ' Dock management
+  + AddDock(dock : Dock) : void
+  + RemoveDock(dock : Dock) : void
+}
+
+' ========== VALUE OBJECTS ========== 
+class StorageAreaId <<Value Object>> {
+  - _value : Guid
+  + <<constructor>> StorageAreaId(value : Guid)
+  + AsGuid() : Guid
+  + AsString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class StorageAreaStatus <<Value Object>> {
+  + Status : string
+  
+  + <<constructor>> StorageAreaStatus(status : string)
+  + ChangeStatus(status : string) : void
+}
+
+' ========== RELATED AGGREGATES ========== 
+class Dock <<Aggregate Root>> {
+  + Id : DockId
+  + DockName : string
+  + Location : string
+  + Length : double
+  + Depth : double
+  ...
+}
+
+' ========== INTERFACES ========== 
+interface IAggregateRoot {
+}
+
+class "Entity<StorageAreaId>" as Entity {
+  # Id : StorageAreaId
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+' ========== DTOs ========== 
+class CreatingStorageAreaDto {
+  + AreaName : string
+  + Location : string
+  + MaxCapacityTEU : double
+  + CurrentOccupancyTEU : double
+  + StorageType : string
+  
+  + <<constructor>> CreatingStorageAreaDto(areaName, location, maxCapacityTEU, currentOccupancyTEU, storageType)
+}
+
+class StorageAreaDto {
+  + Id : Guid
+  + AreaName : string
+  + Location : string
+  + MaxCapacityTEU : double
+  + CurrentOccupancyTEU : double
+  + StorageType : string
+  + Docks : List<Dock>
+}
+
+' ========== RELATIONSHIPS ========== 
+StorageArea --|> Entity : extends
+StorageArea ..|> IAggregateRoot : implements
+
+StorageArea *-- StorageAreaId : identity
+StorageArea *-- StorageAreaStatus : has
+
+StorageArea "1" o-- "*" Dock : has docks
+
+StorageArea ..> CreatingStorageAreaDto : created from
+StorageArea ..> StorageAreaDto : mapped to
+
+note right of StorageArea
+  **Business Rules:**
+  - AreaName: required, not empty, unique
+  - MaxCapacityTEU: must be > 0
+  - CurrentOccupancyTEU: must be <= MaxCapacityTEU
+  - StorageType: must be a valid type
+  - Docks are managed
+  - No soft delete (hard delete only)
+end note
+
+note bottom of StorageAreaDto
+  **DTO Usage:**
+  - CreatingStorageAreaDto: Input for POST
+  - StorageAreaDto: Output for GET/POST/PUT/DELETE
+  - Includes related entities (Docks)
+  - Used for API serialization
+end note
+
+@enduml

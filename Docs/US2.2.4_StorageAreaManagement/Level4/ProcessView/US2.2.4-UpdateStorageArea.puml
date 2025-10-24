@@ -1,0 +1,92 @@
+@startuml UpdateStorageArea
+title US 2.2.4 - Update Storage Area (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StorageAreasController" as Controller
+participant "StorageAreaService" as Service
+participant "IStorageAreaRepository" as RepoPort
+participant "StorageAreaRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "StorageArea" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : PUT /api/storageareas/{id}\n{updated dto}
+Controller -> Service : UpdateAsync(id, dto)
+
+' Get existing storage area
+Service -> RepoPort : GetByIdAsync(new StorageAreaId(id))
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT StorageAreas\nWHERE Id = '{id}'
+DB --> Repo : StorageArea or null
+Repo --> RepoPort : StorageArea or null
+RepoPort --> Service : StorageArea or null
+
+alt storage area not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No storage area found with ID: {id}"
+else storage area found
+  
+  ' Update Storage Area Name
+  Service -> Aggregate : ChangeStorageAreaName(dto.StorageAreaName)
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws BusinessRuleValidationException\n"StorageAreaName is required and cannot be empty"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else name valid
+    Aggregate -> Aggregate : this.StorageAreaName = name
+    Aggregate --> Service : ok
+  end
+  
+  ' Update Location
+  Service -> Aggregate : ChangeStorageAreaLocation(dto.StorageAreaLocation)
+  Aggregate -> Aggregate : this.StorageAreaLocation = location
+  Aggregate --> Service : ok
+  
+  ' Update Max Capacity (TEU)
+  Service -> Aggregate : ChangeStorageAreaMaxCapacity(dto.MaxCapacityTEU)
+  Aggregate -> Aggregate : this.MaxCapacityTEU = maxCapacity
+  Aggregate --> Service : ok
+  
+  ' Update Current Occupancy (TEU)
+  Service -> Aggregate : ChangeStorageAreaCurrentOccupancy(dto.CurrentOccupancyTEU)
+  Aggregate -> Aggregate : this.CurrentOccupancyTEU = currentOccupancy
+  Aggregate --> Service : ok
+  
+  ' Update Storage Type
+  Service -> Aggregate : ChangeStorageAreaStorageType(dto.StorageType)
+  Aggregate -> Aggregate : this.StorageType = storageType
+  Aggregate --> Service : ok
+  
+  ' Persist changes
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()\nUPDATE StorageAreas\nSET StorageAreaName = '{name}',\n    StorageAreaLocation = '{location}',\n    MaxCapacityTEU = {maxCapacity},\n    CurrentOccupancyTEU = {currentOccupancy},\n    StorageType = '{storageType}'\nWHERE Id = '{id}'
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to StorageAreaDto
+  Service --> Controller : StorageAreaDto (updated)
+  Controller --> Client : HTTP 200 OK\n{StorageAreaDto}
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Name uniqueness validated
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Calls individual Change methods
+  - Each validation enforced
+  - Transaction boundary
+end note
+@enduml
