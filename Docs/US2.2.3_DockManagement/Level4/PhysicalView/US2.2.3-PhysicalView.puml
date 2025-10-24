@@ -1,5 +1,5 @@
 @startuml PhysicalView_Level4
-title US 2.2.1 - Dock Management\nPhysical View - Level 4 (Deployment Details)
+title US 2.2.3 - Dock Management\nPhysical View - Level 4 (Deployment Details)
 
 skinparam nodeStyle rectangle
 skinparam defaultFontName Arial

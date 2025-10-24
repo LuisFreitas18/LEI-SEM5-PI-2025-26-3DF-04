@@ -1,5 +1,5 @@
 @startuml DockAggregate
-title US 2.2.1 - Dock Aggregate\nDetailed Class Diagram - Level 4
+title US 2.2.3 - Dock Aggregate\nDetailed Class Diagram - Level 4
 
 skinparam defaultFontName Arial
 skinparam class {

@@ -1,0 +1,136 @@
+@startuml GetSearchVessels
+title US 2.2.2 - Get and Search Vessels (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "VesselsController" as Controller
+participant "VesselService" as Service
+participant "IVesselRepository" as RepoPort
+participant "VesselRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Vessels == 
+Client -> Controller : GET /api/vessels
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Vessels\nINCLUDE VesselType\nINCLUDE VesselVisits
+DB --> Repo : List<Vessel>
+Repo --> RepoPort : List<Vessel>
+RepoPort --> Service : List<Vessel>
+
+loop for each vessel
+  Service -> Service : map to VesselDto\n(id, name, imoNumber, owner, vesselTypeId, captain, crew)
+end
+
+Service --> Controller : List<VesselDto>
+Controller --> Client : HTTP 200 OK\n[{VesselDto}, ...]
+
+||| 
+
+== Get Vessel by ID ==
+Client -> Controller : GET /api/vessels/{id}
+Controller -> Service : GetByIdAsync(new VesselId(id))
+
+Service -> RepoPort : GetByIdAsync(vesselId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Vessels\nWHERE Id = '{id}'\nINCLUDE VesselType\nINCLUDE VesselVisits
+DB --> Repo : Vessel or null
+Repo --> RepoPort : Vessel or null
+RepoPort --> Service : Vessel or null
+
+alt vessel not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n{error, message}
+else vessel found
+  Service -> Service : map to VesselDto
+  Service --> Controller : VesselDto
+  Controller --> Client : HTTP 200 OK\n{VesselDto}
+end
+
+||| 
+
+== Search Vessels ==
+Client -> Controller : GET /api/vessels\n?name=term&vesselTypeId=term&imoNumber=term&owner=term
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - name (optional)
+  - vesselTypeId (optional)
+  - imoNumber (optional)
+  - owner (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nname: vesselName,\nvesselTypeId: vesselTypeId,\nimoNumber: imoNumber,\nowner: owner)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Vessels\nINCLUDE VesselType\nINCLUDE VesselVisits
+DB --> Repo : List<Vessel> (all)
+Repo --> RepoPort : List<Vessel>
+RepoPort --> Service : allVessels
+
+Service -> Service : filtered = allVessels
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselName != null &&\nv.VesselName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt vesselTypeId filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselTypeId != null &&\nv.VesselTypeId.Equals(vesselTypeId))
+end
+
+alt imoNumber filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.IMONumber != null &&\nv.IMONumber.Contains(imoNumber,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt owner filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.Owner != null &&\nv.Owner.Contains(owner,\nStringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered vessel
+  Service -> Service : map to VesselDto
+end
+
+Service --> Controller : List<VesselDto> (filtered)
+Controller --> Client : HTTP 200 OK\n[{filtered VesselDto}, ...]
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - All filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/vessels
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/vessels/{id}
+    → GetByIdAsync(id)
+  
+  GET /api/vessels?name=X&vesselTypeId=Y&imoNumber=Z&owner=W
+    → SearchAsync(name, vesselTypeId, imoNumber, owner)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
+
+@enduml

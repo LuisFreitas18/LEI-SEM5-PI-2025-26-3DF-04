@@ -11,6 +11,7 @@ rectangle "Port Management System" {
   usecase (UC1: Create Dock) as UC1
   usecase (UC2: Update Dock) as UC2
   usecase (UC3: Search Docks) as UC3
+  usecase (UC4: View Dock Details) as UC4
 }
 
 Officer --> UC1
@@ -40,4 +41,14 @@ note right of UC3
   - Filter by name
   - Filter by location
   - Filter by vessel type
+
 end note
+
+note right of UC4
+  **View Dock Details**
+  - See all dock properties
+  - View assigned storage areas
+  - View associated vessel types
+end note
+
+@enduml

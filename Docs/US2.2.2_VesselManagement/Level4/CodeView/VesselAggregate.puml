@@ -1,0 +1,139 @@
+@startuml VesselAggregate
+title US 2.2.2 - Vessel Aggregate\nDetailed Class Diagram - Level 4
+
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  ArrowColor #1b4b5a
+}
+skinparam stereotypeBackgroundColor #ffd700
+
+' ========== AGGREGATE ROOT ========== 
+class Vessel <<Aggregate Root>> {
+  - Id : VesselId
+  - VesselName : string
+  - IMONumber : string
+  - Owner : string
+  - Captain : string
+  - Crew : List<CrewMember>
+  - SafetyCrew : List<SafetyCrewMember>
+  - VesselType : VesselType
+  
+  + <<constructor>> Vessel(name, imoNumber, owner, captain, crew, safetyCrew, vesselType)
+  
+  ' Update methods
+  + ChangeVesselName(name : string) : void
+  + ChangeOwner(owner : string) : void
+  + ChangeCaptain(captain : string) : void
+  + ChangeCrew(crew : List<CrewMember>) : void
+  + ChangeSafetyCrew(safetyCrew : List<SafetyCrewMember>) : void
+  + ChangeVesselType(vesselType : VesselType) : void
+  
+  ' Crew management
+  + AddCrewMember(crewMember : CrewMember) : void
+  + RemoveCrewMember(crewMember : CrewMember) : void
+  + AddSafetyCrewMember(safetyCrewMember : SafetyCrewMember) : void
+  + RemoveSafetyCrewMember(safetyCrewMember : SafetyCrewMember) : void
+}
+
+' ========== VALUE OBJECTS ========== 
+class VesselId <<Value Object>> {
+  - _value : Guid
+  + <<constructor>> VesselId(value : Guid)
+  + AsGuid() : Guid
+  + AsString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class CrewMember <<Value Object>> {
+  - Name : string
+  - Role : string
+  
+  + <<constructor>> CrewMember(name : string, role : string)
+  + ChangeRole(role : string) : void
+}
+
+class SafetyCrewMember <<Value Object>> {
+  - Name : string
+  - Role : string
+  
+  + <<constructor>> SafetyCrewMember(name : string, role : string)
+  + ChangeRole(role : string) : void
+}
+
+' ========== RELATED AGGREGATES ========== 
+class VesselType <<Aggregate Root>> {
+  + Id : VesselTypeId
+  + VesselTypeName : string
+  ...
+}
+
+' ========== INTERFACES ========== 
+interface IAggregateRoot {
+}
+
+class "Entity<VesselId>" as Entity {
+  # Id : VesselId
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+' ========== DTOs ========== 
+class CreatingVesselDto {
+  + VesselName : string
+  + IMONumber : string
+  + Owner : string
+  + Captain : string
+  + Crew : List<CrewMember>
+  + SafetyCrew : List<SafetyCrewMember>
+  + VesselTypeId : Guid
+  
+  + <<constructor>> CreatingVesselDto(name, imoNumber, owner, captain, crew, safetyCrew, vesselTypeId)
+}
+
+class VesselDto {
+  + Id : Guid
+  + VesselName : string
+  + IMONumber : string
+  + Owner : string
+  + Captain : string
+  + Crew : List<CrewMember>
+  + SafetyCrew : List<SafetyCrewMember>
+  + VesselType : VesselType
+  
+  + <<constructor>> VesselDto(id, name, imoNumber, owner, captain, crew, safetyCrew, vesselType)
+}
+
+' ========== RELATIONSHIPS ========== 
+Vessel --|> Entity : extends
+Vessel ..|> IAggregateRoot : implements
+
+Vessel *-- VesselId : identity
+Vessel *-- VesselType : assigned to
+
+Vessel "1" o-- "*" CrewMember : has crew members
+Vessel "1" o-- "*" SafetyCrewMember : has safety crew members
+
+Vessel ..> CreatingVesselDto : created from
+Vessel ..> VesselDto : mapped to
+
+note right of Vessel
+  **Business Rules:**
+  - IMONumber: required, not empty, unique
+  - VesselName: required, not empty
+  - Crew and safety crew must be validated
+  - Vessel must be assigned a valid vessel type
+  - No soft delete (hard delete only)
+end note
+
+note bottom of VesselDto
+  **DTO Usage:**
+  - CreatingVesselDto: Input for POST
+  - VesselDto: Output for GET/POST/PUT/DELETE
+  - Includes related entities (Crew, SafetyCrew, VesselType)
+  - Used for API serialization
+end note
+
+@enduml

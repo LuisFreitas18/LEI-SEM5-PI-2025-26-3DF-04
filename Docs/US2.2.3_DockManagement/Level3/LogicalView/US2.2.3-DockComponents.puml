@@ -1,5 +1,5 @@
 @startuml DockComponents_Level3
-title Dock Management - Physical Resources (US 2.2.12)\nComponent View - Level 3 (Onion Architecture)
+title Dock Management - Physical Docks (US 2.2.3)\nComponent View - Level 3 (Onion Architecture)
 
 skinparam defaultFontName Arial
 skinparam rectangle {

@@ -1,5 +1,5 @@
 @startuml UpdateDock
-title US 2.2.1 - Update Dock (Level 4 Process)
+title US 2.2.3 - Update Dock (Level 4 Process)
 
 skinparam defaultFontName Arial
 skinparam sequence {

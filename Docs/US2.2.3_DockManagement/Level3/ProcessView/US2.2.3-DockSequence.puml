@@ -1,5 +1,5 @@
 @startuml DockSequence
-title US 2.2.12 - Dock Management\nDock Lifecycle Sequence - Level 3
+title US 2.2.3 - Dock Management\nDock Lifecycle Sequence - Level 3
 
 skinparam defaultFontName Arial
 skinparam sequence {

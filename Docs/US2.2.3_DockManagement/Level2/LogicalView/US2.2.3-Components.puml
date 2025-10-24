@@ -1,5 +1,5 @@
 @startuml Components_Level2
-title US 2.2.12 - Dock Management\nLogical View - Level 2 (Components)
+title US 2.2.3 - Dock Management\nLogical View - Level 2 (Components)
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial

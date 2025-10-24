@@ -1,0 +1,98 @@
+@startuml PhysicalView_Level3
+title US 2.2.2 - Vessel Management\nPhysical View - Level 3 (Deployment Architecture)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [Vessels Table] as VesselsTable
+    [VesselTypes Table] as VesselTypesTable
+    [VesselPersonnel Table] as VesselPersonnelTable
+    [VesselVisits Table] as VesselVisitsTable
+  }
+}
+
+' Connections
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> VesselsTable : EF Core\nSQL Commands
+Infrastructure --> VesselTypesTable : Foreign Keys
+Infrastructure --> VesselPersonnelTable : Foreign Keys
+Infrastructure --> VesselVisitsTable : Foreign Keys
+
+VesselsTable --> VesselTypesTable : 1:N
+VesselsTable --> VesselPersonnelTable : 1:N
+VesselsTable --> VesselVisitsTable : 1:N
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API testing tools
+  - External integrations
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - VesselController
+  - HTTP endpoints
+  - JSON serialization
+  - Error handling
+end note
+
+note right of Services
+  **Application Layer**
+  - VesselService
+  - Transaction coordination
+  - Business rules
+  - DTO mapping
+end note
+
+note right of Domain
+  **Domain Layer**
+  - Vessel Aggregate
+  - VesselName, IMONumber, Owner
+  - VesselType, Crew Management
+  - Business invariants
+  - No infrastructure dependencies
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - VesselRepository
+  - DbContext
+  - UnitOfWork
+  - EF Core queries
+end note
+
+note right of VesselsTable
+  **Database Schema**
+  - Id (PK, GUID)
+  - VesselName (nvarchar)
+  - IMONumber (nvarchar, unique)
+  - Owner (nvarchar)
+  - VesselTypeId (foreign key to VesselTypes)
+  - Captain (foreign key to VesselPersonnel)
+  - Crew (foreign key to VesselPersonnel)
+end note
+
+@enduml

@@ -1,0 +1,67 @@
+@startuml UseCases_US223
+title US 2.2.2 - Vessel Management\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Port Authority Officer" as Officer
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Vessel) as UC1
+  usecase (UC2: Update Vessel) as UC2
+  usecase (UC3: Search Vessels) as UC3
+  usecase (UC4: Delete Vessel) as UC4
+  usecase (UC5: View Vessel Details) as UC5
+}
+
+Officer --> UC1
+Officer --> UC2
+Officer --> UC3
+Officer --> UC4
+Officer --> UC5
+
+note right of UC1
+  **Create Vessel**
+  - Define vessel name
+  - Provide IMO number
+  - Specify owner
+  - Assign captain and crew
+  - Assign safety crew (optional)
+  - Select vessel type
+end note
+
+note right of UC2
+  **Update Vessel**
+  - Modify vessel name
+  - Update IMO number
+  - Change owner details
+  - Update captain and crew
+  - Modify safety crew
+  - Update vessel type
+end note
+
+note right of UC3
+  **Search Vessels**
+  - Filter by vessel name
+  - Filter by IMO number
+  - Filter by owner
+  - Filter by vessel type
+end note
+
+note right of UC4
+  **Delete Vessel**
+  - Select vessel by IMO number
+  - Confirm vessel exists
+  - Submit delete request
+end note
+
+note right of UC5
+  **View Vessel Details**
+  - See all vessel properties
+  - View assigned crew
+  - View safety crew
+  - View vessel type details
+end note
+
+@enduml
