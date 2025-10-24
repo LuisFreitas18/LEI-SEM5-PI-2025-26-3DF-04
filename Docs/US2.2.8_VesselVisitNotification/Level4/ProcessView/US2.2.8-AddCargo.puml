@@ -1,0 +1,90 @@
+@startuml AddCargo_Level4
+Title US 2.2.8 - Add Cargo Manifest (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Shipping Agent Representative" as Client
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as Repo
+participant "VesselVisit" as Entity
+participant "CargoManifest" as Cargo
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : POST /api/vesselvisits/{id}/cargo\n{loadingCargo, unloadingCargo}
+activate Controller
+
+Controller -> Service : AddCargoManifestAsync(visitId, dto)
+activate Service
+
+Service -> Repo : GetByIdAsync(visitId)
+activate Repo
+Repo --> Service : VesselVisit
+deactivate Repo
+
+alt Visit not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found
+else Visit found
+
+  Service -> Entity : CanBeModified()
+  activate Entity
+  Entity -> Entity : return this.VisitStatus == InProgress
+  Entity --> Service : canModify
+  deactivate Entity
+  
+  alt VisitStatus != InProgress
+    Service -> Service : throw BusinessRuleValidationException\n"Cannot modify submitted visit"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else Can modify
+    
+    opt dto.LoadingCargo != null
+      Service -> Cargo : new CargoManifest(dto.LoadingCargo.CargoItems)
+      activate Cargo
+      Cargo -> Cargo : this.CargoItems = items
+      Cargo -> Cargo : this.TotalWeight = CalculateTotalWeight()
+      Cargo -> Cargo : Validate()
+      Cargo --> Service : loadingManifest
+      deactivate Cargo
+    end
+    
+    opt dto.UnloadingCargo != null
+      Service -> Cargo : new CargoManifest(dto.UnloadingCargo.CargoItems)
+      activate Cargo
+      Cargo -> Cargo : this.CargoItems = items
+      Cargo -> Cargo : this.TotalWeight = CalculateTotalWeight()
+      Cargo -> Cargo : Validate()
+      Cargo --> Service : unloadingManifest
+      deactivate Cargo
+    end
+    
+    Service -> Entity : AddCargoManifest(loadingManifest, unloadingManifest)
+    activate Entity
+    Entity -> Entity : this.LoadingCargoManifest = loadingManifest
+    Entity -> Entity : this.UnloadingCargoManifest = unloadingManifest
+    Entity -> Entity : this.UpdatedAt = DateTime.Now
+    Entity --> Service : cargo added
+    deactivate Entity
+    
+    Service -> Repo : UpdateAsync(vesselVisit)
+    activate Repo
+    Repo --> Service : updated
+    deactivate Repo
+    
+    Service -> UoW : CommitAsync()
+    activate UoW
+    UoW --> Service : changes saved
+    deactivate UoW
+    
+    Service --> Controller : success
+    deactivate Service
+    
+    Controller --> Client : HTTP 200 OK
+    deactivate Controller
+  end
+end
+
+@enduml

@@ -1,0 +1,41 @@
+@startuml SSD_Level1
+title US 2.2.8 - Create/Submit Vessel Visit Notification (Level 1 SSD)
+
+skinparam defaultFontName Arial
+
+actor "Shipping Agent Representative" as Agent
+participant "Port Management System" as PMS
+
+== Create Vessel Visit ==
+Agent -> PMS : Select vessel
+Agent -> PMS : Specify ETA and ETD
+Agent -> PMS : Create vessel visit notification
+PMS --> Agent : Confirm creation\nstatus = InProgress\nvisitId
+
+== Add Details (Optional) ==
+Agent -> PMS : Add cargo manifest\n(loading + unloading)
+PMS --> Agent : Confirm cargo added
+
+Agent -> PMS : Request staff assignment
+PMS --> Agent : Confirm staff requested
+
+Agent -> PMS : Request resource allocation
+PMS --> Agent : Confirm resources requested
+
+== Save as Draft ==
+alt Save as draft
+  Agent -> PMS : Save notification (InProgress)
+  PMS --> Agent : Notification saved\nCan edit later
+end
+
+== Submit for Approval ==
+alt Submit for approval
+  Agent -> PMS : Submit notification
+  PMS --> Agent : Confirm submission\nstatus = Submitted\nAwaiting Port Authority review
+end
+
+== View Notifications ==
+Agent -> PMS : Request my notifications
+PMS --> Agent : Display list\n(InProgress, Submitted, Approved, Rejected)
+
+@enduml

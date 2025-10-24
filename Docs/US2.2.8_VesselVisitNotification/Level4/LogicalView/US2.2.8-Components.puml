@@ -1,0 +1,97 @@
+@startuml Components_Level4
+title US 2.2.8 - Vessel Visit Notification\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Vessel Visit Management" {
+  
+  component "VesselVisit\n<<Aggregate>>" as VesselVisit
+  
+  component "Value Objects\n(VesselVisitId, CargoManifest,\nVisitStatusEnum)" as VOs
+  
+  component "VesselVisitService\n<<Application Service>>" as Service
+  
+  component "IVesselVisitRepository\n<<Interface>>" as IRepo
+  
+  component "IVesselRepository\n<<Interface>>" as IVesselRepo
+  
+  component "IShippingAgentRepository\n<<Interface>>" as IAgentRepo
+}
+
+package "Infrastructure Layer" {
+  component "VesselVisitRepository\n<<Concrete Repository>>" as Repo
+  
+  component "VesselRepository\n<<Concrete Repository>>" as VesselRepo
+  
+  component "ShippingAgentRepository\n<<Concrete Repository>>" as AgentRepo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "VesselVisitsController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> VesselVisit : creates/updates
+Service -down-> IRepo : depends on
+Service -down-> IVesselRepo : depends on
+Service -down-> IAgentRepo : depends on
+Service --> VOs : creates
+VesselVisit *-right- VOs : composed of
+
+Repo .up.|> IRepo : implements
+VesselRepo .up.|> IVesselRepo : implements
+AgentRepo .up.|> IAgentRepo : implements
+Repo -down-> DB : uses
+VesselRepo -down-> DB : uses
+AgentRepo -down-> DB : uses
+Repo -up-> VesselVisit : queries/persists
+
+note bottom of VesselVisit
+  **Domain Core**
+  - Business logic & rules
+  - Identity: VesselVisitId
+  - Methods: Submit(),
+    AddCargoManifest(),
+    RequestStaff(),
+    RequestResource()
+  - Status transitions validation
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates creation workflow
+  - Transaction management
+  - DTO mapping
+  - Methods: CreateVesselVisitAsync(),
+    AddCargoManifestAsync(),
+    RequestStaffAsync(),
+    RequestResourcesAsync(),
+    SubmitVisitAsync()
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interface
+  - Many-to-many junctions
+    (Staff, Resources)
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: POST (create, cargo, staff, resources)
+    PATCH (submit)
+  - Authorization: Agent only
+end note
+
+@enduml

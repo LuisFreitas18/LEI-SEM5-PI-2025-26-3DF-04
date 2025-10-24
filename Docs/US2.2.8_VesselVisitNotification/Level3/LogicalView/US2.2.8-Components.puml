@@ -1,0 +1,111 @@
+@startuml VesselVisitNotification_Level3
+title N3-VL — Vessel Visit Notification (US 2.2.8) — Vista Lógica
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 15
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+' ===== External API / Driver Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+  database "Database\n(SQL Server)" as Database
+}
+
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "VesselVisitsController\n(Presentation)" as Ctrl
+  component "VesselVisitRepositoryImpl\n(implements IRepository)" as RepoImpl
+  component "VesselRepositoryImpl\n(implements IVesselRepository)" as VesselRepoImpl
+  component "AgentRepositoryImpl\n(implements IAgentRepository)" as AgentRepoImpl
+  component "DTO Mapper\n(VesselVisitDto <-> Domain)" as Mapper
+}
+
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "VesselVisitService\n• CreateVesselVisitAsync()\n• AddCargoManifestAsync()\n• RequestStaffAsync()\n• RequestResourcesAsync()\n• SubmitVisitAsync()\n(validates rules)" as Service
+  component "IVesselVisitRepository\n(interface/port)" as RepoPort
+  component "IVesselRepository\n(interface/port)" as VesselRepoPort
+  component "IShippingAgentRepository\n(interface/port)" as AgentRepoPort
+  component "IUnitOfWork\n(interface/port)" as UoWPort
+}
+
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "VesselVisit\n(Aggregate Root)" as VesselVisit
+  component "VesselVisitId\n(Value Object)" as VesselVisitId
+  component "CargoManifest\n(Value Object)" as CargoManifest
+  component "VisitStatusEnum\n(Enum)" as VisitStatus
+  component "Vessel\n(Entity Reference)" as Vessel
+  component "ShippingAgentRepresentative\n(Entity Reference)" as Agent
+  component "StaffMember\n(Entity Reference)" as Staff
+  component "Resource\n(Entity Reference)" as Resource
+}
+
+' ===== Dependencies (inward only) =====
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> VesselRepoPort : uses
+Service --> AgentRepoPort : uses
+Service --> UoWPort : uses
+Service --> VesselVisit : creates/updates
+RepoImpl .up.|> RepoPort : implements
+VesselRepoImpl .up.|> VesselRepoPort : implements
+AgentRepoImpl .up.|> AgentRepoPort : implements
+RepoImpl --> VesselVisit : persists
+RepoImpl --> Persistence : delegates to
+VesselRepoImpl --> Persistence : delegates to
+AgentRepoImpl --> Persistence : delegates to
+Routing --> Ctrl
+Persistence --> Database
+Mapper --> VesselVisit : maps
+VesselVisit *--> VesselVisitId : id
+VesselVisit *--> CargoManifest : has
+VesselVisit --> VisitStatus : has
+VesselVisit --> Vessel : references
+VesselVisit --> Agent : references
+VesselVisit --> Staff : requests many
+VesselVisit --> Resource : requests many
+
+note right of Service
+  **Application Service**
+  - Orchestrates visit creation workflow
+  - Enforces business rules:
+    • Vessel must exist
+    • Agent must be authorized
+    • ETA in future, ETA < ETD
+    • Status transitions (InProgress → Submitted)
+  - Manages cargo manifests
+  - Handles staff/resource requests
+  - Coordinates Unit of Work
+end note
+
+note right of VesselVisit
+  **Domain Aggregate**
+  - new VesselVisit(vessel, agent, eta, etd)
+  - AddCargoManifest(loading, unloading)
+  - RequestStaff(staffMember)
+  - RequestResource(resource)
+  - Submit()
+  - ChangeVisitStatus()
+  - Status: InProgress → Submitted
+  - Invariants protected
+end note
+
+note right of CargoManifest
+  **Value Object**
+  - CargoItems list
+  - TotalWeight
+  - LoadingCargo / UnloadingCargo
+  - Immutable
+end note
+
+@enduml

@@ -1,0 +1,85 @@
+@startuml Sequence_Level2
+title US 2.2.8 - Create and Submit Vessel Visit Notification (Level 2 Sequence)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Shipping Agent Representative" as Agent
+participant "Port Management Web UI" as UI
+participant "Vessel Visit API\n(ASP.NET Core)" as API
+participant "PortManagementDbContext" as DbContext
+
+== Create Vessel Visit ==
+Agent -> UI : Open "Create Visit Notification"
+Agent -> UI : Select vessel, enter ETA/ETD
+UI -> API : POST /api/vesselvisits\n{vesselId, agentId, eta, etd}
+API -> DbContext : SELECT Vessel by Id
+DbContext --> API : vessel
+alt Vessel not found
+  API --> UI : 404 Not Found
+  UI --> Agent : Error: Vessel not found
+else Agent not authorized
+  API --> UI : 403 Forbidden
+  UI --> Agent : Error: Not authorized
+else ETA/ETD invalid
+  API --> UI : 400 Bad Request\n"ETA must be in future, ETA < ETD"
+  UI --> Agent : Error: Invalid dates
+else Success
+  API -> DbContext : INSERT VesselVisit\nSET Status = InProgress
+  DbContext --> API : new visitId
+  API --> UI : 201 Created (visit details)
+  UI --> Agent : Confirm creation + show visitId
+end
+
+== Add Cargo Manifest (Optional) ==
+Agent -> UI : Add cargo manifest
+UI -> API : POST /api/vesselvisits/{id}/cargo\n{loadingCargo, unloadingCargo}
+API -> DbContext : SELECT VesselVisit by Id
+DbContext --> API : visit
+alt Visit status != InProgress
+  API --> UI : 400 Bad Request\n"Cannot modify submitted visit"
+  UI --> Agent : Error: Visit already submitted
+else Success
+  API -> DbContext : UPDATE VesselVisit\nSET LoadingCargoManifest, UnloadingCargoManifest
+  DbContext --> API : updated
+  API --> UI : 200 OK
+  UI --> Agent : Cargo manifest saved
+end
+
+== Request Staff Assignment (Optional) ==
+Agent -> UI : Select required staff
+UI -> API : POST /api/vesselvisits/{id}/staff\n{staffIds[]}
+API -> DbContext : INSERT Staff_VesselVisits
+DbContext --> API : updated
+API --> UI : 200 OK
+UI --> Agent : Staff requested
+
+== Request Resources (Optional) ==
+Agent -> UI : Select required resources
+UI -> API : POST /api/vesselvisits/{id}/resources\n{resourceCodes[]}
+API -> DbContext : INSERT Resource_VesselVisits
+DbContext --> API : updated
+API --> UI : 200 OK
+UI --> Agent : Resources requested
+
+== Submit for Approval ==
+Agent -> UI : Click "Submit for Approval"
+UI -> API : PATCH /api/vesselvisits/{id}/submit
+API -> DbContext : SELECT VesselVisit by Id
+DbContext --> API : visit
+alt Visit status != InProgress
+  API --> UI : 400 Bad Request\n"Already submitted"
+  UI --> Agent : Error: Cannot submit
+else Success
+  API -> DbContext : UPDATE VesselVisit\nSET Status = Submitted
+  DbContext --> API : updated
+  API --> UI : 200 OK (submitted visit)
+  UI --> Agent : Notification submitted\nAwaiting Port Authority approval
+end
+
+@enduml
