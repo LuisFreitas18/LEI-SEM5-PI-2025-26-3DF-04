@@ -1,0 +1,65 @@
+@startuml
+title US 2.2.12 - Resource Management\nLogical View - Level 2 (Components)
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Port Management System" {
+  
+  component "Web UI\n(Browser/Client)" as UI
+  
+  component "Resource API\n(REST Controller)" as API
+  
+  component "Resource Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repository)" as DataAccess
+  
+  database "Database\n(SQL Server)" as DB
+}
+
+UI --> API : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : EF Core\nLINQ queries
+
+note right of UI
+  **Client Layer**
+  - Logistics Operator interface
+  - API testing tools
+  - HTTP communication
+end note
+
+note right of API
+  **Presentation Layer**
+  - ResourcesController
+  - DTOs (input/output)
+  - HTTP endpoints
+  - Error handling
+end note
+
+note right of Business
+  **Application Layer**
+  - ResourceService
+  - Business validations
+  - Use case orchestration
+  - Transaction coordination
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - ResourceRepository
+  - Database queries
+  - Entity mapping
+end note
+
+note right of DB
+  **Data Storage**
+  - Resources table
+  - Relationships
+  - Constraints
+end note
+@enduml

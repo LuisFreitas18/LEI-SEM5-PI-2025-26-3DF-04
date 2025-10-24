@@ -1,0 +1,74 @@
+@startuml UseCases_US2212
+title US 2.2.12 - Resource Management\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Logistics Operator" as LO
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Resource) as UC1
+  usecase (UC2: Update Resource) as UC2
+  usecase (UC3: Deactivate Resource) as UC3
+  usecase (UC4: Reactivate Resource) as UC4
+  usecase (UC5: Search Resources) as UC5
+  usecase (UC6: View Resource Details) as UC6
+}
+
+LO --> UC1
+LO --> UC2
+LO --> UC3
+LO --> UC4
+LO --> UC5
+LO --> UC6
+
+note right of UC1
+  **Create Resource**
+  - Define unique code
+  - Specify description
+  - Select resource type
+  - Set capacity parameters
+  - Define setup time
+  - Assign to docks (optional)
+  - Add qualification requirements
+end note
+
+note right of UC2
+  **Update Resource**
+  - Modify description
+  - Update capacity
+  - Change setup time
+  - Update dock assignments
+end note
+
+note right of UC3
+  **Deactivate Resource**
+  - Set status to Inactive
+  - Preserve all data
+  - Maintain audit trail
+end note
+
+note right of UC4
+  **Reactivate Resource**
+  - Restore to Active status
+  - Make available for operations
+end note
+
+note right of UC5
+  **Search Resources**
+  - Filter by code
+  - Filter by type
+  - Filter by status
+  - Filter by assigned dock
+end note
+
+note right of UC6
+  **View Resource Details**
+  - See all properties
+  - View assigned docks
+  - View required qualifications
+  - See operational history
+end note
+
+@enduml

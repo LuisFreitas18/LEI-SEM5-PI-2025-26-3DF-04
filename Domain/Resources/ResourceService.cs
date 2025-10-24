@@ -167,6 +167,54 @@ namespace PortManagement.Domain.Resources
             return resources.Select(ToDto).ToList();
         }
 
+        public async Task<List<ResourceDto>> SearchWithFiltersAsync(
+            string searchTerm = null, 
+            string kind = null, 
+            ResourceStatus? status = null)
+        {
+            // Start with all resources
+            var resources = await _repo.GetAllAsync();
+
+            // Filter by search term (code or description)
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var term = searchTerm.Trim().ToUpper();
+                resources = resources.Where(r => 
+                    r.Code.Contains(term) || 
+                    r.Description.Value.ToUpper().Contains(term)
+                ).ToList();
+            }
+
+            // Filter by kind (crane or truck)
+            if (!string.IsNullOrWhiteSpace(kind))
+            {
+                var kindLower = kind.Trim().ToLower();
+                if (kindLower == "crane")
+                {
+                    // Include both static cranes (STS_Crane) and movable cranes (YardCrane)
+                    resources = resources.Where(r => 
+                        (r.Type.IsMovable && r.Type.MovableType == MovableResourceType.YardCrane) ||
+                        (!r.Type.IsMovable && r.Type.StaticType == StaticResourceType.STS_Crane)
+                    ).ToList();
+                }
+                else if (kindLower == "truck")
+                {
+                    resources = resources.Where(r => 
+                        r.Type.IsMovable && 
+                        r.Type.MovableType == MovableResourceType.Truck
+                    ).ToList();
+                }
+            }
+
+            // Filter by status
+            if (status.HasValue)
+            {
+                resources = resources.Where(r => r.Status == status.Value).ToList();
+            }
+
+            return resources.Select(ToDto).ToList();
+        }
+
         private async Task ValidateQualifications(List<string> qualificationCodes)
         {
             if (qualificationCodes == null || !qualificationCodes.Any())

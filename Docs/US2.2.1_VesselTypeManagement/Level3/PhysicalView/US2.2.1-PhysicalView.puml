@@ -1,5 +1,5 @@
 @startuml
-title US 2.2.12 - Resource Management\nPhysical View (Deployment) - Level 3
+title US 2.2.1 - Vessel Type Management\nPhysical View (Deployment) - Level 3
 
 skinparam defaultFontName Arial
 skinparam node {
@@ -25,24 +25,23 @@ node "Application Server\n(Kestrel)" as AppServer {
   component "ASP.NET Core\n(.NET Core)" as Runtime
   
   package "Port Management API" as API {
-    component "ResourcesController" as Controller
-    component "ResourceService" as Service
-    component "Resource Domain" as Domain
-    component "ResourceRepository" as Repo
+    component "VesselTypesController" as Controller
+    component "VesselTypeService" as Service
+    component "VesselType Domain" as Domain
+    component "VesselTypeRepository" as Repo
     component "Dependency Injection\nContainer" as DI
   }
 }
 
 database "SQL Server\n192.168.1.66:1433\nPortManagementDB" as DB {
-  component "Resources" as ResourcesTable
-  component "ResourceQualifications" as ResourceQualTable
-  component "ResourceDocks" as ResourceDocksTable
-  component "Qualifications" as QualTable
+  component "VesselTypes" as VesselTypesTable
+  component "Vessels" as VesselsTable
+  component "VesselTypeDocks" as VTDocksTable
   component "Docks" as DocksTable
 }
 
 ' Client connections
-Browser -down-> Controller : HTTP/HTTPS\nREST API\n(GET, POST, PUT, PATCH)
+Browser -down-> Controller : HTTP/HTTPS\nREST API\n(GET, POST, PUT, DELETE)
 HTTPClient -down-> Controller : HTTP/HTTPS\nAPI testing
 
 ' Internal API flow
@@ -58,7 +57,7 @@ Repo -down-> DB : EF Core\nSQL Server Provider\nTCP 1433
 
 note right of ClientNode
   **Client Access**
-  - Logistics Operators
+  - Port Authority Officers
   - Testing tools (Postman)
   - Browser-based UI
 end note

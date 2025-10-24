@@ -1,0 +1,125 @@
+@startuml GetSearchVesselTypes
+title US 2.2.1 - Get and Search Vessel Types (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "VesselTypesController" as Controller
+participant "VesselTypeService" as Service
+participant "IVesselTypeRepository" as RepoPort
+participant "VesselTypeRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Vessel Types ==
+Client -> Controller : GET /api/vesseltypes
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM VesselTypes\nINCLUDE Vessels\nINCLUDE Docks
+DB --> Repo : List<VesselType>
+Repo --> RepoPort : List<VesselType>
+RepoPort --> Service : List<VesselType>
+
+loop for each vessel type
+  Service -> Service : map to VesselTypeDto\n(id, name, description,\ncapacity, constraints,\nvessels, docks)
+end
+
+Service --> Controller : List<VesselTypeDto>
+Controller --> Client : HTTP 200 OK\n[{VesselTypeDto}, ...]
+
+|||
+
+== Get Vessel Type by ID ==
+Client -> Controller : GET /api/vesseltypes/{id}
+Controller -> Service : GetByIdAsync(new VesselTypeId(id))
+
+Service -> RepoPort : GetByIdAsync(vesselTypeId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM VesselTypes\nWHERE Id = '{id}'\nINCLUDE Vessels\nINCLUDE Docks
+DB --> Repo : VesselType or null
+Repo --> RepoPort : VesselType or null
+RepoPort --> Service : VesselType or null
+
+alt vessel type not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n{error, message}
+else vessel type found
+  Service -> Service : map to VesselTypeDto
+  Service --> Controller : VesselTypeDto
+  Controller --> Client : HTTP 200 OK\n{VesselTypeDto}
+end
+
+|||
+
+== Search Vessel Types ==
+Client -> Controller : GET /api/vesseltypes\n?name=term&description=term
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - name (optional)
+  - description (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nname: vesselTypeName,\ndescription: vesselTypeDescription)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM VesselTypes\nINCLUDE Vessels\nINCLUDE Docks
+DB --> Repo : List<VesselType> (all)
+Repo --> RepoPort : List<VesselType>
+RepoPort --> Service : allVesselTypes
+
+Service -> Service : filtered = allVesselTypes
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselTypeName != null &&\nv.VesselTypeName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt description filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselTypeDescription != null &&\nv.VesselTypeDescription.Contains(description,\nStringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered vessel type
+  Service -> Service : map to VesselTypeDto
+end
+
+Service --> Controller : List<VesselTypeDto> (filtered)
+Controller --> Client : HTTP 200 OK\n[{filtered VesselTypeDto}, ...]
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - Both filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/vesseltypes
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/vesseltypes/{id}
+    → GetByIdAsync(id)
+  
+  GET /api/vesseltypes?name=X&description=Y
+    → SearchAsync(name, description)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
+@enduml

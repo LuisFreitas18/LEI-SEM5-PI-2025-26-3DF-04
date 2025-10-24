@@ -1,0 +1,82 @@
+@startuml
+title US 2.2.1 - Vessel Type Management\nOnion Architecture - Component View (Level 3)
+
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as User
+
+' ===== Layer 4 - Infrastructure (outer) =====
+package "Infrastructure Layer" #dcfffb {
+  component "VesselTypeRepository" as Repo
+  database "SQL Server\nPortManagementDB" as DB
+}
+
+' ===== Layer 3 - Interface Adapters =====
+package "Interface Adapters" #e7ffe7 {
+  component "VesselTypesController\n(REST API)" as Controller
+  component "DTOs\n(CreatingVesselTypeDto,\nVesselTypeDto)" as DTOs
+  interface "IVesselTypeRepository" as IRepo
+}
+
+' ===== Layer 2 - Application =====
+package "Application Layer" #ffdfe0 {
+  component "VesselTypeService" as Service
+  interface "IUnitOfWork" as IUoW
+}
+
+' ===== Layer 1 - Domain (core/center) =====
+package "Domain Layer (Core)" #fde9d9 {
+  component "VesselType\n<<Aggregate Root>>" as Aggregate
+  component "OperationalConstraints\n<<Value Object>>" as VOs
+  component "VesselTypeId\n<<Value Object>>" as VTId
+}
+
+' ===== Vertical dependencies (Onion: dependencies point inward) =====
+User -down-> Controller
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service -down-> VOs : creates
+Service .up.> IRepo : depends on
+Service .up.> IUoW : depends on
+
+Aggregate *-down- VOs : has
+Aggregate *-down- VTId : identity
+
+Controller .up.> IRepo : injects
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : persists to
+
+note right of Aggregate
+  **Business Rules:**
+  - Unique name required
+  - Capacity > 0 (TEU)
+  - Constraints: MaxRows, MaxBays, MaxTiers > 0
+  - One-to-many: Vessels
+  - Many-to-many: Docks
+end note
+
+note left of Service
+  **Use Cases:**
+  - Create, Update, Delete
+  - Search by name/description
+  - Validates name uniqueness
+  - Validates constraints
+end note
+
+note bottom of DB
+  Tables: VesselTypes, Vessels (FK),
+  VesselTypeDocks (junction), Docks
+end note
+@enduml
