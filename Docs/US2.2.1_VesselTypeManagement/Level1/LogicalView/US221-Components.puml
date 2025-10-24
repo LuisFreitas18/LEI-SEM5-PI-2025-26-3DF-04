@@ -1,0 +1,44 @@
+@startuml Components_Level1
+title US 2.2.1 - Vessel Type Management\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+  FontSize 14
+}
+
+actor "Port Manager" as PM
+
+package "Port Management System" {
+  component "Vessel Type Management" as VTM
+}
+
+database "Database" as DB
+
+PM -down-> VTM : Manage Vessel Types\n(Create, Update,\nDelete, Search)
+
+VTM -down-> DB : Store/Retrieve\nVessel Type Data
+
+note right of VTM
+  **Vessel Type Management**
+  Handles all operations related to
+  vessel types in the port:
+  - Creation with validations
+  - Updates to properties
+  - Deletion (soft delete)
+  - Search and filtering
+  - Business rule enforcement
+end note
+
+note right of DB
+  **Database**
+  Persistent storage for:
+  - Vessel Types
+  - Operational Constraints
+  - Vessels
+  - Relationships
+end note
+
+@enduml

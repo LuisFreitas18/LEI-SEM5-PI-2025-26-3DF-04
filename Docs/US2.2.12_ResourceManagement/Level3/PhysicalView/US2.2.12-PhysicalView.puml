@@ -1,0 +1,97 @@
+@startuml PhysicalView_Level3
+title US 2.2.12 - Resource Management\nPhysical View - Level 3 (Deployment Architecture)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [Resources Table] as ResTable
+    [Docks Table] as DocksTable
+    [Qualifications Table] as QualTable
+    [Resource_Docks\n(Junction)] as Junction
+  }
+}
+
+' Connections
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> ResTable : EF Core\nSQL Commands
+Infrastructure --> DocksTable : Foreign Keys
+Infrastructure --> QualTable : Foreign Keys
+Infrastructure --> Junction : Many-to-Many
+
+ResTable --> Junction : 1:N
+DocksTable --> Junction : 1:N
+ResTable --> QualTable : N:M (via codes)
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API testing tools
+  - External integrations
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - ResourcesController
+  - HTTP endpoints
+  - JSON serialization
+  - Error handling
+end note
+
+note right of Services
+  **Application Layer**
+  - ResourceService
+  - Transaction coordination
+  - Business rules
+  - DTO mapping
+end note
+
+note right of Domain
+  **Domain Layer**
+  - Resource Aggregate
+  - Value Objects
+  - Business invariants
+  - No infrastructure deps
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - ResourceRepository
+  - DbContext
+  - UnitOfWork
+  - EF Core queries
+end note
+
+note right of ResTable
+  **Database Schema**
+  - Id (PK, nvarchar)
+  - Code (unique, nvarchar)
+  - Description (nvarchar)
+  - Type info (IsMovable, etc)
+  - Capacity data
+  - Status (int)
+  - SetupTimeSeconds (int)
+end note
+
+@enduml

@@ -92,7 +92,11 @@ This documentation follows the **C4 Model** combined with the **4+1 Architectura
   - Framework dependencies
   - DDD building blocks
 
-#### ❌ Vista Física: **NÃO EXISTE**
+#### 🖥️ Vista Física: **EXISTE**
+- **`Level3/PhysicalView/US2.2.12-PhysicalView.puml`**
+  - Deployment architecture overview
+  - Client, Application Server, Database Server
+  - Network configuration and connections
 
 ---
 
@@ -113,9 +117,15 @@ This documentation follows the **C4 Model** combined with the **4+1 Architectura
 
 #### 📦 Vista de Implementação: Class Diagram
 - **`Level4/ImplementationView/US2.2.12-ClassStructure.puml`**
-- **`Level4/CodeView/ResourceAggregate.puml`** (Alternative - more detailed)
+  - Complete class structure organized by packages
+  - Controllers, Services, Repositories, Entities, Value Objects
+  - All dependencies and implementations
 
-#### ❌ Vista Física: **NÃO EXISTE**
+#### 🖥️ Vista Física: **EXISTE**
+- **`Level4/PhysicalView/US2.2.12-PhysicalView.puml`**
+  - Detailed deployment architecture
+  - Component-level deployment details
+  - Database schema details with field types
 
 ---
 
@@ -125,10 +135,10 @@ This documentation follows the **C4 Model** combined with the **4+1 Architectura
 |-------|-------------|----------------|-------------------|--------------|-----------|
 | **1 - Contexto** | ✅ Componentes | ✅ SSD | ❌ | ❌ | ✅ 6 UC |
 | **2 - Containers** | ✅ Componentes | ✅ Sequência | ✅ Pacotes | ❌ | - |
-| **3 - Componentes** | ✅ Componentes | ✅ Sequência | ✅ Pacotes Classes | ❌ | - |
-| **4 - Código** | ✅ Componentes | ✅ Sequência (4x) | ✅ Class Diagram | ❌ | - |
+| **3 - Componentes** | ✅ Componentes | ✅ Sequência | ✅ Pacotes Classes | ✅ Deployment | - |
+| **4 - Código** | ✅ Componentes | ✅ Sequência (4x) | ✅ Class Diagram | ✅ Deploy Details | - |
 
-**Total de Diagramas:** 15 PlantUML files
+**Total de Diagramas:** 18 PlantUML files
 
 ---
 
@@ -157,8 +167,10 @@ US2.2.12_ResourceManagement/
 │   │   └── US2.2.12-ResourceComponents.puml
 │   ├── ProcessView/
 │   │   └── US2.2.12-ResourceSequence.puml
-│   └── ImplementationView/
-│       └── US2.2.12-ImplementationView.puml
+│   ├── ImplementationView/
+│   │   └── US2.2.12-ImplementationView.puml
+│   └── PhysicalView/
+│       └── US2.2.12-PhysicalView.puml
 │
 ├── Level4/
 │   ├── LogicalView/
@@ -169,9 +181,10 @@ US2.2.12_ResourceManagement/
 │   │   ├── US2.2.12-DeactivateResource.puml
 │   │   └── US2.2.12-GetResources.puml
 │   ├── ImplementationView/
-│   │   └── US2.2.12-ClassStructure.puml
-│   └── CodeView/
-│       └── ResourceAggregate.puml
+│   │   ├── US2.2.12-ClassStructure.puml
+│   │   └── ResourceAggregate.puml (detailed alternative)
+│   └── PhysicalView/
+│       └── US2.2.12-PhysicalView.puml
 │
 └── README.md
 ```

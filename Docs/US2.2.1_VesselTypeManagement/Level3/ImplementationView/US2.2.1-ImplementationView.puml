@@ -1,0 +1,112 @@
+@startuml ImplementationView_Level3
+title US 2.2.1 - Vessel Type Management\nImplementation View - Level 3 (Packages & Classes)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers" {
+  package "Vessels" {
+    class VesselTypesController {
+      - _service : IVesselTypeService
+      + GetAll()
+      + GetById()
+      + Create()
+      + Update()
+      + Delete()
+    }
+  }
+}
+
+package "Domain.Vessels" {
+  package "VesselTypes" {
+    class VesselType <<Aggregate Root>> {
+      + Id : VesselTypeId
+      + Name : string
+      + OperationalConstraints
+    }
+    
+    class VesselTypeService {
+      - _repo : IVesselTypeRepository
+      - _unitOfWork : IUnitOfWork
+    }
+    
+    class OperationalConstraints <<Value Object>> {
+      + MinDraft : double
+      + MaxDraft : double
+      + MinLength : double
+      + MaxLength : double
+      + MinBeam : double
+      + MaxBeam : double
+    }
+    
+    interface IVesselTypeRepository
+    
+    class VesselTypeDto
+    class CreatingVesselTypeDto
+  }
+}
+
+package "Infrastructure.Vessels" {
+  package "VesselTypes" {
+    class VesselTypeRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+    }
+    
+    class VesselTypeEntityTypeConfiguration {
+      + Configure()
+    }
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + VesselTypes : DbSet<VesselType>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
+}
+
+' Dependencies
+VesselTypesController --> VesselTypeService
+VesselTypeService --> VesselType
+VesselTypeService --> IVesselTypeRepository
+VesselType *-- OperationalConstraints
+
+VesselTypeRepository ..|> IVesselTypeRepository
+VesselTypeRepository --> PortManagementDbContext
+VesselTypeRepository --> VesselType
+
+PortManagementDbContext --> VesselTypeEntityTypeConfiguration
+
+UnitOfWork --> PortManagementDbContext
+
+note right of VesselType
+  **Aggregate Root**
+  - Unique name validation
+  - Constraint validations
+  - Business invariants
+end note
+
+note right of VesselTypeService
+  **Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+end note
+
+note right of VesselTypeRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
+end note
+
+@enduml

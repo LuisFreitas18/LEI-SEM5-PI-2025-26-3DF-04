@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 2.2.1 - Vessel Type Management\nProcess View - Level 3 (Sequence Diagram)
+
+actor "Port Manager" as PM
+participant "VesselTypesController" as Controller
+participant "VesselTypeService" as Service
+participant "VesselType" as Aggregate
+participant "IVesselTypeRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
+
+== Create Vessel Type ==
+PM -> Controller : POST /api/vesseltypes
+activate Controller
+Controller -> Service : AddAsync(dto)
+activate Service
+Service -> Repo : ExistsByNameAsync(name)
+Repo -> DB : SELECT * WHERE Name = ?
+DB --> Repo : false
+Service -> Aggregate : new VesselType(name, constraints)
+activate Aggregate
+Aggregate -> Aggregate : ValidateConstraints()
+Aggregate --> Service : vesselType
+deactivate Aggregate
+Service -> Repo : AddAsync(vesselType)
+Repo -> DB : INSERT INTO VesselTypes
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : VesselTypeDto
+Controller --> PM : 201 Created + VesselTypeDto
+deactivate Service
+deactivate Controller
+
+== Update Vessel Type ==
+PM -> Controller : PUT /api/vesseltypes/{id}
+activate Controller
+Controller -> Service : UpdateAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vesselType
+Service -> Aggregate : UpdateName(name)
+activate Aggregate
+Aggregate -> Aggregate : ValidateUniqueName()
+deactivate Aggregate
+Service -> Aggregate : UpdateConstraints(constraints)
+activate Aggregate
+Aggregate -> Aggregate : ValidateConstraints()
+deactivate Aggregate
+Service -> UoW : CommitAsync()
+UoW -> DB : UPDATE VesselTypes
+Service --> Controller : VesselTypeDto
+Controller --> PM : 200 OK + VesselTypeDto
+deactivate Service
+deactivate Controller
+
+== Delete Vessel Type ==
+PM -> Controller : DELETE /api/vesseltypes/{id}
+activate Controller
+Controller -> Service : DeleteAsync(id)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vesselType
+Service -> Repo : Remove(vesselType)
+Repo -> DB : DELETE FROM VesselTypes
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> PM : 204 No Content
+deactivate Service
+deactivate Controller
+
+== Search Vessel Types ==
+PM -> Controller : GET /api/vesseltypes?name=Container
+activate Controller
+Controller -> Service : SearchAsync(name)
+activate Service
+Service -> Repo : SearchByNameAsync(name)
+Repo -> DB : SELECT * WHERE Name LIKE ?
+DB --> Repo : List<VesselType>
+Service --> Controller : List<VesselTypeDto>
+Controller --> PM : 200 OK + List
+deactivate Service
+deactivate Controller
+
+@enduml

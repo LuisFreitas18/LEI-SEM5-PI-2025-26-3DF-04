@@ -10,113 +10,68 @@ skinparam component {
 
 package "Domain Layer - Resource Management" {
   
-  component "Resource <<Aggregate>>" as Resource {
-    **Aggregate Root**
-    - ResourceCode (Identity)
-    - ResourceDescription
-    - ResourceType
-    - ResourceCapacity
-    - SetupTime
-    - ResourceStatus
-    ---
-    + UpdateDescription()
-    + UpdateCapacity()
-    + Activate()
-    + Deactivate()
-    + AssignToDock()
-  }
+  component "Resource\n<<Aggregate>>" as Resource
   
-  component "Value Objects" as VOs {
-    - ResourceCode
-    - ResourceDescription
-    - ResourceType
-    - ResourceCapacity
-    - SetupTime
-  }
+  component "Value Objects\n(ResourceCode, ResourceDescription,\nResourceType, ResourceCapacity,\nSetupTime)" as VOs
   
-  component "ResourceService" as Service {
-    **Application Service**
-    ---
-    + GetAllAsync()
-    + GetByIdAsync()
-    + AddAsync()
-    + UpdateAsync()
-    + DeactivateAsync()
-  }
+  component "ResourceService\n<<Application Service>>" as Service
   
-  component "IResourceRepository" as IRepo {
-    **Repository Interface**
-    ---
-    + GetAllAsync()
-    + GetByIdAsync()
-    + AddAsync()
-    + Update()
-  }
+  component "IResourceRepository\n<<Interface>>" as IRepo
 }
 
 package "Infrastructure Layer" {
-  component "ResourceRepository" as Repo {
-    **Concrete Repository**
-    ---
-    Implements IResourceRepository
-    Uses EF Core for data access
-  }
+  component "ResourceRepository\n<<Concrete Repository>>" as Repo
   
-  component "DbContext" as DB {
-    **Database Context**
-    ---
-    + Resources : DbSet<Resource>
-    + OnModelCreating()
-  }
+  component "PortManagementDbContext\n<<Database Context>>" as DB
 }
 
 package "Presentation Layer" {
-  component "ResourcesController" as Controller {
-    **REST API Controller**
-    ---
-    + GET /api/resources
-    + GET /api/resources/{id}
-    + POST /api/resources
-    + PUT /api/resources/{id}
-    + PATCH /api/resources/{id}/deactivate
-  }
+  component "ResourcesController\n<<REST API>>" as Controller
 }
 
 ' Relationships
-Controller --> Service : uses
-Service --> Resource : creates/updates
-Service --> IRepo : depends on
+Controller -down-> Service : uses
+Service -down-> Resource : creates/updates
+Service -down-> IRepo : depends on
 Service --> VOs : creates
-Resource *-- VOs : composed of
+Resource *-right- VOs : composed of
 
-Repo ..|> IRepo : implements
-Repo --> DB : uses
-Repo --> Resource : queries/persists
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> Resource : queries/persists
 
-note right of Resource
+note bottom of Resource
   **Domain Core**
-  - Business logic
-  - Invariants
-  - No infrastructure dependencies
+  - Business logic & rules
+  - Identity: ResourceCode
+  - Methods: UpdateDescription(),
+    UpdateCapacity(), Activate(),
+    Deactivate(), AssignToDock()
 end note
 
-note right of Service
+note bottom of Service
   **Application Layer**
   - Orchestrates use cases
   - Transaction management
   - DTO mapping
+  - Methods: GetAllAsync(),
+    AddAsync(), UpdateAsync(),
+    DeactivateAsync(),
+    SearchWithFiltersAsync()
 end note
 
-note right of Repo
+note bottom of Repo
   **Infrastructure**
   - Data persistence
   - EF Core queries
+  - Implements domain interface
 end note
 
-note right of Controller
+note top of Controller
   **Presentation**
-  - HTTP endpoints
-  - Request/Response handling
+  - REST API endpoints
+  - HTTP: GET, POST, PUT, PATCH
+  - Filters: search, kind, status
 end note
 
 @enduml
