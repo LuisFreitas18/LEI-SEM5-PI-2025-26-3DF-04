@@ -1,0 +1,162 @@
+@startuml CreateDock
+title US 2.2.1 - Create Dock (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "DocksController" as Controller
+participant "DockService" as Service
+participant "IDockRepository" as RepoPort
+participant "DockRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "StorageArea" as StorageAreaVO
+participant "VesselType" as VesselType
+participant "Dock" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : POST /api/docks\n{dockName, storageAreaId, vesselTypeId, maxCapacity, dockLength, dockWidth, maxVesselWeight, maxDraft}
+Controller -> Service : AddAsync(dto)
+
+' Validate unique dock name
+Service -> RepoPort : ExistsWithNameAsync(dto.DockName)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT Docks\nWHERE DockName = '{dockName}'
+DB --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt name already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A dock with name '{dockName}' already exists"
+  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+else name available
+  
+  ' Create StorageArea Value Object
+  Service -> StorageAreaVO : new StorageArea(dto.StorageAreaId)
+  StorageAreaVO --> Service : storageArea
+  
+  ' Create VesselType reference
+  Service -> VesselType : GetById(dto.VesselTypeId)
+  VesselType --> Service : vesselType
+  
+  ' Create Dock Aggregate
+  Service -> Aggregate : new Dock(\ndto.DockName,\ndto.StorageArea,\ndto.VesselType,\ndto.MaxCapacity,\ndto.DockLength,\ndto.DockWidth,\ndto.MaxVesselWeight,\ndto.MaxDraft)
+  
+  ' Validate in constructor
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws ArgumentException\n"Docks name is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate capacity > 0
+  alt capacity <= 0
+    Aggregate --> Service : throws ArgumentException\n"Dock capacity must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate storageAreaId not null
+  alt storageAreaId null
+    Aggregate --> Service : throws ArgumentException\n"Storage area is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate vesselTypeId not null
+  alt vesselTypeId null
+    Aggregate --> Service : throws ArgumentException\n"Vessel type is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate dockLength > 0
+  alt dockLength <= 0
+    Aggregate --> Service : throws ArgumentException\n"Dock length must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate dockWidth > 0
+  alt dockWidth <= 0
+    Aggregate --> Service : throws ArgumentException\n"Dock width must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate maxVesselWeight > 0
+  alt maxVesselWeight <= 0
+    Aggregate --> Service : throws ArgumentException\n"Max vessel weight must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate maxDraft > 0
+  alt maxDraft <= 0
+    Aggregate --> Service : throws ArgumentException\n"Max draft must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> StorageAreaVO : Validate()
+  StorageAreaVO -> StorageAreaVO : validate valid StorageAreaId
+  alt invalid StorageAreaId
+    StorageAreaVO --> Aggregate : throws ArgumentException\n"Invalid storage area"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  StorageAreaVO --> Aggregate : validation OK
+  
+  Aggregate -> Aggregate : generate new DockId(Guid)
+  Aggregate --> Service : dock
+  
+  ' Persist
+  Service -> RepoPort : AddAsync(dock)
+  RepoPort -> Repo : delegate add
+  Repo -> DB : INSERT INTO Docks\n(Id, DockName, StorageAreaId, VesselTypeId, MaxCapacity, DockLength, DockWidth, MaxVesselWeight, MaxDraft)
+  DB --> Repo : created entity
+  Repo --> RepoPort : dock
+  RepoPort --> Service : dock
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to DockDto
+  Service --> Controller : DockDto
+  Controller --> Client : HTTP 201 Created\nLocation: /api/docks/{id}\n{DockDto}
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Name: required, not empty
+  - Capacity: must be > 0
+  - StorageAreaId: must be valid
+  - VesselTypeId: required
+  - Dock Length, Width, Weight, Draft: all > 0
+  - Unique name across system
+end note
+
+note right of StorageAreaVO
+  **Value Object Validation:**
+  - Self-validating on creation
+  - Valid StorageAreaId
+  - Immutable after creation
+  - Used for storing operational data
+end note
+
+note right of VesselType
+  **Vessel Type Reference:**
+  - Validated by ID
+  - Associated with Dock
+  - Defines the type of vessels allowed at the dock
+end note
+
+@enduml

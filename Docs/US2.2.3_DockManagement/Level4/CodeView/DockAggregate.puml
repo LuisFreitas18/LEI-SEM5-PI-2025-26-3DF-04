@@ -1,0 +1,134 @@
+@startuml DockAggregate
+title US 2.2.1 - Dock Aggregate\nDetailed Class Diagram - Level 4
+
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  ArrowColor #1b4b5a
+}
+skinparam stereotypeBackgroundColor #ffd700
+
+' ========== AGGREGATE ROOT ========== 
+class Dock <<Aggregate Root>> {
+  - Id : DockId
+  - DockName : string
+  - Location : string
+  - Length : double
+  - Depth : double
+  - MaxDraft : double
+  - StorageAreas : List<StorageArea>
+  - VesselTypes : List<VesselType>
+  
+  + <<constructor>> Dock(name, location, length, depth, maxDraft)
+  
+  ' Update methods
+  + ChangeDockName(name : string) : void
+  + ChangeLocation(location : string) : void
+  + ChangeLength(length : double) : void
+  + ChangeDepth(depth : double) : void
+  + ChangeMaxDraft(maxDraft : double) : void
+  
+  ' Storage area management
+  + AddStorageArea(storageArea : StorageArea) : void
+  + RemoveStorageArea(storageArea : StorageArea) : void
+  
+  ' VesselType management
+  + AssignVesselType(vesselType : VesselType) : void
+  + UnassignVesselType(vesselType : VesselType) : void
+}
+
+' ========== VALUE OBJECTS ========== 
+class DockId <<Value Object>> {
+  - _value : Guid
+  + <<constructor>> DockId(value : Guid)
+  + AsGuid() : Guid
+  + AsString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+class DockStatus <<Value Object>> {
+  + Status : string
+  
+  + <<constructor>> DockStatus(status : string)
+  + ChangeStatus(status : string) : void
+}
+
+' ========== RELATED AGGREGATES ========== 
+class VesselType <<Aggregate Root>> {
+  + Id : VesselTypeId
+  + VesselTypeName : string
+  ...
+}
+
+class StorageArea <<Aggregate Root>> {
+  + Id : StorageAreaId
+  + AreaName : string
+  + Capacity : double
+  ...
+}
+
+' ========== INTERFACES ========== 
+interface IAggregateRoot {
+}
+
+class "Entity<DockId>" as Entity {
+  # Id : DockId
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
+}
+
+' ========== DTOs ========== 
+class CreatingDockDto {
+  + DockName : string
+  + Location : string
+  + Length : double
+  + Depth : double
+  + MaxDraft : double
+  
+  + <<constructor>> CreatingDockDto(name, location, length, depth, maxDraft)
+}
+
+class DockDto {
+  + Id : Guid
+  + DockName : string
+  + Location : string
+  + Length : double
+  + Depth : double
+  + MaxDraft : double
+  + StorageAreas : List<StorageArea>
+  + VesselTypes : List<VesselType>
+}
+
+' ========== RELATIONSHIPS ========== 
+Dock --|> Entity : extends
+Dock ..|> IAggregateRoot : implements
+
+Dock *-- DockId : identity
+Dock *-- DockStatus : has
+
+Dock "1" o-- "*" StorageArea : has storage areas
+Dock "*" o-- "*" VesselType : assigned to vessel types
+
+Dock ..> CreatingDockDto : created from
+Dock ..> DockDto : mapped to
+
+note right of Dock
+  **Business Rules:**
+  - DockName: required, not empty, unique
+  - MaxDraft: must be > 0
+  - Length, Depth: must be > 0
+  - Storage areas and vessel types are managed
+  - No soft delete (hard delete only)
+end note
+
+note bottom of DockDto
+  **DTO Usage:**
+  - CreatingDockDto: Input for POST
+  - DockDto: Output for GET/POST/PUT/DELETE
+  - Includes related entities (StorageAreas, VesselTypes)
+  - Used for API serialization
+end note
+
+@enduml
