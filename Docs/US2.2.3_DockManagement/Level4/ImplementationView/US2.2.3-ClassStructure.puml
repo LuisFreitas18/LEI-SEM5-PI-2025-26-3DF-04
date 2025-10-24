@@ -1,0 +1,201 @@
+@startuml ClassStructure_Level4
+title US 2.2.3 - Dock Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers (Presentation)" {
+  class DocksController {
+    - _service : IDockService
+    + <<constructor>> DocksController(service)
+    + GetAll() : Task<ActionResult<IEnumerable<DockDto>>>
+    + GetById(id) : Task<ActionResult<DockDto>>
+    + Create(dto) : Task<ActionResult<DockDto>>
+    + Update(id, dto) : Task<ActionResult<DockDto>>
+    + Delete(id) : Task<ActionResult>
+  }
+}
+
+package "Domain.Docks (Business Logic)" {
+  
+  package "Aggregate" {
+    class Dock <<Aggregate Root>> {
+      - Id : DockId
+      - Name : string
+      - StorageArea : string
+      + UpdateName(name)
+      + UpdateStorageArea(area)
+    }
+  }
+  
+  package "Services" {
+    interface IDockService {
+      + GetAllAsync() : Task<List<DockDto>>
+      + GetByIdAsync(id) : Task<DockDto>
+      + AddAsync(dto) : Task<DockDto>
+      + UpdateAsync(id, dto) : Task<DockDto>
+      + DeleteAsync(id) : Task
+    }
+    
+    class DockService {
+      - _repo : IDockRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> DockService(repo, unitOfWork)
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + UpdateAsync()
+      + DeleteAsync()
+      - ToDto(dock) : DockDto
+    }
+  }
+  
+  package "Value Objects" {
+    class DockId {
+      - Value : Guid
+      + AsString() : string
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingDockDto {
+      + Name : string
+      + StorageArea : string
+    }
+    
+    class DockDto {
+      + Id : string
+      + Name : string
+      + StorageArea : string
+    }
+  }
+  
+  package "Repositories (Interfaces)" {
+    interface IDockRepository {
+      + GetAllAsync() : Task<List<Dock>>
+      + GetByIdAsync(id) : Task<Dock>
+      + AddAsync(dock) : Task<Dock>
+      + Remove(dock) : void
+    }
+  }
+}
+
+package "Infrastructure.Docks (Data Access)" {
+  class DockRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> DockRepository(context)
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + Remove()
+  }
+  
+  class DockEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + Docks : DbSet<Dock>
+    # OnModelCreating()
+  }
+  
+  interface IUnitOfWork {
+    + CommitAsync() : Task<int>
+  }
+  
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync()
+  }
+}
+
+package "Base Classes" {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals()
+    + GetHashCode()
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+}
+
+' ========== DEPENDENCIES ==========
+
+' Controller dependencies
+DocksController ..> IDockService : depends on
+DocksController ..> DockDto : uses
+DocksController ..> CreatingDockDto : uses
+
+' Service dependencies
+DockService ..|> IDockService : implements
+DockService ..> IDockRepository : depends on
+DockService ..> IUnitOfWork : depends on
+DockService ..> Dock : creates/updates
+DockService ..> DockDto : creates
+DockService ..> CreatingDockDto : receives
+
+' Aggregate composition
+Dock --|> Entity : extends
+Dock ..|> IAggregateRoot : implements
+Dock *-- DockId : identity
+
+' Repository dependencies
+DockRepository ..|> IDockRepository : implements
+DockRepository ..> PortManagementDbContext : depends on
+DockRepository ..> Dock : queries
+
+' Configuration
+DockEntityTypeConfiguration ..> Dock : configures
+
+' Unit of Work
+UnitOfWork ..|> IUnitOfWork : implements
+UnitOfWork ..> PortManagementDbContext : depends on
+
+PortManagementDbContext ..> DockEntityTypeConfiguration : uses
+PortManagementDbContext --> Dock : DbSet
+
+note right of DocksController
+  **Presentation Layer**
+  - HTTP endpoints
+  - Input validation
+  - DTO transformation
+  - Error handling
+end note
+
+note right of DockService
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction management
+  - Domain object creation
+  - DTO mapping
+end note
+
+note right of Dock
+  **Domain Layer**
+  - Business rules enforcement
+  - Aggregate boundary
+  - Domain invariants
+  - No infrastructure dependencies
+end note
+
+note right of DockRepository
+  **Infrastructure Layer**
+  - Database queries
+  - Entity Framework mapping
+  - Persistence implementation
+end note
+
+note bottom of Entity
+  **Base Infrastructure**
+  Generic entity base class
+  Identity management
+end note
+
+@enduml

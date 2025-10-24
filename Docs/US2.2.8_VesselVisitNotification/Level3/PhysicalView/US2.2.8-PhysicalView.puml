@@ -1,0 +1,122 @@
+@startuml PhysicalView_Level3
+title US 2.2.8 - Vessel Visit Notification\nPhysical View - Level 3 (Deployment Architecture)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [VesselVisits Table] as VisitTable
+    [Vessels Table] as VesselTable
+    [ShippingAgentRepresentatives Table] as AgentTable
+    [StaffMembers Table] as StaffTable
+    [Resources Table] as ResourceTable
+    [Staff_VesselVisits\n(Junction)] as JunctionStaff
+    [Resource_VesselVisits\n(Junction)] as JunctionResource
+  }
+}
+
+' Connections
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> VisitTable : EF Core\nSQL Commands
+Infrastructure --> VesselTable : Foreign Keys
+Infrastructure --> AgentTable : Foreign Keys
+Infrastructure --> StaffTable : Foreign Keys
+Infrastructure --> ResourceTable : Foreign Keys
+Infrastructure --> JunctionStaff : Many-to-Many
+Infrastructure --> JunctionResource : Many-to-Many
+
+VisitTable --> VesselTable : FK_VesselVisits_Vessels
+VisitTable --> AgentTable : FK_VesselVisits_Agents
+VisitTable --> JunctionStaff : 1:N
+JunctionStaff --> StaffTable : N:1
+VisitTable --> JunctionResource : 1:N
+JunctionResource --> ResourceTable : N:1
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API testing tools
+  - Shipping Agent portals
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - VesselVisitsController
+  - HTTP endpoints:
+    • POST /api/vesselvisits
+    • POST /api/vesselvisits/{id}/cargo
+    • POST /api/vesselvisits/{id}/staff
+    • POST /api/vesselvisits/{id}/resources
+    • PATCH /api/vesselvisits/{id}/submit
+  - JSON serialization
+  - Error handling
+end note
+
+note right of Services
+  **Application Layer**
+  - VesselVisitService
+  - Transaction coordination
+  - Business rules:
+    • Vessel validation
+    • Agent authorization
+    • Date validation (ETA/ETD)
+    • Status transitions
+  - DTO mapping
+end note
+
+note right of Domain
+  **Domain Layer**
+  - VesselVisit Aggregate
+  - CargoManifest Value Object
+  - VisitStatusEnum
+  - Business invariants
+  - No infrastructure deps
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - VesselVisitRepository
+  - VesselRepository
+  - ShippingAgentRepository
+  - DbContext
+  - UnitOfWork
+  - EF Core queries
+end note
+
+note right of VisitTable
+  **Database Schema**
+  - Id (PK, uniqueidentifier)
+  - VesselId (FK, uniqueidentifier)
+  - AgentRepresentativeId (FK, uniqueidentifier)
+  - ETA (datetime2)
+  - ETD (datetime2)
+  - VisitStatus (int)
+  - LoadingCargoManifest (nvarchar(MAX), JSON)
+  - UnloadingCargoManifest (nvarchar(MAX), JSON)
+  - RejectionReason (nvarchar, 500)
+  - CreatedAt (datetime2)
+  - UpdatedAt (datetime2)
+end note
+
+@enduml

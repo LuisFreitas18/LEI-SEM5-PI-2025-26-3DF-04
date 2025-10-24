@@ -1,0 +1,104 @@
+@startuml UseCases_US228
+title US 2.2.8 - Vessel Visit Notification Creation\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Shipping Agent Representative" as Agent
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Vessel Visit) as UC1
+  usecase (UC2: Add Cargo Manifest) as UC2
+  usecase (UC3: Request Staff Assignment) as UC3
+  usecase (UC4: Request Resources) as UC4
+  usecase (UC5: Update Visit Details) as UC5
+  usecase (UC6: Submit for Approval) as UC6
+  usecase (UC7: View Visit Details) as UC7
+  usecase (UC8: List My Notifications) as UC8
+}
+
+Agent --> UC1
+Agent --> UC2
+Agent --> UC3
+Agent --> UC4
+Agent --> UC5
+Agent --> UC6
+Agent --> UC7
+Agent --> UC8
+
+note right of UC1
+  **Create Vessel Visit**
+  - Select vessel from catalog
+  - Specify agent representative
+  - Define ETA (Estimated Time Arrival)
+  - Define ETD (Estimated Time Departure)
+  - Validate: ETA in future, ETA < ETD
+  - Initial status: InProgress (draft)
+end note
+
+note right of UC2
+  **Add Cargo Manifest**
+  - Add loading cargo items (optional)
+  - Add unloading cargo items (optional)
+  - Specify item name, quantity, weight, type
+  - Calculate total weight automatically
+  - Only allowed for InProgress visits
+end note
+
+note right of UC3
+  **Request Staff Assignment**
+  - Select required staff members
+  - Specify staff by ID
+  - Request multiple staff if needed
+  - Based on visit operational requirements
+  - Only allowed for InProgress visits
+end note
+
+note right of UC4
+  **Request Resources**
+  - Select required equipment (cranes, forklifts, etc.)
+  - Specify resource code
+  - Define quantity needed
+  - Based on cargo handling requirements
+  - Only allowed for InProgress visits
+end note
+
+note right of UC5
+  **Update Visit Details**
+  - Modify ETA/ETD
+  - Update cargo manifests
+  - Adjust staff requests
+  - Adjust resource requests
+  - Only allowed for InProgress visits
+end note
+
+note right of UC6
+  **Submit for Approval**
+  - Change status from InProgress to Submitted
+  - Send to Port Authority review (US 2.2.7)
+  - Cannot modify after submission
+  - Awaits approval/rejection decision
+  - Only visit owner can submit
+end note
+
+note right of UC7
+  **View Visit Details**
+  - Display visit information
+  - Show vessel details
+  - Display cargo manifests
+  - Show requested staff and resources
+  - View current status
+  - See timestamps (created/updated)
+end note
+
+note right of UC8
+  **List My Notifications**
+  - List all visits created by agent
+  - Filter by status (InProgress, Submitted, Approved, Rejected)
+  - Filter by vessel
+  - Filter by date range (ETA)
+  - Sort by creation date or ETA
+end note
+
+@enduml

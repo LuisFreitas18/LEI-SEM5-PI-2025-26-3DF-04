@@ -1,0 +1,65 @@
+@startuml SubmitVisit_N3VP
+title N3-VP — Submit Vessel Visit (US 2.2.8) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Shipping Agent Representative" as Agent
+
+participant "VesselVisitsController\n(Presentation Layer)" as Ctrl
+participant "VesselVisitService\n(Application Layer)" as Svc
+participant "VesselVisitRepository\n(Infrastructure Layer)" as Repo
+participant "VesselVisit\n(Domain Entity)" as Entity
+
+== Submit visit request ==
+Agent -> Ctrl : submitVisit(visitId, agentId)
+activate Ctrl
+Ctrl -> Svc : submitVisitAsync(visitId, agentId)
+activate Svc
+
+== Business validation ==
+Svc -> Repo : getByIdAsync(visitId)
+activate Repo
+Repo --> Svc : vesselVisit
+deactivate Repo
+
+alt Visit not found
+  Svc --> Ctrl : null/exception
+  Ctrl --> Agent : HTTP 404 Not Found
+else Visit not in InProgress status
+  Svc --> Ctrl : BusinessRuleValidationException
+  Ctrl --> Agent : HTTP 400 Bad Request\n"Only draft visits can be submitted"
+else Agent not owner
+  Svc --> Ctrl : UnauthorizedException
+  Ctrl --> Agent : HTTP 403 Forbidden
+else Success
+  Svc -> Entity : submit()
+  activate Entity
+  Entity -> Entity : changeVisitStatus(Submitted)
+  Entity --> Svc : status updated
+  deactivate Entity
+  
+  == Persistence ==
+  Svc -> Repo : updateAsync(vesselVisit)
+  activate Repo
+  Repo --> Svc : persisted(vesselVisit)
+  deactivate Repo
+  
+  == Response ==
+  Svc --> Ctrl : confirmationDTO
+  deactivate Svc
+  Ctrl --> Agent : HTTP 200 OK\n(status = Submitted)
+  deactivate Ctrl
+end
+
+@enduml

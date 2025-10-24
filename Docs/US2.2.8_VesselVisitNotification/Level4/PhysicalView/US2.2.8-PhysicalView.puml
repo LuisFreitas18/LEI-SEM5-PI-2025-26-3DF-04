@@ -1,0 +1,99 @@
+@startuml PhysicalView_Level4
+title US 2.2.8 - Vessel Visit Notification\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "VesselVisitsController" as CTRL
+    component "VesselVisitService" as SVC
+    component "VesselVisit Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "VesselVisitRepository" as REPO
+    component "VesselRepository" as VESSEL_REPO
+    component "ShippingAgentRepository" as AGENT_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VesselId (FK, uniqueidentifier)\n- AgentRepresentativeId (FK, uniqueidentifier)\n- ETA (datetime2)\n- ETD (datetime2)\n- VisitStatus (int)\n- RejectionReason (nvarchar(500))\n- LoadingCargoManifest (nvarchar(MAX), JSON)\n- UnloadingCargoManifest (nvarchar(MAX), JSON)\n- CreatedAt (datetime2)\n- UpdatedAt (datetime2)" as TBL_VISITS
+      
+      collections "**Vessels**\n- Id (uniqueidentifier, PK)\n- VesselName (nvarchar(150))\n- IMOCode (nvarchar(20))\n- VesselTypeId (FK)" as TBL_VESSELS
+      
+      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- Name (nvarchar(100))\n- Email (nvarchar(100))\n- OrganizationId (FK)" as TBL_AGENTS
+      
+      collections "**Staff_VesselVisits**\n- VesselVisitId (FK, PK)\n- StaffId (FK, PK)\n- AssignedAt (datetime2)" as TBL_STAFF_VISITS
+      
+      collections "**Resource_VesselVisits**\n- VesselVisitId (FK, PK)\n- ResourceCode (FK, PK)\n- Quantity (int)\n- AllocatedAt (datetime2)" as TBL_RESOURCE_VISITS
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS\n(POST create, POST cargo/staff/resources,\nPATCH submit)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> VESSEL_REPO
+SVC -down-> AGENT_REPO
+REPO -down-> CTX
+VESSEL_REPO -down-> CTX
+AGENT_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_VISITS : ADO.NET\nSQL queries
+CTX -down-> TBL_VESSELS
+CTX -down-> TBL_AGENTS
+CTX -down-> TBL_STAFF_VISITS
+CTX -down-> TBL_RESOURCE_VISITS
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints
+  - Business logic execution
+  - Date validation (ETA/ETD)
+  - Agent authorization
+  - Status transition validation
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+  - JSON serialization for cargo manifests
+  - Many-to-many junction management
+end note
+
+note right of SCHEMA
+  **Database Schema (US 2.2.8)**
+  VesselVisits table:
+  - VisitStatus enum: 1=InProgress, 2=Submitted,
+    3=Approved, 4=Rejected
+  - CargoManifests: JSON arrays
+    [{itemName, quantity, weight, type}]
+  - Indexes: IX_VisitStatus, IX_ETA, IX_AgentId
+  - Constraints: FK_VesselVisits_Vessels,
+    FK_VesselVisits_Agents,
+    CK_ETA_ETD (ETA < ETD)
+  
+  Junction tables:
+  - Staff_VesselVisits: Links staff to visits
+  - Resource_VesselVisits: Links resources to visits
+end note
+
+@enduml

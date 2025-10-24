@@ -1,0 +1,233 @@
+@startuml VesselManagement
+title US 2.2.2 - Vessel Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers (Presentation)" {
+  class VesselsController {
+    - _service : IVesselService
+    + <<constructor>> VesselsController(service)
+    + GetAll() : Task<ActionResult<IEnumerable<VesselDto>>>
+    + GetById(id) : Task<ActionResult<VesselDto>>
+    + Create(dto) : Task<ActionResult<VesselDto>>
+    + Update(id, dto) : Task<ActionResult<VesselDto>>
+    + Delete(id) : Task<ActionResult>
+  }
+}
+
+package "Domain.Vessels (Business Logic)" {
+  
+  package "Aggregate" {
+    class Vessel <<Aggregate Root>> {
+      - Id : VesselId
+      - VesselName : string
+      - IMONumber : string
+      - Owner : string
+      - Captain : string
+      - Crew : List<CrewMember>
+      - SafetyCrew : List<SafetyCrewMember>
+      - VesselType : VesselType
+      + UpdateVesselName(name)
+      + UpdateOwner(owner)
+      + UpdateCaptain(captain)
+      + UpdateCrew(crew)
+      + UpdateSafetyCrew(safetyCrew)
+    }
+  }
+  
+  package "Services" {
+    interface IVesselService {
+      + GetAllAsync() : Task<List<VesselDto>>
+      + GetByIdAsync(id) : Task<VesselDto>
+      + AddAsync(dto) : Task<VesselDto>
+      + UpdateAsync(id, dto) : Task<VesselDto>
+      + DeleteAsync(id) : Task
+    }
+    
+    class VesselService {
+      - _repo : IVesselRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> VesselService(repo, unitOfWork)
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + UpdateAsync()
+      + DeleteAsync()
+      - ToDto(vessel) : VesselDto
+    }
+  }
+  
+  package "Value Objects" {
+    class VesselId {
+      - Value : Guid
+      + AsString() : string
+    }
+    
+    class CrewMember {
+      - Name : string
+      - Role : string
+      + <<constructor>> CrewMember(name, role)
+      + ChangeRole(role : string) : void
+    }
+    
+    class SafetyCrewMember {
+      - Name : string
+      - Role : string
+      + <<constructor>> SafetyCrewMember(name, role)
+      + ChangeRole(role : string) : void
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingVesselDto {
+      + VesselName : string
+      + IMONumber : string
+      + Owner : string
+      + Captain : string
+      + Crew : List<CrewMember>
+      + SafetyCrew : List<SafetyCrewMember>
+      + VesselTypeId : Guid
+    }
+    
+    class VesselDto {
+      + Id : string
+      + VesselName : string
+      + IMONumber : string
+      + Owner : string
+      + Captain : string
+      + Crew : List<CrewMember>
+      + SafetyCrew : List<SafetyCrewMember>
+      + VesselType : VesselType
+    }
+  }
+  
+  package "Repositories (Interfaces)" {
+    interface IVesselRepository {
+      + GetAllAsync() : Task<List<Vessel>>
+      + GetByIdAsync(id) : Task<Vessel>
+      + AddAsync(vessel) : Task<Vessel>
+      + Remove(vessel) : void
+    }
+  }
+}
+
+package "Infrastructure.Vessels (Data Access)" {
+  class VesselRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> VesselRepository(context)
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + Remove()
+  }
+  
+  class VesselEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + Vessels : DbSet<Vessel>
+    # OnModelCreating()
+  }
+  
+  interface IUnitOfWork {
+    + CommitAsync() : Task<int>
+  }
+  
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync()
+  }
+}
+
+package "Base Classes" {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals()
+    + GetHashCode()
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+}
+
+' ========== DEPENDENCIES ==========
+
+' Controller dependencies
+VesselsController ..> IVesselService : depends on
+VesselsController ..> VesselDto : uses
+VesselsController ..> CreatingVesselDto : uses
+
+' Service dependencies
+VesselService ..|> IVesselService : implements
+VesselService ..> IVesselRepository : depends on
+VesselService ..> IUnitOfWork : depends on
+VesselService ..> Vessel : creates/updates
+VesselService ..> VesselDto : creates
+VesselService ..> CreatingVesselDto : receives
+
+' Aggregate composition
+Vessel --|> Entity : extends
+Vessel ..|> IAggregateRoot : implements
+Vessel *-- VesselId : identity
+
+' Repository dependencies
+VesselRepository ..|> IVesselRepository : implements
+VesselRepository ..> PortManagementDbContext : depends on
+VesselRepository ..> Vessel : queries
+
+' Configuration
+VesselEntityTypeConfiguration ..> Vessel : configures
+
+' Unit of Work
+UnitOfWork ..|> IUnitOfWork : implements
+UnitOfWork ..> PortManagementDbContext : depends on
+
+PortManagementDbContext ..> VesselEntityTypeConfiguration : uses
+PortManagementDbContext --> Vessel : DbSet
+
+note right of VesselsController
+  **Presentation Layer**
+  - HTTP endpoints
+  - Input validation
+  - DTO transformation
+  - Error handling
+end note
+
+note right of VesselService
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction management
+  - Domain object creation
+  - DTO mapping
+end note
+
+note right of Vessel
+  **Domain Layer**
+  - Business rules enforcement
+  - Aggregate boundary
+  - Domain invariants
+  - No infrastructure dependencies
+end note
+
+note right of VesselRepository
+  **Infrastructure Layer**
+  - Database queries
+  - Entity Framework mapping
+  - Persistence implementation
+end note
+
+note bottom of Entity
+  **Base Infrastructure**
+  Generic entity base class
+  Identity management
+end note
+
+@enduml

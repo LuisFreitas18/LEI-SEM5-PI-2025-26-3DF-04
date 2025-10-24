@@ -1,0 +1,134 @@
+@startuml DockSequence
+title US 2.2.3 - Dock Management\nDock Lifecycle Sequence - Level 3
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Port Authority Officer" as Operator
+participant "DocksController" as Controller
+participant "DockService" as Service
+participant "IDockRepository" as DockRepo
+participant "IStorageAreaRepository" as StorageRepo
+participant "IVesselTypeRepository" as VesselRepo
+participant "Dock\n<<Aggregate>>" as Aggregate
+participant "IUnitOfWork" as UoW
+
+== Dock Creation Lifecycle ==
+Operator -> Controller : POST /api/docks\n{dockName, location, length, depth, maxDraft, storageAreas[], vesselTypes[]}
+Controller -> Service : AddAsync(dto)
+
+Service -> DockRepo : ExistsWithNameAsync(dockName)
+DockRepo --> Service : false
+
+Service -> StorageRepo : validate storage areas exist
+StorageRepo --> Service : valid storage areas
+
+Service -> VesselRepo : validate vessel types exist
+VesselRepo --> Service : valid vessel types
+
+Service -> Aggregate : new Dock(\ndockName, location, length, depth, maxDraft)
+Aggregate --> Service : dock\n[Status = Active]
+
+Service -> Aggregate : AssignStorageArea(storageArea) [for each]
+Service -> Aggregate : AssignVesselType(vesselType) [for each]
+
+Service -> DockRepo : AddAsync(dock)
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : DockDto
+Controller --> Operator : HTTP 201 Created
+
+== Dock Update Lifecycle ==
+Operator -> Controller : PUT /api/docks/{dockName}\n{updated properties}
+Controller -> Service : UpdateAsync(dockName, dto)
+
+Service -> DockRepo : GetByNameAsync(dockName)
+DockRepo --> Service : dock
+
+Service -> StorageRepo : validate new storage areas
+StorageRepo --> Service : valid storage areas
+
+Service -> VesselRepo : validate new vessel types
+VesselRepo --> Service : valid vessel types
+
+Service -> Aggregate : UpdateLocation(newLocation)
+Service -> Aggregate : UpdateLength(newLength)
+Service -> Aggregate : UpdateDepth(newDepth)
+Service -> Aggregate : UpdateMaxDraft(newMaxDraft)
+Service -> Aggregate : UnassignStorageAreas()
+Service -> Aggregate : AssignStorageArea(storageArea) [for each new]
+Service -> Aggregate : UnassignVesselTypes()
+Service -> Aggregate : AssignVesselType(vesselType) [for each new]
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : DockDto
+Controller --> Operator : HTTP 200 OK
+
+== Dock Deactivation Lifecycle ==
+Operator -> Controller : PATCH /api/docks/{dockName}/deactivate
+Controller -> Service : DeactivateAsync(dockName)
+
+Service -> DockRepo : GetByNameAsync(dockName)
+DockRepo --> Service : dock\n[Status = Active]
+
+Service -> Aggregate : Deactivate()
+note right
+  Status changes to Inactive
+  All data preserved (audit trail)
+  Dock not available for new vessel assignments
+end note
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : DockDto\n[Status = Inactive]
+Controller --> Operator : HTTP 200 OK
+
+== Dock Reactivation Lifecycle ==
+Operator -> Controller : PATCH /api/docks/{dockName}/activate
+Controller -> Service : ActivateAsync(dockName)
+
+Service -> DockRepo : GetByNameAsync(dockName)
+DockRepo --> Service : dock\n[Status = Inactive]
+
+Service -> Aggregate : Activate()
+note right
+  Status changes to Active
+  Dock available again for new vessel assignments
+end note
+
+Service -> UoW : CommitAsync()
+UoW --> Service : ok
+
+Service --> Controller : DockDto\n[Status = Active]
+Controller --> Operator : HTTP 200 OK
+
+== Dock Search ==
+Operator -> Controller : GET /api/docks?search=term
+Controller -> Service : SearchAsync(term)
+
+Service -> DockRepo : SearchByNameOrLocationAsync(term)
+DockRepo --> Service : List<Dock>
+
+Service --> Controller : List<DockDto>
+Controller --> Operator : HTTP 200 OK (filtered list)
+
+note over Aggregate
+  **Dock State Transitions:**
+  - Active → Inactive (deactivate)
+  - Inactive → Active (reactivate)
+
+  **Invariants maintained:**
+  - Unique dock name across system
+  - Dock has valid location and dimensions
+  - Associated storage areas and vessel types must exist
+end note
+@enduml

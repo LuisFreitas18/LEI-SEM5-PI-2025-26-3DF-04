@@ -1,0 +1,110 @@
+@startuml StorageAreaComponents_Level3
+title Storage Area Management - Physical Storage Areas (US 2.2.4)\nComponent View - Level 3 (Onion Architecture)
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 12
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  BackgroundColor #e8f0ff
+  FontStyle bold
+}
+
+' ===== External boundary =====
+interface "Port Authority Officer UI\n(portal / Postman / Swagger)" as EXT_UI
+
+' ===== Main container =====
+package "component\ncontainer (C4)\nStorage Area Management API - Storage Areas" as STORAGE_API {
+
+  ' ---- Boundary contracts ----
+  interface "Controller API"  as API_CTRL
+  interface "DTO API"         as API_DTO
+  interface "Service API"     as API_SVC
+  interface "Repository API"  as API_REPO
+  interface "UnitOfWork API"  as API_UOW
+  interface "Persistence API" as API_PERSIST
+  interface "Domain Model API" as API_MODEL
+
+  ' ---- Domain ----
+  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
+    component "StorageArea aggregate (DDD)\n- StorageAreaId (unique)\n- MaxCapacityTEU\n- CurrentOccupancyTEU\n- Location\n- StorageType\n- Docks (many-to-many)\n- VesselTypes (many-to-many)\n\ninvariants:\n- unique storage area ID validation\n- capacity validation" as DOMAIN_AGG
+    
+    component "Value Objects:\n- StorageAreaId\n- MaxCapacityTEU\n- CurrentOccupancyTEU\n- Location\n- StorageType" as DOMAIN_VO
+    
+    component "Related Aggregates:\n- Dock (assigned to storage areas)\n- VesselType (assigned to storage areas)" as DOMAIN_REL
+  }
+
+  ' ---- Application ----
+  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
+    component "StorageAreaService\n- AddAsync (create storage area with validations)\n- UpdateAsync (modify storage area properties)\n- DeactivateAsync / ActivateAsync\n- SearchAsync (by id/location/status)\n- GetAllAsync, GetByIdAsync\n\nOrchestrates:\n- unique storage area ID validation\n- dock existence validation\n- vessel type existence validation\n- capacity validation" as APP_SERVICE
+  }
+
+  ' ---- Interface Adapters ----
+  package "Interface Adapters Layer" as adapters #e7ffe7 {
+    component "StorageAreasController (REST)\n- GET /api/storageareas (with ?search=)\n- GET /api/storageareas/{id}\n- POST /api/storageareas\n- PUT /api/storageareas/{id}\n- PATCH /api/storageareas/{id}/deactivate\n- PATCH /api/storageareas/{id}/activate" as CTRL
+    
+    component "DTOs:\n- CreatingStorageAreaDto (input)\n- StorageAreaDto (output)\n\nContains:\n- id, location\n- max capacity, current occupancy\n- storage type\n- docks\n- vessel types\n- status" as DTO
+    
+    component "IStorageAreaRepository (port)\nMethods:\n- GetByIdAsync\n- ExistsWithIdAsync\n- SearchByLocationAsync\n- GetActiveStorageAreasAsync\n- GetStorageAreasByStatusAsync" as REPO_PORT
+  }
+
+  ' ---- Frameworks & Drivers ----
+  package "Frameworks & Drivers Layer" as drivers #dcfffb {
+    component "EF Core Repository\nStorageAreaRepository.cs\n\nImplements:\n- BaseRepository<StorageArea, StorageAreaId>\n- IStorageAreaRepository\n- LINQ queries for search/filter" as EF_REPO
+    
+    component "PortManagementDbContext\n(SQL Server)\n\nTables:\n- StorageAreas (main table)\n- StorageAreaDocks (junction)\n- StorageAreaVesselTypes (junction)\n- Docks (foreign)\n- VesselTypes (foreign)" as DB_CONTEXT
+    
+    component "UnitOfWork implementation\n- CommitAsync()\n- transaction management" as UOW_IMPL
+  }
+}
+
+' ---- Internal wiring ----
+CTRL -- API_CTRL
+CTRL -- API_DTO
+API_CTRL -- APP_SERVICE
+API_DTO -- DTO
+
+APP_SERVICE -- API_SVC
+APP_SERVICE -- API_REPO
+APP_SERVICE -- API_UOW
+APP_SERVICE -- API_MODEL
+
+REPO_PORT -- API_REPO
+EF_REPO -- API_PERSIST
+EF_REPO -- DB_CONTEXT
+API_PERSIST -- REPO_PORT
+UOW_IMPL -- API_UOW
+
+API_MODEL -- DOMAIN_AGG
+API_MODEL -- DOMAIN_VO
+DOMAIN_AGG ..> DOMAIN_REL : references
+DOMAIN_AGG ..> DTO : maps to DTOs
+
+' ===== Boundary wiring =====
+EXT_UI -- CTRL
+
+note right of DOMAIN_AGG
+  **Key Business Rules:**
+  - Storage areas must have unique ID
+  - Capacity validation based on type
+  - Deactivation preserves data (audit trail)
+  - Only active storage areas available for planning
+  - Docks and vessel types assigned to storage areas
+end note
+
+note right of APP_SERVICE
+  **Application Concerns:**
+  - Validates docks and vessel types before assignment
+  - Ensures storage area ID uniqueness across system
+  - Coordinates multiple repository operations
+  - Transaction boundary management
+end note
+@enduml 

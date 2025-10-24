@@ -1,0 +1,78 @@
+@startuml RejectVisit_Level4
+Title US 2.2.7 - Reject Visit (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Port Authority Officer" as Client
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as Repo
+participant "VesselVisit" as Entity
+participant "DecisionLog" as DecLog
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : PUT /api/vesselvisits/{id}/reject\n{reason, officerId}
+activate Controller
+
+Controller -> Service : RejectVisitAsync(visitId, reason, officerId)
+activate Service
+
+alt Rejection reason is null or empty
+  Service -> Service : throw ArgumentException\n"Rejection reason is required"
+  Service --> Controller : exception
+  Controller --> Client : HTTP 400 Bad Request\n"Rejection reason required"
+else Reason provided
+
+  Service -> Repo : GetByIdAsync(visitId)
+  activate Repo
+  Repo --> Service : VesselVisit
+  deactivate Repo
+
+  alt Visit not found
+    Service --> Controller : null
+    Controller --> Client : HTTP 404 Not Found
+  else Visit found
+
+    alt VisitStatus != Submitted
+      Service -> Service : throw BusinessRuleValidationException\n"Only Submitted visits can be rejected"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else Status is Submitted
+      
+      Service -> Entity : ChangeVisitStatus(VisitStatusEnum.Rejected, reason)
+      activate Entity
+      Entity -> Entity : ValidateStatusTransition(Rejected)
+      Entity -> Entity : this.VisitStatus = Rejected\nthis.RejectionReason = reason
+      Entity --> Service : status changed + reason set
+      deactivate Entity
+      
+      Service -> DecLog : new DecisionLog(DateTime.Now, Rejected, officerId)
+      activate DecLog
+      DecLog -> DecLog : Validate()
+      DecLog --> Service : validated log
+      deactivate DecLog
+      
+      Service -> Entity : AddDecisionLog(decisionLog)
+      activate Entity
+      Entity -> Entity : this.DecisionLogs.Append(decisionLog)
+      Entity --> Service : log added
+      deactivate Entity
+      
+      Service -> UoW : CommitAsync()
+      activate UoW
+      UoW --> Service : changes saved
+      deactivate UoW
+      
+      Service -> Service : ToDto(vesselVisit)
+      Service --> Controller : VesselVisitDto
+      deactivate Service
+      
+      Controller --> Client : HTTP 200 OK\n{id, status: Rejected, rejectionReason, ...}
+      deactivate Controller
+    end
+  end
+end
+
+@enduml

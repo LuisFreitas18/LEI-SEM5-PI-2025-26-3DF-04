@@ -1,0 +1,83 @@
+@startuml SubmitVisit_Level4
+Title US 2.2.8 - Submit Visit (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Shipping Agent Representative" as Client
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as Repo
+participant "VesselVisit" as Entity
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : PATCH /api/vesselvisits/{id}/submit
+activate Controller
+
+Controller -> Service : SubmitVisitAsync(visitId, agentId)
+activate Service
+
+Service -> Repo : GetByIdAsync(visitId)
+activate Repo
+Repo --> Service : VesselVisit
+deactivate Repo
+
+alt Visit not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found
+else Visit found
+
+  Service -> Entity : AgentRepresentativeId
+  activate Entity
+  Entity --> Service : agentId
+  deactivate Entity
+  
+  alt Agent not owner
+    Service -> Service : throw UnauthorizedException\n"Not authorized to submit this visit"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 403 Forbidden
+  else Agent is owner
+    
+    Service -> Entity : CanBeModified()
+    activate Entity
+    Entity -> Entity : return this.VisitStatus == InProgress
+    Entity --> Service : canModify
+    deactivate Entity
+    
+    alt VisitStatus != InProgress
+      Service -> Service : throw BusinessRuleValidationException\n"Only draft visits can be submitted"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else Status is InProgress
+      
+      Service -> Entity : Submit()
+      activate Entity
+      Entity -> Entity : ChangeVisitStatus(VisitStatusEnum.Submitted)
+      Entity -> Entity : ValidateStatusTransition(Submitted)
+      Entity -> Entity : this.VisitStatus = Submitted
+      Entity -> Entity : this.UpdatedAt = DateTime.Now
+      Entity --> Service : status changed
+      deactivate Entity
+      
+      Service -> Repo : UpdateAsync(vesselVisit)
+      activate Repo
+      Repo --> Service : updated
+      deactivate Repo
+      
+      Service -> UoW : CommitAsync()
+      activate UoW
+      UoW --> Service : changes saved
+      deactivate UoW
+      
+      Service -> Service : ToDto(vesselVisit)
+      Service --> Controller : VesselVisitDto
+      deactivate Service
+      
+      Controller --> Client : HTTP 200 OK\n{id, status: Submitted, ...}
+      deactivate Controller
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,23 @@
+@startuml ProcessView_Level1
+title US 2.2.3 - Manage Physical Docks (Level 1 SSD)
+
+actor "Port Authority Officer" as Officer
+participant "Port Management System" as PMS
+
+== Create Dock ==
+Officer -> PMS : Request "New Dock" form
+PMS --> Officer : Show fields (dock name, location, lenght, depth, max draft, storage areas, vessel types)
+Officer -> PMS : Submit dock data
+PMS --> Officer : Confirm dock created
+
+== Update Dock ==
+Officer -> PMS : Open dock record by code
+PMS --> Officer : Display current details
+Officer -> PMS : Edit dock properties
+PMS --> Officer : Confirm update or validation error
+
+== Search Docks ==
+Officer -> PMS : Search by code, name, location, or status
+PMS --> Officer : Return filtered dock list
+
+@enduml

@@ -1,0 +1,97 @@
+@startuml VesselVisitReview_Level3
+title N3-VL — Vessel Visit Review Module (US 2.2.7) — Vista Lógica
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 15
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+' ===== External API / Driver Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+  database "Database\n(SQL Server)" as Database
+}
+
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "VesselVisitsController\n(Presentation)" as Ctrl
+  component "VesselVisitRepositoryImpl\n(implements IRepository)" as RepoImpl
+  component "DockRepositoryImpl\n(implements IDockRepository)" as DockRepoImpl
+  component "DTO Mapper\n(VesselVisitDto <-> Domain)" as Mapper
+}
+
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "VesselVisitService\n• getPendingVisits()\n• approveVisit()\n• rejectVisit()\n(validates transitions)" as Service
+  component "IVesselVisitRepository\n(interface/port)" as RepoPort
+  component "IDockRepository\n(interface/port)" as DockRepoPort
+  component "IUnitOfWork\n(interface/port)" as UoWPort
+}
+
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "VesselVisit\n(Aggregate Root)" as VesselVisit
+  component "DecisionLog\n(Value Object)" as DecisionLog
+  component "VisitStatusEnum\n(Enum)" as VisitStatus
+  component "VesselVisitId\n(Value Object)" as VesselVisitId
+  component "Vessel\n(Entity Reference)" as Vessel
+  component "Dock\n(Entity Reference)" as Dock
+}
+
+' ===== Dependencies (inward only) =====
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> DockRepoPort : uses
+Service --> UoWPort : uses
+Service --> VesselVisit : creates/updates
+RepoImpl .up.|> RepoPort : implements
+DockRepoImpl .up.|> DockRepoPort : implements
+RepoImpl --> VesselVisit : persists
+RepoImpl --> Persistence : delegates to
+DockRepoImpl --> Persistence : delegates to
+Routing --> Ctrl
+Persistence --> Database
+Mapper --> VesselVisit : maps
+VesselVisit *--> VesselVisitId : id
+VesselVisit *--> DecisionLog : has many
+VesselVisit --> VisitStatus : has
+VesselVisit --> Vessel : references
+VesselVisit --> Dock : references
+
+note right of Service
+  **Application Service**
+  - Orchestrates approval workflow
+  - Enforces business rules:
+    • Only Submitted visits can be approved/rejected
+    • Dock required for approval
+    • Rejection reason required
+  - Creates DecisionLog entries
+  - Coordinates Unit of Work
+end note
+
+note right of VesselVisit
+  **Domain Aggregate**
+  - ChangeVisitStatus()
+  - AddDecisionLog()
+  - AssignDock()
+  - Status transition rules
+  - Invariants protected
+end note
+
+note right of DecisionLog
+  **Value Object**
+  - Timestamp
+  - DecisionStatus
+  - OfficerId
+  - Immutable audit record
+end note
+
+@enduml

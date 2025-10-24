@@ -1,0 +1,69 @@
+@startuml Packages_Level2
+title US 2.2.2 - Vessel Management\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [VesselsController]
+}
+
+package "PortManagement.Domain" {
+  [Vessel <<Aggregate>>]
+  [VesselService]
+  [DTOs]
+  [Value Objects]
+  [IVesselRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [VesselRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[VesselsController] --> [VesselService] : uses
+[VesselsController] --> [DTOs] : uses
+[VesselsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[VesselService] --> [Vessel <<Aggregate>>] : creates/updates
+[VesselService] --> [Value Objects] : creates
+[VesselService] --> [IVesselRepository <<Interface>>] : uses
+[VesselService] --> [DTOs] : maps to/from
+
+[Vessel <<Aggregate>>] --> [Value Objects] : composed of
+
+[VesselRepository] ..|> [IVesselRepository <<Interface>>] : implements
+[VesselRepository] --> [PortManagementDbContext] : uses
+[VesselRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules
+  No infrastructure dependencies
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access
+  External services
+end note
+@enduml

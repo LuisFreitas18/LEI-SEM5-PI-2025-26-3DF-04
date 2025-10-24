@@ -1,0 +1,131 @@
+@startuml GetSearchDocks
+title US 2.2.3 - Get and Search Docks (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "DocksController" as Controller
+participant "DockService" as Service
+participant "IDockRepository" as RepoPort
+participant "DockRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Docks == 
+Client -> Controller : GET /api/docks
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Docks\nINCLUDE StorageAreas\nINCLUDE VesselTypes
+DB --> Repo : List<Dock>
+Repo --> RepoPort : List<Dock>
+RepoPort --> Service : List<Dock>
+
+loop for each dock
+  Service -> Service : map to DockDto\n(id, name, location, vesselTypeId,\nmaxCapacity, dockLength, dockWidth,\nmaxVesselWeight, maxDraft)
+end
+
+Service --> Controller : List<DockDto>
+Controller --> Client : HTTP 200 OK\n[{DockDto}, ...]
+
+||| 
+
+== Get Dock by ID ==
+Client -> Controller : GET /api/docks/{id}
+Controller -> Service : GetByIdAsync(new DockId(id))
+
+Service -> RepoPort : GetByIdAsync(dockId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Docks\nWHERE Id = '{id}'\nINCLUDE StorageAreas\nINCLUDE VesselTypes
+DB --> Repo : Dock or null
+Repo --> RepoPort : Dock or null
+RepoPort --> Service : Dock or null
+
+alt dock not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n{error, message}
+else dock found
+  Service -> Service : map to DockDto
+  Service --> Controller : DockDto
+  Controller --> Client : HTTP 200 OK\n{DockDto}
+end
+
+||| 
+
+== Search Docks ==
+Client -> Controller : GET /api/docks\n?name=term&vesselTypeId=term&location=term
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - name (optional)
+  - vesselTypeId (optional)
+  - location (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nname: dockName,\nvesselTypeId: vesselTypeId,\nlocation: location)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Docks\nINCLUDE StorageAreas\nINCLUDE VesselTypes
+DB --> Repo : List<Dock> (all)
+Repo --> RepoPort : List<Dock>
+RepoPort --> Service : allDocks
+
+Service -> Service : filtered = allDocks
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\nd => d.DockName != null &&\nd.DockName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt vesselTypeId filter provided
+  Service -> Service : filtered = filtered.FindAll(\nd => d.VesselTypeId != null &&\nd.VesselTypeId.Equals(vesselTypeId))
+end
+
+alt location filter provided
+  Service -> Service : filtered = filtered.FindAll(\nd => d.Location != null &&\nd.Location.Contains(location,\nStringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered dock
+  Service -> Service : map to DockDto
+end
+
+Service --> Controller : List<DockDto> (filtered)
+Controller --> Client : HTTP 200 OK\n[{filtered DockDto}, ...]
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - All filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/docks
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/docks/{id}
+    → GetByIdAsync(id)
+  
+  GET /api/docks?name=X&vesselTypeId=Y&location=Z
+    → SearchAsync(name, vesselTypeId, location)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
+
+@enduml

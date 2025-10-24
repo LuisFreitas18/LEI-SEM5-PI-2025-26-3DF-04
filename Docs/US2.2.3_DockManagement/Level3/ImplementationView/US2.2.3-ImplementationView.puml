@@ -1,0 +1,143 @@
+@startuml ImplementationView_Level3
+title US 2.2.3 - Dock Management\nImplementation View - Level 3
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers.Docks" as Controllers {
+  [DocksController]
+}
+
+package "PortManagement.Domain.Docks" as Domain {
+  [Dock <<Aggregate Root>>]
+  [DockService]
+  [IDockRepository <<Interface>>]
+  [DockDto]
+  [CreatingDockDto]
+  [DockName <<Value Object>>]
+  [DockLocation <<Value Object>>]
+  [DockLength <<Value Object>>]
+  [DockDepth <<Value Object>>]
+  [DockMaxDraft <<Value Object>>]
+}
+
+package "PortManagement.Infrastructure.Docks" as Infrastructure {
+  [DockRepository]
+  [DockEntityConfiguration]
+}
+
+package "PortManagement.Infrastructure.Shared" as InfraShared {
+  [PortManagementDbContext]
+  [UnitOfWork]
+  [BaseRepository]
+}
+
+package "PortManagement.Domain.Shared" as DomainShared {
+  [Entity<T>]
+  [IAggregateRoot <<Interface>>]
+  [IValueObject <<Interface>>]
+  [IUnitOfWork <<Interface>>]
+  [BusinessRuleValidationException]
+}
+
+package "PortManagement.Domain.StorageAreas" as StorageAreas {
+  [StorageArea]
+  [IStorageAreaRepository]
+}
+
+package "PortManagement.Domain.Vessels.VesselTypes" as VesselTypes {
+  [VesselType]
+  [IVesselTypeRepository]
+}
+
+package "Microsoft.EntityFrameworkCore" as EFCore {
+  [DbContext]
+  [DbSet<T>]
+}
+
+package "Microsoft.AspNetCore.Mvc" as AspNetCore {
+  [ControllerBase]
+  [ApiController]
+}
+
+' Dependencies - Controllers Layer
+Controllers ..> Domain : uses DTOs & Service
+[DocksController] --> [DockService] : calls
+[DocksController] --> [CreatingDockDto] : input
+[DocksController] --> [DockDto] : output
+
+' Dependencies - Domain Layer
+[DockService] --> [IDockRepository] : uses
+[DockService] --> [IUnitOfWork] : uses
+[DockService] --> [Dock] : creates/updates
+[DockService] --> [CreatingDockDto] : input
+[DockService] --> [DockDto] : output
+[DockService] --> [IStorageAreaRepository] : validates
+[DockService] --> [IVesselTypeRepository] : validates
+
+[Dock] --> [DockName] : identity
+[Dock] --> [DockLocation] : has
+[Dock] --> [DockLength] : has
+[Dock] --> [DockDepth] : has
+[Dock] --> [DockMaxDraft] : has
+[Dock] --> [Entity<T>] : extends
+[Dock] ..|> [IAggregateRoot] : implements
+[Dock] --> [StorageArea] : many-to-many
+[Dock] --> [VesselType] : many-to-many
+
+[DockName] ..|> [IValueObject] : implements
+[DockLocation] ..|> [IValueObject] : implements
+[DockLength] ..|> [IValueObject] : implements
+[DockDepth] ..|> [IValueObject] : implements
+[DockMaxDraft] ..|> [IValueObject] : implements
+
+' Dependencies - Infrastructure Layer
+[DockRepository] ..|> [IDockRepository] : implements
+[DockRepository] --> [BaseRepository] : extends
+[DockRepository] --> [PortManagementDbContext] : uses
+[DockRepository] --> [Dock] : persists
+
+[DockEntityConfiguration] --> [Dock] : configures mapping
+[PortManagementDbContext] --> [DbContext] : extends
+[PortManagementDbContext] --> [DockEntityConfiguration] : applies
+
+[UnitOfWork] ..|> [IUnitOfWork] : implements
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+[BaseRepository] --> [DbSet<T>] : uses
+
+' Framework dependencies
+[DocksController] --> [ControllerBase] : extends
+[PortManagementDbContext] --> [DbContext] : extends
+
+note right of Domain
+  **Domain Layer (Core)**
+  - Pure business logic
+  - No infrastructure dependencies
+  - Rich domain model with invariants
+  - Value objects ensure immutability
+  - Aggregate root controls consistency
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - EF Core implementations
+  - Database configurations
+  - Repository patterns
+  - Persistence concerns
+  - Depends on Domain abstractions
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - REST API endpoints
+  - HTTP request/response handling
+  - DTO conversions
+  - Depends on Application services
+end note
+@enduml

@@ -1,0 +1,44 @@
+@startuml Context_Level1
+title US 2.2.7 - Vessel Visit Review\nLogical View - Context - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontSize 14
+}
+
+actor "Port Authority Officer" as Officer
+
+package "Port Management System" {
+  component "Vessel Visit Review\n& Approval" as VVReview
+}
+
+database "Database" as DB
+
+Officer -down-> VVReview : Review Pending\nNotifications\n(Approve/Reject)
+
+VVReview -down-> DB : Store/Retrieve\nVisit Data
+
+note right of VVReview
+  **Vessel Visit Review System**
+  Manages the approval workflow:
+  - List pending visits (Submitted status)
+  - Review visit details
+  - Approve visits (assign dock)
+  - Reject visits (provide reason)
+  - Log all decisions with timestamp
+  - Maintain docking schedule control
+end note
+
+note right of DB
+  **Database**
+  Persistent storage for:
+  - Vessel Visits (status, dates, cargo)
+  - Decision Logs (officer, timestamp, decision)
+  - Vessels, Docks, Resources
+  - Staff assignments
+end note
+
+@enduml

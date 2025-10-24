@@ -1,0 +1,341 @@
+@startuml ClassStructure_Level4
+title US 2.2.8 - Vessel Visit Notification\nImplementation View - Level 4 (Class Structure with Ports & Adapters)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+' ========== PRESENTATION LAYER ==========
+package "Controllers (Presentation)" as PRESENTATION {
+  class VesselVisitsController {
+    - _service : VesselVisitService
+    + <<constructor>> VesselVisitsController(service)
+    + CreateVesselVisit(dto) : Task<ActionResult<VesselVisitDto>>
+    + AddCargoManifest(id, dto) : Task<ActionResult>
+    + RequestStaff(id, staffIds) : Task<ActionResult>
+    + RequestResources(id, resourceCodes) : Task<ActionResult>
+    + SubmitVisit(id) : Task<ActionResult<VesselVisitDto>>
+    + GetMyVisits(agentId) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+  }
+}
+
+' ========== APPLICATION LAYER ==========
+package "Domain.Vessels.VesselVisits (Application)" as APPLICATION {
+  
+  package "Services" {
+    class VesselVisitService {
+      - _repo : IVesselVisitRepository
+      - _vesselRepo : IVesselRepository
+      - _agentRepo : IShippingAgentRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> VesselVisitService(repo, vesselRepo, agentRepo, unitOfWork, ...)
+      + CreateVesselVisitAsync(dto) : Task<VesselVisitDto>
+      + AddCargoManifestAsync(id, dto) : Task
+      + RequestStaffAsync(id, staffIds) : Task
+      + RequestResourcesAsync(id, resourceCodes) : Task
+      + SubmitVisitAsync(id, agentId) : Task<VesselVisitDto>
+      + GetByAgentAsync(agentId) : Task<List<VesselVisitDto>>
+      - ToDto(vesselVisit) : VesselVisitDto
+      - ValidateDates(eta, etd) : void
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingVesselVisitDto {
+      + VesselId : string
+      + AgentRepresentativeId : string
+      + ETA : DateTime
+      + ETD : DateTime
+      + LoadingCargoManifest : CargoManifestDto
+      + UnloadingCargoManifest : CargoManifestDto
+    }
+    
+    class VesselVisitDto {
+      + Id : Guid
+      + VesselId : string
+      + AgentRepresentativeId : string
+      + ETA : DateTime
+      + ETD : DateTime
+      + VisitStatus : VisitStatusEnum
+      + LoadingCargoManifest : CargoManifestDto
+      + UnloadingCargoManifest : CargoManifestDto
+      + StaffMembers : List<string>
+      + Resources : List<string>
+      + CreatedAt : DateTime
+      + UpdatedAt : DateTime
+    }
+    
+    class CargoManifestDto {
+      + CargoItems : List<CargoItemDto>
+      + TotalWeight : decimal
+    }
+  }
+  
+  package "Ports (Interfaces)" {
+    interface "<<port>>\nIVesselVisitRepository" as IVesselVisitRepository {
+      + GetAllAsync() : Task<List<VesselVisit>>
+      + GetByIdAsync(id) : Task<VesselVisit>
+      + GetByAgentAsync(agentId) : Task<List<VesselVisit>>
+      + GetByStatusAsync(status) : Task<List<VesselVisit>>
+      + AddAsync(vesselVisit) : Task<VesselVisit>
+      + UpdateAsync(vesselVisit) : Task<VesselVisit>
+    }
+    
+    interface "<<port>>\nIVesselRepository" as IVesselRepository {
+      + GetByIdAsync(id) : Task<Vessel>
+      + ExistsAsync(id) : Task<bool>
+    }
+    
+    interface "<<port>>\nIShippingAgentRepository" as IShippingAgentRepository {
+      + GetByIdAsync(id) : Task<ShippingAgentRepresentative>
+      + IsAuthorizedAsync(agentId) : Task<bool>
+    }
+    
+    interface "<<port>>\nIUnitOfWork" as IUnitOfWork {
+      + CommitAsync() : Task<int>
+    }
+  }
+}
+
+' ========== DOMAIN LAYER ==========
+package "Domain.Vessels.VesselVisits (Core)" as DOMAIN {
+  
+  package "Aggregate" {
+    class VesselVisit <<aggregate root>> {
+      - Id : VesselVisitId
+      - VesselId : VesselId
+      - AgentRepresentativeId : ShippingAgentRepresentativeId
+      - ETA : DateTime
+      - ETD : DateTime
+      - VisitStatus : VisitStatusEnum
+      - RejectionReason : string
+      - LoadingCargoManifest : CargoManifest
+      - UnloadingCargoManifest : CargoManifest
+      - StaffMembers : List<StaffMember>
+      - Resources : List<Resource>
+      - CreatedAt : DateTime
+      - UpdatedAt : DateTime
+      + <<constructor>> VesselVisit(vessel, agent, eta, etd)
+      + AddCargoManifest(loading, unloading) : void
+      + RequestStaff(staffMember) : void
+      + RequestResource(resource) : void
+      + Submit() : void
+      + ChangeVisitStatus(status) : void
+      + ChangeETA(eta) : void
+      + ChangeETD(etd) : void
+      + CanBeModified() : bool
+      - ValidateStatusTransition(newStatus) : void
+      - ValidateDates() : void
+    }
+  }
+  
+  package "Value Objects" {
+    class VesselVisitId <<value object>> {
+      - Value : Guid
+      + <<constructor>> VesselVisitId(value)
+      + AsGuid() : Guid
+      + AsString() : string
+    }
+    
+    class CargoManifest <<value object>> {
+      + CargoItems : List<CargoItem>
+      + TotalWeight : decimal
+      + <<constructor>> CargoManifest(items)
+      + Validate() : void
+      + CalculateTotalWeight() : decimal
+      - immutable
+    }
+    
+    class CargoItem <<value object>> {
+      + ItemName : string
+      + Quantity : int
+      + Weight : decimal
+      + Type : string
+      + <<constructor>> CargoItem(name, qty, weight, type)
+    }
+    
+    enum VisitStatusEnum {
+      InProgress = 1
+      Submitted = 2
+      Approved = 3
+      Rejected = 4
+    }
+  }
+}
+
+' ========== INFRASTRUCTURE LAYER (ADAPTERS) ==========
+package "Infrastructure.Vessels (Adapters)" as INFRASTRUCTURE {
+  class "VesselVisitRepository\n<<adapter>>" as VesselVisitRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> VesselVisitRepository(context)
+    + GetAllAsync() : Task<List<VesselVisit>>
+    + GetByIdAsync(id) : Task<VesselVisit>
+    + GetByAgentAsync(agentId) : Task<List<VesselVisit>>
+    + GetByStatusAsync(status) : Task<List<VesselVisit>>
+    + AddAsync(vesselVisit) : Task<VesselVisit>
+    + UpdateAsync(vesselVisit) : Task<VesselVisit>
+  }
+  
+  class VesselVisitEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+  
+  class "VesselRepository\n<<adapter>>" as VesselRepository {
+    - _context : PortManagementDbContext
+    + GetByIdAsync(id) : Task<Vessel>
+    + ExistsAsync(id) : Task<bool>
+  }
+  
+  class "UnitOfWork\n<<adapter>>" as UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync() : Task<int>
+  }
+}
+
+package "Infrastructure.ShippingAgents (Adapters)" as AGENT_INFRA {
+  class "ShippingAgentRepository\n<<adapter>>" as ShippingAgentRepository {
+    - _context : PortManagementDbContext
+    + GetByIdAsync(id) : Task<ShippingAgentRepresentative>
+    + IsAuthorizedAsync(agentId) : Task<bool>
+  }
+}
+
+package "Infrastructure.Shared (Persistence)" as PERSISTENCE {
+  class PortManagementDbContext {
+    + VesselVisits : DbSet<VesselVisit>
+    + Vessels : DbSet<Vessel>
+    + ShippingAgentRepresentatives : DbSet<ShippingAgentRepresentative>
+    + StaffMembers : DbSet<StaffMember>
+    + Resources : DbSet<Resource>
+    # OnModelCreating() : void
+  }
+}
+
+' ========== BASE CLASSES ==========
+package "Domain.Shared (Base)" as BASE {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals(other) : bool
+    + GetHashCode() : int
+  }
+  
+  abstract class EntityId {
+    + Value : object
+    + <<constructor>> EntityId(value)
+    + abstract AsString() : string
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+  
+  class BusinessRuleValidationException {
+    + Message : string
+  }
+}
+
+' ========== DEPENDENCIES ==========
+
+' Presentation -> Application
+VesselVisitsController ..> VesselVisitService : uses
+VesselVisitsController ..> VesselVisitDto : uses
+VesselVisitsController ..> CreatingVesselVisitDto : uses
+
+' Application -> Ports
+VesselVisitService ..> IVesselVisitRepository : depends on (port)
+VesselVisitService ..> IVesselRepository : depends on (port)
+VesselVisitService ..> IShippingAgentRepository : depends on (port)
+VesselVisitService ..> IUnitOfWork : depends on (port)
+
+' Application -> Domain
+VesselVisitService ..> VesselVisit : creates/updates
+VesselVisitService ..> VesselVisitDto : creates
+VesselVisitService ..> BusinessRuleValidationException : throws
+
+' Infrastructure -> Ports (implements)
+VesselVisitRepository .up.|> IVesselVisitRepository : <<implements>>
+VesselRepository .up.|> IVesselRepository : <<implements>>
+ShippingAgentRepository .up.|> IShippingAgentRepository : <<implements>>
+UnitOfWork .up.|> IUnitOfWork : <<implements>>
+
+' Infrastructure -> Domain
+VesselVisitRepository ..> VesselVisit : persists/queries
+VesselVisitRepository ..> PortManagementDbContext : uses
+VesselRepository ..> PortManagementDbContext : uses
+ShippingAgentRepository ..> PortManagementDbContext : uses
+
+' Infrastructure -> Infrastructure
+UnitOfWork ..> PortManagementDbContext : uses
+PortManagementDbContext ..> VesselVisitEntityTypeConfiguration : uses
+PortManagementDbContext --> VesselVisit : DbSet
+VesselVisitEntityTypeConfiguration ..> VesselVisit : configures
+
+' Domain composition
+VesselVisit --|> Entity : extends
+VesselVisit ..|> IAggregateRoot : implements
+VesselVisit *--> VesselVisitId : id
+VesselVisit *--> "0..1" CargoManifest : loading
+VesselVisit *--> "0..1" CargoManifest : unloading
+VesselVisit --> VisitStatusEnum : has
+VesselVisit ..> BusinessRuleValidationException : throws
+
+' Value Objects
+VesselVisitId --|> EntityId : extends
+VesselVisitId ..|> IValueObject : implements
+
+CargoManifest ..|> IValueObject : implements
+CargoManifest *--> "*" CargoItem : items
+
+CargoItem ..|> IValueObject : implements
+
+note top of IVesselVisitRepository
+  **Port (Interface)**
+  Defines contract for
+  vessel visit persistence
+  
+  Application layer defines the port,
+  Infrastructure implements it
+end note
+
+note top of VesselVisitRepository
+  **Adapter (Implementation)**
+  Implements the port using
+  Entity Framework Core
+  
+  CargoManifests stored as JSON
+  Many-to-many junctions for
+  Staff and Resources
+end note
+
+note right of VesselVisitService
+  **Application Service (US 2.2.8)**
+  Creation & Submission Workflow:
+  - CreateVesselVisitAsync() validates vessel/agent/dates
+  - AddCargoManifestAsync() adds loading/unloading cargo
+  - RequestStaffAsync() links staff to visit
+  - RequestResourcesAsync() links resources to visit
+  - SubmitVisitAsync() changes status to Submitted
+end note
+
+note right of VesselVisit
+  **Domain Aggregate Root**
+  - Status transition rules enforced
+  - ETA must be in future
+  - ETA < ETD validation
+  - Cannot modify if Submitted/Approved/Rejected
+  - Pure domain logic
+end note
+
+note right of CargoManifest
+  **Immutable Value Object**
+  Contains cargo details:
+  - List of cargo items
+  - Total weight calculation
+  - LoadingCargo / UnloadingCargo
+  - Cannot be modified after creation
+  - Stored as JSON in database
+end note
+
+@enduml

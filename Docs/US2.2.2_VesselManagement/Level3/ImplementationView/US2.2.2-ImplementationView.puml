@@ -1,0 +1,120 @@
+@startuml ImplementationView_Level3
+title US 2.2.2 - Vessel Management\nImplementation View - Level 3
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers.Vessels" as Controllers {
+  [VesselsController]
+}
+
+package "PortManagement.Domain.Vessels" as Domain {
+  [Vessel <<Aggregate Root>>]
+  [VesselService]
+  [IVesselRepository <<Interface>>]
+  [VesselDto]
+  [CreatingVesselDto]
+  [VesselName <<Value Object>>]
+  [VesselType <<Value Object>>]
+}
+
+package "PortManagement.Infrastructure.Vessels" as Infrastructure {
+  [VesselRepository]
+  [VesselEntityConfiguration]
+}
+
+package "PortManagement.Infrastructure.Shared" as InfraShared {
+  [PortManagementDbContext]
+  [UnitOfWork]
+  [BaseRepository]
+}
+
+package "PortManagement.Domain.Shared" as DomainShared {
+  [Entity<T>]
+  [IAggregateRoot <<Interface>>]
+  [IValueObject <<Interface>>]
+  [IUnitOfWork <<Interface>>]
+  [BusinessRuleValidationException]
+}
+
+package "Microsoft.EntityFrameworkCore" as EFCore {
+  [DbContext]
+  [DbSet<T>]
+}
+
+package "Microsoft.AspNetCore.Mvc" as AspNetCore {
+  [ControllerBase]
+  [ApiController]
+}
+
+' Dependencies - Controllers Layer
+Controllers ..> Domain : uses DTOs & Service
+[VesselsController] --> [VesselService] : calls
+[VesselsController] --> [CreatingVesselDto] : input
+[VesselsController] --> [VesselDto] : output
+
+' Dependencies - Domain Layer
+[VesselService] --> [IVesselRepository] : uses
+[VesselService] --> [IUnitOfWork] : uses
+[VesselService] --> [Vessel] : creates/updates
+[VesselService] --> [CreatingVesselDto] : input
+[VesselService] --> [VesselDto] : output
+
+[Vessel] --> [VesselName] : identity
+[Vessel] --> [VesselType] : has
+[Vessel] --> [Entity<T>] : extends
+[Vessel] ..|> [IAggregateRoot] : implements
+
+[VesselName] ..|> [IValueObject] : implements
+[VesselType] ..|> [IValueObject] : implements
+
+' Dependencies - Infrastructure Layer
+[VesselRepository] ..|> [IVesselRepository] : implements
+[VesselRepository] --> [BaseRepository] : extends
+[VesselRepository] --> [PortManagementDbContext] : uses
+[VesselRepository] --> [Vessel] : persists
+
+[VesselEntityConfiguration] --> [Vessel] : configures mapping
+[PortManagementDbContext] --> [DbContext] : extends
+[PortManagementDbContext] --> [VesselEntityConfiguration] : applies
+
+[UnitOfWork] ..|> [IUnitOfWork] : implements
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+[BaseRepository] --> [DbSet<T>] : uses
+
+' Framework dependencies
+[VesselsController] --> [ControllerBase] : extends
+[PortManagementDbContext] --> [DbContext] : extends
+
+note right of Domain
+  **Domain Layer (Core)**
+  - Pure business logic
+  - No infrastructure dependencies
+  - Rich domain model with invariants
+  - Value objects ensure immutability
+  - Aggregate root controls consistency
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - EF Core implementations
+  - Database configurations
+  - Repository patterns
+  - Persistence concerns
+  - Depends on Domain abstractions
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - REST API endpoints
+  - HTTP request/response handling
+  - DTO conversions
+  - Depends on Application services
+end note
+@enduml

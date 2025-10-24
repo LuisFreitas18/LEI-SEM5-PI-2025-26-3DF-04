@@ -1,0 +1,93 @@
+@startuml Packages_Level2
+title US 2.2.8 - Vessel Visit Notification\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [VesselVisitsController]
+}
+
+package "PortManagement.Domain" {
+  [VesselVisit <<Aggregate>>]
+  [VesselVisitService]
+  [DTOs]
+  [Value Objects]
+  [IVesselVisitRepository <<Interface>>]
+  [IVesselRepository <<Interface>>]
+  [IShippingAgentRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [VesselVisitRepository]
+  [VesselRepository]
+  [ShippingAgentRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[VesselVisitsController] --> [VesselVisitService] : uses
+[VesselVisitsController] --> [DTOs] : uses
+[VesselVisitsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[VesselVisitService] --> [VesselVisit <<Aggregate>>] : creates/updates
+[VesselVisitService] --> [Value Objects] : creates
+[VesselVisitService] --> [IVesselVisitRepository <<Interface>>] : uses
+[VesselVisitService] --> [IVesselRepository <<Interface>>] : uses
+[VesselVisitService] --> [IShippingAgentRepository <<Interface>>] : uses
+[VesselVisitService] --> [DTOs] : maps to/from
+
+[VesselVisit <<Aggregate>>] --> [Value Objects] : composed of
+
+[VesselVisitRepository] ..|> [IVesselVisitRepository <<Interface>>] : implements
+[VesselRepository] ..|> [IVesselRepository <<Interface>>] : implements
+[ShippingAgentRepository] ..|> [IShippingAgentRepository <<Interface>>] : implements
+[VesselVisitRepository] --> [PortManagementDbContext] : uses
+[VesselRepository] --> [PortManagementDbContext] : uses
+[ShippingAgentRepository] --> [PortManagementDbContext] : uses
+[VesselVisitRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints:
+  - POST /api/vesselvisits
+  - POST /api/vesselvisits/{id}/cargo
+  - POST /api/vesselvisits/{id}/staff
+  - POST /api/vesselvisits/{id}/resources
+  - PATCH /api/vesselvisits/{id}/submit
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules:
+  - Vessel existence validation
+  - Agent authorization check
+  - ETA/ETD validation (future, ETA < ETD)
+  - Status transitions (InProgress → Submitted)
+  - Cargo manifest creation
+  - Staff/Resource requests
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access:
+  - EF Core implementation
+  - SQL Server persistence
+  - CargoManifests as JSON columns
+  - Many-to-many junctions for Staff/Resources
+end note
+
+@enduml

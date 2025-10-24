@@ -1,0 +1,98 @@
+@startuml UpdateVessel
+title US 2.2.2 - Update Vessel (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "VesselsController" as Controller
+participant "VesselService" as Service
+participant "IVesselRepository" as RepoPort
+participant "VesselRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "Vessel" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : PUT /api/vessels/{id}\n{updated dto}
+Controller -> Service : UpdateAsync(id, dto)
+
+' Get existing vessel
+Service -> RepoPort : GetByIdAsync(new VesselId(id))
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT Vessels\nWHERE Id = '{id}'\nINCLUDE VesselType\nINCLUDE VesselVisits
+DB --> Repo : Vessel or null
+Repo --> RepoPort : Vessel or null
+RepoPort --> Service : Vessel or null
+
+alt vessel not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No vessel found with ID: {id}"
+else vessel found
+  
+  ' Update Vessel Name
+  Service -> Aggregate : ChangeVesselName(dto.VesselName)
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws BusinessRuleValidationException\n"VesselName is required and cannot be empty"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  else name valid
+    Aggregate -> Aggregate : this.VesselName = name
+    Aggregate --> Service : ok
+  end
+  
+  ' Update IMO Number
+  Service -> Aggregate : ChangeVesselIMONumber(dto.IMONumber)
+  Aggregate -> Aggregate : this.IMONumber = imoNumber
+  Aggregate --> Service : ok
+  
+  ' Update Owner
+  Service -> Aggregate : ChangeVesselOwner(dto.Owner)
+  Aggregate -> Aggregate : this.Owner = owner
+  Aggregate --> Service : ok
+  
+  ' Update Vessel Type
+  Service -> Aggregate : ChangeVesselType(dto.VesselType)
+  Aggregate -> Aggregate : this.VesselType = vesselType
+  Aggregate --> Service : ok
+  
+  ' Update Captain
+  Service -> Aggregate : ChangeVesselCaptain(dto.Captain)
+  Aggregate -> Aggregate : this.Captain = captain
+  Aggregate --> Service : ok
+  
+  ' Update Crew
+  Service -> Aggregate : ChangeVesselCrew(dto.Crew)
+  Aggregate -> Aggregate : this.Crew = crew
+  Aggregate --> Service : ok
+  
+  ' Persist changes
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()\nUPDATE Vessels\nSET VesselName = '{name}',\n    IMONumber = '{imoNumber}',\n    Owner = '{owner}',\n    VesselType = '{vesselType}',\n    Captain = '{captain}',\n    Crew = '{crew}'\nWHERE Id = '{id}'
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to VesselDto
+  Service --> Controller : VesselDto (updated)
+  Controller --> Client : HTTP 200 OK\n{VesselDto}
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Name uniqueness validated
+  - Captain and Crew can be updated
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Calls individual Change methods
+  - Each validation enforced
+  - Transaction boundary
+end note
+@enduml
