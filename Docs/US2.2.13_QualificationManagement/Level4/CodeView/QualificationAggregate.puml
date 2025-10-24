@@ -1,6 +1,6 @@
-@startuml
+@startuml QualificationAggregate_CodeView
 
-title Qualification Management - Level 4 Code View
+title US 2.2.13 - Qualification Management\nCode View - Level 4 (Aggregate Structure)
 
 skinparam componentStyle rectangle
 skinparam linetype ortho

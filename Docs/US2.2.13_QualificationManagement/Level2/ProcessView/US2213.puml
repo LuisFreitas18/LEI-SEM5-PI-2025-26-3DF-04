@@ -1,5 +1,5 @@
-@startuml
-title US 2.2.13 - Manage Qualifications (Level 2 SSD)
+@startuml US2213_Sequence_Level2
+title US 2.2.13 - Manage Qualifications (Level 2 Sequence)
 
 skinparam defaultFontName Arial
 skinparam sequence {

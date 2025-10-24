@@ -1,0 +1,64 @@
+@startuml UseCases_US2213
+title US 2.2.13 - Qualification Management\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "HR Administrator" as HR
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Qualification) as UC1
+  usecase (UC2: Update Qualification) as UC2
+  usecase (UC3: Search Qualifications) as UC3
+  usecase (UC4: View Qualification Details) as UC4
+  usecase (UC5: List All Qualifications) as UC5
+}
+
+HR --> UC1
+HR --> UC2
+HR --> UC3
+HR --> UC4
+HR --> UC5
+
+note right of UC1
+  **Create Qualification**
+  - Define unique code (uppercase, underscores)
+  - Specify qualification name (max 150 chars)
+  - Validate code format
+  - Ensure code uniqueness
+  - Store in catalogue
+end note
+
+note right of UC2
+  **Update Qualification**
+  - Modify qualification code
+  - Update qualification name
+  - Validate new code uniqueness
+  - Preserve audit trail
+end note
+
+note right of UC3
+  **Search Qualifications**
+  - Filter by code pattern
+  - Filter by name (partial match)
+  - Return filtered results
+  - Case-insensitive search
+end note
+
+note right of UC4
+  **View Qualification Details**
+  - Retrieve by code
+  - Display code and name
+  - Show associated staff members
+  - View creation/update timestamps
+end note
+
+note right of UC5
+  **List All Qualifications**
+  - Retrieve complete catalogue
+  - Display in alphabetical order
+  - Show code and name
+end note
+
+@enduml

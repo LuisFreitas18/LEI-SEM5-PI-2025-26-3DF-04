@@ -1,0 +1,76 @@
+@startuml
+title US 2.2.13 - Qualification Management\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [QualificationsController]
+}
+
+package "PortManagement.Domain" {
+  [Qualification <<Aggregate>>]
+  [QualificationService]
+  [DTOs]
+  [Value Objects]
+  [IQualificationRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [QualificationRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[QualificationsController] --> [QualificationService] : uses
+[QualificationsController] --> [DTOs] : uses
+[QualificationsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[QualificationService] --> [Qualification <<Aggregate>>] : creates/updates
+[QualificationService] --> [Value Objects] : creates
+[QualificationService] --> [IQualificationRepository <<Interface>>] : uses
+[QualificationService] --> [DTOs] : maps to/from
+
+[Qualification <<Aggregate>>] --> [Value Objects] : composed of
+
+[QualificationRepository] ..|> [IQualificationRepository <<Interface>>] : implements
+[QualificationRepository] --> [PortManagementDbContext] : uses
+[QualificationRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints
+  - GET /api/qualifications
+  - GET /api/qualifications/{code}
+  - POST /api/qualifications
+  - PUT /api/qualifications/{code}
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules
+  - Code validation (uppercase, underscores)
+  - Uniqueness enforcement
+  - No infrastructure dependencies
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access
+  - EF Core implementation
+  - SQL Server persistence
+end note
+@enduml

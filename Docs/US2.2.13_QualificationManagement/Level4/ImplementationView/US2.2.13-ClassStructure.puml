@@ -1,0 +1,228 @@
+@startuml ClassStructure_Level4
+title US 2.2.13 - Qualification Management\nImplementation View - Level 4 (Class Structure with Ports & Adapters)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+' ========== PRESENTATION LAYER ==========
+package "Controllers (Presentation)" as PRESENTATION {
+  class QualificationsController {
+    - _service : QualificationService
+    + <<constructor>> QualificationsController(service)
+    + GetAll(search) : Task<ActionResult<IEnumerable<CreatingQualificationDto>>>
+    + GetByCode(code) : Task<ActionResult<CreatingQualificationDto>>
+    + Create(dto) : Task<ActionResult<CreatingQualificationDto>>
+    + Update(code, dto) : Task<ActionResult<CreatingQualificationDto>>
+  }
+}
+
+' ========== APPLICATION LAYER ==========
+package "Domain.Qualifications (Application)" as APPLICATION {
+  
+  package "Services" {
+    class QualificationService {
+      - _repo : IQualificationRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> QualificationService(repo, unitOfWork)
+      + GetAllAsync() : Task<List<CreatingQualificationDto>>
+      + GetByCodeAsync(code) : Task<CreatingQualificationDto>
+      + AddAsync(dto) : Task<CreatingQualificationDto>
+      + UpdateAsync(code, dto) : Task<CreatingQualificationDto>
+      + SearchByCodeOrNameAsync(term) : Task<List<CreatingQualificationDto>>
+      - ToDto(qualification) : CreatingQualificationDto
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingQualificationDto {
+      + Code : string
+      + Name : string
+    }
+  }
+  
+  package "Ports (Interfaces)" {
+    interface "<<port>>\nIQualificationRepository" as IQualificationRepository {
+      + GetAllAsync() : Task<List<Qualification>>
+      + GetByCodeAsync(code) : Task<Qualification>
+      + AddAsync(qualification) : Task<Qualification>
+      + ExistsWithCodeAsync(code) : Task<bool>
+      + ExistsWithCodeExceptIdAsync(code, excludeId) : Task<bool>
+      + SearchByCodeOrNameAsync(term) : Task<List<Qualification>>
+    }
+    
+    interface "<<port>>\nIUnitOfWork" as IUnitOfWork {
+      + CommitAsync() : Task<int>
+    }
+  }
+}
+
+' ========== DOMAIN LAYER ==========
+package "Domain.Qualifications (Core)" as DOMAIN {
+  
+  package "Aggregate" {
+    class Qualification <<aggregate root>> {
+      - Id : QualificationCode
+      - Code : string
+      - Name : QualificationName
+      + <<constructor>> Qualification(code, name)
+      + UpdateCode(newCode) : void
+      + UpdateName(newName) : void
+      - ValidateAndNormalizeCode(code) : string
+    }
+  }
+  
+  package "Value Objects" {
+    class QualificationCode <<value object>> {
+      - Value : string
+      + <<constructor>> QualificationCode(value)
+      + AsString() : string
+      + ToString() : string
+      - ValidateAndNormalize(value) : string
+    }
+    
+    class QualificationName <<value object>> {
+      - Value : string
+      + <<constructor>> QualificationName(value)
+      + ToString() : string
+      + Equals(obj) : bool
+      + GetHashCode() : int
+    }
+  }
+}
+
+' ========== INFRASTRUCTURE LAYER (ADAPTERS) ==========
+package "Infrastructure.Qualifications (Adapters)" as INFRASTRUCTURE {
+  class "QualificationRepository\n<<adapter>>" as QualificationRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> QualificationRepository(context)
+    + GetAllAsync() : Task<List<Qualification>>
+    + GetByCodeAsync(code) : Task<Qualification>
+    + AddAsync(qualification) : Task<Qualification>
+    + ExistsWithCodeAsync(code) : Task<bool>
+    + ExistsWithCodeExceptIdAsync(code, excludeId) : Task<bool>
+    + SearchByCodeOrNameAsync(term) : Task<List<Qualification>>
+  }
+  
+  class QualificationEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+  
+  class "UnitOfWork\n<<adapter>>" as UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync() : Task<int>
+  }
+}
+
+package "Infrastructure.Shared (Persistence)" as PERSISTENCE {
+  class PortManagementDbContext {
+    + Qualifications : DbSet<Qualification>
+    # OnModelCreating() : void
+  }
+}
+
+' ========== BASE CLASSES ==========
+package "Domain.Shared (Base)" as BASE {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals(other) : bool
+    + GetHashCode() : int
+  }
+  
+  abstract class EntityId {
+    + Value : string
+    + <<constructor>> EntityId(value)
+    + abstract AsString() : string
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+  
+  class BusinessRuleValidationException {
+    + Message : string
+  }
+}
+
+' ========== DEPENDENCIES ==========
+
+' Presentation -> Application
+QualificationsController ..> QualificationService : uses
+QualificationsController ..> CreatingQualificationDto : uses
+
+' Application -> Ports
+QualificationService ..> IQualificationRepository : depends on (port)
+QualificationService ..> IUnitOfWork : depends on (port)
+
+' Application -> Domain
+QualificationService ..> Qualification : creates/updates
+QualificationService ..> CreatingQualificationDto : creates/receives
+QualificationService ..> BusinessRuleValidationException : throws
+
+' Infrastructure -> Ports (implements)
+QualificationRepository .up.|> IQualificationRepository : <<implements>>
+UnitOfWork .up.|> IUnitOfWork : <<implements>>
+
+' Infrastructure -> Domain
+QualificationRepository ..> Qualification : persists/queries
+QualificationRepository ..> PortManagementDbContext : uses
+
+' Infrastructure -> Infrastructure
+UnitOfWork ..> PortManagementDbContext : uses
+PortManagementDbContext ..> QualificationEntityTypeConfiguration : uses
+PortManagementDbContext --> Qualification : DbSet
+QualificationEntityTypeConfiguration ..> Qualification : configures
+
+' Domain composition
+Qualification --|> Entity : extends
+Qualification ..|> IAggregateRoot : implements
+Qualification *--> QualificationCode : id
+Qualification *--> QualificationName : has
+Qualification ..> BusinessRuleValidationException : throws
+
+' Value Objects
+QualificationCode --|> EntityId : extends
+QualificationCode ..|> IValueObject : implements
+QualificationCode ..> BusinessRuleValidationException : throws
+
+QualificationName ..|> IValueObject : implements
+QualificationName ..> BusinessRuleValidationException : throws
+
+note top of IQualificationRepository
+  **Port (Interface)**
+  Defines contract for
+  qualification persistence
+  
+  Domain layer defines the port,
+  Infrastructure implements it
+end note
+
+note top of QualificationRepository
+  **Adapter (Implementation)**
+  Implements the port using
+  Entity Framework Core
+  
+  Depends on infrastructure,
+  not on domain
+end note
+
+note right of QualificationService
+  **Application Service**
+  - Orchestrates use cases
+  - Depends only on ports (interfaces)
+  - No infrastructure dependencies
+  - Transaction coordination
+end note
+
+note right of Qualification
+  **Domain Aggregate Root**
+  - Business rules enforcement
+  - Code format validation
+  - Name length validation (≤150)
+  - Pure domain logic
+  - No infrastructure dependencies
+end note
+
+@enduml
