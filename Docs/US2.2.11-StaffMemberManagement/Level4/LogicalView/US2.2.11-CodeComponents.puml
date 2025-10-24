@@ -1,0 +1,125 @@
+@startuml Components_Level4
+title US 2.2.11 - Staff Member Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontSize 10
+}
+skinparam note {
+  BackgroundColor #fffacd
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer" {
+  
+  [StaffMember\n<<Aggregate>>] as StaffMember
+  [StaffMemberService] as Service
+  [IStaffMemberRepository] as IRepo
+  [IQualificationRepository] as IQualRepo
+  
+  package "Value Objects" {
+    [StaffId]
+    [ShortName]
+    [StaffEmail]
+    [StaffPhone]
+    [OperationalWindow]
+    [AuditRecord]
+  }
+  
+  package "DTOs" {
+    [CreatingStaffMemberDto]
+    [EditingStaffMemberDto]
+    [PatchingStaffMemberDto]
+    [StaffMemberDto]
+  }
+  
+  [StaffStatus\n<<Enum>>] as Status
+}
+
+package "Infrastructure Layer" {
+  [StaffMemberRepository] as Repo
+  [PortManagementDbContext] as DbContext
+  [UnitOfWork] as UoW
+}
+
+package "Presentation Layer" {
+  [StaffMembersController] as Controller
+}
+
+' Relationships
+Controller --> Service
+Controller ..> CreatingStaffMemberDto
+Controller ..> EditingStaffMemberDto
+Controller ..> PatchingStaffMemberDto
+Controller ..> StaffMemberDto
+
+Service --> StaffMember
+Service --> IRepo
+Service --> IQualRepo
+Service --> UoW
+Service ..> CreatingStaffMemberDto
+Service ..> EditingStaffMemberDto
+Service ..> PatchingStaffMemberDto
+Service ..> StaffMemberDto
+
+StaffMember *-- StaffId
+StaffMember *-- ShortName
+StaffMember *-- StaffEmail
+StaffMember *-- StaffPhone
+StaffMember *-- OperationalWindow
+StaffMember *-- AuditRecord
+StaffMember --> Status
+
+Repo ..|> IRepo
+Repo --> DbContext
+Repo --> StaffMember
+
+UoW --> DbContext
+
+note right of StaffMember
+  **Aggregate Root**
+  - SetAvailable/Unavailable()
+  - ChangeShortName()
+  - ChangeEmail()
+  - ChangePhone()
+  - ChangeOperationalWindow()
+  - Deactivate/Reactivate()
+  - AddQualification()
+  - RemoveQualification()
+  - UpdateQualifications()
+end note
+
+note right of Service
+  **Application Service**
+  - GetAllAsync()
+  - GetByIdAsync()
+  - AddAsync()
+  - UpdateAsync()
+  - PatchAsync()
+  - AddQualificationAsync()
+  - RemoveQualificationAsync()
+  - SearchByFiltersAsync()
+end note
+
+note bottom of IRepo
+  **Repository Interface**
+  GetAllAsync() | GetByIdAsync()
+  AddAsync() | ExistsWithEmailAsync()
+  SearchAsync() | SearchByMultipleQualificationsAsync()
+end note
+
+note bottom of Controller
+  **REST API**
+  GET /api/staffmembers
+  GET /api/staffmembers/{id}
+  POST /api/staffmembers
+  PUT /api/staffmembers/{id}
+  PATCH /api/staffmembers/{id}
+  POST .../qualifications/{code}
+  DELETE .../qualifications/{code}
+end note
+
+@enduml

@@ -1,0 +1,94 @@
+@startuml AddQualificationToStaffMember
+title US 2.2.11 - Add Qualification to Staff Member (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "IQualificationRepository" as QualRepo
+participant "QualificationRepository" as QualRepoImpl
+participant "UnitOfWork" as UoW
+participant "StaffMember" as Aggregate
+participant "Qualification" as Qualification
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : POST /api/staffmembers/{id}/qualifications/{code}
+
+Controller -> Service : AddQualificationAsync(id, code)
+
+' Retrieve staff member
+Service -> RepoPort : GetByIdAsync(new StaffId(id))
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT StaffMembers\nWHERE Id = id\nInclude(Qualifications)
+DbContext --> Repo : StaffMember or null
+Repo --> RepoPort : StaffMember or null
+RepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : throws BusinessRuleValidationException\n"Staff member with ID '{id}' not found"
+  Controller --> Client : HTTP 400 Bad Request
+else staff member found
+  
+  ' Retrieve qualification
+  Service -> QualRepo : GetByCodeAsync(\nnew QualificationCode(code))
+  QualRepo -> QualRepoImpl : delegate call
+  QualRepoImpl -> DbContext : SELECT Qualifications\nWHERE Code = UPPER(code)
+  DbContext --> QualRepoImpl : Qualification or null
+  QualRepoImpl --> QualRepo : Qualification or null
+  QualRepo --> Service : Qualification or null
+  
+  alt qualification not found
+    Service --> Controller : throws BusinessRuleValidationException\n"Qualification '{code}' not found"
+    Controller --> Client : HTTP 400 Bad Request
+  else qualification found
+    
+    ' Add qualification to staff member
+    Service -> Aggregate : AddQualification(qualification)
+    
+    Aggregate -> Aggregate : Check if qualification is null
+    alt qualification is null
+      Aggregate --> Service : throws ArgumentNullException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    end
+    
+    Aggregate -> Aggregate : Check if already has qualification\n_qualifications.Any(q => q.Code == qual.Code)
+    alt already has qualification
+      Aggregate --> Service : throws BusinessRuleValidationException\n"Staff member already has qualification '{code}'"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else not assigned yet
+      Aggregate -> Aggregate : _qualifications.Add(qualification)
+      Aggregate --> Service : ok
+      
+      ' Persist changes
+      Service -> UoW : CommitAsync()
+      UoW -> DbContext : SaveChangesAsync()\nINSERT INTO StaffMemberQualifications\n(StaffMemberId, QualificationCode)
+      DbContext --> UoW : committed
+      UoW --> Service : ok
+      
+      Service -> Service : ToDto(staffMember)
+      Service --> Controller : StaffMemberDto
+      Controller --> Client : HTTP 200 OK\n{StaffMemberDto with updated qualifications}
+    end
+  end
+end
+
+note right of Aggregate
+  **Domain Invariants:**
+  - Qualification cannot be null
+  - No duplicate qualifications allowed
+  - Staff must exist
+  - Qualification must exist
+  - Changes tracked by EF Core
+  - Many-to-many relationship managed
+end note
+
+@enduml

@@ -1,0 +1,78 @@
+@startuml GetStaffMembers
+title US 2.2.11 - Get Staff Members (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : GET /api/staffmembers\n?id={id}&shortName={name}&status={status}\n&qualificationCodes={codes}&matchAll={bool}
+
+alt has multiple qualification codes AND matchAll parameter
+  Controller -> Service : SearchByMultipleQualificationsAsync(\nid, shortName, status,\nqualCodes[], matchAll)
+  Service -> RepoPort : SearchByMultipleQualificationsAsync(...)
+  RepoPort -> Repo : delegate search
+  
+  Repo -> DbContext : SELECT s FROM StaffMembers s\nJOIN StaffMemberQualifications sq\nWHERE (id IS NULL OR s.Id = id)\nAND (name IS NULL OR s.ShortName LIKE name)\nAND (status IS NULL OR s.Status = status)\nGROUP BY s.Id\nHAVING (matchAll ? COUNT = codes.Length\n: COUNT > 0)
+  DbContext --> Repo : List<StaffMember>
+  Repo --> RepoPort : List<StaffMember>
+  RepoPort --> Service : List<StaffMember>
+  
+else has any other filter (id, shortName, status, qualification)
+  Controller -> Service : SearchByFiltersAsync(\nid, shortName, status, qualCode)
+  Service -> RepoPort : SearchAsync(id, shortName, status, qualCode)
+  RepoPort -> Repo : delegate search
+  
+  Repo -> DbContext : SELECT s FROM StaffMembers s\nLEFT JOIN StaffMemberQualifications sq\nWHERE (id IS NULL OR s.Id = id)\nAND (name IS NULL OR s.ShortName LIKE name)\nAND (status IS NULL OR s.Status = status)\nAND (qual IS NULL OR sq.QualCode = qual)
+  DbContext --> Repo : List<StaffMember>
+  Repo --> RepoPort : List<StaffMember>
+  RepoPort --> Service : List<StaffMember>
+  
+else has shortName only (legacy search)
+  Controller -> Service : SearchAsync(shortName)
+  Service -> RepoPort : SearchByShortNameAsync(shortName)
+  RepoPort -> Repo : delegate search
+  
+  Repo -> DbContext : SELECT s FROM StaffMembers s\nWHERE s.ShortName LIKE '%' + name + '%'
+  DbContext --> Repo : List<StaffMember>
+  Repo --> RepoPort : List<StaffMember>
+  RepoPort --> Service : List<StaffMember>
+  
+else no filters provided
+  Controller -> Service : GetAllAsync()
+  Service -> RepoPort : GetAllAsync()
+  RepoPort -> Repo : delegate get all
+  
+  Repo -> DbContext : SELECT s FROM StaffMembers s\nInclude(q => q.Qualifications)\nInclude(v => v.VesselVisits)
+  DbContext --> Repo : List<StaffMember>
+  Repo --> RepoPort : List<StaffMember>
+  RepoPort --> Service : List<StaffMember>
+end
+
+loop for each StaffMember in results
+  Service -> Service : ToDto(staffMember)\n{Id, ShortName, Email, Phone,\nOperationalWindow, Status,\nQualifications[], VesselVisits[],\nAuditRecord}
+end
+
+Service --> Controller : List<StaffMemberDto>
+Controller --> Client : HTTP 200 OK\n[{StaffMemberDto}]
+
+note right of Repo
+  **Search Capabilities:**
+  - By ID (exact match)
+  - By ShortName (LIKE search)
+  - By Status (exact match)
+  - By single Qualification code
+  - By multiple Qualifications (matchAll/matchAny)
+  - Combined filters with AND logic
+  - Eager loading of related entities
+end note
+
+@enduml

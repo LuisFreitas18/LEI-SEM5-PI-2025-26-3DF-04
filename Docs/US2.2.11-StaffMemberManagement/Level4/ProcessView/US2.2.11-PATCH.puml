@@ -1,0 +1,172 @@
+@startuml PatchStaffMember
+title US 2.2.11 - Patch Staff Member (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "IQualificationRepository" as QualRepo
+participant "UnitOfWork" as UoW
+participant "StaffMember" as Aggregate
+participant "PortManagementDbContext" as DbContext
+
+Client -> Controller : PATCH /api/staffmembers/{id}\n{id, shortName?, email?, phone?,\noperationalWindow?, status?,\nqualificationCodes[]?}
+
+Controller -> Controller : Validate path id == dto.Id
+alt ID mismatch
+  Controller --> Client : HTTP 400 Bad Request\n"Cannot change staff member ID"
+end
+
+Controller -> Service : PatchAsync(dto)
+
+' Retrieve existing staff member
+Service -> RepoPort : GetByIdAsync(new StaffId(dto.Id))
+RepoPort -> Repo : delegate call
+Repo -> DbContext : SELECT StaffMembers\nWHERE Id = dto.Id
+DbContext --> Repo : StaffMember or null
+Repo --> RepoPort : StaffMember or null
+RepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found
+else staff member found
+  
+  ' Conditionally validate email uniqueness
+  alt dto.Email is provided
+    Service -> RepoPort : ExistsWithEmailExceptIdAsync(\ndto.Email, staffId)
+    RepoPort -> Repo : delegate call
+    Repo -> DbContext : SELECT StaffMembers\nWHERE Email = dto.Email\nAND Id != dto.Id
+    DbContext --> Repo : bool exists
+    Repo --> RepoPort : bool exists
+    RepoPort --> Service : bool exists
+    
+    alt email already used
+      Service --> Controller : throws BusinessRuleValidationException
+      Controller --> Client : HTTP 400 Bad Request
+    end
+  end
+  
+  ' Apply partial updates (only provided fields)
+  alt dto.ShortName is not null/empty
+    Service -> Aggregate : ChangeShortName(\nnew ShortName(dto.ShortName))
+    alt invalid shortName
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else valid
+      Aggregate --> Service : ok
+    end
+  end
+  
+  alt dto.Email is not null/empty
+    Service -> Aggregate : ChangeEmail(\nnew StaffEmail(dto.Email))
+    alt invalid email
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else valid
+      Aggregate --> Service : ok
+    end
+  end
+  
+  alt dto.Phone is not null/empty
+    Service -> Aggregate : ChangePhone(\nnew StaffPhone(dto.Phone))
+    alt invalid phone
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else valid
+      Aggregate --> Service : ok
+    end
+  end
+  
+  alt operational window fields provided
+    Service -> Aggregate : ChangeOperationalWindow(\nnew OperationalWindow(...))
+    alt invalid window
+      Aggregate --> Service : throws BusinessRuleValidationException
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else valid
+      Aggregate --> Service : ok
+    end
+  end
+  
+  ' Update qualifications if provided
+  alt dto.QualificationCodes is not null
+    alt dto.QualificationCodes is empty
+      Service -> Aggregate : UpdateQualifications(empty list)
+      Aggregate -> Aggregate : _qualifications.Clear()
+      Aggregate --> Service : ok
+    else dto.QualificationCodes has items
+      loop for each code in dto.QualificationCodes
+        Service -> QualRepo : ExistsWithCodeAsync(code)
+        QualRepo --> Service : bool exists
+        alt qualification not found
+          Service --> Controller : throws BusinessRuleValidationException
+          Controller --> Client : HTTP 400 Bad Request
+        end
+      end
+      
+      loop for each validated code
+        Service -> QualRepo : GetByCodeAsync(\nnew QualificationCode(code))
+        QualRepo --> Service : Qualification
+      end
+      
+      Service -> Aggregate : UpdateQualifications(qualifications)
+      Aggregate -> Aggregate : _qualifications.Clear()
+      Aggregate -> Aggregate : _qualifications.AddRange(newQuals)
+      Aggregate --> Service : ok
+    end
+  end
+  
+  ' Update status if provided
+  alt dto.Status is not null/empty
+    alt dto.Status == "available"
+      Service -> Aggregate : SetAvailable()
+      Aggregate -> Aggregate : _status = Available
+      Aggregate --> Service : ok
+    else dto.Status == "unavailable"
+      Service -> Aggregate : SetUnavailable()
+      Aggregate -> Aggregate : _status = Unavailable
+      Aggregate --> Service : ok
+    else dto.Status == "inactive"
+      Service -> Aggregate : Deactivate("Patched via API")
+      Aggregate -> Aggregate : _status = Inactive
+      Aggregate -> Aggregate : _auditRecord = new AuditRecord(...)
+      Aggregate --> Service : ok
+    else invalid status value
+      Service --> Controller : throws BusinessRuleValidationException\n"Invalid status value"
+      Controller --> Client : HTTP 400 Bad Request
+    end
+  end
+  
+  ' Persist changes
+  Service -> UoW : CommitAsync()
+  UoW -> DbContext : SaveChangesAsync()\nUPDATE StaffMembers\n(updates changed fields only)
+  DbContext --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : ToDto(staffMember)
+  Service --> Controller : StaffMemberDto
+  Controller --> Client : HTTP 200 OK\n{StaffMemberDto}
+end
+
+note right of Aggregate
+  **PATCH Semantics:**
+  - Only provided fields are updated
+  - Null/empty fields are ignored
+  - Partial updates allowed
+  - Status transitions validated
+  - Qualifications can be replaced entirely
+  - AuditRecord created on deactivation
+end note
+
+@enduml

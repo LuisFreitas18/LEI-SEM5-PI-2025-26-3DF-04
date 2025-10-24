@@ -1,0 +1,349 @@
+@startuml
+title US 2.2.11 - Staff Member Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Controllers (Presentation)" {
+  class StaffMembersController {
+    - _service : IStaffMemberService
+    + <<constructor>> StaffMembersController(service)
+    + GetAll(filters) : Task<ActionResult<IEnumerable<StaffMemberDto>>>
+    + GetById(id) : Task<ActionResult<StaffMemberDto>>
+    + Create(dto) : Task<ActionResult<StaffMemberDto>>
+    + Update(id, dto) : Task<ActionResult<StaffMemberDto>>
+    + Patch(id, dto) : Task<ActionResult<StaffMemberDto>>
+    + AddQualification(id, code) : Task<ActionResult<StaffMemberDto>>
+    + RemoveQualification(id, code) : Task<ActionResult<StaffMemberDto>>
+  }
+}
+
+package "Domain.StaffMembers (Business Logic)" {
+  
+  package "Aggregate" {
+    class StaffMember <<Aggregate Root>> {
+      - Id : StaffId
+      - ShortName : ShortName
+      - Email : StaffEmail
+      - Phone : StaffPhone
+      - OperationalWindow : OperationalWindow
+      - Status : StaffStatus
+      - AuditRecord : AuditRecord
+      + SetUnavailable()
+      + SetAvailable()
+      + ChangeShortName()
+      + ChangeEmail()
+      + ChangePhone()
+      + ChangeOperationalWindow()
+      + Deactivate()
+      + Reactivate()
+      + AddQualification()
+      + RemoveQualification()
+      + UpdateQualifications()
+    }
+  }
+  
+  package "Services" {
+    interface IStaffMemberService {
+      + GetAllAsync() : Task<List<StaffMemberDto>>
+      + GetByIdAsync(id) : Task<StaffMemberDto>
+      + AddAsync(dto) : Task<StaffMemberDto>
+      + UpdateAsync(dto) : Task<StaffMemberDto>
+      + PatchAsync(dto) : Task<StaffMemberDto>
+      + AddQualificationAsync(id, code) : Task<StaffMemberDto>
+      + RemoveQualificationAsync(id, code) : Task<StaffMemberDto>
+      + SearchByFiltersAsync(...) : Task<List<StaffMemberDto>>
+    }
+    
+    class StaffMemberService {
+      - _repo : IStaffMemberRepository
+      - _unitOfWork : IUnitOfWork
+      - _qualRepository : IQualificationRepository
+      + <<constructor>> StaffMemberService(repo, unitOfWork, qualRepo)
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + UpdateAsync()
+      + PatchAsync()
+      + AddQualificationAsync()
+      + RemoveQualificationAsync()
+      + SearchAsync()
+      + SearchByFiltersAsync()
+      + SearchByMultipleQualificationsAsync()
+      - ToDto(staffMember) : StaffMemberDto
+    }
+  }
+  
+  package "Value Objects" {
+    class StaffId {
+      - _value : string
+      + AsString() : string
+    }
+    
+    class ShortName {
+      + Value : string
+    }
+    
+    class StaffEmail {
+      + Value : string
+    }
+    
+    class StaffPhone {
+      + Value : string
+    }
+    
+    class OperationalWindow {
+      + StartDay : DayOfWeek
+      + EndDay : DayOfWeek
+      + StartHour : TimeSpan
+      + EndHour : TimeSpan
+    }
+    
+    class AuditRecord {
+      + DeactivationDate : DateTime
+      + Reason : string
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingStaffMemberDto {
+      + ShortName : string
+      + Email : string
+      + Phone : string
+      + StartDay : DayOfWeek
+      + EndDay : DayOfWeek
+      + StartHour : TimeSpan
+      + EndHour : TimeSpan
+      + QualificationCodes : List<string>
+    }
+    
+    class EditingStaffMemberDto {
+      + Id : string
+      + ShortName : string
+      + Email : string
+      + Phone : string
+      + StartDay : DayOfWeek
+      + EndDay : DayOfWeek
+      + StartHour : TimeSpan
+      + EndHour : TimeSpan
+    }
+    
+    class PatchingStaffMemberDto {
+      + Id : string
+      + ShortName : string
+      + Email : string
+      + Phone : string
+      + StartDay : DayOfWeek?
+      + EndDay : DayOfWeek?
+      + StartHour : TimeSpan?
+      + EndHour : TimeSpan?
+      + QualificationCodes : List<string>
+      + Status : string
+    }
+    
+    class StaffMemberDto {
+      + Id : string
+      + ShortName : string
+      + Email : string
+      + Phone : string
+      + StartDay : DayOfWeek
+      + EndDay : DayOfWeek
+      + StartHour : TimeSpan
+      + EndHour : TimeSpan
+      + Status : StaffStatus
+      + AuditRecord : AuditRecord
+      + Qualifications : List<QualificationDto>
+      + VesselVisitIds : List<string>
+    }
+  }
+  
+  package "Enums" {
+    enum StaffStatus {
+      Available
+      Unavailable
+      Inactive
+    }
+  }
+  
+  package "Repositories (Interfaces)" {
+    interface IStaffMemberRepository {
+      + GetAllAsync() : Task<List<StaffMember>>
+      + GetByIdAsync(id) : Task<StaffMember>
+      + AddAsync(staff) : Task<StaffMember>
+      + ExistsWithEmailAsync(email) : Task<bool>
+      + ExistsWithEmailExceptIdAsync(email, id) : Task<bool>
+      + SearchAsync(...) : Task<List<StaffMember>>
+      + SearchByMultipleQualificationsAsync(...) : Task<List<StaffMember>>
+    }
+  }
+}
+
+package "Infrastructure.StaffMembers (Data Access)" {
+  class StaffMemberRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> StaffMemberRepository(context)
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + ExistsWithEmailAsync()
+    + ExistsWithEmailExceptIdAsync()
+    + SearchAsync()
+    + SearchByMultipleQualificationsAsync()
+  }
+  
+  class StaffMemberEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + StaffMembers : DbSet<StaffMember>
+    + Qualifications : DbSet<Qualification>
+    + VesselVisits : DbSet<VesselVisit>
+    # OnModelCreating()
+  }
+  
+  interface IUnitOfWork {
+    + CommitAsync() : Task<int>
+  }
+  
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync()
+  }
+}
+
+package "Base Classes" {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals()
+    + GetHashCode()
+  }
+  
+  abstract class EntityId {
+    # ObjValue : object
+    + Value : string
+    # createFromString(text) : object
+    + AsString() : string
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+  
+  class BusinessRuleValidationException {
+    + Message : string
+    + <<constructor>> BusinessRuleValidationException(message)
+  }
+}
+
+' ========== DEPENDENCIES ==========
+
+' Controller dependencies
+StaffMembersController ..> IStaffMemberService : depends on
+StaffMembersController ..> StaffMemberDto : uses
+StaffMembersController ..> CreatingStaffMemberDto : uses
+StaffMembersController ..> EditingStaffMemberDto : uses
+StaffMembersController ..> PatchingStaffMemberDto : uses
+
+' Service dependencies
+StaffMemberService ..|> IStaffMemberService : implements
+StaffMemberService ..> IStaffMemberRepository : depends on
+StaffMemberService ..> IUnitOfWork : depends on
+StaffMemberService ..> StaffMember : creates/updates
+StaffMemberService ..> StaffMemberDto : creates
+StaffMemberService ..> CreatingStaffMemberDto : receives
+StaffMemberService ..> EditingStaffMemberDto : receives
+StaffMemberService ..> PatchingStaffMemberDto : receives
+
+' Aggregate composition
+StaffMember --|> Entity : extends
+StaffMember ..|> IAggregateRoot : implements
+StaffMember *-- StaffId : identity
+StaffMember *-- ShortName : has
+StaffMember *-- StaffEmail : has
+StaffMember *-- StaffPhone : has
+StaffMember *-- OperationalWindow : has
+StaffMember --> StaffStatus : uses
+StaffMember *-- AuditRecord : has (optional)
+
+' Value Object implementations
+StaffId --|> EntityId : extends
+ShortName ..|> IValueObject
+StaffEmail ..|> IValueObject
+StaffPhone ..|> IValueObject
+OperationalWindow ..|> IValueObject
+AuditRecord ..|> IValueObject
+
+' Repository dependencies
+StaffMemberRepository ..|> IStaffMemberRepository : implements
+StaffMemberRepository ..> PortManagementDbContext : depends on
+StaffMemberRepository ..> StaffMember : queries
+
+' Configuration
+StaffMemberEntityTypeConfiguration ..> StaffMember : configures
+
+' Unit of Work
+UnitOfWork ..|> IUnitOfWork : implements
+UnitOfWork ..> PortManagementDbContext : depends on
+
+PortManagementDbContext ..> StaffMemberEntityTypeConfiguration : uses
+PortManagementDbContext --> StaffMember : DbSet
+
+' Exception throwing
+StaffMember ..> BusinessRuleValidationException : throws
+ShortName ..> BusinessRuleValidationException : throws
+StaffEmail ..> BusinessRuleValidationException : throws
+StaffPhone ..> BusinessRuleValidationException : throws
+OperationalWindow ..> BusinessRuleValidationException : throws
+
+note right of StaffMembersController
+  **Presentation Layer**
+  - HTTP endpoints (REST API)
+  - Input validation
+  - DTO transformation
+  - Error handling (400, 404, 500)
+  - Route: /api/staffmembers
+end note
+
+note right of StaffMemberService
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction management
+  - Domain object creation
+  - DTO mapping
+  - Cross-aggregate validation
+  - Search operations coordination
+end note
+
+note right of StaffMember
+  **Domain Layer**
+  - Business rules enforcement
+  - Aggregate boundary
+  - Domain invariants
+  - Status transitions
+  - Qualification management
+  - No infrastructure dependencies
+end note
+
+note right of StaffMemberRepository
+  **Infrastructure Layer**
+  - Database queries (EF Core)
+  - Entity Framework mapping
+  - Persistence implementation
+  - Complex search operations
+  - Many-to-many relationship handling
+end note
+
+note bottom of Entity
+  **Base Infrastructure**
+  Generic entity base class
+  Identity management
+  Equality comparison
+end note
+
+@enduml
