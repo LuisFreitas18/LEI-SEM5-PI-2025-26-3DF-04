@@ -1,0 +1,43 @@
+@startuml Components_Level1
+title US 2.2.12 - Resource Management\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontSize 14
+}
+
+actor "Port Authority Officer" as Officer
+
+package "Port Management System" {
+  component "Dock Management" as DM
+}
+
+database "Database" as DB
+
+Officer -down-> DM : Manage Docks\n(Create, Update, Search)
+
+DM -down-> DB : Store/Retrieve\nDock Data
+
+note right of DM
+  **Dock Management**
+  Handles all operations related to
+  physical docks in the port:
+  - Creation with validations
+  - Updates to properties
+  - Search and filtering
+  - Business rule enforcement
+end note
+
+note right of DB
+  **Database**
+  Persistent storage for:
+  - Docks
+  - StorageAreas
+  - VesselTypes
+  - Relationships
+end note
+
+@enduml
