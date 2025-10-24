@@ -68,7 +68,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The storage area areaId must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)
@@ -106,7 +106,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The storage area areaId must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)
@@ -144,7 +144,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The storage area areaId must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)
@@ -191,7 +191,7 @@ namespace PortManagement.Controllers.StorageAreas
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The storage area name must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)

@@ -68,7 +68,7 @@ namespace PortManagement.Controllers.Vessels
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel IMO number must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)
@@ -104,7 +104,7 @@ namespace PortManagement.Controllers.Vessels
                     return NotFound(new
                     {
                         error = "Vessel not found",
-                        message = $"No vessel IMO number found with ID: {id}"
+                        message = $"No vessel found with ID: {id}"
                     });
                 }
                 return Ok(cat);
@@ -115,7 +115,7 @@ namespace PortManagement.Controllers.Vessels
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel IMO number must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)

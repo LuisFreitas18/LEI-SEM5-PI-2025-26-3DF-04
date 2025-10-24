@@ -67,7 +67,7 @@ namespace PortManagement.Controllers.Vessels
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel type name must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)
@@ -114,7 +114,7 @@ namespace PortManagement.Controllers.Vessels
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "The vessel type name must be unique"
+                    details = "BusinessRule violation occurred."
                 });
             }
             catch (ArgumentException ex)

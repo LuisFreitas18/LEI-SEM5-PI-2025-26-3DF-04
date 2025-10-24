@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Docks;
 using System;
+using Microsoft.Identity.Client.Extensions.Msal;
 
 namespace PortManagement.Domain.StorageAreas
 {
@@ -159,6 +160,7 @@ namespace PortManagement.Domain.StorageAreas
                 throw new BusinessRuleValidationException($"A storage area with ID '{dto.AreaId}' already exists.");
 
             // change all fields
+            storageArea.ChangeAreaId(dto.AreaId);
             storageArea.ChangeMaxCapacityTEU(dto.MaxCapacityTEU);
             storageArea.ChangeCurrentOccupancyTEU(dto.CurrentOccupancyTEU);
             storageArea.ChangeLocation(dto.Location);
