@@ -4,8 +4,8 @@
 echo.
 echo Port Management - Toggle Database Persistence (ASP.NET Core ENVIRONMENT)
 echo.
-echo 1) Enable persistence (true) - use SQL Server
-echo 2) Disable persistence (false) - use In-Memory Database
+echo 1) Enable persistence (true) - use SQL Server (Development)
+echo 2) Disable persistence (false) - use In-Memory Database (Testing)
 echo 0) Exit
 echo.
 set /p choice="Choose (0-2): "

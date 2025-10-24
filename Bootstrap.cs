@@ -12,6 +12,9 @@ using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.Vessels.VesselRecords;
+using PortManagement.Domain.Vessels.VesselVisits;
+using Xunit.Sdk;
+using PortManagement.Domain.Vessels.VesselVisits.Cargo;
 
 namespace PortManagement.Infrastructure
 {
@@ -19,6 +22,17 @@ namespace PortManagement.Infrastructure
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<Bootstrap> _logger;
+
+        private List<Guid> createdVesselTypeIds = new List<Guid>();
+        private List<Guid> createdStorageAreaIds = new List<Guid>();
+        private List<Guid> createdDockIds = new List<Guid>();
+        private List<string> createdQualificationIds = new List<string>();
+        private List<string> createdResourceIds = new List<string>();
+        private List<Guid> createdStaffMemberIds = new List<Guid>();
+        private List<Guid> createdShippingAgentOrganizationIds = new List<Guid>();
+        private List<Guid> createdShippingAgentRepresentativeIds = new List<Guid>();
+        private List<Guid> createdVesselIds = new List<Guid>();
+        private List<Guid> createdVesselVisitIds = new List<Guid>();
 
         public Bootstrap(IServiceProvider serviceProvider, ILogger<Bootstrap> logger)
         {
@@ -38,12 +52,13 @@ namespace PortManagement.Infrastructure
                     await SeedVesselTypes(scope);
                     await SeedStorageAreas(scope);
                     await SeedDocks(scope);
-                    SeedQualifications(scope);
-                    SeedResources(scope);
+                    await SeedQualifications(scope);
+                    await SeedResources(scope);
                     SeedShippingAgentOrganizations(scope);
-                    SeedShippingAgentRepresentatives(scope);
+                    await SeedShippingAgentRepresentatives(scope);
                     SeedStaffMembers(scope);
-                    SeedVessels(scope);
+                    await SeedVessels(scope);
+                    await SeedVesselVisits(scope);
                 }
 
                 _logger.LogInformation("Database seeding completed successfully!");
@@ -87,7 +102,7 @@ namespace PortManagement.Infrastructure
             {
                 try
                 {
-                    await service.AddAsync(vesselType);
+                    createdVesselTypeIds.Add((await service.AddAsync(vesselType)).Id);
                     _logger.LogInformation($"Added VesselType: {vesselType.VesselTypeName}");
                 }
                 catch (Exception ex)
@@ -132,7 +147,7 @@ namespace PortManagement.Infrastructure
             {
                 try
                 {
-                    await service.AddAsync(storageArea);
+                    createdStorageAreaIds.Add((await service.AddAsync(storageArea)).Id);
                     _logger.LogInformation($"Added StorageArea: {storageArea.AreaId}");
                 }
                 catch (Exception ex)
@@ -183,7 +198,7 @@ namespace PortManagement.Infrastructure
             {
                 try
                 {
-                    await service.AddAsync(dock);
+                    createdDockIds.Add((await service.AddAsync(dock)).Id);
                     _logger.LogInformation($"Added Dock: {dock.DockName}");
                 }
                 catch (Exception ex)
@@ -193,73 +208,262 @@ namespace PortManagement.Infrastructure
             }
         }
 
-        private void SeedQualifications(IServiceScope scope)
+        private async Task SeedQualifications(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<QualificationService>();
+
             _logger.LogInformation("Seeding Qualifications...");
 
-            var qualifications = new List<(string code, string name)>
+            var qualifications = new List<CreatingQualificationDto>
             {
-                ("CRANE_OP", "Crane Operator"),
-                ("FORKLIFT", "Forklift Operator"),
-                ("SAFETY_OFF", "Safety Officer"),
-                ("DOCK_SUPER", "Dock Supervisor"),
-                ("CARGO_HAND", "Cargo Handler")
+                new CreatingQualificationDto("Q-CERT-001", "Container Handling Certification"),
+                new CreatingQualificationDto("Q-SAFETY-002", "Workplace Safety Training"),
+                new CreatingQualificationDto("Q-CRANE-003", "Crane Operation License")
             };
 
-            foreach (var (code, name) in qualifications)
+            foreach (var qualification in qualifications)
             {
                 try
                 {
-                    // TODO: Implement qualification seeding when QualificationService.AddAsync is available
-                    _logger.LogInformation($"Added Qualification: {name}");
+                    string code = (await service.AddAsync(qualification)).Code;
+                    createdQualificationIds.Add(code);
+                    _logger.LogInformation($"Added Qualification: {qualification.Name}");
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning($"Qualification {name} might already exist: {ex.Message}");
+                    _logger.LogWarning($"Qualification {qualification.Name} might already exist: {ex.Message}");
                 }
             }
         }
 
-        private void SeedResources(IServiceScope scope)
+        private async Task SeedResources(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<ResourceService>();
+
             _logger.LogInformation("Seeding Resources...");
-            // TODO: Add sample resources based on your ResourceService implementation
-            _logger.LogInformation("Resources seeding completed");
+
+            var resources = new List<CreatingResourceDto>
+            {
+                // TODO: Add sample resources
+            };
+
+            foreach (var resource in resources)
+            {
+                try
+                {
+                    string code = (await service.AddAsync(resource)).Code;
+                    createdResourceIds.Add(code);
+                    _logger.LogInformation($"Added Resource: {resource.Description}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"Resource {resource.Description} might already exist: {ex.Message}");
+                }
+            }
         }
 
         private void SeedShippingAgentOrganizations(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<ShippingAgentOrganizationService>();
+
             _logger.LogInformation("Seeding ShippingAgentOrganizations...");
             // TODO: Add sample shipping agent organizations
             _logger.LogInformation("ShippingAgentOrganizations seeding completed");
         }
 
-        private void SeedShippingAgentRepresentatives(IServiceScope scope)
+        private async Task SeedShippingAgentRepresentatives(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<ShippingAgentRepresentativeService>();
+
             _logger.LogInformation("Seeding ShippingAgentRepresentatives...");
-            // TODO: Add sample shipping agent representatives
-            _logger.LogInformation("ShippingAgentRepresentatives seeding completed");
+
+            var representatives = new List<CreatingShippingAgentRepresentativeDto>
+            {
+                new CreatingShippingAgentRepresentativeDto(
+                    "Alice Smith",
+                    "123456.CitizenID",
+                    "Portugal",
+                    "alice@shippingco.com",
+                    "912345678"
+                ),
+                new CreatingShippingAgentRepresentativeDto(
+                    "Josh Mount",
+                    "234567.CitizenID",
+                    "Portugal",
+                    "josh@shippingco.com",
+                    "914567890"
+                ),
+            };
+
+            foreach (var representative in representatives)
+            {
+                try
+                {
+                    ShippingAgentRepresentativeId id = (await service.RegisterRepresentativeAsync(new RepresentativeName(representative.Name), representative.CitizenId, representative.Nationality, representative.Email, representative.PhoneNumber)).Id;
+                    createdShippingAgentRepresentativeIds.Add(id.AsGuid());
+                    _logger.LogInformation($"Added ShippingAgentRepresentative: {representative.Name}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"ShippingAgentRepresentative {representative.Name} might already exist: {ex.Message}");
+                }
+            }
         }
 
         private void SeedStaffMembers(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<StaffMemberService>();
+
             _logger.LogInformation("Seeding StaffMembers...");
             // TODO: Add sample staff members
             _logger.LogInformation("StaffMembers seeding completed");
         }
 
-        private void SeedVessels(IServiceScope scope)
+        private async Task SeedVessels(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<VesselService>();
+
             _logger.LogInformation("Seeding Vessels...");
-            // TODO: Add sample vessels
-            _logger.LogInformation("Vessels seeding completed");
+
+            var vessels = new List<CreatingVesselDto>
+            {
+                new CreatingVesselDto(
+                    "V-001",
+                    "1234567",
+                    "Global Shipping Co.",
+                    new VesselPersonnel("V-001_Captain", "Captain"),
+                    new List<VesselPersonnel>
+                    {
+                        new VesselPersonnel("V-001_Crew1", "Deckhand"),
+                        new VesselPersonnel("V-001_Crew2", "Engineer")
+                    },
+                    null,
+                    createdVesselTypeIds[0]
+                ),
+                new CreatingVesselDto(
+                    "V-002",
+                    "9074729",
+                    "FastShipping Co.",
+                    new VesselPersonnel("V-002_Captain", "Captain"),
+                    new List<VesselPersonnel>
+                    {
+                        new VesselPersonnel("V-002_Crew1", "Deckhand"),
+                        new VesselPersonnel("V-002_Crew2", "Engineer")
+                    },
+                    null,
+                    createdVesselTypeIds[1]
+                ),
+            };
+
+            foreach (var vessel in vessels)
+            {
+                try
+                {
+                    createdVesselIds.Add((await service.AddAsync(vessel)).Id);
+                    _logger.LogInformation($"Added Vessel: {vessel.VesselName}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"Vessel {vessel.VesselName} might already exist: {ex.Message}");
+                }
+            }
         }
 
-        private void SeedVesselVisits(IServiceScope scope)
+        private async Task SeedVesselVisits(IServiceScope scope)
         {
+            var service = scope.ServiceProvider.GetRequiredService<VesselVisitService>();
+
             _logger.LogInformation("Seeding VesselVisits...");
-            // TODO: Add sample vessel visits
-            _logger.LogInformation("VesselVisits seeding completed");
+
+            var vesselVisits = new List<CreatingVesselVisitDto>
+        {
+            new CreatingVesselVisitDto(
+                "VV-2025-001",
+                DateTime.UtcNow.AddDays(5),
+                DateTime.UtcNow.AddDays(7),
+                new CargoManifest(
+                    new List<string> { GenerateValidContainerISO("MAEU"), GenerateValidContainerISO("CMAU") },
+                    2,
+                    false,
+                    CargoTypeEnum.General
+                ),
+                new CargoManifest(
+                    new List<string> { GenerateValidContainerISO("MSCU"), GenerateValidContainerISO("XTSU"), GenerateValidContainerISO("ZMTA") },
+                    3,
+                    true,
+                    CargoTypeEnum.Hazardous
+                ),
+                createdVesselIds[0],
+                new List<Guid>(),
+                new List<Guid>(),
+                createdShippingAgentRepresentativeIds[0]
+            ),
+            new CreatingVesselVisitDto(
+                "VV-2025-002",
+                DateTime.UtcNow.AddDays(10),
+                DateTime.UtcNow.AddDays(12),
+                new CargoManifest(
+                    new List<string> { GenerateValidContainerISO("ABCD") },
+                    1,
+                    false,
+                    CargoTypeEnum.Refrigerated
+                ),
+                null,
+                createdVesselIds[1],
+                new List<Guid>(),
+                new List<Guid>(),
+                createdShippingAgentRepresentativeIds[1]
+            )
+        };
+
+            foreach (var vesselVisit in vesselVisits)
+            {
+                try
+                {
+                    createdVesselVisitIds.Add((await service.AddAsync(vesselVisit)).Id);
+                    _logger.LogInformation($"Added Vessel Visit: {vesselVisit.VisitId}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"Vessel {vesselVisit.VisitId} might already exist: {ex.Message}");
+                }
+            }
+        }
+
+        private static string GenerateValidContainerISO(string prefix)
+        {
+            var random = new Random();
+            string digits = "";
+            for (int i = 0; i < 6; i++)
+            {
+                digits += random.Next(0, 10).ToString();
+            }
+
+            string base10 = prefix + digits;
+
+            // check digit
+            int sum = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                char c = base10[i];
+                int value = char.IsLetter(c) ? GetLetterValue(c) : (c - '0');
+                sum += value * (int)Math.Pow(2, i);
+            }
+
+            int checkDigit = (sum % 11) % 10;
+            return base10 + checkDigit;
+        }
+        private static int GetLetterValue(char letter)
+        {
+            return letter switch
+            {
+                'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15,
+                'F' => 16, 'G' => 17, 'H' => 18, 'J' => 20, 'K' => 21,
+                'L' => 23, 'M' => 24, 'N' => 25, 'P' => 27, 'R' => 29,
+                'S' => 30, 'T' => 31, 'U' => 32, 'V' => 34, 'W' => 35,
+                'X' => 36, 'Y' => 37, 'Z' => 38,
+                _ => throw new ArgumentException($"Invalid letter '{letter}' in container ID")
+            };
         }
     }
 }
