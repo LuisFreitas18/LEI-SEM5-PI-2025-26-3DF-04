@@ -156,6 +156,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
 
         private static int GetLetterValue(char letter)
         {
+            // ISO 6346 excludes I, O, and Q to avoid confusion with numbers
             return letter switch
             {
                 'A' => 10, 'B' => 12, 'C' => 13, 'D' => 14, 'E' => 15,
@@ -163,7 +164,8 @@ namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
                 'L' => 23, 'M' => 24, 'N' => 25, 'P' => 27, 'R' => 29,
                 'S' => 30, 'T' => 31, 'U' => 32, 'V' => 34, 'W' => 35,
                 'X' => 36, 'Y' => 37, 'Z' => 38,
-                _ => throw new ArgumentException($"Invalid letter '{letter}' in container ID")
+                // ISO 6346 excludes I (19), O (26), Q (28)
+                _ => throw new ArgumentException($"Invalid letter '{letter}' in container ID. ISO 6346 excludes I, O, and Q.")
             };
         }
 
