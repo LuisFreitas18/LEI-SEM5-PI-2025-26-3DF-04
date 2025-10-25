@@ -56,23 +56,43 @@ namespace PortManagement.Controllers.Vessels
 
             return cat;
         }
-        
-        // GET: api/VesselVisits/by-representative-organization/5
-        [HttpGet("by-representative-organization/{representativeId}")]
-        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetByRepresentativeId(Guid representativeId)
-        {
-            var visits = await _service.GetAllFromMyShippingAgentOrganizationAsync(new ShippingAgentRepresentativeId(representativeId));
 
-            if (visits == null || visits.Count == 0)
+        // GET: api/VesselVisits/by-representatives-organization/5
+        [HttpGet("by-representatives-organization/{representativeId}")]
+        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetByRepresentativesOrganizationId(Guid representativeId)
+        {
+            try
             {
-                return NotFound(new
+                var visits = await _service.GetAllFromMyShippingAgentOrganizationAsync(new ShippingAgentRepresentativeId(representativeId));
+
+                if (visits == null || visits.Count == 0)
                 {
-                    error = "No Vessel Visits found",
-                    message = $"No vessel visits found for representative ID: {representativeId}"
+                    return NotFound(new
+                    {
+                        error = "No Vessel Visits found",
+                        message = $"No vessel visits found for representative ID: {representativeId}"
+                    });
+                }
+
+                return Ok(visits);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    error = "Operation Failed",
+                    message = ex.Message
                 });
             }
-
-            return Ok(visits);
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
         }
 
         // POST: api/VesselVisits

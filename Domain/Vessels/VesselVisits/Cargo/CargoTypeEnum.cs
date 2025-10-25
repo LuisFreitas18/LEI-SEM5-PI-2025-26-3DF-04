@@ -1,8 +1,10 @@
 using System;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace PortManagement.Domain.Vessels.VesselVisits.Cargo
 {
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum CargoTypeEnum
     {
         [Description("Refrigerated")]

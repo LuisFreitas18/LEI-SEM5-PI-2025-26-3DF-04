@@ -37,7 +37,7 @@ namespace Tests.Services
             _mockVesselVisitRepo.Setup(x => x.GetAllAsync()).ReturnsAsync(vesselVisits);
 
             // Act - Note: Simplified test without full service
-            var result = vesselVisits;
+            var result = await _mockVesselVisitRepo.Object.GetAllAsync();
 
             // Assert
             Assert.Equal(2, result.Count);

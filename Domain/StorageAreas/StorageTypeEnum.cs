@@ -1,10 +1,10 @@
-
-
 using System;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace PortManagement.Domain.StorageAreas
 {
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum StorageTypeEnum
     {
         [Description("Yard")]

@@ -332,8 +332,18 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             var shippingAgentOrganization = await this._shippingAgentOrganizationRepo.GetByRepresentativeIdAsync(shippingAgentId);
 
+            if (shippingAgentOrganization == null)
+            {
+                throw new ArgumentException($"No shipping agent organization found for representative ID: {shippingAgentId.AsGuid()}");
+            }
+
             var shippingAgentsFromSameOrganization = await this._shippingAgentOrganizationRepo.GetRepresentativesByOrganizationIdAsync(shippingAgentOrganization.Id);
 
+            if (shippingAgentsFromSameOrganization == null || shippingAgentsFromSameOrganization.Count == 0)
+            {
+                return new List<VesselVisitDto>();
+            }
+            
             var filtered = allVesselVisits.FindAll(vv =>
                 shippingAgentsFromSameOrganization.Exists(sa => sa.Id.Equals(vv.ShippingAgentRepresentativeId))
             );

@@ -19,7 +19,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public VisitStatusEnum VisitStatus { get; private set; }
         public string RejectionReason { get; private set; }
 
-        public IEnumerable<DecisionLog> DecisionLogs { get; private set; }
+        public List<DecisionLog> DecisionLogs { get; private set; }
 
         public CargoManifest CargoManifestLoading { get; private set; } // 0..1
         public CargoManifest CargoManifestUnloading { get; private set; } // 0..1
@@ -115,8 +115,8 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
         public void ChangeRejectionReason(string rejectionReason)
         {
-            if (this.VisitStatus != VisitStatusEnum.Rejected)
-                throw new InvalidOperationException("RejectionReason can only be set if VisitStatus is Rejected.");
+            if (this.VisitStatus != VisitStatusEnum.Rejected && !string.IsNullOrWhiteSpace(rejectionReason))
+                throw new BusinessRuleValidationException("RejectionReason can only be set if VisitStatus is Rejected.");
             
             this.RejectionReason = rejectionReason;
         }
@@ -141,10 +141,10 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public void AddDecisionLog(DecisionLog decisionLog)
         {
             decisionLog.Validate();
-            this.DecisionLogs.Append(decisionLog);
+            this.DecisionLogs.Add(decisionLog);
         }
 
-        public void ChangeDecisionLogs(IEnumerable<DecisionLog> decisionLogs)
+        public void ChangeDecisionLogs(List<DecisionLog> decisionLogs)
         {
             if (decisionLogs == null)
                 throw new ArgumentNullException(nameof(decisionLogs));
