@@ -145,5 +145,15 @@ namespace PortManagement.Controllers.StaffMembers
                 return BadRequest(new { Message = ex.Message });
             }
         }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> Delete(string id)
+        {
+            var deleted = await _service.DeleteAsync(new StaffId(id));
+            if (!deleted)
+                return NotFound();
+
+            return Ok();
+        }
     }
 }
