@@ -1,118 +1,103 @@
 @startuml PhysicalView_Level4
 title US 2.2.11 - Staff Member Management\nPhysical View - Level 4 (Deployment Details)
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
 }
 
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Runtime" {
-    [StaffMembersController] as Controller
-    [StaffMemberService] as Service
-    [StaffMember Aggregate] as Aggregate
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "StaffMembersController" as CTRL
+    component "StaffMemberService" as SVC
+    component "StaffMember Aggregate" as AGG
   }
   
-  component "Infrastructure Layer" {
-    [StaffMemberRepository] as Repo
-    [DbContext] as Context
-    [UnitOfWork] as UoW
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "StaffMemberRepository" as REPO
+    component "QualificationRepository" as QUAL_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB" {
-    [StaffMembers Table] as StaffTable
-    [Qualifications Table] as QualTable
-    [VesselVisits Table] as VisitTable
-    [StaffMember_Qualifications Table] as JunctionQualTable
-    [StaffMember_VesselVisits Table] as JunctionVisitTable
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**StaffMembers**\n- Id (uniqueidentifier, PK)\n- ShortName (nvarchar(100))\n- Email (nvarchar(100), unique)\n- Phone (nvarchar(20))\n- OperationalWindow_StartDay (int)\n- OperationalWindow_EndDay (int)\n- OperationalWindow_StartHour (time)\n- OperationalWindow_EndHour (time)\n- Status (int: 1=Available, 2=Unavailable, 3=Inactive)\n- AuditRecord_DeactivationDate (datetime2)\n- AuditRecord_Reason (nvarchar(500))" as TBL_STAFF
+      
+      collections "**Qualifications**\n- Code (nvarchar(50), PK)\n- Name (nvarchar(100))\n- Description (nvarchar(500))" as TBL_QUALS
+      
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VesselId (FK)\n- ETA, ETD (datetime2)" as TBL_VISITS
+      
+      collections "**Staff_Qualifications**\n- StaffId (FK, PK)\n- QualificationCode (FK, PK)" as TBL_STAFF_QUALS
+      
+      collections "**Staff_VesselVisits**\n- VesselVisitId (FK, PK)\n- StaffId (FK, PK)\n- AssignedAt (datetime2)" as TBL_STAFF_VISITS
+    }
   }
 }
 
-' Connections
-Browser -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
-HTTPClient -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
+CLIENT_APP -down-> CTRL : HTTPS\n(GET/POST/PUT/PATCH/DELETE)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> QUAL_REPO
+REPO -down-> CTX
+QUAL_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_STAFF : ADO.NET\nSQL queries
+CTX -down-> TBL_QUALS
+CTX -down-> TBL_VISITS
+CTX -down-> TBL_STAFF_QUALS
+CTX -down-> TBL_STAFF_VISITS
 
-Controller -down-> Service : Method Calls
-Service -down-> Aggregate : Domain Operations
-Service --> Repo : Repository Calls
-Service --> UoW : Transaction Management
-
-Repo --> Context : EF Core Queries
-Context -down-> StaffTable : SQL Commands\n(TCP 192.168.1.66:1433)
-Context --> QualTable : Foreign Key Relations
-Context --> VisitTable : Foreign Key Relations
-Context --> JunctionQualTable : Many-to-Many Relations
-Context --> JunctionVisitTable : Many-to-Many Relations
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API clients
-  - Development tools
-  - External systems
-end note
-
-note right of Controller
-  **Presentation Layer**
+note right of RUNTIME
+  **Application Runtime**
   - REST API endpoints
-  - HTTP request/response
-  - JSON serialization
-  - Query string parsing
-  - Filters: id, name, status, qualifications
+  - Business logic execution
+  - Email uniqueness validation
+  - Operational window validation
+  - Status transition management
+  - Qualification assignment
 end note
 
-note right of Service
-  **Application Layer**
-  - Business logic orchestration
-  - Transaction coordination
-  - DTO mapping
-  - Validation rules
-  - SearchByFiltersAsync()
-  - SearchByMultipleQualificationsAsync()
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+  - Email normalization (UPPER)
+  - Multi-criteria search
+  - Junction table management
 end note
 
-note right of Repo
-  **Data Access**
-  - EF Core queries
-  - LINQ expressions
-  - Change tracking
-  - SearchByShortNameAsync()
-  - ExistsWithEmailAsync()
-  - ExistsWithEmailExceptIdAsync()
-end note
-
-note right of StaffTable
-  **Database Schema**
-  - Id (PK, uniqueidentifier)
-  - ShortName (nvarchar, 100)
-  - Email (unique, nvarchar, 255)
-  - Phone (nvarchar, 9)
-  - StartDay (int: 0=Sunday...6=Saturday)
-  - EndDay (int: 0=Sunday...6=Saturday)
-  - StartHour (time)
-  - EndHour (time)
-  - Status (int: 0=Available, 1=Unavailable, 2=Inactive)
-  - AuditTimestamp (datetime2, nullable)
-  - AuditReason (nvarchar, 500, nullable)
-end note
-
-note right of JunctionQualTable
-  **Junction Table**
-  - StaffMemberId (FK, uniqueidentifier)
-  - QualificationCode (FK, nvarchar)
-  - PK: (StaffMemberId, QualificationCode)
-end note
-
-note right of JunctionVisitTable
-  **Junction Table**
-  - StaffMemberId (FK, uniqueidentifier)
-  - VesselVisitId (FK, uniqueidentifier)
-  - PK: (StaffMemberId, VesselVisitId)
+note right of SCHEMA
+  **Database Schema (US 2.2.11)**
+  StaffMembers table:
+  - Status enum: 1=Available, 2=Unavailable, 3=Inactive
+  - Email unique constraint: UQ_StaffMembers_Email
+  - OperationalWindow: Stored as 4 separate columns
+    (StartDay, EndDay, StartHour, EndHour)
+  - AuditRecord: Optional (nullable columns)
+  - Indexes: IX_StaffMembers_Status, IX_StaffMembers_Email
+  - Constraints: CK_StaffMembers_OperationalWindow
+  
+  Junction tables:
+  - Staff_Qualifications: Links staff to qualifications
+  - Staff_VesselVisits: Links staff to vessel visits
+  
+  Foreign Keys:
+  - FK_StaffQualifications_Staff (ON DELETE CASCADE)
+  - FK_StaffQualifications_Qualification
+  - FK_StaffVisits_VesselVisit (ON DELETE CASCADE)
+  - FK_StaffVisits_Staff
 end note
 
 @enduml
