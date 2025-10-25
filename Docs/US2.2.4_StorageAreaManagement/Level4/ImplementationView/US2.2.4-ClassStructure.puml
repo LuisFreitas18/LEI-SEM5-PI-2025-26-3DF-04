@@ -1,0 +1,218 @@
+@startuml ClassStructure_Level4
+title US 2.2.4 - Storage Area Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers (Presentation)" {
+  class StorageAreasController {
+    - _service : IStorageAreaService
+    + <<constructor>> StorageAreasController(service)
+    + GetAll() : Task<ActionResult<IEnumerable<StorageAreaDto>>>
+    + GetById(id) : Task<ActionResult<StorageAreaDto>>
+    + Create(dto) : Task<ActionResult<StorageAreaDto>>
+    + Update(id, dto) : Task<ActionResult<StorageAreaDto>>
+    + Delete(id) : Task<ActionResult>
+  }
+}
+
+package "Domain.StorageAreas (Business Logic)" {
+  
+  package "Aggregate" {
+    class StorageArea <<Aggregate Root>> {
+      - Id : StorageAreaId
+      - AreaName : string
+      - Location : string
+      - MaxCapacityTEU : double
+      - CurrentOccupancyTEU : double
+      - StorageType : string
+      - Docks : List<Dock>
+      + UpdateAreaName(name)
+      + UpdateLocation(location)
+      + UpdateMaxCapacityTEU(maxCapacityTEU)
+      + UpdateCurrentOccupancyTEU(currentOccupancyTEU)
+      + UpdateStorageType(storageType)
+      + AddDock(dock : Dock)
+      + RemoveDock(dock : Dock)
+    }
+  }
+  
+  package "Services" {
+    interface IStorageAreaService {
+      + GetAllAsync() : Task<List<StorageAreaDto>>
+      + GetByIdAsync(id) : Task<StorageAreaDto>
+      + AddAsync(dto) : Task<StorageAreaDto>
+      + UpdateAsync(id, dto) : Task<StorageAreaDto>
+      + DeleteAsync(id) : Task
+    }
+    
+    class StorageAreaService {
+      - _repo : IStorageAreaRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> StorageAreaService(repo, unitOfWork)
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + UpdateAsync()
+      + DeleteAsync()
+      - ToDto(storageArea) : StorageAreaDto
+    }
+  }
+  
+  package "Value Objects" {
+    class StorageAreaId {
+      - Value : Guid
+      + AsString() : string
+    }
+  }
+  
+  package "DTOs" {
+    class CreatingStorageAreaDto {
+      + AreaName : string
+      + Location : string
+      + MaxCapacityTEU : double
+      + CurrentOccupancyTEU : double
+      + StorageType : string
+    }
+    
+    class StorageAreaDto {
+      + Id : string
+      + AreaName : string
+      + Location : string
+      + MaxCapacityTEU : double
+      + CurrentOccupancyTEU : double
+      + StorageType : string
+      + Docks : List<Dock>
+    }
+  }
+  
+  package "Repositories (Interfaces)" {
+    interface IStorageAreaRepository {
+      + GetAllAsync() : Task<List<StorageArea>>
+      + GetByIdAsync(id) : Task<StorageArea>
+      + AddAsync(storageArea) : Task<StorageArea>
+      + Remove(storageArea) : void
+    }
+  }
+}
+
+package "Infrastructure.StorageAreas (Data Access)" {
+  class StorageAreaRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> StorageAreaRepository(context)
+    + GetAllAsync()
+    + GetByIdAsync()
+    + AddAsync()
+    + Remove()
+  }
+  
+  class StorageAreaEntityTypeConfiguration {
+    + Configure(builder) : void
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + StorageAreas : DbSet<StorageArea>
+    # OnModelCreating()
+  }
+  
+  interface IUnitOfWork {
+    + CommitAsync() : Task<int>
+  }
+  
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync()
+  }
+}
+
+package "Base Classes" {
+  abstract class "Entity<TEntityId>" as Entity {
+    # Id : TEntityId
+    + Equals()
+    + GetHashCode()
+  }
+  
+  interface IAggregateRoot
+  interface IValueObject
+}
+
+' ========== DEPENDENCIES ==========
+
+' Controller dependencies
+StorageAreasController ..> IStorageAreaService : depends on
+StorageAreasController ..> StorageAreaDto : uses
+StorageAreasController ..> CreatingStorageAreaDto : uses
+
+' Service dependencies
+StorageAreaService ..|> IStorageAreaService : implements
+StorageAreaService ..> IStorageAreaRepository : depends on
+StorageAreaService ..> IUnitOfWork : depends on
+StorageAreaService ..> StorageArea : creates/updates
+StorageAreaService ..> StorageAreaDto : creates
+StorageAreaService ..> CreatingStorageAreaDto : receives
+
+' Aggregate composition
+StorageArea --|> Entity : extends
+StorageArea ..|> IAggregateRoot : implements
+StorageArea *-- StorageAreaId : identity
+StorageArea *-- Dock : has docks
+
+' Repository dependencies
+StorageAreaRepository ..|> IStorageAreaRepository : implements
+StorageAreaRepository ..> PortManagementDbContext : depends on
+StorageAreaRepository ..> StorageArea : queries
+
+' Configuration
+StorageAreaEntityTypeConfiguration ..> StorageArea : configures
+
+' Unit of Work
+UnitOfWork ..|> IUnitOfWork : implements
+UnitOfWork ..> PortManagementDbContext : depends on
+
+PortManagementDbContext ..> StorageAreaEntityTypeConfiguration : uses
+PortManagementDbContext --> StorageArea : DbSet
+
+note right of StorageAreasController
+  **Presentation Layer**
+  - HTTP endpoints
+  - Input validation
+  - DTO transformation
+  - Error handling
+end note
+
+note right of StorageAreaService
+  **Application Layer**
+  - Business logic orchestration
+  - Transaction management
+  - Domain object creation
+  - DTO mapping
+end note
+
+note right of StorageArea
+  **Domain Layer**
+  - Business rules enforcement
+  - Aggregate boundary
+  - Domain invariants
+  - No infrastructure dependencies
+end note
+
+note right of StorageAreaRepository
+  **Infrastructure Layer**
+  - Database queries
+  - Entity Framework mapping
+  - Persistence implementation
+end note
+
+note bottom of Entity
+  **Base Infrastructure**
+  Generic entity base class
+  Identity management
+end note
+
+@enduml

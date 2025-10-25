@@ -1,0 +1,23 @@
+@startuml ProcessView_Level1
+title US 2.2.4 - Manage Physical Storage Area (Level 1 SSD)
+
+actor "Port Authority Officer" as Officer
+participant "Port Management System" as PMS
+
+== Create Storage Area ==
+Officer -> PMS : Request "New Storage Area" form
+PMS --> Officer : Show fields (area ID, max capacity TEU, current occupancy TEU, location, storage type)
+Officer -> PMS : Submit storage area data
+PMS --> Officer : Confirm storage area created
+
+== Update Storage Area ==
+Officer -> PMS : Open storage area record by area ID
+PMS --> Officer : Display current details
+Officer -> PMS : Edit storage area properties
+PMS --> Officer : Confirm update or validation error
+
+== Search Storage Areas ==
+Officer -> PMS : Search by area ID, location, or storage type
+PMS --> Officer : Return filtered storage area list
+
+@enduml

@@ -1,0 +1,98 @@
+@startuml StorageAreaPhysicalView_Level3 
+title US 2.2.4 - Storage Area Management\nPhysical View - Level 3 (Deployment Architecture)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [StorageAreas Table] as StorageAreasTable
+    [Docks Table] as DocksTable
+    [VesselTypes Table] as VesselTypesTable
+    [StorageArea_Docks\n(Junction)] as StorageAreaDocks
+    [StorageArea_VesselTypes\n(Junction)] as StorageAreaVesselTypes
+  }
+}
+
+' Connections
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> StorageAreasTable : EF Core\nSQL Commands
+Infrastructure --> DocksTable : Foreign Keys
+Infrastructure --> VesselTypesTable : Foreign Keys
+Infrastructure --> StorageAreaDocks : Many-to-Many
+Infrastructure --> StorageAreaVesselTypes : Many-to-Many
+
+StorageAreasTable --> StorageAreaDocks : 1:N
+StorageAreasTable --> StorageAreaVesselTypes : 1:N
+DocksTable --> StorageAreaDocks : 1:N
+VesselTypesTable --> StorageAreaVesselTypes : 1:N
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API testing tools
+  - External integrations
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - StorageAreasController
+  - HTTP endpoints
+  - JSON serialization
+  - Error handling
+end note
+
+note right of Services
+  **Application Layer**
+  - StorageAreaService
+  - Transaction coordination
+  - Business rules
+  - DTO mapping
+end note
+
+note right of Domain
+  **Domain Layer**
+  - StorageArea Aggregate
+  - Value Objects (e.g., StorageAreaId, MaxCapacityTEU)
+  - Business invariants
+  - No infrastructure dependencies
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - StorageAreaRepository
+  - DbContext
+  - UnitOfWork
+  - EF Core queries
+end note
+
+note right of StorageAreasTable
+  **Database Schema**
+  - Id (PK, nvarchar)
+  - Location (nvarchar)
+  - MaxCapacityTEU (int)
+  - CurrentOccupancyTEU (int)
+  - StorageType (nvarchar)
+end note
+
+@enduml
