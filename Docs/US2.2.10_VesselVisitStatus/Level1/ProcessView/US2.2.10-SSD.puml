@@ -1,0 +1,34 @@
+@startuml SSD_Level1
+title US 2.2.10 - View Vessel Visit Notification Status (Level 1 SSD)
+
+skinparam defaultFontName Arial
+
+actor "Shipping Agent\nRepresentative" as Agent
+participant "Port Management System" as PMS
+
+== List All Visits ==
+Agent -> PMS : Request all my organization's visits
+PMS --> Agent : Display list with status\n(InProgress, Submitted, Approved, Rejected)
+
+== View Visit Details ==
+Agent -> PMS : Select visit to view
+PMS --> Agent : Show complete status\n+ dock (if Approved)\n+ reason (if Rejected)
+
+== Filter by Status ==
+Agent -> PMS : Filter by status: "Approved"
+PMS --> Agent : Display approved visits\nwith dock assignments
+
+== Filter by Vessel and Time ==
+Agent -> PMS : Filter by vessel + ETA range
+PMS --> Agent : Display filtered results
+
+== View Decision History ==
+Agent -> PMS : Request decision logs
+PMS --> Agent : Show audit trail\n(timestamps, status changes, officers)
+
+== Real-time Status Update ==
+PMS -> Agent : Notify: Visit status changed\n(PA approved/rejected)
+Agent -> PMS : Refresh visit details
+PMS --> Agent : Show updated status
+
+@enduml

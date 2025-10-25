@@ -1,0 +1,90 @@
+@startuml Packages_Level2
+title US 2.2.10 - View Vessel Visit Notification Status\nImplementation View - Packages - Level 2
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 13
+}
+
+package "Controllers" {
+  package "Vessels" #b9e6ff {
+    [VesselVisitsController]
+  }
+}
+
+package "Domain" {
+  package "Vessels.VesselVisits" #b9e6ff {
+    [VesselVisitService]
+    [VesselVisitDto]
+    [IVesselVisitRepository]
+    [VesselVisit]
+    [VisitStatusEnum]
+    [DecisionLog]
+  }
+  
+  package "ShippingAgents" #d6efff {
+    [ShippingAgentRepresentative]
+    [ShippingAgentOrganization]
+  }
+}
+
+package "Infrastructure" {
+  package "Vessels" #b9e6ff {
+    [VesselVisitRepository]
+    [VesselVisitEntityTypeConfiguration]
+  }
+  
+  package "Shared" #d6efff {
+    [PortManagementDbContext]
+    [UnitOfWork]
+  }
+}
+
+[VesselVisitsController] ..> [VesselVisitService] : uses
+[VesselVisitsController] ..> [VesselVisitDto] : uses
+
+[VesselVisitService] ..> [IVesselVisitRepository] : uses
+[VesselVisitService] ..> [VesselVisit] : uses
+[VesselVisitService] ..> [VesselVisitDto] : maps
+
+[VesselVisit] *-- [VisitStatusEnum] : has
+[VesselVisit] *-- [DecisionLog] : contains
+[VesselVisit] --> [ShippingAgentRepresentative] : references
+
+[VesselVisitRepository] ..|> [IVesselVisitRepository] : implements
+[VesselVisitRepository] ..> [PortManagementDbContext] : uses
+[VesselVisitRepository] ..> [VesselVisit] : queries
+
+[VesselVisitEntityTypeConfiguration] ..> [PortManagementDbContext] : configures
+
+note right of [VesselVisitService]
+  **VesselVisitService**
+  Key methods for US 2.2.10:
+  - SearchAsync(filters)
+  - GetAllFromMyShippingAgentOrganizationAsync()
+  - GetByIdAsync()
+  
+  Returns DTOs with status information
+end note
+
+note right of [VesselVisitRepository]
+  **VesselVisitRepository**
+  Query operations:
+  - Filter by vessel, status, representative
+  - Filter by ETA/ETD date range
+  - Join with ShippingAgentOrganization
+  - Include DecisionLogs and Dock
+end note
+
+note bottom of [VisitStatusEnum]
+  **Status Values:**
+  - InProgress
+  - Submitted
+  - Approved
+  - Rejected
+end note
+
+@enduml

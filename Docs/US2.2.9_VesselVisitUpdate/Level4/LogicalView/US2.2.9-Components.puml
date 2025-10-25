@@ -1,0 +1,99 @@
+@startuml Components_Level4
+title US 2.2.9 - Change/Complete Vessel Visit Notification\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Vessel Visit Management" {
+  
+  component "VesselVisit\n<<Aggregate>>" as VesselVisit
+  
+  component "Value Objects\n(VesselVisitId, DecisionLog,\nCargoManifest, VisitStatusEnum)" as VOs
+  
+  component "VesselVisitService\n<<Application Service>>" as Service
+  
+  component "IVesselVisitRepository\n<<Interface>>" as IRepo
+  
+  component "IStaffMemberRepository\n<<Interface>>" as IStaffRepo
+  
+  component "IResourceRepository\n<<Interface>>" as IResRepo
+}
+
+package "Infrastructure Layer" {
+  component "VesselVisitRepository\n<<Concrete Repository>>" as Repo
+  
+  component "StaffMemberRepository\n<<Concrete Repository>>" as StaffRepo
+  
+  component "ResourceRepository\n<<Concrete Repository>>" as ResRepo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "VesselVisitsController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> VesselVisit : updates
+Service -down-> IRepo : depends on
+Service -down-> IStaffRepo : depends on
+Service -down-> IResRepo : depends on
+Service --> VOs : creates
+VesselVisit *-right- VOs : composed of
+
+Repo .up.|> IRepo : implements
+StaffRepo .up.|> IStaffRepo : implements
+ResRepo .up.|> IResRepo : implements
+Repo -down-> DB : uses
+StaffRepo -down-> DB : uses
+ResRepo -down-> DB : uses
+Repo -up-> VesselVisit : queries/persists
+
+note bottom of VesselVisit
+  **Domain Core**
+  - Business logic & rules
+  - Identity: VesselVisitId
+  - Methods: ChangeETA(), ChangeETD(),
+    ChangeCargoManifestLoading(),
+    ChangeCargoManifestUnloading(),
+    ChangeStaffMembers(),
+    ChangeResources(),
+    ChangeVisitStatus()
+  - Validation: ETA < ETD
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates update workflow
+  - Transaction management
+  - DTO mapping
+  - Methods: GetByIdAsync(),
+    UpdateAsync(),
+    ExistsWithVisitIdExceptIdAsync()
+  - Junction table coordination
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries with Include()
+  - Implements domain interface
+  - GetByIdAsync() includes
+    StaffMembers & Resources
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET /{id}, PUT /{id}
+  - Query: ?status=InProgress
+  - Authorization: Representative only
+  - Validates InProgress status
+end note
+
+@enduml

@@ -1,0 +1,196 @@
+@startuml ClassDiagram_Level4
+title US 2.2.10 - View Vessel Visit Notification Status\nImplementation View - Detailed Class Diagram - Level 4
+
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 10
+}
+
+class VesselVisitsController <<Controller>> {
+  - _service : VesselVisitService
+  --
+  + VesselVisitsController(service)
+  + GetAll(vessel, status, rep, eta, etd) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+  + GetById(id : Guid) : Task<ActionResult<VesselVisitDto>>
+  + GetByRepresentativeId(repId : Guid) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+}
+
+class VesselVisitService <<Service>> {
+  - _unitOfWork : IUnitOfWork
+  - _repo : IVesselVisitRepository
+  --
+  + VesselVisitService(unitOfWork)
+  + SearchAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisitDto>>
+  + GetAllFromMyShippingAgentOrganizationAsync(repId) : Task<List<VesselVisitDto>>
+  + GetByIdAsync(id : VesselVisitId) : Task<VesselVisitDto>
+  + GetAllAsync() : Task<List<VesselVisitDto>>
+  - MapToDto(visit : VesselVisit) : VesselVisitDto
+  - MapStatusToString(status : VisitStatusEnum) : string
+  - ExtractDecisionLogs(visit : VesselVisit) : List<DecisionLogDto>
+  - ExtractRejectionReason(log : DecisionLog) : string
+}
+
+class VesselVisitDto <<DTO>> {
+  + Id : Guid
+  + VesselId : Guid
+  + ShippingAgentRepresentativeId : Guid
+  + Status : string
+  + ETA : DateTime
+  + ETD : DateTime
+  + CargoManifest : CargoManifestDto
+  + StaffMemberIds : List<Guid>
+  + ResourceIds : List<Guid>
+  + DockId : Guid?
+  + DecisionLogs : List<DecisionLogDto>
+  + RejectionReason : string
+}
+
+class DecisionLogDto <<DTO>> {
+  + OfficerId : Guid
+  + Decision : string
+  + Reason : string
+  + Timestamp : DateTime
+}
+
+interface IVesselVisitRepository <<Repository Interface>> {
+  + GetAllAsync() : Task<List<VesselVisit>>
+  + GetByIdAsync(id : VesselVisitId) : Task<VesselVisit>
+  + FindByFiltersAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisit>>
+  + GetByOrganizationAsync(orgId : Guid) : Task<List<VesselVisit>>
+  + AddAsync(visit : VesselVisit) : Task<VesselVisit>
+  + Remove(visit : VesselVisit) : void
+}
+
+class VesselVisitRepository <<Repository>> {
+  - _context : PortManagementDbContext
+  --
+  + VesselVisitRepository(context)
+  + GetAllAsync() : Task<List<VesselVisit>>
+  + GetByIdAsync(id : VesselVisitId) : Task<VesselVisit>
+  + FindByFiltersAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisit>>
+  + GetByOrganizationAsync(orgId : Guid) : Task<List<VesselVisit>>
+  + AddAsync(visit : VesselVisit) : Task<VesselVisit>
+  + Remove(visit : VesselVisit) : void
+  - BuildQueryWithFilters(query, filters) : IQueryable<VesselVisit>
+  - ApplyVesselFilter(query, vessel) : IQueryable<VesselVisit>
+  - ApplyStatusFilter(query, status) : IQueryable<VesselVisit>
+  - ApplyRepresentativeFilter(query, rep) : IQueryable<VesselVisit>
+  - ApplyDateFilter(query, eta, etd) : IQueryable<VesselVisit>
+  - IncludeRelatedData(query) : IQueryable<VesselVisit>
+}
+
+class VesselVisit <<Aggregate Root>> {
+  + Id : VesselVisitId
+  + VesselId : VesselId
+  + ShippingAgentRepresentativeId : ShippingAgentRepresentativeId
+  + Status : VisitStatusEnum
+  + ETA : DateTime
+  + ETD : DateTime
+  + CargoManifest : CargoManifest
+  + StaffMemberIds : List<StaffMemberId>
+  + ResourceIds : List<ResourceId>
+  + DockId : DockId?
+  + DecisionLog : DecisionLog?
+  --
+  + VesselVisit(...)
+  + ChangeStatus(status : VisitStatusEnum) : void
+  + Approve(dockId : DockId, officer : Guid, reason : string) : void
+  + Reject(officer : Guid, reason : string) : void
+}
+
+enum VisitStatusEnum {
+  InProgress = 0
+  Submitted = 1
+  Approved = 2
+  Rejected = 3
+}
+
+class DecisionLog <<Value Object>> {
+  + OfficerId : Guid
+  + Decision : string
+  + Reason : string
+  + Timestamp : DateTime
+  --
+  + DecisionLog(officerId, decision, reason)
+  + {static} CreateApproval(officerId, reason) : DecisionLog
+  + {static} CreateRejection(officerId, reason) : DecisionLog
+}
+
+class VesselVisitId <<Value Object>> {
+  + Value : Guid
+  --
+  + VesselVisitId(value : Guid)
+  + VesselVisitId(value : string)
+  + AsGuid() : Guid
+  + AsString() : string
+}
+
+class PortManagementDbContext <<DbContext>> {
+  + VesselVisits : DbSet<VesselVisit>
+  + ShippingAgentRepresentatives : DbSet<ShippingAgentRepresentative>
+  + Vessels : DbSet<Vessel>
+  + Docks : DbSet<Dock>
+  --
+  + PortManagementDbContext(options)
+  # OnModelCreating(modelBuilder) : void
+}
+
+class ShippingAgentRepresentative <<Entity>> {
+  + Id : ShippingAgentRepresentativeId
+  + OrganizationId : Guid
+  + Name : string
+  + Email : Email
+}
+
+VesselVisitsController --> VesselVisitService
+VesselVisitService --> IVesselVisitRepository
+VesselVisitService ..> VesselVisitDto : creates
+VesselVisitService ..> VesselVisit : uses
+VesselVisitDto *-- DecisionLogDto
+VesselVisitRepository ..|> IVesselVisitRepository
+VesselVisitRepository --> PortManagementDbContext
+VesselVisitRepository ..> VesselVisit : queries
+VesselVisit --> VisitStatusEnum
+VesselVisit --> VesselVisitId
+VesselVisit *-- DecisionLog : contains
+VesselVisit --> ShippingAgentRepresentative
+PortManagementDbContext --> VesselVisit
+
+note right of VesselVisitService
+  **Mapping Logic:**
+  MapToDto(visit):
+    - Convert all ValueObjects to primitives
+    - Map Status enum to string
+    - Extract DecisionLog details if present
+    - Include DockId only if Approved
+    - Extract RejectionReason only if Rejected
+end note
+
+note right of VesselVisitRepository
+  **Dynamic Filter Building:**
+  FindByFiltersAsync(filters):
+    1. Start with base query (AsNoTracking)
+    2. Apply each non-null filter
+    3. Include related entities (DecisionLog, Dock)
+    4. Join with ShippingAgentRepresentative
+    5. Order by ETA
+    6. Execute query
+  
+  GetByOrganizationAsync(orgId):
+    1. Query representative by ID
+    2. Get organization ID
+    3. Query all visits from same organization
+    4. Include all related data
+end note
+
+note bottom of VesselVisit
+  **Read-Only for US 2.2.10:**
+  This US only queries data.
+  No domain methods are invoked.
+  Status and DecisionLog are read.
+end note
+
+@enduml

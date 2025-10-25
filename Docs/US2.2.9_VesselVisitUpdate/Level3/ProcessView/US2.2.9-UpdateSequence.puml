@@ -1,0 +1,117 @@
+@startuml UpdateVisit_N3VP
+title N3-VP — Update Vessel Visit (US 2.2.9) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Shipping Agent Representative" as Agent
+
+participant "VesselVisitsController\n(Presentation Layer)" as Ctrl
+participant "VesselVisitService\n(Application Layer)" as Svc
+participant "VesselVisitRepository\n(Infrastructure Layer)" as Repo
+participant "StaffMemberRepository\n(Infrastructure Layer)" as StaffRepo
+participant "ResourceRepository\n(Infrastructure Layer)" as ResRepo
+participant "VesselVisit\n(Domain Entity)" as Entity
+participant "UnitOfWork\n(Transaction)" as UoW
+
+== Update visit request ==
+Agent -> Ctrl : updateVisit(id, vesselVisitDto)
+activate Ctrl
+Ctrl -> Svc : UpdateAsync(id, dto)
+activate Svc
+
+== Retrieve current visit ==
+Svc -> Repo : GetByIdAsync(visitId)
+activate Repo
+Repo --> Svc : vesselVisit
+deactivate Repo
+
+alt Visit not found
+  Svc --> Ctrl : null
+  Ctrl --> Agent : HTTP 404 Not Found
+else Visit not InProgress
+  Svc --> Ctrl : BusinessRuleValidationException\n"Only InProgress visits can be updated"
+  Ctrl --> Agent : HTTP 400 Bad Request
+else VisitId already exists
+  Svc --> Ctrl : BusinessRuleValidationException\n"VisitId already exists"
+  Ctrl --> Agent : HTTP 400 Bad Request
+else Success
+  == Validate and update fields ==
+  Svc -> Entity : ChangeETA(dto.ETA)
+  activate Entity
+  alt ETA >= ETD
+    Entity --> Svc : ArgumentException\n"ETA must be before ETD"
+    Svc --> Ctrl : ArgumentException
+    Ctrl --> Agent : HTTP 400 Bad Request
+  else Valid
+    Entity --> Svc : ETA updated
+  end
+  deactivate Entity
+  
+  Svc -> Entity : ChangeETD(dto.ETD)
+  activate Entity
+  Entity --> Svc : ETD updated
+  deactivate Entity
+  
+  Svc -> Entity : ChangeCargoManifestLoading(dto.CargoManifestLoading)
+  activate Entity
+  Entity -> Entity : cargoManifest.Validate()
+  Entity --> Svc : cargo updated
+  deactivate Entity
+  
+  Svc -> Entity : ChangeCargoManifestUnloading(dto.CargoManifestUnloading)
+  activate Entity
+  Entity --> Svc : cargo updated
+  deactivate Entity
+  
+  == Update staff assignments ==
+  loop for each staffMemberId in dto.StaffMembers
+    Svc -> StaffRepo : GetByIdAsync(staffMemberId)
+    activate StaffRepo
+    StaffRepo --> Svc : staffMember
+    deactivate StaffRepo
+  end
+  
+  Svc -> Entity : ChangeStaffMembers(staffMembers)
+  activate Entity
+  Entity --> Svc : staff updated
+  deactivate Entity
+  
+  == Update resource assignments ==
+  loop for each resourceId in dto.Resources
+    Svc -> ResRepo : GetByIdAsync(resourceId)
+    activate ResRepo
+    ResRepo --> Svc : resource
+    deactivate ResRepo
+  end
+  
+  Svc -> Entity : ChangeResources(resources)
+  activate Entity
+  Entity --> Svc : resources updated
+  deactivate Entity
+  
+  == Persist changes ==
+  Svc -> UoW : CommitAsync()
+  activate UoW
+  UoW -> Repo : SaveChanges()
+  UoW --> Svc : transaction committed
+  deactivate UoW
+  
+  == Response ==
+  Svc --> Ctrl : VesselVisitDto
+  deactivate Svc
+  Ctrl --> Agent : HTTP 200 OK (updated visit)
+  deactivate Ctrl
+end
+
+@enduml

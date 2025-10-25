@@ -1,0 +1,89 @@
+@startuml UseCases_US2210
+title US 2.2.10 - View Vessel Visit Notification Status\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Shipping Agent\nRepresentative" as Agent
+
+rectangle "Port Management System" {
+  usecase (UC1: List All My Visits) as UC1
+  usecase (UC2: View Visit Status Details) as UC2
+  usecase (UC3: Filter by Status) as UC3
+  usecase (UC4: Filter by Vessel) as UC4
+  usecase (UC5: Filter by Time) as UC5
+  usecase (UC6: View Organization Visits) as UC6
+  usecase (UC7: View Decision History) as UC7
+}
+
+Agent --> UC1
+Agent --> UC2
+Agent --> UC3
+Agent --> UC4
+Agent --> UC5
+Agent --> UC6
+
+UC2 ..> UC7 : <<includes>>
+UC6 ..> UC1 : <<extends>>
+
+note right of UC1
+  **List All My Visits**
+  - Show all visits from my organization
+  - Display: VisitId, Vessel, Status, ETA, ETD
+  - Status: InProgress, Submitted, Approved, Rejected
+  - Sort by creation/update date
+  - Color-code by status
+end note
+
+note right of UC2
+  **View Visit Status Details**
+  - Complete visit information
+  - Current status with timestamp
+  - If Approved: show assigned dock
+  - If Rejected: show rejection reason
+  - Show representative who created it
+  - Display cargo manifest summary
+end note
+
+note right of UC3
+  **Filter by Status**
+  - InProgress: Still being edited
+  - Submitted: Pending PA review
+  - Approved: Accepted with dock assignment
+  - Rejected: Declined with reason
+  - Multiple status selection
+end note
+
+note right of UC4
+  **Filter by Vessel**
+  - Search by vessel name or IMO code
+  - Show all visits for specific vessel
+  - Historical and upcoming visits
+end note
+
+note right of UC5
+  **Filter by Time**
+  - Filter by ETA date range
+  - Filter by ETD date range
+  - Filter by submission date
+  - Show past, current, and future visits
+end note
+
+note right of UC6
+  **View Organization Visits**
+  - See visits from all representatives
+    in same shipping agent organization
+  - Collaborative visibility
+  - Track team activities
+end note
+
+note right of UC7
+  **View Decision History**
+  - All status transitions
+  - Timestamp of each change
+  - Port Authority Officer ID (if applicable)
+  - Audit trail for compliance
+end note
+
+@enduml
