@@ -186,6 +186,17 @@ namespace PortManagement.Domain.StaffMembers
             return ToDto(staff);
         }
 
+        public async Task<bool> DeleteAsync(StaffId id)
+        {
+            var staff = await _repo.GetByIdAsync(id);
+            if (staff == null)
+                return false;
+
+            _repo.Remove(staff);
+            await _unitOfWork.CommitAsync();
+            return true;
+        }
+
         private static StaffMemberDto ToDto(StaffMember s)
         {
             var qualifications = s.GetQualifications()

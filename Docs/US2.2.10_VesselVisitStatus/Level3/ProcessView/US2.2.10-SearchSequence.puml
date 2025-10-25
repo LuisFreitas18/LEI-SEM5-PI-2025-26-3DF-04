@@ -1,0 +1,99 @@
+@startuml SearchSequence_Level3
+title US 2.2.10 - View Vessel Visit Notification Status\nProcess View - Search Sequence - Level 3
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBorderColor #1b4b5a
+  LifeLineBackgroundColor #e6f3ff
+  ParticipantBorderColor #1b4b5a
+  ParticipantBackgroundColor #b9e6ff
+}
+
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisitRepository" as Repository
+participant "DbContext" as DbContext
+database "SQL Server" as DB
+
+== Search with Multiple Filters ==
+Controller -> Service : SearchAsync(vessel="V1", status="Submitted", \nrepresentative=null, eta=null, etd=null)
+activate Service
+
+Service -> Repository : FindByFiltersAsync(vessel, status, rep, eta, etd)
+activate Repository
+
+Repository -> Repository : BuildQueryWithFilters()
+note right
+  Build LINQ query:
+  - Start with base query
+  - Add WHERE vessel = "V1"
+  - Add WHERE status = "Submitted"
+  - Include DecisionLog
+  - Include Dock
+  - Include ShippingAgentRepresentative
+end note
+
+Repository -> DbContext : VesselVisits.Where(filters).Include(...)
+activate DbContext
+
+DbContext -> DB : SELECT v.*, d.*, dock.*, rep.*\nFROM VesselVisits v\nLEFT JOIN DecisionLog d ON v.Id = d.VesselVisitId\nLEFT JOIN Docks dock ON v.DockId = dock.Id\nJOIN ShippingAgentRepresentatives rep ON v.RepresentativeId = rep.Id\nWHERE v.VesselId = 'V1' AND v.Status = 1
+activate DB
+DB --> DbContext : result set
+deactivate DB
+
+DbContext --> Repository : List<VesselVisit> entities
+deactivate DbContext
+
+Repository --> Service : List<VesselVisit>
+deactivate Repository
+
+loop for each visit
+  Service -> Service : MapToDto(visit)
+  note right
+    Create VesselVisitDto:
+    - Id, VesselId, Status
+    - ETA, ETD
+    - DockId (if approved)
+    - DecisionLogs with timestamps
+    - RejectionReason (if rejected)
+  end note
+end
+
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+== Get Organization Visits ==
+Controller -> Service : GetAllFromMyShippingAgentOrganizationAsync(repId)
+activate Service
+
+Service -> Repository : GetByOrganizationAsync(organizationId)
+activate Repository
+
+Repository -> DbContext : query with organization join
+activate DbContext
+
+DbContext -> DB : SELECT v.*\nFROM VesselVisits v\nJOIN ShippingAgentRepresentatives r1 ON v.RepresentativeId = r1.Id\nJOIN ShippingAgentRepresentatives r2 ON r1.OrganizationId = r2.OrganizationId\nWHERE r2.Id = @repId
+activate DB
+DB --> DbContext : visits from same organization
+deactivate DB
+
+DbContext --> Repository : List<VesselVisit>
+deactivate DbContext
+
+Repository --> Service : List<VesselVisit>
+deactivate Repository
+
+Service -> Service : MapToDtos()
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+note right of Service
+  **Organization Query:**
+  - Find representative's organization
+  - Get all visits from that organization
+  - Include all statuses
+  - Allow agents to track colleagues' work
+end note
+
+@enduml

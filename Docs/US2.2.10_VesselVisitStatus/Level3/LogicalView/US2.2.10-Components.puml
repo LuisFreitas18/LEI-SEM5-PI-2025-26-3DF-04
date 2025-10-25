@@ -1,0 +1,108 @@
+@startuml Components_Level3
+title US 2.2.10 - View Vessel Visit Notification Status\nLogical View - Components - Level 3
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 12
+}
+
+package "Presentation Layer" {
+  component "VesselVisitsController" as Controller #b9e6ff {
+    + GetAll(vessel, status, rep, eta, etd)
+    + GetById(id)
+    + GetByRepresentativeId(repId)
+  }
+}
+
+package "Application Layer" {
+  component "VesselVisitService" as Service #b9e6ff {
+    + SearchAsync(filters)
+    + GetAllFromMyShippingAgentOrganizationAsync(repId)
+    + GetByIdAsync(id)
+    - MapToDto(entity)
+  }
+  
+  component "VesselVisitDto" as DTO #d6efff {
+    + Id
+    + VesselId
+    + Status
+    + ETA, ETD
+    + DockId
+    + DecisionLogs
+    + RejectionReason
+  }
+}
+
+package "Domain Layer" {
+  component "VesselVisit Aggregate" as Aggregate #b9e6ff {
+    + Id
+    + VesselId
+    + Status
+    + ETA, ETD
+    + CargoManifest
+    + StaffMembers
+    + Resources
+    + DecisionLog
+  }
+  
+  component "IVesselVisitRepository" as IRepo #d6efff {
+    + FindByFiltersAsync(filters)
+    + GetByOrganizationAsync(orgId)
+    + GetByIdAsync(id)
+  }
+  
+  component "VisitStatusEnum" as Status #d6efff {
+    InProgress
+    Submitted
+    Approved
+    Rejected
+  }
+}
+
+package "Infrastructure Layer" {
+  component "VesselVisitRepository" as Repo #b9e6ff {
+    + FindByFiltersAsync(filters)
+    + GetByOrganizationAsync(orgId)
+    + GetByIdAsync(id)
+    - BuildQueryWithFilters()
+    - IncludeRelatedData()
+  }
+  
+  component "PortManagementDbContext" as DbContext #d6efff {
+    + VesselVisits : DbSet
+    + ShippingAgentRepresentatives : DbSet
+    + SaveChangesAsync()
+  }
+}
+
+Controller --> Service : uses
+Service --> IRepo : uses
+Service --> DTO : creates
+Service --> Aggregate : maps from
+Aggregate --> Status : has
+Repo ..|> IRepo : implements
+Repo --> DbContext : uses
+Repo --> Aggregate : queries
+
+note right of Service
+  **Search Logic:**
+  - Apply filters dynamically
+  - Query organization visits
+  - Include decision logs
+  - Map status information
+  - Handle multiple filters
+end note
+
+note right of Repo
+  **Query Building:**
+  - LINQ with optional filters
+  - Join ShippingAgentOrganization
+  - Include navigation properties
+  - Order by ETA
+  - Pagination support
+end note
+
+@enduml

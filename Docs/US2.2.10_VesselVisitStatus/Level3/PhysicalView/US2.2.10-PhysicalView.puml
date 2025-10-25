@@ -1,0 +1,67 @@
+@startuml PhysicalView_Level3
+title US 2.2.10 - View Vessel Visit Notification Status\nPhysical View - Level 3
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Shipping Agent Representative Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+}
+
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>VesselVisitsController</size>**\nControllers/Vessels/VesselVisitsController.cs" as CTRL #ffffff
+    component "**<size:14>VesselVisitService</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as APP_SVC #ffffff
+    component "**<size:14>VesselVisitRepository</size>**\nInfraestructure/Vessels/VesselVisitRepository.cs" as REPO #ffffff
+    component "**<size:14>ShippingAgentOrgRepository</size>**\nInfraestructure/ShippingAgents/ShippingAgentOrganizationRepository.cs" as ORG_REPO #ffffff
+  }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
+}
+
+CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests\n(GET all, GET by org, GET by id)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IVesselVisitRepository
+APP_SVC -[#1b4b5a]-> ORG_REPO : IShippingAgentOrganizationRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+ORG_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/vesselvisits?vessel=&status=
+    &representative=&eta=&etd=
+  - GET /api/vesselvisits/by-representative-
+    organization/{representativeId}
+  - GET /api/vesselvisits/{id}
+  - Returns all visit status details
+end note
+
+note right of APP_SVC
+  **Business Logic**
+  - SearchAsync(vessel, status, representative, 
+    eta, etd)
+  - GetAllFromMyShippingAgentOrganizationAsync
+    (representativeId)
+  - GetByIdAsync(id)
+  - Filter by multiple criteria
+  - Include related entities (Vessel, Dock)
+  - Return decision logs
+end note
+
+note right of DB
+  **Database Tables**
+  - VesselVisits (Id, VisitId, Status, ETA, ETD)
+  - DecisionLogs (audit trail)
+  - Docks (assigned dock if approved)
+  - ShippingAgentRepresentatives
+  - ShippingAgentOrganizations
+  - Vessels (vessel details)
+end note
+
+@enduml

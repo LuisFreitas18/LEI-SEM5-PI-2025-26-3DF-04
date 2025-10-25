@@ -1,0 +1,102 @@
+@startuml Sequence_Level2
+title US 2.2.10 - View Vessel Visit Notification Status\nProcess View - Sequence Diagram - Level 2
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBorderColor #1b4b5a
+  LifeLineBackgroundColor #e6f3ff
+  ParticipantBorderColor #1b4b5a
+  ParticipantBackgroundColor #b9e6ff
+}
+
+actor "Agent" as Agent
+participant "VesselVisits\nController" as Controller
+participant "VesselVisit\nService" as Service
+participant "VesselVisit\nRepository" as Repository
+database "Database" as DB
+
+== Search Visits with Filters ==
+Agent -> Controller : GET /api/vesselvisits?vessel=V1&status=Submitted
+activate Controller
+
+Controller -> Service : SearchAsync(vessel, status, representative, eta, etd)
+activate Service
+
+Service -> Repository : FindByFiltersAsync(filters)
+activate Repository
+
+Repository -> DB : SELECT * FROM VesselVisits\nWHERE vessel=V1 AND status='Submitted'\nJOIN ShippingAgentOrganizations
+activate DB
+DB --> Repository : visit records
+deactivate DB
+
+Repository --> Service : List<VesselVisit>
+deactivate Repository
+
+Service -> Service : Map to VesselVisitDto
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+Controller --> Agent : 200 OK + filtered visits
+deactivate Controller
+
+== Get Visits from Same Organization ==
+Agent -> Controller : GET /api/vesselvisits/by-representative-organization/{repId}
+activate Controller
+
+Controller -> Service : GetAllFromMyShippingAgentOrganizationAsync(repId)
+activate Service
+
+Service -> Repository : GetByOrganizationAsync(organizationId)
+activate Repository
+
+Repository -> DB : SELECT * FROM VesselVisits v\nJOIN ShippingAgentRepresentatives r\nWHERE r.OrganizationId = org
+activate DB
+DB --> Repository : organization visits
+deactivate DB
+
+Repository --> Service : List<VesselVisit>
+deactivate Repository
+
+Service -> Service : Map to DTOs with status
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+Controller --> Agent : 200 OK + organization visits
+deactivate Controller
+
+== View Specific Visit Details ==
+Agent -> Controller : GET /api/vesselvisits/{visitId}
+activate Controller
+
+Controller -> Service : GetByIdAsync(visitId)
+activate Service
+
+Service -> Repository : GetByIdAsync(visitId)
+activate Repository
+
+Repository -> DB : SELECT * FROM VesselVisits\nWHERE Id = visitId\nINCLUDE DecisionLogs, Dock
+activate DB
+DB --> Repository : visit with all details
+deactivate DB
+
+Repository --> Service : VesselVisit entity
+deactivate Repository
+
+Service -> Service : Map to detailed DTO
+Service --> Controller : VesselVisitDto
+deactivate Service
+
+Controller --> Agent : 200 OK + visit details
+deactivate Controller
+
+note right of Agent
+  **Status Information:**
+  - InProgress: Editable by agent
+  - Submitted: Pending review
+  - Approved: Dock assigned, decision log
+  - Rejected: Reason in decision log
+end note
+
+@enduml

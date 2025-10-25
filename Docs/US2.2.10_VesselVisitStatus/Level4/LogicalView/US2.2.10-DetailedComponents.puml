@@ -1,0 +1,137 @@
+@startuml DetailedComponents_Level4
+title US 2.2.10 - View Vessel Visit Notification Status\nLogical View - Detailed Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 11
+}
+
+package "API Layer" {
+  component "VesselVisitsController" as Controller #b9e6ff {
+    **Query Methods**
+    + GetAll(vessel, status, rep, eta, etd)
+    + GetById(id)
+    + GetByRepresentativeId(repId)
+    
+    **Response Handling**
+    - Return 200 OK with data
+    - Return 404 if not found
+    - Map exceptions to HTTP errors
+  }
+}
+
+package "Service Layer" {
+  component "VesselVisitService" as Service #b9e6ff {
+    **Search Operations**
+    + SearchAsync(filters) : List<VesselVisitDto>
+    + GetAllFromMyShippingAgentOrganizationAsync(repId)
+    + GetByIdAsync(id)
+    
+    **Mapping Operations**
+    - MapToDto(VesselVisit) : VesselVisitDto
+    - MapStatusToString(VisitStatusEnum) : string
+    - ExtractDecisionLogs(VesselVisit) : List<DecisionLogDto>
+    - ExtractRejectionReason(DecisionLog) : string
+  }
+}
+
+package "Repository Layer" {
+  component "VesselVisitRepository" as Repo #b9e6ff {
+    **Query Methods**
+    + FindByFiltersAsync(filters)
+    + GetByOrganizationAsync(orgId)
+    + GetByIdAsync(id)
+    
+    **Helper Methods**
+    - BuildQueryWithFilters(query, filters)
+    - ApplyVesselFilter(query, vesselId)
+    - ApplyStatusFilter(query, status)
+    - ApplyRepresentativeFilter(query, repId)
+    - ApplyDateFilter(query, eta, etd)
+    - IncludeRelatedData(query)
+    - JoinWithOrganization(query, orgId)
+  }
+}
+
+package "Domain" {
+  component "VesselVisit Entity" as Entity #d6efff {
+    **Properties**
+    + Id : VesselVisitId
+    + VesselId : VesselId
+    + Status : VisitStatusEnum
+    + ETA, ETD : DateTime
+    + DockId : DockId?
+    + DecisionLog : DecisionLog?
+    + StaffMembers, Resources
+    
+    **Read-Only Access**
+    - No business methods needed
+    - Pure data retrieval
+  }
+  
+  component "VisitStatusEnum" as StatusEnum #d6efff {
+    InProgress = 0
+    Submitted = 1
+    Approved = 2
+    Rejected = 3
+  }
+  
+  component "DecisionLog VO" as DecisionLog #d6efff {
+    + OfficerId : Guid
+    + Decision : string
+    + Reason : string
+    + Timestamp : DateTime
+  }
+}
+
+package "Data Access" {
+  component "DbContext" as DbContext #d6efff {
+    + VesselVisits : DbSet
+    + ShippingAgentRepresentatives : DbSet
+    + Query<T>()
+    + AsNoTracking()
+  }
+  
+  component "LINQ Provider" as LINQ #d6efff {
+    - Translate to SQL
+    - Execute queries
+    - Map to entities
+  }
+}
+
+Controller --> Service : call
+Service --> Repo : query
+Repo --> Entity : fetch
+Repo --> DbContext : use
+DbContext --> LINQ : translate
+Entity --> StatusEnum : has
+Entity --> DecisionLog : contains
+
+note right of Service
+  **DTO Mapping:**
+  1. Map basic properties
+  2. Convert status enum to string
+  3. Extract decision logs
+  4. Include dock if approved
+  5. Extract reason if rejected
+end note
+
+note right of Repo
+  **Dynamic Query Building:**
+  var query = _context.VesselVisits.AsQueryable();
+  
+  if (vessel != null)
+    query = query.Where(v => v.VesselId == vessel);
+  
+  if (status != null)
+    query = query.Where(v => v.Status == status);
+  
+  query = query.Include(v => v.DecisionLog)
+               .Include(v => v.Dock)
+               .OrderBy(v => v.ETA);
+end note
+
+@enduml

@@ -1,113 +1,112 @@
-@startuml
-title Port Management - Staff Members (US 2.2.11)\nComponent View - Level 3 (Onion Architecture)
+@startuml StaffMemberManagement_Level3
+title N3-VL — Staff Member Management (US 2.2.11) — Vista Lógica
 
 skinparam defaultFontName Arial
 skinparam rectangle {
   BackgroundColor #eef7ff
   BorderColor #1b4b5a
-  RoundCorner 12
+  RoundCorner 15
 }
 skinparam component {
   BackgroundColor white
   BorderColor #1b4b5a
   RoundCorner 8
 }
-skinparam package {
-  BorderColor #1b4b5a
-  BackgroundColor #e8f0ff
-  FontStyle bold
+
+' ===== Frameworks & Drivers Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+  database "Database\n(SQL Server)" as Database
 }
 
-' ===== External boundary =====
-interface "Logistics Operator UI\n(portal / Postman / Swagger)" as EXT_UI
-
-' ===== Main container =====
-package "component\ncontainer (C4)\nPort Management API - Staff Member Management" as STAFF_API {
-
-  ' ---- Boundary contracts ----
-  interface "Controller API"  as API_CTRL
-  interface "DTO API"         as API_DTO
-  interface "Service API"     as API_SVC
-  interface "Repository API"  as API_REPO
-  interface "UnitOfWork API"  as API_UOW
-  interface "Persistence API" as API_PERSIST
-  interface "Domain Model API" as API_MODEL
-
-  ' ---- Domain ----
-  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
-    component "StaffMember aggregate (DDD)\n- StaffId (unique, GUID-based)\n- ShortName, StaffEmail (unique), StaffPhone\n- OperationalWindow (StartDay, EndDay, StartHour, EndHour)\n- StaffStatus (Available/Unavailable/Inactive)\n- Qualifications (many-to-many collection)\n- AuditRecord (deactivation tracking)\n\ninvariants:\n- unique email validation\n- email format validation\n- operational window logic (start < end)\n- qualification existence validation\n- status transitions (Available ↔ Unavailable, any → Inactive)" as DOMAIN_AGG
-    
-    component "Value Objects:\n- StaffId (EntityId)\n- ShortName (display name)\n- StaffEmail (validated format)\n- StaffPhone (validated format)\n- OperationalWindow (composite VO)\n- StaffStatus (enum)\n- AuditRecord (optional, immutable)" as DOMAIN_VO
-    
-    component "Related Aggregates:\n- Qualification (many-to-many)\n- VesselVisit (many-to-many)" as DOMAIN_REL
-  }
-
-  ' ---- Application ----
-  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
-    component "StaffMemberService\n- AddAsync (create with validations)\n- UpdateAsync (modify properties)\n- PatchAsync (partial updates)\n- AddQualificationAsync / RemoveQualificationAsync\n- SearchAsync (by name/status/qualifications)\n- GetAllAsync, GetByIdAsync\n\nOrchestrates:\n- unique email validation\n- qualification existence validation\n- operational window validation\n- status change logic\n- unit of work coordination" as APP_SERVICE
-  }
-
-  ' ---- Interface Adapters ----
-  package "Interface Adapters Layer" as adapters #e7ffe7 {
-    component "StaffMembersController (REST)\n- GET /api/staffmembers (with ?filters)\n- GET /api/staffmembers/{id}\n- POST /api/staffmembers\n- PUT /api/staffmembers/{id}\n- PATCH /api/staffmembers/{id}\n- POST /api/staffmembers/{id}/qualifications/{code}\n- DELETE /api/staffmembers/{id}/qualifications/{code}" as CTRL
-    
-    component "DTOs:\n- CreatingStaffMemberDto (input)\n- EditingStaffMemberDto (full update)\n- PatchingStaffMemberDto (partial update)\n- StaffMemberDto (output)\n\nContains:\n- name, email, phone\n- operational window\n- status\n- qualifications\n- audit info" as DTO
-    
-    component "IStaffMemberRepository (port)\nMethods:\n- GetByIdAsync\n- ExistsWithEmailAsync\n- ExistsWithEmailExceptIdAsync\n- SearchByShortNameAsync\n- SearchAsync (multi-criteria)\n- SearchByMultipleQualificationsAsync" as REPO_PORT
-  }
-
-  ' ---- Frameworks & Drivers ----
-  package "Frameworks & Drivers Layer" as drivers #dcfffb {
-    component "EF Core Repository\nStaffMemberRepository.cs\n\nImplements:\n- BaseRepository<StaffMember, StaffId>\n- IStaffMemberRepository\n- email normalization (UPPER)\n- LINQ queries for search/filter\n- includes qualifications eagerly" as EF_REPO
-    
-    component "PortManagementDbContext\n(SQL Server)\n\nTables:\n- StaffMembers (main table)\n- Staff_Qualifications (junction)\n- Qualifications (foreign)\n- VesselVisits (foreign)\n- Staff_VesselVisits (junction)" as DB_CONTEXT
-    
-    component "UnitOfWork implementation\n- CommitAsync()\n- transaction management" as UOW_IMPL
-  }
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "StaffMembersController\n(Presentation)" as Ctrl
+  component "StaffMemberRepositoryImpl\n(implements IRepository)" as RepoImpl
+  component "QualificationRepositoryImpl\n(implements IQualificationRepository)" as QualRepoImpl
+  component "DTO Mapper\n(StaffMemberDto <-> Domain)" as Mapper
 }
 
-' ---- Internal wiring ----
-CTRL -- API_CTRL
-CTRL -- API_DTO
-API_CTRL -- APP_SERVICE
-API_DTO -- DTO
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "StaffMemberService\n• AddAsync()\n• UpdateAsync()\n• PatchAsync()\n• AddQualificationAsync()\n• RemoveQualificationAsync()\n• SearchAsync()\n(validates rules)" as Service
+  component "IStaffMemberRepository\n(interface/port)" as RepoPort
+  component "IQualificationRepository\n(interface/port)" as QualRepoPort
+  component "IUnitOfWork\n(interface/port)" as UoWPort
+}
 
-APP_SERVICE -- API_SVC
-APP_SERVICE -- API_REPO
-APP_SERVICE -- API_UOW
-APP_SERVICE -- API_MODEL
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "StaffMember\n(Aggregate Root)" as StaffMember
+  component "StaffId\n(Value Object)" as StaffId
+  component "ShortName\n(Value Object)" as ShortName
+  component "StaffEmail\n(Value Object)" as StaffEmail
+  component "StaffPhone\n(Value Object)" as StaffPhone
+  component "OperationalWindow\n(Value Object)" as OperationalWindow
+  component "AuditRecord\n(Value Object)" as AuditRecord
+  component "StaffStatus\n(Enum)" as StaffStatus
+  component "Qualification\n(Entity Reference)" as Qualification
+  component "VesselVisit\n(Entity Reference)" as VesselVisit
+}
 
-REPO_PORT -- API_REPO
-EF_REPO -- API_PERSIST
-EF_REPO -- DB_CONTEXT
-API_PERSIST -- REPO_PORT
-UOW_IMPL -- API_UOW
+' ===== Dependencies (inward only) =====
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> QualRepoPort : uses
+Service --> UoWPort : uses
+Service --> StaffMember : creates/updates
+RepoImpl .up.|> RepoPort : implements
+QualRepoImpl .up.|> QualRepoPort : implements
+RepoImpl --> StaffMember : persists
+RepoImpl --> Persistence : delegates to
+QualRepoImpl --> Persistence : delegates to
+Routing --> Ctrl
+Persistence --> Database
+Mapper --> StaffMember : maps
+StaffMember *--> StaffId : id
+StaffMember *--> ShortName : has
+StaffMember *--> StaffEmail : has
+StaffMember *--> StaffPhone : has
+StaffMember *--> OperationalWindow : has
+StaffMember *--> AuditRecord : optional
+StaffMember --> StaffStatus : has
+StaffMember --> Qualification : references many
+StaffMember --> VesselVisit : assigned to many
 
-API_MODEL -- DOMAIN_AGG
-API_MODEL -- DOMAIN_VO
-DOMAIN_AGG ..> DOMAIN_REL : references
-DOMAIN_AGG ..> DTO : maps to DTOs
-
-' ===== Boundary wiring =====
-EXT_UI -- CTRL
-
-note right of DOMAIN_AGG
-  **Key Business Rules:**
-  - Staff members must have unique email
-  - Email format validated
-  - Operational window must be logically consistent
-  - Deactivation preserves data (audit trail)
-  - Only Active/Available staff for scheduling
-  - Qualification requirements ensure certified staff
-  - Staff can have multiple qualifications
+note right of Service
+  **Application Service**
+  - Orchestrates staff management workflow
+  - Enforces business rules:
+    • Email must be unique
+    • Email format validation
+    • Operational window validation (start < end)
+    • Qualification existence validation
+    • Status transitions (Available ↔ Unavailable, any → Inactive)
+  - Manages qualification assignments
+  - Handles audit trail for deactivations
+  - Coordinates Unit of Work
 end note
 
-note right of APP_SERVICE
-  **Application Concerns:**
-  - Validates qualifications exist before assignment
-  - Ensures email uniqueness across system
-  - Coordinates multiple repository operations
-  - Transaction boundary management
-  - DTO mapping and transformation
+note right of StaffMember
+  **Domain Aggregate**
+  - new StaffMember(id, name, email, phone, window, quals)
+  - SetAvailable() / SetUnavailable()
+  - Deactivate(reason)
+  - Reactivate()
+  - ChangeShortName() / ChangeEmail() / ChangePhone()
+  - ChangeOperationalWindow()
+  - AddQualification() / RemoveQualification()
+  - UpdateQualifications()
+  - Status: Available → Unavailable → Inactive
+  - Invariants protected
+end note
+
+note right of OperationalWindow
+  **Value Object**
+  - StartDay, EndDay (DayOfWeek)
+  - StartHour, EndHour (TimeSpan)
+  - Validation: start < end
+  - Immutable
 end note
 @enduml
