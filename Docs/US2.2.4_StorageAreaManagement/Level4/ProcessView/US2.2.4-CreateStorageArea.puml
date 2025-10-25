@@ -1,0 +1,104 @@
+@startuml CreateStorageArea
+title US 2.2.4 - Create Storage Area (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StorageAreasController" as Controller
+participant "StorageAreaService" as Service
+participant "IStorageAreaRepository" as RepoPort
+participant "StorageAreaRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "StorageArea" as Aggregate
+participant "SQL Server DB" as DB
+
+Client -> Controller : POST /api/storageareas\n{areaName, location, maxCapacityTEU, currentOccupancyTEU, storageType}
+Controller -> Service : AddAsync(dto)
+
+' Validate unique storage area name
+Service -> RepoPort : ExistsWithNameAsync(dto.AreaName)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT StorageAreas\nWHERE AreaName = '{areaName}'
+DB --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt name already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A storage area with name '{areaName}' already exists"
+  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+else name available
+  ' Create StorageArea Aggregate
+  Service -> Aggregate : new StorageArea(\ndto.AreaName,\ndto.Location,\ndto.MaxCapacityTEU,\ndto.CurrentOccupancyTEU,\ndto.StorageType)
+  
+  ' Validate in constructor
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws ArgumentException\n"Storage area name is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate capacity > 0
+  alt capacity <= 0
+    Aggregate --> Service : throws ArgumentException\n"Storage area capacity must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate location not null/empty
+  alt location null or empty
+    Aggregate --> Service : throws ArgumentException\n"Storage area location is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate storageType not null/empty
+  alt storageType null or empty
+    Aggregate --> Service : throws ArgumentException\n"Storage type is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : generate new StorageAreaId(Guid)
+  Aggregate --> Service : storageArea
+  
+  ' Persist
+  Service -> RepoPort : AddAsync(storageArea)
+  RepoPort -> Repo : delegate add
+  Repo -> DB : INSERT INTO StorageAreas\n(Id, AreaName, Location, MaxCapacityTEU, CurrentOccupancyTEU, StorageType)
+  DB --> Repo : created entity
+  Repo --> RepoPort : storageArea
+  RepoPort --> Service : storageArea
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to StorageAreaDto
+  Service --> Controller : StorageAreaDto
+  Controller --> Client : HTTP 201 Created\nLocation: /api/storageareas/{id}\n{StorageAreaDto}
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Name: required, not empty
+  - Capacity: must be > 0
+  - Location: required, not empty
+  - StorageType: required, not empty
+  - Unique name across system
+end note
+
+note right of StorageArea
+  **Storage Area Validation:**
+  - Self-validating on creation
+  - Immutable after creation
+  - Used for operational data (capacity, location, storage type)
+  - Directly responsible for data consistency
+end note
+
+@enduml

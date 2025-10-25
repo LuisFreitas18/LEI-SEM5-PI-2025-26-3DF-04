@@ -1,0 +1,131 @@
+@startuml GetSearchStorageAreas
+title US 2.2.4 - Get and Search Storage Areas (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Client
+participant "StorageAreasController" as Controller
+participant "StorageAreaService" as Service
+participant "IStorageAreaRepository" as RepoPort
+participant "StorageAreaRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Storage Areas == 
+Client -> Controller : GET /api/storageareas
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StorageAreas
+DB --> Repo : List<StorageArea>
+Repo --> RepoPort : List<StorageArea>
+RepoPort --> Service : List<StorageArea>
+
+loop for each storage area
+  Service -> Service : map to StorageAreaDto\n(id, name, location, maxCapacityTEU, currentOccupancyTEU, storageType)
+end
+
+Service --> Controller : List<StorageAreaDto>
+Controller --> Client : HTTP 200 OK\n[{StorageAreaDto}, ...]
+
+||| 
+
+== Get Storage Area by ID ==
+Client -> Controller : GET /api/storageareas/{id}
+Controller -> Service : GetByIdAsync(new StorageAreaId(id))
+
+Service -> RepoPort : GetByIdAsync(storageAreaId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StorageAreas\nWHERE Id = '{id}'
+DB --> Repo : StorageArea or null
+Repo --> RepoPort : StorageArea or null
+RepoPort --> Service : StorageArea or null
+
+alt storage area not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n{error, message}
+else storage area found
+  Service -> Service : map to StorageAreaDto
+  Service --> Controller : StorageAreaDto
+  Controller --> Client : HTTP 200 OK\n{StorageAreaDto}
+end
+
+||| 
+
+== Search Storage Areas ==
+Client -> Controller : GET /api/storageareas\n?name=term&location=term&storageType=term
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - name (optional)
+  - location (optional)
+  - storageType (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nname: areaName,\nlocation: location,\nstorageType: storageType)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StorageAreas
+DB --> Repo : List<StorageArea> (all)
+Repo --> RepoPort : List<StorageArea>
+RepoPort --> Service : allStorageAreas
+
+Service -> Service : filtered = allStorageAreas
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\nsa => sa.AreaName != null &&\nsa.AreaName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt location filter provided
+  Service -> Service : filtered = filtered.FindAll(\nsa => sa.Location != null &&\nsa.Location.Contains(location,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt storageType filter provided
+  Service -> Service : filtered = filtered.FindAll(\nsa => sa.StorageType != null &&\nsa.StorageType.Contains(storageType,\nStringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered storage area
+  Service -> Service : map to StorageAreaDto
+end
+
+Service --> Controller : List<StorageAreaDto> (filtered)
+Controller --> Client : HTTP 200 OK\n[{filtered StorageAreaDto}, ...]
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - All filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/storageareas
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/storageareas/{id}
+    → GetByIdAsync(id)
+  
+  GET /api/storageareas?name=X&location=Y&storageType=Z
+    → SearchAsync(name, location, storageType)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
+
+@enduml

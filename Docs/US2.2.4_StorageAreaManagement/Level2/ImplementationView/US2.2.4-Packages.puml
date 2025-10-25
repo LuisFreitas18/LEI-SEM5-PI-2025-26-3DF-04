@@ -1,0 +1,70 @@
+@startuml Packages_Level2
+title US 2.2.4 - Storage Area Management\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [StorageAreasController]
+}
+
+package "PortManagement.Domain" {
+  [StorageArea <<Aggregate>>]
+  [StorageAreaService]
+  [DTOs]
+  [Value Objects]
+  [IStorageAreaRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [StorageAreaRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[StorageAreasController] --> [StorageAreaService] : uses
+[StorageAreasController] --> [DTOs] : uses
+[StorageAreasController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[StorageAreaService] --> [StorageArea <<Aggregate>>] : creates/updates
+[StorageAreaService] --> [Value Objects] : creates
+[StorageAreaService] --> [IStorageAreaRepository <<Interface>>] : uses
+[StorageAreaService] --> [DTOs] : maps to/from
+
+[StorageArea <<Aggregate>>] --> [Value Objects] : composed of
+
+[StorageAreaRepository] ..|> [IStorageAreaRepository <<Interface>>] : implements
+[StorageAreaRepository] --> [PortManagementDbContext] : uses
+[StorageAreaRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules
+  No infrastructure dependencies
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access
+  External services
+end note
+
+@enduml

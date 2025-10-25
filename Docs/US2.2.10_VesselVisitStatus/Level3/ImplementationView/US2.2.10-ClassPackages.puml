@@ -1,0 +1,121 @@
+@startuml ClassPackages_Level3
+title US 2.2.10 - View Vessel Visit Notification Status\nImplementation View - Class Packages - Level 3
+
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 11
+}
+
+package "Controllers.Vessels" {
+  class VesselVisitsController {
+    - _service : VesselVisitService
+    + GetAll(vessel, status, rep, eta, etd) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+    + GetById(id) : Task<ActionResult<VesselVisitDto>>
+    + GetByRepresentativeId(repId) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+  }
+}
+
+package "Domain.Vessels.VesselVisits" {
+  class VesselVisitService {
+    - _unitOfWork : IUnitOfWork
+    - _repo : IVesselVisitRepository
+    + SearchAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisitDto>>
+    + GetAllFromMyShippingAgentOrganizationAsync(repId) : Task<List<VesselVisitDto>>
+    + GetByIdAsync(id) : Task<VesselVisitDto>
+    - MapToDto(entity) : VesselVisitDto
+  }
+  
+  class VesselVisitDto {
+    + Id : Guid
+    + VesselId : Guid
+    + Status : string
+    + ETA : DateTime
+    + ETD : DateTime
+    + DockId : Guid?
+    + DecisionLogs : List<DecisionLogDto>
+    + RejectionReason : string
+  }
+  
+  interface IVesselVisitRepository {
+    + FindByFiltersAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisit>>
+    + GetByOrganizationAsync(orgId) : Task<List<VesselVisit>>
+    + GetByIdAsync(id) : Task<VesselVisit>
+  }
+  
+  class VesselVisit {
+    + Id : VesselVisitId
+    + VesselId : VesselId
+    + Status : VisitStatusEnum
+    + ETA : DateTime
+    + ETD : DateTime
+    + CargoManifest : CargoManifest
+    + StaffMembers : List<StaffMemberId>
+    + Resources : List<ResourceId>
+    + DecisionLog : DecisionLog
+    + DockId : DockId?
+  }
+  
+  enum VisitStatusEnum {
+    InProgress = 0
+    Submitted = 1
+    Approved = 2
+    Rejected = 3
+  }
+  
+  class DecisionLog <<Value Object>> {
+    + OfficerId : Guid
+    + Decision : string
+    + Reason : string
+    + Timestamp : DateTime
+  }
+}
+
+package "Infrastructure.Vessels" {
+  class VesselVisitRepository {
+    - _context : PortManagementDbContext
+    + FindByFiltersAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisit>>
+    + GetByOrganizationAsync(orgId) : Task<List<VesselVisit>>
+    + GetByIdAsync(id) : Task<VesselVisit>
+    - BuildQueryWithFilters(query, filters) : IQueryable<VesselVisit>
+    - IncludeRelatedData(query) : IQueryable<VesselVisit>
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + VesselVisits : DbSet<VesselVisit>
+    + ShippingAgentRepresentatives : DbSet<ShippingAgentRepresentative>
+  }
+}
+
+VesselVisitsController --> VesselVisitService
+VesselVisitService --> IVesselVisitRepository
+VesselVisitService ..> VesselVisitDto
+VesselVisitService ..> VesselVisit
+VesselVisit --> VisitStatusEnum
+VesselVisit *-- DecisionLog
+VesselVisitRepository ..|> IVesselVisitRepository
+VesselVisitRepository --> PortManagementDbContext
+VesselVisitRepository ..> VesselVisit
+
+note right of VesselVisitService
+  **Mapping Logic:**
+  - Convert Status enum to string
+  - Extract DecisionLog details
+  - Include DockId for approved visits
+  - Extract RejectionReason for rejected visits
+end note
+
+note right of VesselVisitRepository
+  **Query Building:**
+  - Optional filters (null = ignore)
+  - Dynamic WHERE clauses
+  - Join with organization table
+  - Include navigation properties
+  - Order by ETA ascending
+end note
+
+@enduml

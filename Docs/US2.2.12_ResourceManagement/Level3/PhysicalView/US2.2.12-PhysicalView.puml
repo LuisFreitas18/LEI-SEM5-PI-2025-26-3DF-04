@@ -1,97 +1,68 @@
 @startuml PhysicalView_Level3
-title US 2.2.12 - Resource Management\nPhysical View - Level 3 (Deployment Architecture)
+title US 2.2.12 - Resource Management\nPhysical View - Level 3
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
+node "Logistics Operator Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
 }
 
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Application" {
-    [Controllers\n(REST API)] as Controllers
-    [Application Services\n(Business Logic)] as Services
-    [Domain Layer\n(Aggregates & VOs)] as Domain
-    [Infrastructure\n(Repositories)] as Infrastructure
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>ResourcesController</size>**\nControllers/Resources/ResourcesController.cs" as CTRL #ffffff
+    component "**<size:14>ResourceService</size>**\nDomain/Resources/ResourceService.cs" as APP_SVC #ffffff
+    component "**<size:14>ResourceRepository</size>**\nInfraestructure/Resources/ResourceRepository.cs" as REPO #ffffff
+    component "**<size:14>QualificationRepository</size>**\nInfraestructure/Qualifications/QualificationRepository.cs" as QUAL_REPO #ffffff
+    component "**<size:14>DockRepository</size>**\nInfraestructure/Docks/DockRepository.cs" as DOCK_REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB\n(192.168.1.66:1433)" {
-    [Resources Table] as ResTable
-    [Docks Table] as DocksTable
-    [Qualifications Table] as QualTable
-    [Resource_Docks\n(Junction)] as Junction
-  }
-}
+CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests(GET, POST, PUT, PATCH)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IResourceRepository
+APP_SVC -[#1b4b5a]-> QUAL_REPO : IQualificationRepository
+APP_SVC -[#1b4b5a]-> DOCK_REPO : IDockRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+QUAL_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DOCK_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-' Connections
-Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
-HTTPClient -down-> Controllers : REST API Calls
-
-Controllers -down-> Services : Service Layer Calls
-Services --> Domain : Domain Operations
-Services --> Infrastructure : Repository Calls
-
-Infrastructure -down-> ResTable : EF Core\nSQL Commands
-Infrastructure --> DocksTable : Foreign Keys
-Infrastructure --> QualTable : Foreign Keys
-Infrastructure --> Junction : Many-to-Many
-
-ResTable --> Junction : 1:N
-DocksTable --> Junction : 1:N
-ResTable --> QualTable : N:M (via codes)
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - External integrations
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/resources?search=&kind=&status=
+  - GET /api/resources/{code}
+  - POST /api/resources
+  - PUT /api/resources/{code}
+  - PATCH /api/resources/{code}/deactivate
+  - PATCH /api/resources/{code}/activate
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - ResourcesController
-  - HTTP endpoints
-  - JSON serialization
-  - Error handling
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingResourceDto)
+  - UpdateAsync(code, dto)
+  - DeactivateAsync(code)
+  - ActivateAsync(code)
+  - SearchWithFiltersAsync()
+  - ValidateQualifications()
+  - ValidateAndGetDocks()
 end note
 
-note right of Services
-  **Application Layer**
-  - ResourceService
-  - Transaction coordination
-  - Business rules
-  - DTO mapping
-end note
-
-note right of Domain
-  **Domain Layer**
-  - Resource Aggregate
-  - Value Objects
-  - Business invariants
-  - No infrastructure deps
-end note
-
-note right of Infrastructure
-  **Infrastructure Layer**
-  - ResourceRepository
-  - DbContext
-  - UnitOfWork
-  - EF Core queries
-end note
-
-note right of ResTable
-  **Database Schema**
-  - Id (PK, nvarchar)
-  - Code (unique, nvarchar)
-  - Description (nvarchar)
-  - Type info (IsMovable, etc)
-  - Capacity data
-  - Status (int)
-  - SetupTimeSeconds (int)
+note right of DB
+  **Database Tables**
+  - Resources (Id, Code, Description, Type, Status)
+  - Resource_Docks (ResourceId, DockId)
+  - Resource_Qualifications (ResourceId, QualCode)
+  - Docks (Id, DockName)
+  - Qualifications (Id, Code, Name)
 end note
 
 @enduml

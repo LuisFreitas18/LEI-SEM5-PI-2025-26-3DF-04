@@ -3,14 +3,18 @@ title US 2.2.11 - Staff Member Management\nPhysical View - Level 3 (Deployment A
 
 skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
 
-node "Client Workstation" {
+node "Client Workstation" #b9e6ff {
   [Web Browser] as Browser
   [HTTP Client\n(Postman/cURL)] as HTTPClient
 }
 
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Application" {
+node "Application Server\n<<IIS / Kestrel>>" #8bd0ff {
+  component "ASP.NET Core Application" #d6efff {
     [Controllers\n(REST API)] as Controllers
     [Application Services\n(Business Logic)] as Services
     [Domain Layer\n(Aggregates & VOs)] as Domain
@@ -18,13 +22,13 @@ node "Application Server\n<<IIS / Kestrel>>" {
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB\n(192.168.1.66:1433)" {
+node "Database Server\n<<SQL Server>>" #8bd0ff {
+  database "PortManagementDB\n(192.168.1.66:1433)" #d6efff {
     [StaffMembers Table] as StaffTable
     [Qualifications Table] as QualTable
     [VesselVisits Table] as VisitTable
-    [StaffMember_Qualifications\n(Junction)] as JunctionQual
-    [StaffMember_VesselVisits\n(Junction)] as JunctionVisit
+    [Staff_Qualifications\n(Junction)] as JunctionQual
+    [Staff_VesselVisits\n(Junction)] as JunctionVisit
   }
 }
 
@@ -57,7 +61,14 @@ end note
 note right of Controllers
   **Presentation Layer**
   - StaffMembersController
-  - HTTP endpoints
+  - HTTP endpoints:
+    • GET /api/staffmembers
+    • GET /api/staffmembers/{id}
+    • POST /api/staffmembers
+    • PUT /api/staffmembers/{id}
+    • PATCH /api/staffmembers/{id}
+    • POST /api/staffmembers/{id}/qualifications/{code}
+    • DELETE /api/staffmembers/{id}/qualifications/{code}
   - JSON serialization
   - Error handling
 end note
@@ -66,14 +77,22 @@ note right of Services
   **Application Layer**
   - StaffMemberService
   - Transaction coordination
-  - Business rules
+  - Business rules:
+    • Email uniqueness validation
+    • Qualification existence validation
+    • Operational window validation
+    • Status transitions
   - DTO mapping
 end note
 
 note right of Domain
   **Domain Layer**
   - StaffMember Aggregate
-  - Value Objects
+  - Value Objects:
+    • ShortName, StaffEmail
+    • StaffPhone, OperationalWindow
+    • AuditRecord
+  - StaffStatus Enum
   - Business invariants
   - No infrastructure deps
 end note
@@ -81,22 +100,26 @@ end note
 note right of Infrastructure
   **Infrastructure Layer**
   - StaffMemberRepository
+  - QualificationRepository
   - DbContext
   - UnitOfWork
   - EF Core queries
+  - Email normalization
 end note
 
 note right of StaffTable
   **Database Schema**
   - Id (PK, uniqueidentifier)
   - ShortName (nvarchar, 100)
-  - Email (unique, nvarchar, 255)
-  - Phone (nvarchar, 9)
-  - StartDay, EndDay (int)
-  - StartHour, EndHour (time)
-  - Status (int)
-  - AuditTimestamp (datetime2)
-  - AuditReason (nvarchar, 500)
+  - Email (unique, nvarchar, 100)
+  - Phone (nvarchar, 20)
+  - OperationalWindow_StartDay (int)
+  - OperationalWindow_EndDay (int)
+  - OperationalWindow_StartHour (time)
+  - OperationalWindow_EndHour (time)
+  - Status (int: 1=Available, 2=Unavailable, 3=Inactive)
+  - AuditRecord_DeactivationDate (datetime2)
+  - AuditRecord_Reason (nvarchar, 500)
 end note
 
 @enduml

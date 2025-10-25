@@ -1,0 +1,96 @@
+@startuml Packages_Level2
+title US 2.2.9 - Change/Complete Vessel Visit Notification\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [VesselVisitsController]
+}
+
+package "PortManagement.Domain" {
+  [VesselVisit <<Aggregate>>]
+  [VesselVisitService]
+  [DTOs]
+  [Value Objects]
+  [CargoManifest]
+  [DecisionLog]
+  [IVesselVisitRepository <<Interface>>]
+  [IStaffMemberRepository <<Interface>>]
+  [IResourceRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [VesselVisitRepository]
+  [StaffMemberRepository]
+  [ResourceRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[VesselVisitsController] --> [VesselVisitService] : uses
+[VesselVisitsController] --> [DTOs] : uses
+[VesselVisitsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[VesselVisitService] --> [VesselVisit <<Aggregate>>] : updates
+[VesselVisitService] --> [Value Objects] : creates
+[VesselVisitService] --> [CargoManifest] : validates
+[VesselVisitService] --> [IVesselVisitRepository <<Interface>>] : uses
+[VesselVisitService] --> [IStaffMemberRepository <<Interface>>] : uses
+[VesselVisitService] --> [IResourceRepository <<Interface>>] : uses
+[VesselVisitService] --> [DTOs] : maps to/from
+
+[VesselVisit <<Aggregate>>] --> [Value Objects] : composed of
+[VesselVisit <<Aggregate>>] --> [CargoManifest] : contains
+[VesselVisit <<Aggregate>>] --> [DecisionLog] : maintains
+
+[VesselVisitRepository] ..|> [IVesselVisitRepository <<Interface>>] : implements
+[StaffMemberRepository] ..|> [IStaffMemberRepository <<Interface>>] : implements
+[ResourceRepository] ..|> [IResourceRepository <<Interface>>] : implements
+[VesselVisitRepository] --> [PortManagementDbContext] : uses
+[StaffMemberRepository] --> [PortManagementDbContext] : uses
+[ResourceRepository] --> [PortManagementDbContext] : uses
+[VesselVisitRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints:
+  - GET /api/vesselvisits?status=InProgress
+  - GET /api/vesselvisits/{id}
+  - PUT /api/vesselvisits/{id}
+  Handles HTTP requests/responses
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules:
+  - ChangeETA(), ChangeETD()
+  - ChangeCargoManifestLoading/Unloading()
+  - ChangeStaffMembers(), ChangeResources()
+  - ChangeVisitStatus(InProgress → Submitted)
+  - ETA < ETD validation
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access:
+  - EF Core implementation
+  - SQL Server persistence
+  - Junction table management
+  - Include() for eager loading
+end note
+
+@enduml

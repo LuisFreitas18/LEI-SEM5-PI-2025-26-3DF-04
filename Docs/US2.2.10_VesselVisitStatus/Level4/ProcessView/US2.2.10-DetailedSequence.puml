@@ -1,0 +1,170 @@
+@startuml DetailedSequence_Level4
+title US 2.2.10 - View Vessel Visit Notification Status\nProcess View - Detailed Method Sequence - Level 4
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBorderColor #1b4b5a
+  LifeLineBackgroundColor #e6f3ff
+  ParticipantBorderColor #1b4b5a
+  ParticipantBackgroundColor #b9e6ff
+}
+
+participant "Controller" as Controller
+participant "Service" as Service
+participant "Repository" as Repo
+participant "DbContext" as DbContext
+participant "LINQ" as LINQ
+database "SQL Server" as DB
+
+== GET /api/vesselvisits?vessel=V1&status=Submitted ==
+
+Controller -> Controller : GetAll(vessel="V1", status="Submitted", rep=null, eta=null, etd=null)
+activate Controller
+
+alt filters provided
+  Controller -> Service : SearchAsync("V1", "Submitted", null, null, null)
+  activate Service
+  
+  Service -> Repo : FindByFiltersAsync("V1", "Submitted", null, null, null)
+  activate Repo
+  
+  Repo -> Repo : BuildQueryWithFilters()
+  note right
+    var query = _context.VesselVisits.AsNoTracking();
+    
+    // Apply vessel filter
+    if (vessel != null)
+      query = query.Where(v => v.VesselId.ToString() == vessel);
+    
+    // Apply status filter
+    if (status != null)
+      query = query.Where(v => v.Status.ToString() == status);
+    
+    // Include related data
+    query = query.Include(v => v.DecisionLog)
+                 .Include(v => v.Dock)
+                 .Include(v => v.ShippingAgentRepresentative)
+                 .OrderBy(v => v.ETA);
+  end note
+  
+  Repo -> DbContext : query.ToListAsync()
+  activate DbContext
+  
+  DbContext -> LINQ : Translate LINQ to SQL
+  activate LINQ
+  
+  LINQ -> DB : SELECT v.*, d.*, dock.*, rep.*\nFROM VesselVisits v\nLEFT JOIN DecisionLog d ON d.VesselVisitId = v.Id\nLEFT JOIN Docks dock ON v.DockId = dock.Id\nJOIN ShippingAgentRepresentatives rep ON v.RepresentativeId = rep.Id\nWHERE v.VesselId = @vessel\n  AND v.Status = @status\nORDER BY v.ETA
+  activate DB
+  
+  DB --> LINQ : result rows
+  deactivate DB
+  
+  LINQ -> LINQ : Map to entities
+  LINQ --> DbContext : List<VesselVisit>
+  deactivate LINQ
+  
+  DbContext --> Repo : List<VesselVisit>
+  deactivate DbContext
+  
+  Repo --> Service : List<VesselVisit>
+  deactivate Repo
+  
+  loop for each VesselVisit entity
+    Service -> Service : MapToDto(visit)
+    note right
+      return new VesselVisitDto {
+        Id = visit.Id.AsGuid(),
+        VesselId = visit.VesselId.AsGuid(),
+        Status = visit.Status.ToString(),
+        ETA = visit.ETA,
+        ETD = visit.ETD,
+        DockId = visit.DockId?.AsGuid(),
+        DecisionLogs = MapDecisionLogs(visit.DecisionLog),
+        RejectionReason = ExtractRejectionReason(visit.DecisionLog)
+      };
+    end note
+  end
+  
+  Service --> Controller : List<VesselVisitDto>
+  deactivate Service
+  
+  Controller --> Controller : Ok(results)
+  deactivate Controller
+  
+else no filters
+  Controller -> Service : GetAllAsync()
+  activate Service
+  Service -> Repo : GetAllAsync()
+  activate Repo
+  Repo -> DbContext : VesselVisits.Include(...).ToListAsync()
+  activate DbContext
+  DbContext --> Repo : all visits
+  deactivate DbContext
+  Repo --> Service : List<VesselVisit>
+  deactivate Repo
+  Service -> Service : MapToDtos()
+  Service --> Controller : List<VesselVisitDto>
+  deactivate Service
+  Controller --> Controller : Ok(all)
+  deactivate Controller
+end
+
+== GET /api/vesselvisits/by-representative-organization/{repId} ==
+
+Controller -> Controller : GetByRepresentativeId(repId)
+activate Controller
+
+Controller -> Service : GetAllFromMyShippingAgentOrganizationAsync(repId)
+activate Service
+
+Service -> Repo : GetByOrganizationAsync(organizationId)
+activate Repo
+
+Repo -> DbContext : Complex JOIN query
+activate DbContext
+
+DbContext -> LINQ : Build organization query
+activate LINQ
+
+LINQ -> DB : SELECT v.*\nFROM VesselVisits v\nJOIN ShippingAgentRepresentatives r1 ON v.RepresentativeId = r1.Id\nJOIN ShippingAgentRepresentatives r2 ON r1.OrganizationId = r2.OrganizationId\nWHERE r2.Id = @repId\nORDER BY v.ETA
+activate DB
+DB --> LINQ : organization visits
+deactivate DB
+
+LINQ --> DbContext : entities
+deactivate LINQ
+
+DbContext --> Repo : List<VesselVisit>
+deactivate DbContext
+
+Repo --> Service : List<VesselVisit>
+deactivate Repo
+
+Service -> Service : MapToDtos()
+Service --> Controller : List<VesselVisitDto>
+deactivate Service
+
+Controller --> Controller : Ok(visits)
+deactivate Controller
+
+note right of Service
+  **DTO Mapping Details:**
+  - Id, VesselId: Convert ValueObjects to Guid
+  - Status: Enum to string
+  - ETA, ETD: DateTime as-is
+  - DockId: Null if not approved
+  - DecisionLogs: Extract from DecisionLog VO
+  - RejectionReason: Only if status = Rejected
+end note
+
+note right of Repo
+  **Query Optimization:**
+  - Use AsNoTracking() for read-only
+  - Include() for eager loading
+  - Avoid N+1 queries
+  - Index on Status, ETA, VesselId
+  - Filter at database level
+end note
+
+@enduml
