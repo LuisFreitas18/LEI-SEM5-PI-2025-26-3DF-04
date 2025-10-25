@@ -17,6 +17,7 @@ rectangle "Port Management System" {
 Officer --> UC1
 Officer --> UC2
 Officer --> UC3
+Officer --> UC4
 
 note right of UC1
   **Create Dock**
