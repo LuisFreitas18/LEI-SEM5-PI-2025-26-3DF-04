@@ -1,0 +1,107 @@
+@startuml PhysicalView_Level4
+title US 2.2.9 - Change/Complete Vessel Visit Notification\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "VesselVisitsController" as CTRL
+    component "VesselVisitService" as SVC
+    component "VesselVisit Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "VesselVisitRepository" as REPO
+    component "StaffMemberRepository" as STAFF_REPO
+    component "ResourceRepository" as RES_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VisitId (nvarchar(50), unique)\n- ETA (datetime2)\n- ETD (datetime2)\n- VisitStatus (int: 1=InProgress, 2=Submitted)\n- CargoManifestLoading (nvarchar(MAX), JSON)\n- CargoManifestUnloading (nvarchar(MAX), JSON)\n- RejectionReason (nvarchar(500), nullable)\n- VesselId (uniqueidentifier, FK)\n- DockId (uniqueidentifier, FK, nullable)\n- ShippingAgentRepresentativeId (uniqueidentifier, FK)" as TBL_VISITS
+      
+      collections "**VesselVisit_StaffMembers**\n- VesselVisitId (uniqueidentifier, FK)\n- StaffMemberId (uniqueidentifier, FK)\n- PK: (VesselVisitId, StaffMemberId)" as TBL_VISIT_STAFF
+      
+      collections "**VesselVisit_Resources**\n- VesselVisitId (uniqueidentifier, FK)\n- ResourceCode (nvarchar(20), FK)\n- PK: (VesselVisitId, ResourceCode)" as TBL_VISIT_RES
+      
+      collections "**DecisionLogs**\n- VesselVisitId (FK)\n- Timestamp (datetime2)\n- DecisionStatus (int)\n- OfficerId (nvarchar(50))" as TBL_LOGS
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS\n(GET list, GET details, PUT update)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> STAFF_REPO
+SVC -down-> RES_REPO
+REPO -down-> CTX
+STAFF_REPO -down-> CTX
+RES_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_VISITS : ADO.NET\nSQL queries
+CTX -down-> TBL_VISIT_STAFF
+CTX -down-> TBL_VISIT_RES
+CTX -down-> TBL_LOGS
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints
+  - Business logic execution
+  - Visit update operations
+  - Status transition (InProgress → Submitted)
+  - Field validation (ETA < ETD)
+  - Junction table management
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+  - GetByIdAsync() with includes
+  - ExistsWithVisitIdExceptIdAsync()
+  - Update staff/resource associations
+end note
+
+note right of SCHEMA
+  **Database Schema (US 2.2.9)**
+  VesselVisits table:
+  - VisitStatus enum: 1=InProgress (updatable),
+    2=Submitted (locked for PA review),
+    3=Approved, 4=Rejected
+  - CargoManifests: JSON format
+    {containers: [], totalTEU: number}
+  - ETA/ETD: Validated (ETA before ETD)
+  
+  Junction tables:
+  - VesselVisit_StaffMembers: Assigned staff
+  - VesselVisit_Resources: Assigned equipment
+  
+  Update operations:
+  - ChangeETA(), ChangeETD()
+  - ChangeCargoManifestLoading/Unloading()
+  - ChangeStaffMembers(), ChangeResources()
+  - ChangeVisitStatus()
+  
+  Indexes: IX_VisitId (unique), IX_VisitStatus
+  Constraints: FK_VesselVisits_Vessels,
+    FK_VesselVisits_Representatives,
+    CK_ETA_Before_ETD
+end note
+
+@enduml

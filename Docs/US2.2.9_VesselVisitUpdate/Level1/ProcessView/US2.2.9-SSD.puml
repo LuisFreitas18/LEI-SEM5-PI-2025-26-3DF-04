@@ -1,0 +1,29 @@
+@startuml SSD_Level1
+title US 2.2.9 - Change/Complete Vessel Visit Notification (Level 1 SSD)
+
+skinparam defaultFontName Arial
+
+actor "Shipping Agent\nRepresentative" as Agent
+participant "Port Management System" as PMS
+
+== List My In-Progress Visits ==
+Agent -> PMS : Request my in-progress visits
+PMS --> Agent : Display list (InProgress visits)
+
+== View and Update Visit ==
+Agent -> PMS : Select visit to update
+PMS --> Agent : Show visit details\n(ETA, ETD, cargo, staff, resources)
+Agent -> PMS : Update visit information\n(change ETA, cargo, staff)
+PMS --> Agent : Confirm update\nstatus = InProgress
+
+== Submit for Approval ==
+Agent -> PMS : Submit visit for approval
+PMS -> PMS : Validate all information
+PMS --> Agent : Confirm submission\nstatus = Submitted
+
+== Handle Validation Errors ==
+Agent -> PMS : Update with invalid data
+PMS -> PMS : Validate changes
+PMS --> Agent : Show validation errors\n(e.g., ETA after ETD)
+
+@enduml

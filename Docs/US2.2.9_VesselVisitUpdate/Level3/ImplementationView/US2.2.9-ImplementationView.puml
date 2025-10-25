@@ -1,0 +1,85 @@
+@startuml ImplementationView_Level3
+title US 2.2.9 - Change/Complete Vessel Visit Notification\nImplementation View - Level 3
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam rectangle {
+  BackgroundColor #8bd0ff
+  BorderColor #0f4c75
+  FontColor #10253d
+  RoundCorner 12
+}
+skinparam ArrowColor #0f4c75
+skinparam backgroundColor #b9e6ff
+skinparam defaultFontSize 13
+top to bottom direction
+
+rectangle "System" as system #8bd0ff {
+
+  rectangle "Infrastructure" as infrastructure #8bd0ff {
+    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs\nInfraestructure/Configuration/DependencyInjection.cs" as hosting #bfe4ff
+    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nVesselVisitRepository\nStaffMemberRepository\nResourceRepository\nVesselVisitEntityTypeConfiguration\nBaseRepository" as persistence #bfe4ff
+  }
+
+  rectangle "Interface Adapters" as adapters #8bd0ff {
+    rectangle "**<size:14>Controllers</size>**\nControllers/Vessels/VesselVisitsController.cs\n• GetAll()\n• GetById(id)\n• Update(id, dto)" as controllers #bfe4ff
+    rectangle "**<size:14>Repository Ports</size>**\nDomain/Vessels/VesselVisits/IVesselVisitRepository.cs\nDomain/StaffMembers/IStaffMemberRepository.cs\nDomain/Resources/IResourceRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
+  }
+
+  rectangle "Application Services / Use Cases" as application #8bd0ff {
+    rectangle "**<size:14>Services</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs\n• GetByIdAsync(id)\n• UpdateAsync(id, dto)\n• ExistsWithVisitIdExceptIdAsync()" as services #bfe4ff
+    rectangle "**<size:14>DTOs</size>**\nDomain/Vessels/VesselVisits/DTOs/\n• VesselVisitDto.cs\n• CreatingVesselVisitDto.cs" as dtos #bfe4ff
+  }
+
+  rectangle "Domain / Core" as domain #8bd0ff {
+    rectangle "**<size:14>Aggregate</size>**\nVesselVisit (Entity<VesselVisitId>)\n• ChangeETA()\n• ChangeETD()\n• ChangeCargoManifestLoading()\n• ChangeCargoManifestUnloading()\n• ChangeStaffMembers()\n• ChangeResources()\n• ChangeVisitStatus()" as aggregate #bfe4ff
+    rectangle "**<size:14>Value Objects</size>**\nVesselVisitId\nDecisionLog\nCargoManifest\nVisitStatusEnum\n(1=InProgress, 2=Submitted)" as valueObjects #bfe4ff
+    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
+  }
+
+  infrastructure -down[hidden]-> adapters
+  adapters -down[hidden]-> application
+  application -down[hidden]-> domain
+}
+
+hosting ..> controllers
+controllers ..> services
+services ..> ports
+services ..> dtos
+services ..> aggregate
+services ..> valueObjects
+ports ..> persistence
+aggregate ..> valueObjects
+aggregate ..> shared
+valueObjects ..> shared
+persistence ..> shared
+
+note right of services
+  **VesselVisitService.UpdateAsync()**
+  1. GetByIdAsync(id)
+  2. Validate: Visit exists && Status == InProgress
+  3. ExistsWithVisitIdExceptIdAsync()
+  4. Create CargoManifest Value Objects
+  5. Call domain methods (ChangeETA, etc.)
+  6. Update staff members (junction table)
+  7. Update resources (junction table)
+  8. UnitOfWork.CommitAsync()
+  9. Return VesselVisitDto
+end note
+
+note right of aggregate
+  **VesselVisit Methods**
+  • ChangeETA(DateTime eta)
+    - Validates: eta < ETD
+    - Throws ArgumentException if invalid
+  • ChangeETD(DateTime etd)
+    - Validates: ETA < etd
+  • ChangeCargoManifestLoading/Unloading()
+    - Calls manifest.Validate()
+  • ChangeStaffMembers(List<StaffMember>)
+    - Replaces collection
+  • ChangeResources(List<Resource>)
+    - Replaces collection
+end note
+
+@enduml

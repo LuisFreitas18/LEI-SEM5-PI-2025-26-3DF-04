@@ -1,0 +1,63 @@
+@startuml Containers_Level2
+title US 2.2.10 - View Vessel Visit Notification Status\nLogical View - Containers - Level 2
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+  FontSize 13
+}
+skinparam database {
+  BackgroundColor #d6efff
+  BorderColor #1b4b5a
+}
+
+actor "Shipping Agent\nRepresentative" as Agent
+
+package "ASP.NET Core Web API" {
+  component "VesselVisits\nController" as Controller #b9e6ff
+  component "VesselVisit\nService" as Service #b9e6ff
+  component "VesselVisit\nRepository" as Repository #b9e6ff
+  component "Domain\nModel" as Domain #b9e6ff
+}
+
+database "SQL Server\nDatabase" as DB
+
+Agent -down-> Controller : GET /api/vesselvisits\nGET /api/vesselvisits/{id}\nGET /api/vesselvisits/by-representative-organization/{repId}
+
+Controller -down-> Service : SearchAsync()\nGetByIdAsync()\nGetAllFromMyOrganizationAsync()
+Service -down-> Repository : FindByFiltersAsync()\nGetByIdAsync()\nGetByOrganizationAsync()
+Repository -down-> Domain : VesselVisit entity\nDecisionLog VO
+Repository -right-> DB : EF Core\nLINQ queries
+
+note right of Controller
+  **VesselVisitsController**
+  - GetAll(vessel, status, representative, eta, etd)
+  - GetById(id)
+  - GetByRepresentativeId(representativeId)
+  
+  Returns VesselVisitDto with:
+  - Status information
+  - Decision logs
+  - Dock assignment (if approved)
+  - Rejection reason (if rejected)
+end note
+
+note right of Service
+  **VesselVisitService**
+  - SearchAsync: Apply filters
+  - GetAllFromMyShippingAgentOrganizationAsync
+  - Map entities to DTOs
+  - Include related data
+end note
+
+note right of Repository
+  **VesselVisitRepository**
+  - Query with filters (vessel, status, etc.)
+  - Include navigation properties
+  - Join with ShippingAgentOrganization
+  - Order by ETA/ETD
+end note
+
+@enduml

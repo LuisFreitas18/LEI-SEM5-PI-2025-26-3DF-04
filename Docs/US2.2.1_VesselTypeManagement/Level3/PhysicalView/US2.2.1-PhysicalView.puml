@@ -1,101 +1,62 @@
-@startuml
-title US 2.2.1 - Vessel Type Management\nPhysical View (Deployment) - Level 3
+@startuml PhysicalView_Level3
+title US 2.2.1 - Vessel Type Management\nPhysical View - Level 3
 
 skinparam defaultFontName Arial
-skinparam node {
-  BackgroundColor #e8f4f8
-  BorderColor #1b4b5a
-  RoundCorner 8
-}
-skinparam component {
-  BackgroundColor white
-  BorderColor #1b4b5a
-}
-skinparam database {
-  BackgroundColor #fff4e6
-  BorderColor #1b4b5a
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Port Authority Officer Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
 }
 
-node "Client Workstation" as ClientNode {
-  component "Web Browser" as Browser
-  component "Postman/API Client" as HTTPClient
-}
-
-node "Application Server\n(Kestrel)" as AppServer {
-  component "ASP.NET Core\n(.NET Core)" as Runtime
-  
-  package "Port Management API" as API {
-    component "VesselTypesController" as Controller
-    component "VesselTypeService" as Service
-    component "VesselType Domain" as Domain
-    component "VesselTypeRepository" as Repo
-    component "Dependency Injection\nContainer" as DI
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>VesselTypesController</size>**\nControllers/Vessels/VesselTypesController.cs" as CTRL #ffffff
+    component "**<size:14>VesselTypeService</size>**\nDomain/Vessels/VesselTypes/VesselTypeService.cs" as APP_SVC #ffffff
+    component "**<size:14>VesselTypeRepository</size>**\nInfraestructure/Vessels/VesselTypes/VesselTypeRepository.cs" as REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-database "SQL Server\n192.168.1.66:1433\nPortManagementDB" as DB {
-  component "VesselTypes" as VesselTypesTable
-  component "Vessels" as VesselsTable
-  component "VesselTypeDocks" as VTDocksTable
-  component "Docks" as DocksTable
-}
 
-' Client connections
-Browser -down-> Controller : HTTP/HTTPS\nREST API\n(GET, POST, PUT, DELETE)
-HTTPClient -down-> Controller : HTTP/HTTPS\nAPI testing
+CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IVesselTypeRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-' Internal API flow
-Controller -down-> Service : uses
-Service -down-> Domain : creates/updates
-Service -down-> Repo : queries
-DI -down-> Controller : injects
-DI -down-> Service : injects
-DI -down-> Repo : injects
-
-' Database connections
-Repo -down-> DB : EF Core\nSQL Server Provider\nTCP 1433
-
-note right of ClientNode
-  **Client Access**
-  - Port Authority Officers
-  - Testing tools (Postman)
-  - Browser-based UI
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/vesseltypes?name=&description=
+  - GET /api/vesseltypes/{id}
+  - POST /api/vesseltypes
+  - PUT /api/vesseltypes/{id}
+  - DELETE /api/vesseltypes/{id}/hard
 end note
 
-note right of AppServer
-  **Runtime Environment**
-  - Kestrel web server
-  - Ports: 5000 (HTTP), 5001 (HTTPS)
-  - URLs: http://0.0.0.0:5000, https://0.0.0.0:5001
-  - IIS Express: http://localhost:44786
-  - Environment: Development
-  - SEED_DATABASE: true (auto-seeding)
-  - Logging: Console (Debug level)
-  - EnableSensitiveDataLogging (Development)
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingVesselTypeDto)
+  - UpdateAsync(id, dto)
+  - DeleteAsync(id)
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - SearchAsync(name, description)
+  - Validates name uniqueness
 end note
 
 note right of DB
-  **Persistence**
-  - SQL Server Database
-  - Server: 192.168.1.66:1433
-  - Database: PortManagementDB
-  - User: portuser
-  - TrustServerCertificate: true
-  - MultipleActiveResultSets: true
-  - Physical storage with ACID
-  - Persistent data
-  
-  **Testing Mode:**
-  - In-Memory DB when ASPNETCORE_ENVIRONMENT=Testing
+  **Database Tables**
+  - VesselTypes (Id, Name, Description, CapacityTEU)
+  - VesselType_Docks (many-to-many junction)
+  - Vessels (FK to VesselTypeId)
+  - Docks (compatible docks)
+  - Operational constraints
 end note
 
-note bottom of API
-  **Configuration**
-  - Startup.cs configures services
-  - Transient lifetime for services/repos
-  - UnitOfWork pattern
-  - Newtonsoft.Json serialization
-  - ReferenceLoopHandling.Ignore
-  - Bootstrap seeding on startup
-end note
 @enduml

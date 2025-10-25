@@ -1,0 +1,243 @@
+@startuml ClassStructure_Level4
+title US 2.2.9 - Change/Complete Vessel Visit Notification\nImplementation View - Level 4 (Class Structure)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+skinparam interface {
+  BackgroundColor #e6f3ff
+  BorderColor #1b4b5a
+}
+
+' ========== PRESENTATION LAYER ==========
+package "Controllers (Presentation)" as PRESENTATION {
+  class VesselVisitsController {
+    - _service : VesselVisitService
+    + <<constructor>> VesselVisitsController(service)
+    + GetAll(vessel, status, representative, eta, etd) : Task<ActionResult<IEnumerable<VesselVisitDto>>>
+    + GetById(id) : Task<ActionResult<VesselVisitDto>>
+    + Update(id, dto) : Task<ActionResult<VesselVisitDto>>
+  }
+}
+
+' ========== APPLICATION LAYER ==========
+package "Domain.Vessels.VesselVisits (Application)" as APPLICATION {
+  
+  package "Services" {
+    class VesselVisitService {
+      - _repo : IVesselVisitRepository
+      - _staffMemberRepo : IStaffMemberRepository
+      - _resourceRepo : IResourceRepository
+      - _unitOfWork : IUnitOfWork
+      + <<constructor>> VesselVisitService(unitOfWork, repo, ...)
+      + GetAllAsync() : Task<List<VesselVisitDto>>
+      + GetByIdAsync(id) : Task<VesselVisitDto>
+      + UpdateAsync(id, dto) : Task<VesselVisitDto>
+      + SearchAsync(vessel, status, rep, eta, etd) : Task<List<VesselVisitDto>>
+      - ToDto(vesselVisit) : VesselVisitDto
+    }
+  }
+  
+  package "DTOs" {
+    class VesselVisitDto {
+      + Id : Guid
+      + VisitId : string
+      + ETA : DateTime
+      + ETD : DateTime
+      + VisitStatus : VisitStatusEnum
+      + RejectionReason : string
+      + DecisionLogs : IEnumerable<DecisionLog>
+      + CargoManifestLoading : CargoManifest
+      + CargoManifestUnloading : CargoManifest
+      + VesselId : VesselId
+      + DockId : DockId
+      + StaffMembers : List<StaffMember>
+      + Resources : List<Resource>
+      + ShippingAgentRepresentativeId : ShippingAgentRepresentativeId
+    }
+  }
+  
+  package "Ports (Interfaces)" {
+    interface "<<port>>\nIVesselVisitRepository" as IVesselVisitRepository {
+      + GetAllAsync() : Task<List<VesselVisit>>
+      + GetByIdAsync(id) : Task<VesselVisit>
+      + AddAsync(vesselVisit) : Task<VesselVisit>
+      + ExistsWithVisitIdAsync(visitId) : Task<bool>
+      + ExistsWithVisitIdExceptIdAsync(visitId, id) : Task<bool>
+    }
+    
+    interface "<<port>>\nIStaffMemberRepository" as IStaffMemberRepository {
+      + GetByIdAsync(id) : Task<StaffMember>
+      + GetAllAsync() : Task<List<StaffMember>>
+    }
+    
+    interface "<<port>>\nIResourceRepository" as IResourceRepository {
+      + GetByIdAsync(id) : Task<Resource>
+      + GetByCodeAsync(code) : Task<Resource>
+    }
+    
+    interface "<<port>>\nIUnitOfWork" as IUnitOfWork {
+      + CommitAsync() : Task<int>
+    }
+  }
+}
+
+' ========== DOMAIN LAYER ==========
+package "Domain.Vessels.VesselVisits (Core)" as DOMAIN {
+  
+  package "Aggregate" {
+    class VesselVisit <<aggregate root>> {
+      - Id : VesselVisitId
+      - VisitId : string
+      - ETA : DateTime
+      - ETD : DateTime
+      - VisitStatus : VisitStatusEnum
+      - RejectionReason : string
+      - DecisionLogs : IEnumerable<DecisionLog>
+      - CargoManifestLoading : CargoManifest
+      - CargoManifestUnloading : CargoManifest
+      - VesselId : VesselId
+      - DockId : DockId
+      - ShippingAgentRepresentativeId : ShippingAgentRepresentativeId
+      - StaffMembers : List<StaffMember>
+      - Resources : List<Resource>
+      + <<constructor>> VesselVisit(visitId, eta, etd, status, ...)
+      + ChangeVisitId(visitId) : void
+      + ChangeETA(eta) : void
+      + ChangeETD(etd) : void
+      + ChangeVisitStatus(status, reason) : void
+      + ChangeRejectionReason(reason) : void
+      + AddDecisionLog(log) : void
+      + ChangeDecisionLogs(logs) : void
+      + ChangeCargoManifestLoading(manifest) : void
+      + ChangeCargoManifestUnloading(manifest) : void
+      + AssignVessel(vessel) : void
+      + AssignDock(dock) : void
+      + AddStaffMember(staff) : void
+      + RemoveStaffMember(staff) : void
+      + ChangeStaffMembers(staff) : void
+      + AddResource(resource) : void
+      + RemoveResource(resource) : void
+      + ChangeResources(resources) : void
+    }
+  }
+  
+  package "Value Objects" {
+    class VesselVisitId <<value object>> {
+      - Value : Guid
+      + <<constructor>> VesselVisitId(value)
+      + AsGuid() : Guid
+      + AsString() : string
+    }
+    
+    class DecisionLog <<value object>> {
+      + Timestamp : DateTime
+      + DecisionStatus : VisitStatusEnum
+      + OfficerId : string
+      + <<constructor>> DecisionLog(timestamp, status, officerId)
+      + Validate() : void
+    }
+    
+    class CargoManifest <<value object>> {
+      + Containers : List<Container>
+      + TotalTEU : int
+      + <<constructor>> CargoManifest(containers)
+      + Validate() : void
+    }
+    
+    enum VisitStatusEnum {
+      InProgress = 1
+      Submitted = 2
+      Approved = 3
+      Rejected = 4
+    }
+  }
+}
+
+' ========== INFRASTRUCTURE LAYER ==========
+package "Infrastructure.Vessels" as INFRASTRUCTURE {
+  class VesselVisitRepository {
+    - _context : PortManagementDbContext
+    + <<constructor>> VesselVisitRepository(context)
+    + GetAllAsync() : Task<List<VesselVisit>>
+    + GetByIdAsync(id) : Task<VesselVisit>
+    + AddAsync(vesselVisit) : Task<VesselVisit>
+    + ExistsWithVisitIdAsync(visitId) : Task<bool>
+    + ExistsWithVisitIdExceptIdAsync(visitId, id) : Task<bool>
+  }
+  
+  class PortManagementDbContext {
+    + VesselVisits : DbSet<VesselVisit>
+    + StaffMembers : DbSet<StaffMember>
+    + Resources : DbSet<Resource>
+    + <<constructor>> PortManagementDbContext(options)
+    + OnModelCreating(builder) : void
+  }
+}
+
+' ========== RELATIONSHIPS ==========
+VesselVisitsController --> VesselVisitService
+VesselVisitService --> IVesselVisitRepository
+VesselVisitService --> IStaffMemberRepository
+VesselVisitService --> IResourceRepository
+VesselVisitService --> IUnitOfWork
+VesselVisitService --> VesselVisit
+VesselVisitService --> VesselVisitDto
+
+VesselVisitRepository .up.|> IVesselVisitRepository
+VesselVisitRepository --> PortManagementDbContext
+VesselVisitRepository --> VesselVisit
+
+VesselVisit *--> VesselVisitId
+VesselVisit *--> "0..*" DecisionLog
+VesselVisit *--> "0..2" CargoManifest
+VesselVisit --> VisitStatusEnum
+VesselVisit --> "0..*" StaffMember
+VesselVisit --> "0..*" Resource
+
+note right of VesselVisit
+  **Key Methods for US 2.2.9:**
+  • ChangeETA(DateTime eta)
+    - Validates: eta < this.ETD
+    - Throws ArgumentException if invalid
+  
+  • ChangeETD(DateTime etd)
+    - Validates: this.ETA < etd
+    - Throws ArgumentException if invalid
+  
+  • ChangeCargoManifestLoading/Unloading(CargoManifest)
+    - Calls manifest?.Validate()
+    - Accepts null for optional manifests
+  
+  • ChangeStaffMembers(List<StaffMember>)
+    - Replaces entire collection
+    - Updates junction table
+  
+  • ChangeResources(List<Resource>)
+    - Replaces entire collection
+    - Updates junction table
+  
+  • ChangeVisitStatus(VisitStatusEnum, string)
+    - Validates status transition
+    - Requires reason for Rejected
+end note
+
+note right of VesselVisitService
+  **UpdateAsync Flow:**
+  1. GetByIdAsync(id) - retrieve visit
+  2. Validate: visit != null
+  3. Validate: visit.VisitStatus == InProgress
+  4. ExistsWithVisitIdExceptIdAsync() - uniqueness
+  5. Call domain methods (ChangeETA, etc.)
+  6. Retrieve StaffMembers by IDs
+  7. Retrieve Resources by IDs/Codes
+  8. ChangeStaffMembers(newList)
+  9. ChangeResources(newList)
+  10. unitOfWork.CommitAsync()
+  11. Return ToDto(visit)
+end note
+
+@enduml

@@ -1,0 +1,119 @@
+@startuml PhysicalView_Level4
+title US 2.2.10 - View Vessel Visit Notification Status\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "VesselVisitsController" as CTRL
+    component "VesselVisitService" as SVC
+    component "VesselVisit Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "VesselVisitRepository" as REPO
+    component "ShippingAgentOrganizationRepository" as ORG_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VisitId (nvarchar(50), unique)\n- ETA (datetime2)\n- ETD (datetime2)\n- VisitStatus (int)\n- RejectionReason (nvarchar(500))\n- VesselId (uniqueidentifier, FK)\n- DockId (uniqueidentifier, FK, nullable)\n- ShippingAgentRepresentativeId (FK)" as TBL_VISITS
+      
+      collections "**DecisionLogs**\n- VesselVisitId (FK)\n- Timestamp (datetime2)\n- DecisionStatus (int)\n- OfficerId (nvarchar(50))" as TBL_LOGS
+      
+      collections "**Docks**\n- Id (uniqueidentifier, PK)\n- DockId (nvarchar(50))\n- DockName (nvarchar(150))" as TBL_DOCKS
+      
+      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- Name (nvarchar(150))\n- ShippingAgentOrganizationId (FK)" as TBL_REPS
+      
+      collections "**ShippingAgentOrganizations**\n- Id (uniqueidentifier, PK)\n- OrganizationName (nvarchar(150))" as TBL_ORGS
+      
+      collections "**Vessels**\n- Id (uniqueidentifier, PK)\n- VesselName (nvarchar(150))\n- IMOCode (nvarchar(20))" as TBL_VESSELS
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS\n(GET with filters)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> ORG_REPO
+REPO -down-> CTX
+ORG_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_VISITS : ADO.NET\nSQL queries with JOINs
+CTX -down-> TBL_LOGS
+CTX -down-> TBL_DOCKS
+CTX -down-> TBL_REPS
+CTX -down-> TBL_ORGS
+CTX -down-> TBL_VESSELS
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints with query params
+  - Filter logic execution
+  - Multi-criteria search
+  - Organization-based filtering
+  - Status-based queries
+  - Time range filtering
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM with eager loading
+  - Include() for related entities
+  - Complex LINQ queries
+  - GetAllAsync() with filters
+  - GetByRepresentativeIdAsync()
+  - GetRepresentativesByOrganizationIdAsync()
+  - SearchAsync() with multiple params
+end note
+
+note right of SCHEMA
+  **Database Schema (US 2.2.10)**
+  VesselVisits table:
+  - VisitStatus enum: 
+    1=InProgress (being edited)
+    2=Submitted (pending PA review)
+    3=Approved (with DockId assigned)
+    4=Rejected (with RejectionReason)
+  
+  DecisionLogs:
+  - Audit trail for all status changes
+  - Timestamp + OfficerId for PA decisions
+  
+  Query patterns:
+  - Filter by Status: WHERE VisitStatus = @status
+  - Filter by Vessel: JOIN Vessels ON VesselId
+  - Filter by Time: WHERE ETA BETWEEN @start AND @end
+  - Filter by Rep: WHERE ShippingAgentRepresentativeId
+  - Organization filter: JOIN through Representatives
+    to Organizations
+  
+  Returns:
+  - Visit with all details
+  - Assigned Dock (if Approved)
+  - Rejection Reason (if Rejected)
+  - Complete Decision Log history
+  - Representative and Organization info
+  
+  Indexes: IX_VisitStatus, IX_ETA, IX_RepresentativeId
+  Constraints: FK_VesselVisits_Vessels,
+    FK_VesselVisits_Docks,
+    FK_VesselVisits_Representatives
+end note
+
+@enduml

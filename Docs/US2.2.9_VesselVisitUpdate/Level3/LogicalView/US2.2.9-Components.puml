@@ -1,0 +1,108 @@
+@startuml VesselVisitUpdate_Level3
+title N3-VL — Vessel Visit Update Module (US 2.2.9) — Vista Lógica
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 15
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+' ===== External API / Driver Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+  database "Database\n(SQL Server)" as Database
+}
+
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "VesselVisitsController\n(Presentation)" as Ctrl
+  component "VesselVisitRepositoryImpl\n(implements IRepository)" as RepoImpl
+  component "StaffMemberRepositoryImpl\n(implements IStaffMemberRepository)" as StaffRepoImpl
+  component "ResourceRepositoryImpl\n(implements IResourceRepository)" as ResRepoImpl
+  component "DTO Mapper\n(VesselVisitDto <-> Domain)" as Mapper
+}
+
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "VesselVisitService\n• GetByIdAsync()\n• UpdateAsync()\n• ValidateChanges()\n(manages visit lifecycle)" as Service
+  component "IVesselVisitRepository\n(interface/port)" as RepoPort
+  component "IStaffMemberRepository\n(interface/port)" as StaffRepoPort
+  component "IResourceRepository\n(interface/port)" as ResRepoPort
+  component "IUnitOfWork\n(interface/port)" as UoWPort
+}
+
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "VesselVisit\n(Aggregate Root)" as VesselVisit
+  component "CargoManifest\n(Value Object)" as CargoManifest
+  component "DecisionLog\n(Value Object)" as DecisionLog
+  component "VisitStatusEnum\n(Enum)" as VisitStatus
+  component "VesselVisitId\n(Value Object)" as VesselVisitId
+  component "StaffMember\n(Entity)" as StaffMember
+  component "Resource\n(Entity)" as Resource
+}
+
+' ===== Dependencies (inward only) =====
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> StaffRepoPort : uses
+Service --> ResRepoPort : uses
+Service --> UoWPort : uses
+Service --> VesselVisit : updates
+RepoImpl .up.|> RepoPort : implements
+StaffRepoImpl .up.|> StaffRepoPort : implements
+ResRepoImpl .up.|> ResRepoPort : implements
+RepoImpl --> VesselVisit : persists
+RepoImpl --> Persistence : delegates to
+StaffRepoImpl --> Persistence : delegates to
+ResRepoImpl --> Persistence : delegates to
+Routing --> Ctrl
+Persistence --> Database
+Mapper --> VesselVisit : maps
+VesselVisit *--> VesselVisitId : id
+VesselVisit *--> CargoManifest : has 2
+VesselVisit *--> DecisionLog : has many
+VesselVisit --> VisitStatus : has
+VesselVisit --> StaffMember : many-to-many
+VesselVisit --> Resource : many-to-many
+
+note right of Service
+  **Application Service**
+  - Orchestrates update workflow
+  - Enforces business rules:
+    • Only InProgress visits can be updated
+    • ETA must be before ETD
+    • Cargo manifests must be valid
+    • Staff/Resources must exist
+  - Manages junction table updates
+  - Coordinates Unit of Work
+end note
+
+note right of VesselVisit
+  **Domain Aggregate**
+  - ChangeETA()
+  - ChangeETD()
+  - ChangeCargoManifestLoading()
+  - ChangeCargoManifestUnloading()
+  - ChangeStaffMembers()
+  - ChangeResources()
+  - ChangeVisitStatus()
+  - Invariants protected
+end note
+
+note right of CargoManifest
+  **Value Object**
+  - Containers list
+  - TotalTEU
+  - Validate() method
+  - Immutable
+end note
+
+@enduml
