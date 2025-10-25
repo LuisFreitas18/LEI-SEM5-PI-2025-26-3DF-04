@@ -1,0 +1,963 @@
+{
+	"info": {
+		"_postman_id": "1138ec89-fb00-47f6-8f5d-df79f9d6623a",
+		"name": "VesselRecords",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "48873118",
+		"_collection_link": "https://technical-technologist-53667821-1025499.postman.co/workspace/LEI-SEM5-PI-2025-26-3DF-04's-Wo~8e43cd1a-b2f1-4440-814c-13e0b81d9d7b/collection/48873118-1138ec89-fb00-47f6-8f5d-df79f9d6623a?action=share&source=collection_link&creator=48873118"
+	},
+	"item": [
+		{
+			"name": "Setup VesselTypes",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeName\", \"Type for Vessel1\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeDescription\", \"Basic cargo vessel\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselCapacityTEU\", 1000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"operationalConstraints\").that.is.not.null;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"No vessels are assigned to the type\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vessels\");\r",
+							"    pm.expect(jsonData.vessels).to.be.an(\"array\").that.is.empty;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"vesselType-forVessel1\", jsonData.id);\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Type for Vessel1\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup Vessels-1",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselName\", \"Pacific Star\");\r",
+							"    pm.expect(jsonData).to.have.property(\"imoNumber\", \"9074729\");\r",
+							"    pm.expect(jsonData).to.have.property(\"owner\", \"Ocean Transport Co.\");\r",
+							"    pm.expect(jsonData).to.have.property(\"captain\").that.is.not.null;\r",
+							"    pm.expect(jsonData).to.have.property(\"crew\").that.is.not.null;\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeId\").that.is.not.null;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"vessel1\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"Pacific Star\",\r\n  \"imoNumber\": \"9074729\",\r\n  \"owner\": \"Ocean Transport Co.\",\r\n  \"captain\": {\r\n    \"name\": \"Captain Lisa Anderson\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [\r\n    {\r\n      \"name\": \"Erik Larsson\",\r\n      \"role\": \"Chief Engineer\"\r\n    }\r\n  ],\r\n  \"safetyCrew\": [],\r\n  \"vesselTypeId\": \"{{vesselType-forVessel1}}\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup Vessels-2",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselName\", \"MSC Mediterranean\");\r",
+							"    pm.expect(jsonData).to.have.property(\"imoNumber\", \"9876543\");\r",
+							"    pm.expect(jsonData).to.have.property(\"owner\", \"Mediterranean Shipping Company\");\r",
+							"    pm.expect(jsonData).to.have.property(\"captain\").that.is.not.null;\r",
+							"    pm.expect(jsonData).to.have.property(\"crew\").that.is.not.null;\r",
+							"    pm.expect(jsonData).to.have.property(\"safetyCrew\").that.is.not.null;\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeId\").that.is.not.null;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"vessel2\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"MSC Mediterranean\",\r\n  \"imoNumber\": \"9876543\",\r\n  \"owner\": \"Mediterranean Shipping Company\",\r\n  \"captain\": {\r\n    \"name\": \"Captain Francesco Rossi\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [\r\n    {\r\n      \"name\": \"Erik Larsson\",\r\n      \"role\": \"Chief Engineer\"\r\n    },\r\n    {\r\n      \"name\": \"Yuki Tanaka\",\r\n      \"role\": \"First Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Carlos Rodriguez\",\r\n      \"role\": \"Second Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Hans Mueller\",\r\n      \"role\": \"Electrician\"\r\n    },\r\n    {\r\n      \"name\": \"Jose Silva\",\r\n      \"role\": \"Cook\"\r\n    }\r\n  ],\r\n  \"safetyCrew\": [\r\n    {\r\n      \"name\": \"Dr. Anna Kowalski\",\r\n      \"role\": \"Medical Officer\"\r\n    }\r\n  ],\r\n  \"vesselTypeId\": \"550e8400-e29b-41d4-a716-446655440002\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessel-SameImoNumber",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"Pacific Star\",\r\n  \"imoNumber\": \"9876543\",\r\n  \"owner\": \"Mediterranean Shipping Company\",\r\n  \"captain\": {\r\n    \"name\": \"Captain Francesco Rossi\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [\r\n    {\r\n      \"name\": \"Erik Larsson\",\r\n      \"role\": \"Chief Engineer\"\r\n    },\r\n    {\r\n      \"name\": \"Yuki Tanaka\",\r\n      \"role\": \"First Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Carlos Rodriguez\",\r\n      \"role\": \"Second Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Hans Mueller\",\r\n      \"role\": \"Electrician\"\r\n    },\r\n    {\r\n      \"name\": \"Jose Silva\",\r\n      \"role\": \"Cook\"\r\n    }\r\n  ],\r\n  \"safetyCrew\": [\r\n    {\r\n      \"name\": \"Dr. Anna Kowalski\",\r\n      \"role\": \"Medical Officer\"\r\n    }\r\n  ],\r\n  \"vesselTypeId\": \"550e8400-e29b-41d4-a716-446655440002\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-InvalidPersonnel",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Invalid Data'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Invalid Data\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'Name is required' field\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.eql(\"Name is required\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"MSC Mediterranean Vessel\",\r\n  \"imoNumber\": \"1111117\",\r\n  \"owner\": \"Mediterranean Shipping Company\",\r\n  \"captain\": {\r\n    \"name\": \"\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [\r\n    {\r\n      \"name\": \"Erik Larsson\",\r\n      \"role\": \"Chief Engineer\"\r\n    },\r\n    {\r\n      \"name\": \"Yuki Tanaka\",\r\n      \"role\": \"First Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Carlos Rodriguez\",\r\n      \"role\": \"Second Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Hans Mueller\",\r\n      \"role\": \"Electrician\"\r\n    },\r\n    {\r\n      \"name\": \"Jose Silva\",\r\n      \"role\": \"Cook\"\r\n    }\r\n  ],\r\n  \"safetyCrew\": [\r\n    {\r\n      \"name\": \"Dr. Anna Kowalski\",\r\n      \"role\": \"Medical Officer\"\r\n    }\r\n  ],\r\n  \"vesselTypeId\": \"550e8400-e29b-41d4-a716-446655440002\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-MissingPersonnel",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'At least one crew member is required'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"At least one crew member is required\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Details contains 'BusinessRule violation occurred.'\", function () {\r",
+							"    pm.expect(pm.response.json().details).to.include(\"BusinessRule violation occurred.\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"MSC Mediterranean Vessel\",\r\n  \"imoNumber\": \"1111117\",\r\n  \"owner\": \"Mediterranean Shipping Company\",\r\n  \"captain\": {\r\n    \"name\": \"\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [],\r\n  \"safetyCrew\": [\r\n    {\r\n      \"name\": \"Dr. Anna Kowalski\",\r\n      \"role\": \"Medical Officer\"\r\n    }\r\n  ],\r\n  \"vesselTypeId\": \"550e8400-e29b-41d4-a716-446655440002\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-InvalidImoNumber",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'IMO Number has an invalid check digit'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"IMO Number has an invalid check digit\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Details contains 'BusinessRule violation occurred.'\", function () {\r",
+							"    pm.expect(pm.response.json().details).to.include(\"BusinessRule violation occurred.\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselName\": \"MSC Mediterranean\",\r\n  \"imoNumber\": \"1234560\",\r\n  \"owner\": \"Mediterranean Shipping Company\",\r\n  \"captain\": {\r\n    \"name\": \"Captain Francesco Rossi\",\r\n    \"role\": \"Master\"\r\n  },\r\n  \"crew\": [\r\n    {\r\n      \"name\": \"Erik Larsson\",\r\n      \"role\": \"Chief Engineer\"\r\n    },\r\n    {\r\n      \"name\": \"Yuki Tanaka\",\r\n      \"role\": \"First Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Carlos Rodriguez\",\r\n      \"role\": \"Second Officer\"\r\n    },\r\n    {\r\n      \"name\": \"Hans Mueller\",\r\n      \"role\": \"Electrician\"\r\n    },\r\n    {\r\n      \"name\": \"Jose Silva\",\r\n      \"role\": \"Cook\"\r\n    }\r\n  ],\r\n  \"safetyCrew\": [\r\n    {\r\n      \"name\": \"Dr. Anna Kowalski\",\r\n      \"role\": \"Medical Officer\"\r\n    }\r\n  ],\r\n  \"vesselTypeId\": \"550e8400-e29b-41d4-a716-446655440002\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response is an array\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response array is not empty\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData.length).to.be.above(0);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Each vessel type has expected properties\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    jsonData.forEach(v => {\r",
+							"        pm.expect(v).to.have.all.keys(\r",
+							"            \"id\",\r",
+							"            \"vesselName\",\r",
+							"            \"imoNumber\",\r",
+							"            \"owner\",\r",
+							"            \"captain\",\r",
+							"            \"crew\",\r",
+							"            \"safetyCrew\",\r",
+							"            \"vesselTypeId\",\r",
+							"            \"vesselVisits\",\r",
+							"        );\r",
+							"        pm.expect(v.crew).to.be.an(\"array\");\r",
+							"        pm.expect(v.safetyCrew).to.be.an(\"array\");\r",
+							"    });\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-GetById-Found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"vessel1\");\r",
+							"pm.test(\"Returned vessel has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselName\",\r",
+							"        \"imoNumber\",\r",
+							"        \"owner\",\r",
+							"        \"captain\",\r",
+							"        \"crew\",\r",
+							"        \"safetyCrew\",\r",
+							"        \"vesselTypeId\",\r",
+							"        \"vesselVisits\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselName).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.imoNumber).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.owner).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.captain).to.be.an(\"object\");\r",
+							"    pm.expect(jsonData.crew).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.safetyCrew).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.vesselTypeId).to.be.a(\"object\");\r",
+							"    pm.expect(jsonData.vesselVisits).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels/{{vessel1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels",
+						"{{vessel1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-Filtered",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response is an array with at least one vessel\", function () {\r",
+							"    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;\r",
+							"});\r",
+							"\r",
+							"const vessel = jsonData[0];\r",
+							"\r",
+							"pm.test(\"Returned vessel has the expected imoNumber\", function () {\r",
+							"    pm.expect(vessel.imoNumber).to.eql(\"9074729\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Returned vessel has the expected vesselName\", function () {\r",
+							"    pm.expect(vessel.vesselName).to.eql(\"Pacific Star\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Returned vessel has the expected owner\", function () {\r",
+							"    pm.expect(vessel.owner).to.eql(\"Ocean Transport Co.\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(vessel).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselName\",\r",
+							"        \"imoNumber\",\r",
+							"        \"owner\",\r",
+							"        \"captain\",\r",
+							"        \"crew\",\r",
+							"        \"safetyCrew\",\r",
+							"        \"vesselTypeId\",\r",
+							"        \"vesselVisits\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(vessel.id).to.be.a(\"string\");\r",
+							"    pm.expect(vessel.vesselName).to.be.a(\"string\");\r",
+							"    pm.expect(vessel.imoNumber).to.be.a(\"string\");\r",
+							"    pm.expect(vessel.owner).to.be.a(\"string\");\r",
+							"    pm.expect(vessel.captain).to.be.an(\"object\");\r",
+							"    pm.expect(vessel.crew).to.be.an(\"array\");\r",
+							"    pm.expect(vessel.safetyCrew).to.be.an(\"array\");\r",
+							"    pm.expect(vessel.vesselTypeId).to.be.a(\"object\");\r",
+							"    pm.expect(vessel.vesselVisits).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels?imoNumber=9074729&name=Pacific Star&owner=Ocean Transport Co.",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					],
+					"query": [
+						{
+							"key": "imoNumber",
+							"value": "9074729"
+						},
+						{
+							"key": "name",
+							"value": "Pacific Star"
+						},
+						{
+							"key": "owner",
+							"value": "Ocean Transport Co."
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Returned vessel has the attributes updated\", function () {\r",
+							"    pm.expect(jsonData.vesselName).to.eql(\"New Vessel\");\r",
+							"    pm.expect(jsonData.imoNumber).to.eql(\"1234567\");\r",
+							"    pm.expect(jsonData.owner).to.eql(\"New Owner\");\r",
+							"});\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"vessel1\");\r",
+							"pm.test(\"Returned vessel has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselName\",\r",
+							"        \"imoNumber\",\r",
+							"        \"owner\",\r",
+							"        \"captain\",\r",
+							"        \"crew\",\r",
+							"        \"safetyCrew\",\r",
+							"        \"vesselTypeId\",\r",
+							"        \"vesselVisits\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselName).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.imoNumber).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.owner).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.captain).to.be.an(\"object\");\r",
+							"    pm.expect(jsonData.crew).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.safetyCrew).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.vesselTypeId).to.be.a(\"object\");\r",
+							"    pm.expect(jsonData.vesselVisits).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"vesselName\": \"New Vessel\",\r\n    \"imoNumber\": \"1234567\",\r\n    \"owner\": \"New Owner\",\r\n    \"captain\": {\r\n        \"name\": \"Captain Lisa Anderson\",\r\n        \"role\": \"Master\"\r\n    },\r\n    \"crew\": [\r\n        {\r\n            \"name\": \"Erik Larsson\",\r\n            \"role\": \"Chief Engineer\"\r\n        }\r\n    ],\r\n    \"safetyCrew\": [],\r\n    \"vesselTypeId\": {\r\n        \"value\": \"bf6ebac7-b28c-4def-846d-632bf6765b7a\"\r\n    },\r\n    \"vesselVisits\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels/{{vessel1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels",
+						"{{vessel1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-ImoNumberExists",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"vesselName\": \"New Vessel\",\r\n    \"imoNumber\": \"9876543\",\r\n    \"owner\": \"New Owner\",\r\n    \"captain\": {\r\n        \"name\": \"Captain Lisa Anderson\",\r\n        \"role\": \"Master\"\r\n    },\r\n    \"crew\": [\r\n        {\r\n            \"name\": \"Erik Larsson\",\r\n            \"role\": \"Chief Engineer\"\r\n        }\r\n    ],\r\n    \"safetyCrew\": [],\r\n    \"vesselTypeId\": {\r\n        \"value\": \"bf6ebac7-b28c-4def-846d-632bf6765b7a\"\r\n    },\r\n    \"vesselVisits\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels/{{vessel1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels",
+						"{{vessel1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels/{{vessel1}}/hard",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels",
+						"{{vessel1}}",
+						"hard"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Vessels-GetById-NotFound",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 404\", function () {\r",
+							"    pm.response.to.have.status(404);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Vessel not found'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Vessel not found\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels/{{vessel1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels",
+						"{{vessel1}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

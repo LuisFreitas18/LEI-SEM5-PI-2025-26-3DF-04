@@ -1,0 +1,962 @@
+{
+	"info": {
+		"_postman_id": "ca47bfa5-d1a8-43d9-96e5-720c50209978",
+		"name": "StorageAreas",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "48873118",
+		"_collection_link": "https://technical-technologist-53667821-1025499.postman.co/workspace/LEI-SEM5-PI-2025-26-3DF-04's-Wo~8e43cd1a-b2f1-4440-814c-13e0b81d9d7b/collection/48873118-ca47bfa5-d1a8-43d9-96e5-720c50209978?action=share&source=collection_link&creator=48873118"
+	},
+	"item": [
+		{
+			"name": "Setup Docks-1",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const jsonData = pm.response.json();\r",
+							"pm.globals.set(\"dock-forStorageArea1\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"dockName\": \"Dock Alpha-1\",\r\n  \"dockLocation\": \"North Terminal Berth 1\",\r\n  \"length\": 400.0,\r\n  \"depth\": 18.0,\r\n  \"maxDraft\": 16.5,\r\n  \"storageAreas\": [],\r\n  \"vesselTypes\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Docks",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Docks"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup Docks-2",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const jsonData = pm.response.json();\r",
+							"pm.globals.set(\"dock-forStorageArea2\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"dockName\": \"Dock Alpha-2\",\r\n  \"dockLocation\": \"North Terminal Berth 1\",\r\n  \"length\": 400.0,\r\n  \"depth\": 18.0,\r\n  \"maxDraft\": 16.5,\r\n  \"storageAreas\": [],\r\n  \"vesselTypes\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Docks",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Docks"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-NoDocksAssigned",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"areaId\", \"SA-001\");\r",
+							"    pm.expect(jsonData).to.have.property(\"maxCapacityTEU\", 5000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"currentOccupancyTEU\", 1250.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"location\", \"North Terminal Block A\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"No docks are assigned to the area\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"docks\");\r",
+							"    pm.expect(jsonData.docks).to.be.an(\"array\").that.is.empty;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"storageAreaId-NoDocks\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-001\",\r\n  \"maxCapacityTEU\": 5000.0,\r\n  \"currentOccupancyTEU\": 1250.0,\r\n  \"location\": \"North Terminal Block A\",\r\n  \"storageType\": \"Yard\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-SameAreaId",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-001\",\r\n  \"maxCapacityTEU\": 6000.0,\r\n  \"currentOccupancyTEU\": 1250.0,\r\n  \"location\": \"North Terminal Block A\",\r\n  \"storageType\": \"Yard\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-OccupancyExceedsCapacity",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'CurrentOccupancyTEU cannot exceed MaxCapacityTEU'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"CurrentOccupancyTEU cannot exceed MaxCapacityTEU\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Details contains 'BusinessRule violation'\", function () {\r",
+							"    pm.expect(pm.response.json().details).to.include(\"BusinessRule violation\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-002\",\r\n  \"maxCapacityTEU\": 6000.0,\r\n  \"currentOccupancyTEU\": 7250.0,\r\n  \"location\": \"North Terminal Block A\",\r\n  \"storageType\": \"Yard\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-AllDocksAssigned",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"areaId\", \"SA-002\");\r",
+							"    pm.expect(jsonData).to.have.property(\"maxCapacityTEU\", 5000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"currentOccupancyTEU\", 1250.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"location\", \"North Terminal Block A\");\r",
+							"});\r",
+							"\r",
+							"const dock1 = pm.globals.get(\"dock-forStorageArea1\");\r",
+							"const dock2 = pm.globals.get(\"dock-forStorageArea2\");\r",
+							"\r",
+							"pm.test(\"All docks are assigned to the area\", function () {\r",
+							"    const dockIds = jsonData.docks.map(d => d.id.value);\r",
+							"    pm.expect(dockIds).to.include(dock1);\r",
+							"    pm.expect(dockIds).to.include(dock2);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"storageAreaId-AllDocks\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-002\",\r\n  \"maxCapacityTEU\": 5000.0,\r\n  \"currentOccupancyTEU\": 1250.0,\r\n  \"location\": \"North Terminal Block A\",\r\n  \"storageType\": \"Yard\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/with-all-docks",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"with-all-docks"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-SelectedDocksAssigned",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created area data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"areaId\", \"SA-003\");\r",
+							"    pm.expect(jsonData).to.have.property(\"maxCapacityTEU\", 5000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"currentOccupancyTEU\", 1250.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"location\", \"North Terminal Block A\");\r",
+							"});\r",
+							"\r",
+							"const dock1 = pm.globals.get(\"dock-forStorageArea1\");\r",
+							"const dock2 = pm.globals.get(\"dock-forStorageArea2\");\r",
+							"\r",
+							"pm.test(\"All docks are assigned to the area\", function () {\r",
+							"    const dockIds = jsonData.docks.map(d => d.id.value);\r",
+							"    pm.expect(dockIds).to.include(dock1);\r",
+							"    pm.expect(dockIds).to.not.include(dock2);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"storageAreaId-SelectedDocks\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-003\",\r\n  \"maxCapacityTEU\": 5000.0,\r\n  \"currentOccupancyTEU\": 1250.0,\r\n  \"location\": \"North Terminal Block A\",\r\n  \"storageType\": \"Yard\",\r\n  \"dockIds\": [\r\n    \"{{dock-forStorageArea1}}\"\r\n  ]\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/with-docks",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"with-docks"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response is an array\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response array is not empty\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData.length).to.be.above(0);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Each storage area has expected properties\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    jsonData.forEach(area => {\r",
+							"        pm.expect(area).to.have.all.keys(\r",
+							"            \"id\",\r",
+							"            \"areaId\",\r",
+							"            \"maxCapacityTEU\",\r",
+							"            \"currentOccupancyTEU\",\r",
+							"            \"location\",\r",
+							"            \"storageType\",\r",
+							"            \"docks\"\r",
+							"        );\r",
+							"        pm.expect(area.docks).to.be.an(\"array\");\r",
+							"    });\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-GetById-Found",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"storageAreaId-NoDocks\");\r",
+							"pm.test(\"Returned storage area has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"areaId\",\r",
+							"        \"maxCapacityTEU\",\r",
+							"        \"currentOccupancyTEU\",\r",
+							"        \"location\",\r",
+							"        \"storageType\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.areaId).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.maxCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.currentOccupancyTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.location).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.storageType).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/{{storageAreaId-NoDocks}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"{{storageAreaId-NoDocks}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-Filtered",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response is an array with at least one storage area\", function () {\r",
+							"    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;\r",
+							"});\r",
+							"\r",
+							"const storageArea = jsonData[0];\r",
+							"\r",
+							"pm.test(\"Returned storage area has the expected AreaId\", function () {\r",
+							"    pm.expect(storageArea.areaId).to.eql(\"SA-001\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(storageArea).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"areaId\",\r",
+							"        \"maxCapacityTEU\",\r",
+							"        \"currentOccupancyTEU\",\r",
+							"        \"location\",\r",
+							"        \"storageType\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(storageArea.id).to.be.a(\"string\");\r",
+							"    pm.expect(storageArea.areaId).to.be.a(\"string\");\r",
+							"    pm.expect(storageArea.maxCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(storageArea.currentOccupancyTEU).to.be.a(\"number\");\r",
+							"    pm.expect(storageArea.location).to.be.a(\"string\");\r",
+							"    pm.expect(storageArea.storageType).to.be.a(\"number\");\r",
+							"    pm.expect(storageArea.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas?areaId=SA-001",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas"
+					],
+					"query": [
+						{
+							"key": "areaId",
+							"value": "SA-001"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Returned storage area has the attributes updated\", function () {\r",
+							"    pm.expect(jsonData.areaId).to.eql(\"SA-005\");\r",
+							"    pm.expect(jsonData.maxCapacityTEU).to.eql(8000.0);\r",
+							"    pm.expect(jsonData.currentOccupancyTEU).to.eql(2000.0);\r",
+							"    pm.expect(jsonData.location).to.eql(\"East Terminal\");\r",
+							"    pm.expect(jsonData.storageType).to.eql(2); // Warehouse\r",
+							"});\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"storageAreaId-NoDocks\");\r",
+							"pm.test(\"Returned storage area has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"areaId\",\r",
+							"        \"maxCapacityTEU\",\r",
+							"        \"currentOccupancyTEU\",\r",
+							"        \"location\",\r",
+							"        \"storageType\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.areaId).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.maxCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.currentOccupancyTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.location).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.storageType).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-005\",\r\n  \"maxCapacityTEU\": 8000.0,\r\n  \"currentOccupancyTEU\": 2000.0,\r\n  \"location\": \"East Terminal\",\r\n  \"storageType\": \"Warehouse\",\r\n  \"docks\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/{{storageAreaId-NoDocks}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"{{storageAreaId-NoDocks}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-AreaIdExists",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"areaId\": \"SA-002\",\r\n  \"maxCapacityTEU\": 8000.0,\r\n  \"currentOccupancyTEU\": 2000.0,\r\n  \"location\": \"East Terminal\",\r\n  \"storageType\": \"Warehouse\",\r\n  \"docks\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/{{storageAreaId-NoDocks}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"{{storageAreaId-NoDocks}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/{{storageAreaId-NoDocks}}/hard",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"{{storageAreaId-NoDocks}}",
+						"hard"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "StorageAreas-GetById-NotFound",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 404\", function () {\r",
+							"    pm.response.to.have.status(404);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'StorageArea not found'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"StorageArea not found\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/StorageAreas/{{storageAreaId-NoDocks}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"StorageAreas",
+						"{{storageAreaId-NoDocks}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

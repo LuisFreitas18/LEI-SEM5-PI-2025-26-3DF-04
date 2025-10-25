@@ -1,0 +1,795 @@
+{
+	"info": {
+		"_postman_id": "a527bd93-2219-415a-af7e-a4939b3ba68b",
+		"name": "VesselTypes",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "48873118",
+		"_collection_link": "https://technical-technologist-53667821-1025499.postman.co/workspace/LEI-SEM5-PI-2025-26-3DF-04's-Wo~8e43cd1a-b2f1-4440-814c-13e0b81d9d7b/collection/48873118-a527bd93-2219-415a-af7e-a4939b3ba68b?action=share&source=collection_link&creator=48873118"
+	},
+	"item": [
+		{
+			"name": "Setup VesselTypes-1",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeName\", \"Cargo Ship\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeDescription\", \"Basic cargo vessel\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselCapacityTEU\", 1000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"operationalConstraints\").that.is.not.null;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"No vessels are assigned to the type\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vessels\");\r",
+							"    pm.expect(jsonData.vessels).to.be.an(\"array\").that.is.empty;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"vesselType1\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Cargo Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup VesselTypes-2",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {\r",
+							"    pm.response.to.have.status(201);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response contains created data\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeName\", \"New Ship\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselTypeDescription\", \"Basic cargo vessel\");\r",
+							"    pm.expect(jsonData).to.have.property(\"vesselCapacityTEU\", 1000.0);\r",
+							"    pm.expect(jsonData).to.have.property(\"operationalConstraints\").that.is.not.null;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"No vessels are assigned to the type\", function () {\r",
+							"    pm.expect(jsonData).to.have.property(\"vessels\");\r",
+							"    pm.expect(jsonData.vessels).to.be.an(\"array\").that.is.empty;\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							"pm.globals.set(\"vesselType2\", jsonData.id);\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"New Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-SameName",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Cargo Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 10,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-InvalidCapacity",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Invalid Data'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Invalid Data\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'Vessel capacity in TEU must be greater than zer'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"Vessel capacity in TEU must be greater than zero\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Sinking Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-InvalidOperationConstraints",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Invalid Data'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Invalid Data\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'MaxBays must be greater than zero. Received: 0'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"MaxBays must be greater than zero. Received: 0\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Sinking Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 0,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response is an array\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response array is not empty\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData.length).to.be.above(0);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Each vessel type has expected properties\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    jsonData.forEach(vt => {\r",
+							"        pm.expect(vt).to.have.all.keys(\r",
+							"            \"id\",\r",
+							"            \"vesselTypeName\",\r",
+							"            \"vesselTypeDescription\",\r",
+							"            \"vesselCapacityTEU\",\r",
+							"            \"operationalConstraints\",\r",
+							"            \"vessels\",\r",
+							"            \"docks\"\r",
+							"        );\r",
+							"        pm.expect(vt.docks).to.be.an(\"array\");\r",
+							"    });\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-GetById-Found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"vesselType1\");\r",
+							"pm.test(\"Returned vessel type has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselTypeName\",\r",
+							"        \"vesselTypeDescription\",\r",
+							"        \"vesselCapacityTEU\",\r",
+							"        \"operationalConstraints\",\r",
+							"        \"vessels\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselTypeName).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselTypeDescription).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.operationalConstraints).to.be.an(\"object\");\r",
+							"    pm.expect(jsonData.vessels).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes/{{vesselType1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes",
+						"{{vesselType1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-Filtered",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Response is an array with at least one vessel type\", function () {\r",
+							"    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;\r",
+							"});\r",
+							"\r",
+							"const vesselType = jsonData[0];\r",
+							"\r",
+							"pm.test(\"Returned vessel type has the expected vesselTypeName\", function () {\r",
+							"    pm.expect(vesselType.vesselTypeName).to.eql(\"Cargo Ship\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(vesselType).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselTypeName\",\r",
+							"        \"vesselTypeDescription\",\r",
+							"        \"vesselCapacityTEU\",\r",
+							"        \"operationalConstraints\",\r",
+							"        \"vessels\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(vesselType.id).to.be.a(\"string\");\r",
+							"    pm.expect(vesselType.vesselTypeName).to.be.a(\"string\");\r",
+							"    pm.expect(vesselType.vesselTypeDescription).to.be.a(\"string\");\r",
+							"    pm.expect(vesselType.vesselCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(vesselType.operationalConstraints).to.be.an(\"object\");\r",
+							"    pm.expect(vesselType.vessels).to.be.an(\"array\");\r",
+							"    pm.expect(vesselType.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes?name=Cargo Ship&description=Basic cargo vessel",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					],
+					"query": [
+						{
+							"key": "name",
+							"value": "Cargo Ship"
+						},
+						{
+							"key": "description",
+							"value": "Basic cargo vessel"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"pm.test(\"Returned vessel type has the attributes updated\", function () {\r",
+							"    pm.expect(jsonData.vesselTypeName).to.eql(\"Updated Ship\");\r",
+							"    pm.expect(jsonData.vesselTypeDescription).to.eql(\"Updated Ship description\");\r",
+							"    pm.expect(jsonData.vesselCapacityTEU).to.eql(2000.0);\r",
+							"});\r",
+							"\r",
+							"const expectedId = pm.globals.get(\"vesselType1\");\r",
+							"pm.test(\"Returned vessel type has the expected ID\", function () {\r",
+							"    pm.expect(jsonData.id).to.eql(expectedId);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response has all expected properties\", function () {\r",
+							"    pm.expect(jsonData).to.have.all.keys(\r",
+							"        \"id\",\r",
+							"        \"vesselTypeName\",\r",
+							"        \"vesselTypeDescription\",\r",
+							"        \"vesselCapacityTEU\",\r",
+							"        \"operationalConstraints\",\r",
+							"        \"vessels\",\r",
+							"        \"docks\"\r",
+							"    );\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Properties have correct types\", function () {\r",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselTypeName).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselTypeDescription).to.be.a(\"string\");\r",
+							"    pm.expect(jsonData.vesselCapacityTEU).to.be.a(\"number\");\r",
+							"    pm.expect(jsonData.operationalConstraints).to.be.an(\"object\");\r",
+							"    pm.expect(jsonData.vessels).to.be.an(\"array\");\r",
+							"    pm.expect(jsonData.docks).to.be.an(\"array\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"Updated Ship\",\r\n  \"vesselTypeDescription\": \"Updated Ship description\",\r\n  \"vesselCapacityTEU\": 2000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes/{{vesselType1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes",
+						"{{vesselType1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-NameExists",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {\r",
+							"    pm.response.to.have.status(400);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'Validation Error'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Message contains 'already exists'\", function () {\r",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"vesselTypeName\": \"New Ship\",\r\n  \"vesselTypeDescription\": \"Basic cargo vessel\",\r\n  \"vesselCapacityTEU\": 1000.0,\r\n  \"operationalConstraints\": {\r\n    \"maxRows\": 10,\r\n    \"maxBays\": 8,\r\n    \"maxTiers\": 4\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes/{{vesselType1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes",
+						"{{vesselType1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes/{{vesselType1}}/hard",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes",
+						"{{vesselType1}}",
+						"hard"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselTypes-GetById-NotFound",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 404\", function () {\r",
+							"    pm.response.to.have.status(404);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Error message is 'VesselType not found'\", function () {\r",
+							"    pm.expect(pm.response.json().error).to.eql(\"VesselType not found\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes/{{vesselType1}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes",
+						"{{vesselType1}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

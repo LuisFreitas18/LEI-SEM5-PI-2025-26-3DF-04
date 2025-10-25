@@ -28,7 +28,7 @@ namespace PortManagement.Infrastructure
         private List<Guid> createdDockIds = new List<Guid>();
         private List<string> createdQualificationIds = new List<string>();
         private List<string> createdResourceIds = new List<string>();
-        private List<Guid> createdStaffMemberIds = new List<Guid>();
+        private List<string> createdStaffMemberIds = new List<string>();
         private List<Guid> createdShippingAgentOrganizationIds = new List<Guid>();
         private List<Guid> createdShippingAgentRepresentativeIds = new List<Guid>();
         private List<Guid> createdVesselIds = new List<Guid>();
@@ -56,7 +56,7 @@ namespace PortManagement.Infrastructure
                     await SeedResources(scope);
                     SeedShippingAgentOrganizations(scope);
                     await SeedShippingAgentRepresentatives(scope);
-                    SeedStaffMembers(scope);
+                    await SeedStaffMembers(scope);
                     await SeedVessels(scope);
                     await SeedVesselVisits(scope);
                 }
@@ -310,12 +310,52 @@ namespace PortManagement.Infrastructure
             }
         }
 
-        private void SeedStaffMembers(IServiceScope scope)
+        private async Task SeedStaffMembers(IServiceScope scope)
         {
             var service = scope.ServiceProvider.GetRequiredService<StaffMemberService>();
 
             _logger.LogInformation("Seeding StaffMembers...");
-            // TODO: Add sample staff members
+
+            var staffMembers = new List<CreatingStaffMemberDto>
+            {
+                // string shortName, string email, string phone, DayOfWeek startDay, DayOfWeek endDay, TimeSpan startHour, TimeSpan endHour, List<string> qualifications
+                new CreatingStaffMemberDto(
+                    "John Doe",
+                    "john.doe@shippingco.com",
+                    "912345678",
+                    DayOfWeek.Monday,
+                    DayOfWeek.Friday,
+                    new TimeSpan(9, 0, 0),
+                    new TimeSpan(17, 0, 0),
+                    new List<string> { "Q-CERT-001", "Q-SAFETY-002" }
+                ),
+
+                new CreatingStaffMemberDto(
+                    "Jane Smith",
+                    "jane.smith@shippingco.com",
+                    "987654321",
+                    DayOfWeek.Monday,
+                    DayOfWeek.Friday,
+                    new TimeSpan(9, 0, 0),
+                    new TimeSpan(17, 0, 0),
+                    new List<string> { "Q-CRANE-003" }
+                ),
+            };
+
+            foreach (var staffMember in staffMembers)
+            {
+                try
+                {
+                    string id = (await service.AddAsync(staffMember)).Id;
+                    createdStaffMemberIds.Add(id);
+                    _logger.LogInformation($"Added StaffMember: {staffMember.ShortName}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"StaffMember {staffMember.ShortName} might already exist: {ex.Message}");
+                }
+            }
+
             _logger.LogInformation("StaffMembers seeding completed");
         }
 

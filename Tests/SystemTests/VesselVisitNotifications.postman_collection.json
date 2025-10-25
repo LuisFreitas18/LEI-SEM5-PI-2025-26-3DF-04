@@ -1,0 +1,1047 @@
+{
+	"info": {
+		"_postman_id": "6139c5f7-c092-46be-ba5d-07e96e8b25b8",
+		"name": "VesselVisitNotifications",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "48873118",
+		"_collection_link": "https://technical-technologist-53667821-1025499.postman.co/workspace/LEI-SEM5-PI-2025-26-3DF-04's-Wo~8e43cd1a-b2f1-4440-814c-13e0b81d9d7b/collection/48873118-6139c5f7-c092-46be-ba5d-07e96e8b25b8?action=share&source=collection_link&creator=48873118"
+	},
+	"item": [
+		{
+			"name": "Setup - Create VesselType",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"VesselType has valid ID\", function () {",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    pm.expect(jsonData.id).to.have.length.above(0);",
+							"});",
+							"",
+							"pm.globals.set(\"vesselTypeId-forVesselVisit\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"vesselTypeName\": \"Container Ship Test\",\n  \"vesselTypeDescription\": \"Large cargo vessel for containers\",\n  \"vesselCapacityTEU\": 1000.0,\n  \"operationalConstraints\": {\n    \"maxRows\": 300,\n    \"maxBays\": 15,\n    \"maxTiers\": 12\n  }\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselTypes",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselTypes"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup - Create Vessel",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Vessel has valid ID\", function () {",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    pm.expect(jsonData.id).to.have.length.above(0);",
+							"});",
+							"",
+							"pm.globals.set(\"vesselId-forVesselVisit\", jsonData.id);"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"vesselName\": \"Atlantic Explorer Test\",\n  \"imoNumber\": \"9074729\",\n  \"owner\": \"Test Shipping Co\",\n  \"captain\": {\n    \"name\": \"Captain Smith\",\n    \"role\": \"Master\"\n  },\n  \"crew\": [\n    {\n      \"name\": \"John Doe\",\n      \"role\": \"Engineer\"\n    }\n  ],\n  \"safetyCrew\": [],\n  \"vesselTypeId\": \"{{vesselTypeId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Vessels",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Vessels"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup - Create ShippingAgentRepresentative",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.globals.set(\"shippingAgentRepId-forVesselVisit\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"John Representative\",\n    \"citizenId\": \"ID123456789\",\n    \"nationality\": \"Portuguese\",\n    \"email\": \"john.rep@testshipping.com\",\n    \"phoneNumber\": \"+351912345678\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/ShippingAgentRepresentatives",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Setup - Create Dock",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Dock has valid ID\", function () {",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    pm.expect(jsonData.id).to.have.length.above(0);",
+							"});",
+							"",
+							"pm.globals.set(\"dockId-forVesselVisit\", jsonData.id);"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"dockName\": \"Test Dock Alpha\",\n  \"dockLocation\": \"North Terminal\",\n  \"length\": 300.0,\n  \"depth\": 15.0,\n  \"maxDraft\": 12.0,\n  \"storageAreas\": [],\n  \"vesselTypes\": []\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/Docks",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"Docks"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-CreateInProgress",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Response contains created visit data\", function () {",
+							"    pm.expect(jsonData).to.have.property(\"visitId\", \"VV-TEST-001\");",
+							"    pm.expect(jsonData).to.have.property(\"visitStatus\", 1);",
+							"});",
+							"",
+							"pm.test(\"ETA is before ETD\", function () {",
+							"    pm.expect(new Date(jsonData.eta)).to.be.below(new Date(jsonData.etd));",
+							"});",
+							"",
+							"pm.test(\"CargoManifestLoading is present\", function () {",
+							"    pm.expect(jsonData).to.have.property(\"cargoManifestLoading\");",
+							"    pm.expect(jsonData.cargoManifestLoading.numberOfContainers).to.eql(2);",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"pm.globals.set(\"vesselVisitId-InProgress\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-001\",\n  \"eta\": \"2025-11-01T08:00:00Z\",\n  \"etd\": \"2025-11-03T18:00:00Z\",\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"MAEU1234567\", \"XTSU1111118\"],\n    \"numberOfContainers\": 2,\n    \"isDangerousCargo\": false,\n    \"cargoType\": 2\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": \"{{vesselId-forVesselVisit}}\",\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": \"{{shippingAgentRepId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-DuplicateVisitId",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test(\"Error message is 'Validation Error'\", function () {",
+							"    pm.expect(pm.response.json().error).to.eql(\"Validation Error\");",
+							"});",
+							"",
+							"pm.test(\"Message contains 'already exists'\", function () {",
+							"    pm.expect(pm.response.json().message).to.include(\"already exists\");",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-001\",\n  \"eta\": \"2025-11-05T08:00:00Z\",\n  \"etd\": \"2025-11-07T18:00:00Z\",\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"HJMU1201323\"],\n    \"numberOfContainers\": 1,\n    \"isDangerousCargo\": false,\n    \"cargoType\": 2\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": \"{{vesselId-forVesselVisit}}\",\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": \"{{shippingAgentRepId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-InvalidETAETD",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test(\"Error message contains validation error\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.error || response.message).to.exist;",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-002\",\n  \"eta\": \"2025-11-10T18:00:00Z\",\n  \"etd\": \"2025-11-08T08:00:00Z\",\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"XTSU1111118\"],\n    \"numberOfContainers\": 1,\n    \"isDangerousCargo\": false,\n    \"cargoType\": 2\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": \"{{vesselId-forVesselVisit}}\",\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": \"{{shippingAgentRepId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-InvalidContainerISO",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test(\"Error message contains validation error\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.error || response.message).to.exist;",
+							"});",
+							"",
+							"pm.test(\"Message contains 'invalid check digit'\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.message).to.include('invalid check digit');",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-010\",\n  \"eta\": \"2025-11-01T08:00:00Z\",\n  \"etd\": \"2025-11-03T18:00:00Z\",\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"CMAU9876543\"],\n    \"numberOfContainers\": 1,\n    \"isDangerousCargo\": false,\n    \"cargoType\": 2\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": \"{{vesselId-forVesselVisit}}\",\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": \"{{shippingAgentRepId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-GetAll",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response is an array\", function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.be.an(\"array\");",
+							"});",
+							"",
+							"pm.test(\"Response array is not empty\", function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.length).to.be.above(0);",
+							"});",
+							"",
+							"pm.test(\"Each vessel visit has expected properties\", function () {",
+							"    const jsonData = pm.response.json();",
+							"    jsonData.forEach(visit => {",
+							"        pm.expect(visit).to.have.property(\"id\");",
+							"        pm.expect(visit).to.have.property(\"visitId\");",
+							"        pm.expect(visit).to.have.property(\"eta\");",
+							"        pm.expect(visit).to.have.property(\"etd\");",
+							"        pm.expect(visit).to.have.property(\"visitStatus\");",
+							"    });",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-GetById-Found",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"const expectedId = pm.globals.get(\"vesselVisitId-InProgress\");",
+							"",
+							"pm.test(\"Returned vessel visit has the expected ID\", function () {",
+							"    pm.expect(jsonData.id).to.eql(expectedId);",
+							"});",
+							"",
+							"pm.test(\"Response has all expected properties\", function () {",
+							"    pm.expect(jsonData).to.have.property(\"visitId\");",
+							"    pm.expect(jsonData).to.have.property(\"eta\");",
+							"    pm.expect(jsonData).to.have.property(\"etd\");",
+							"    pm.expect(jsonData).to.have.property(\"visitStatus\");",
+							"    pm.expect(jsonData).to.have.property(\"vesselId\");",
+							"});",
+							"",
+							"pm.test(\"Properties have correct types\", function () {",
+							"    pm.expect(jsonData.id).to.be.a(\"string\");",
+							"    pm.expect(jsonData.visitId).to.be.a(\"string\");",
+							"    pm.expect(jsonData.visitStatus).to.be.a(\"number\");",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-InProgress}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-InProgress}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-FilterByStatus",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Response is an array with at least one visit\", function () {",
+							"    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"All visits have InProgress status\", function () {",
+							"    jsonData.forEach(visit => {",
+							"        pm.expect(visit.visitStatus).to.eql(1);",
+							"    });",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits?status=InProgress",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					],
+					"query": [
+						{
+							"key": "status",
+							"value": "InProgress"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-ApproveVisit",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Visit status is now Approved\", function () {",
+							"    pm.expect(jsonData.visitStatus).to.eql(3);",
+							"});",
+							"",
+							"pm.test(\"Dock is assigned\", function () {",
+							"    pm.expect(jsonData.dockId).to.exist;",
+							"});",
+							"",
+							"pm.test(\"Decision log is added\", function () {",
+							"    pm.expect(jsonData.decisionLogs).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"vesselVisitId\": \"{{vesselVisitId-InProgress}}\",\n  \"dockId\": \"{{dockId-forVesselVisit}}\",\n  \"officerId\": \"OFF-001\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-InProgress}}/approve",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-InProgress}}",
+						"approve"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-CreateForRejection",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 201\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Response contains created visit data\", function () {",
+							"    pm.expect(jsonData).to.have.property(\"visitId\", \"VV-TEST-003\");",
+							"    pm.expect(jsonData).to.have.property(\"visitStatus\", 1);",
+							"});",
+							"",
+							"pm.globals.set(\"vesselVisitId-ForRejection\", jsonData.id);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-003\",\n  \"eta\": \"2025-11-15T08:00:00Z\",\n  \"etd\": \"2025-11-17T18:00:00Z\",\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"MAEU1234567\"],\n    \"numberOfContainers\": 1,\n    \"isDangerousCargo\": true,\n    \"cargoType\": 3\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": \"{{vesselId-forVesselVisit}}\",\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": \"{{shippingAgentRepId-forVesselVisit}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-RejectVisit",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Visit status is now Rejected\", function () {",
+							"    pm.expect(jsonData.visitStatus).to.eql(4);",
+							"});",
+							"",
+							"pm.test(\"Rejection reason is provided\", function () {",
+							"    pm.expect(jsonData.rejectionReason).to.exist;",
+							"    pm.expect(jsonData.rejectionReason).to.include(\"Hazardous cargo\");",
+							"});",
+							"",
+							"pm.test(\"Decision log is added\", function () {",
+							"    pm.expect(jsonData.decisionLogs).to.be.an(\"array\").that.is.not.empty;",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"vesselVisitId\": \"{{vesselVisitId-ForRejection}}\",\n  \"rejectionReason\": \"Hazardous cargo documentation incomplete\",\n  \"officerId\": \"OFF-002\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-ForRejection}}/reject",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-ForRejection}}",
+						"reject"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-UpdateVisit",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"ETA is updated\", function () {",
+							"    pm.expect(jsonData.eta).to.include(\"2025-11-02\");",
+							"});",
+							"",
+							"pm.test(\"ETD is updated\", function () {",
+							"    pm.expect(jsonData.etd).to.include(\"2025-11-04\");",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"visitId\": \"VV-TEST-001\",\n  \"eta\": \"2025-11-02T10:00:00Z\",\n  \"etd\": \"2025-11-04T16:00:00Z\",\n  \"visitStatus\": 3,\n  \"cargoManifestLoading\": {\n    \"containerISO\": [\"MAEU1234567\", \"XTSU1111118\"],\n    \"numberOfContainers\": 2,\n    \"isDangerousCargo\": false,\n    \"cargoType\": 2\n  },\n  \"cargoManifestUnloading\": null,\n  \"vesselId\": {\n    \"value\": \"{{vesselId-forVesselVisit}}\"\n  },\n  \"dockId\": {\n    \"value\": \"{{dockId-forVesselVisit}}\"\n  },\n  \"staffMembers\": [],\n  \"resources\": [],\n  \"shippingAgentRepresentativeId\": {\n    \"value\": \"{{shippingAgentRepId-forVesselVisit}}\"\n  },\n  \"decisionLogs\": []\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-InProgress}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-InProgress}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-Delete",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-ForRejection}}/hard",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-ForRejection}}",
+						"hard"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-GetById-NotFound",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 404\", function () {",
+							"    pm.response.to.have.status(404);",
+							"});",
+							"",
+							"pm.test(\"Error message is 'VesselVisit not found'\", function () {",
+							"    pm.expect(pm.response.json().error).to.eql(\"VesselVisit not found\");",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/{{vesselVisitId-ForRejection}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"{{vesselVisitId-ForRejection}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-GetByRepresentativeOrganization",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"/*",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const jsonData = pm.response.json();",
+							"",
+							"pm.test(\"Response is an array\", function () {",
+							"    pm.expect(jsonData).to.be.an(\"array\");",
+							"});",
+							"",
+							"pm.test(\"All visits belong to the same organization\", function () {",
+							"    const repId = pm.globals.get(\"shippingAgentRepId-forVesselVisit\");",
+							"    jsonData.forEach(visit => {",
+							"        pm.expect(visit.shippingAgentRepresentativeId.value).to.exist;",
+							"    });",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"*/"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/by-representatives-organization/{{shippingAgentRepId-forVesselVisit}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"by-representatives-organization",
+						"{{shippingAgentRepId-forVesselVisit}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "VesselVisits-GetByRepresentativeOrganization-OrganizationNotFound",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 400\", function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test(\"Error message contains 'Bad Request'\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.error).to.include('Bad Request');",
+							"});",
+							"",
+							"pm.test(\"Message contains 'No shipping agent organization found for representative'\", function () {",
+							"    const response = pm.response.json();",
+							"    pm.expect(response.message).to.include('No shipping agent organization found for representative');",
+							"});",
+							"",
+							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "https://localhost:5001/api/VesselVisits/by-representatives-organization/{{shippingAgentRepId-forVesselVisit}}",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "5001",
+					"path": [
+						"api",
+						"VesselVisits",
+						"by-representatives-organization",
+						"{{shippingAgentRepId-forVesselVisit}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
