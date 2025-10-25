@@ -127,8 +127,8 @@ High-level system interactions showing the Port Authority Officer interacting wi
 
 #### 🔄 Vista Processos: Diagrama de Sequência
 
-- **`Level4/ProcessView/US2.2.3-CreateDock.puml`** - POST /api/resources
-- **`Level4/ProcessView/US2.2.3-GetUpdateDock.puml`** - PUT /api/resources/{id}
+- **`Level4/ProcessView/US2.2.3-CreateDock.puml`** 
+- **`Level4/ProcessView/US2.2.3-GetSearchDock.puml`** 
 - **`Level4/ProcessView/US2.2.3-UpdateDock.puml`**
 
 #### 📦 Vista de Implementação: Class Diagram
