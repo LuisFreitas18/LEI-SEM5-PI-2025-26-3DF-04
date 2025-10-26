@@ -44,12 +44,18 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                     throw new BusinessRuleValidationException($"Representative phone '{r.PhoneNumber}' is already registered.");
 
                 reps.Add(new ShippingAgentRepresentative(
-                    new RepresentativeName(r.Name), // <- correct usage
+                    new RepresentativeName(r.Name),
                     new CredentialReference(r.CitizenId, r.Nationality, r.Email, r.PhoneNumber)
                 ));
             }
 
             var org = new ShippingAgentOrganization(dto.LegalName, dto.AlternativeName, dto.Address, dto.TaxNumber, reps);
+
+            // Assign reps to org to enforce one-org rule
+            foreach (var rep in org.Representatives)
+            {
+                rep.AssignToOrganization(org.Id);
+            }
 
             await _organizationRepository.AddAsync(org);
             await _unitOfWork.CommitAsync();
@@ -64,7 +70,7 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                 Representatives = org.Representatives.Select(r => new ShippingAgentRepresentativeDto
                 {
                     Id = r.Id.AsGuid().ToString(),
-                    Name = r.Name.Value, // <- value object exposes Value
+                    Name = r.Name.Value,
                     CitizenId = r.Credential.CitizenId,
                     Nationality = r.Credential.Nationality,
                     Email = r.Credential.Email,
@@ -74,7 +80,7 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
         }
         public async Task<IEnumerable<ShippingAgentOrganizationDto>> GetAllAsync()
         {
-            var orgs = await _organizationRepository.GetAllAsync();
+            var orgs = await _organizationRepository.GetAllWithRepresentativesAsync();
             return orgs.Select(org => new ShippingAgentOrganizationDto
             {
                 Id = org.Id.AsGuid(),
@@ -133,7 +139,7 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                 throw new BusinessRuleValidationException($"Representative phone '{repDto.PhoneNumber}' is already registered.");
 
             var rep = new ShippingAgentRepresentative(
-                new RepresentativeName(repDto.Name), // <- correct usage
+                new RepresentativeName(repDto.Name),
                 new CredentialReference(repDto.CitizenId, repDto.Nationality, repDto.Email, repDto.PhoneNumber)
             );
 
@@ -145,7 +151,7 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
     
         public async Task<ShippingAgentOrganizationDto> GetByIdAsync(ShippingAgentOrganizationId id)
         {
-            var org = await _organizationRepository.GetByIdAsync(id);
+            var org = await _organizationRepository.GetByIdWithRepresentativesAsync(id);
             if (org == null) return null;
 
             return new ShippingAgentOrganizationDto

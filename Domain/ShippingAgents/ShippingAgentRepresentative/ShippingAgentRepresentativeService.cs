@@ -76,5 +76,15 @@ namespace PortManagement.Domain.ShippingAgents.Representatives
             var reps = await _representativeRepository.GetAllAsync();
             return reps;
         }
+
+        public async Task DeactivateAsync(ShippingAgentRepresentativeId id)
+        {
+            var rep = await _representativeRepository.GetByIdAsync(id);
+            if (rep == null)
+                throw new InvalidOperationException("Representative not found.");
+
+            rep.Deactivate();
+            await _unitOfWork.CommitAsync();
+        }
     }
 }

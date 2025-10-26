@@ -9,6 +9,10 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
     {
         Task<bool> ExistsWithTaxNumberAsync(string taxNumber);
 
+        // Get organizations with Representatives eagerly loaded
+        Task<List<ShippingAgentOrganization>> GetAllWithRepresentativesAsync();
+        Task<ShippingAgentOrganization> GetByIdWithRepresentativesAsync(ShippingAgentOrganizationId id);
+
         // Add this method for searching organizations by optional filters
         Task<IEnumerable<ShippingAgentOrganization>> SearchAsync(
             string legalName,

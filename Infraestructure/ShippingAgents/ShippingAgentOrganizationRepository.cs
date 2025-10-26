@@ -23,10 +23,44 @@ namespace PortManagement.Infrastructure.ShippingAgents
             return await _orgs.AnyAsync(o => o.TaxNumber == taxNumber);
         }
 
+        // Ensure representatives are loaded for GetAll
+        public new async Task<List<ShippingAgentOrganization>> GetAllAsync()
+        {
+            return await _orgs
+                .Include(o => o.Representatives)
+                .ToListAsync();
+        }
+
+        // Explicit method for service
+        public async Task<List<ShippingAgentOrganization>> GetAllWithRepresentativesAsync()
+        {
+            return await _orgs
+                .Include(o => o.Representatives)
+                .ToListAsync();
+        }
+
+        // Ensure representatives are loaded for GetById
+        public new async Task<ShippingAgentOrganization> GetByIdAsync(ShippingAgentOrganizationId id)
+        {
+            return await _orgs
+                .Include(o => o.Representatives)
+                .FirstOrDefaultAsync(o => o.Id == id);
+        }
+
+        // Explicit method for service
+        public async Task<ShippingAgentOrganization> GetByIdWithRepresentativesAsync(ShippingAgentOrganizationId id)
+        {
+            return await _orgs
+                .Include(o => o.Representatives)
+                .FirstOrDefaultAsync(o => o.Id == id);
+        }
+
         public async Task<IEnumerable<ShippingAgentOrganization>> SearchAsync(
             string legalName, string alternativeName, string taxNumber)
         {
-            var query = _orgs.AsQueryable();
+            var query = _orgs
+                .Include(o => o.Representatives)
+                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(legalName))
                 query = query.Where(o => o.LegalName.Contains(legalName));

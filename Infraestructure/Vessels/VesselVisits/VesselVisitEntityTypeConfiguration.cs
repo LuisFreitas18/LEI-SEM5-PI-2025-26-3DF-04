@@ -123,7 +123,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
 
             // Navigation : VesselVisit MANY-TO-ONE ShippingAgentRepresentative
             builder.HasOne(o => o.ShippingAgentRepresentative)
-                .WithMany()
+                .WithMany(r => r.VesselVisits)
                 .HasForeignKey(o => o.ShippingAgentRepresentativeId)
                 .OnDelete(DeleteBehavior.Restrict);
 

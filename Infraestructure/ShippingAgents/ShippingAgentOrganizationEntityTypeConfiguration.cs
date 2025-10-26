@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
+using PortManagement.Domain.ShippingAgents.Representatives;
 
 
 namespace PortManagement.Infrastructure.ShippingAgents
@@ -27,6 +28,7 @@ namespace PortManagement.Infrastructure.ShippingAgents
 
 
             builder.Property(o => o.AlternativeName)
+                .IsRequired()
                 .HasMaxLength(200);
 
 
@@ -40,10 +42,10 @@ namespace PortManagement.Infrastructure.ShippingAgents
                 .HasMaxLength(50);
 
 
-// Relationships: One-to-Many with Representatives
+            // Relationships: One-to-Many with Representatives (required)
             builder.HasMany(o => o.Representatives)
                 .WithOne()
-                .HasForeignKey("ShippingAgentOrganizationId")
+                .HasForeignKey(r => r.OrganizationId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

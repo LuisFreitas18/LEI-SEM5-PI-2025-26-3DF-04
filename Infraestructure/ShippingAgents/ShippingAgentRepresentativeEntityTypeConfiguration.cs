@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.ShippingAgents.Representatives;
+using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Infrastructure.Shared;
 
 
@@ -20,6 +21,18 @@ namespace PortManagement.Infrastructure.ShippingAgents.Representatives
                 .HasConversion(
                     id => id.AsGuid(),
                     guid => new ShippingAgentRepresentativeId(guid));
+
+// Required FK to Organization with conversion
+            builder.Property(r => r.OrganizationId)
+                .HasConversion(id => id.AsGuid(), guid => new ShippingAgentOrganizationId(guid))
+                .HasColumnName("ShippingAgentOrganizationId")
+                .IsRequired();
+
+// Relationship: many reps to one org
+            builder.HasOne<ShippingAgentOrganization>()
+                .WithMany(o => o.Representatives)
+                .HasForeignKey(r => r.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
 
 
 // Configure RepresentativeName value object
