@@ -27,7 +27,9 @@ namespace PortManagement.Domain.Docks
         // Navigation : Docks MANY-TO-MANY VesselTypes
         public List<VesselType> VesselTypes { get; private set; }
 
-        public List<Resource> AssignedResources { get; private set; }
+        // Navigation : Docks ONE-TO-MANY Resources (fixed resources like STS cranes)
+        public List<Resource> FixedResources { get; private set; }
+        
         // Navigation : Docks ONE-TO-MANY VesselVisits
         public List<VesselVisit> VesselVisits { get; private set; }
 
@@ -36,11 +38,11 @@ namespace PortManagement.Domain.Docks
             // For EF
             StorageAreas = new List<StorageArea>(); 
             VesselTypes = new List<VesselType>();
-            AssignedResources = new List<Resource>();
+            FixedResources = new List<Resource>();
             VesselVisits = new List<VesselVisit>();
         }
 
-        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> assignedResources)
+        public Dock(string dockName, string dockLocation, double length, double depth, double maxDraft, List<StorageArea> storageAreas, List<VesselType> vesselTypes, List<Resource> fixedResources)
         {
             if (string.IsNullOrWhiteSpace(dockName))
                 throw new ArgumentException("DockName cannot be null or empty.");
@@ -61,7 +63,7 @@ namespace PortManagement.Domain.Docks
             this.MaxDraft = maxDraft;
             this.StorageAreas = storageAreas ?? new List<StorageArea>();
             this.VesselTypes = vesselTypes ?? new List<VesselType>();
-            this.AssignedResources = assignedResources ?? new List<Resource>();
+            this.FixedResources = fixedResources ?? new List<Resource>();
             this.VesselVisits = new List<VesselVisit>();
 
         }

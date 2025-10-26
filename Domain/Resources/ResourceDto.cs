@@ -20,16 +20,17 @@ namespace PortManagement.Domain.Resources
         public string FormattedSetupTime { get; set; }
         public List<string> RequiredQualifications { get; set; }
 
-        public List<string> AssignedDockIds { get; set; }
+        // Singular field: Resource can have 0 or 1 assigned dock (only for static resources)
+        public string AssignedDockId { get; set; }
         public List<string> VesselVisitIds { get; set; }
         
-        public string AssignedDocksDisplay { get; set; }
+        public string AssignedDockDisplay { get; set; }
         
 
         public ResourceDto()
         {
             RequiredQualifications = new List<string>();
-            AssignedDockIds = new List<string>();
+            AssignedDockId = null;
             VesselVisitIds = new List<string>();
             
         }

@@ -46,7 +46,9 @@ namespace PortManagement.Domain.Resources
 
             // Validate qualifications exist
             await ValidateQualifications(dto.RequiredQualificationCodes);
-            var validatedDocks = await ValidateAndGetDocks(dto.AssignedDockIds);
+            
+            // Validate dock exists (if assigned)
+            var validatedDock = await ValidateAndGetDock(dto.AssignedDockId);
 
             // Create Value Objects
             var description = new ResourceDescription(dto.Description);
@@ -61,9 +63,10 @@ namespace PortManagement.Domain.Resources
             // Create resource
             var resource = new Resource(dto.Code, description, resourceType, capacity, setupTime);
 
-            foreach (var dock in validatedDocks)
+            // Assign dock if provided (only for static resources)
+            if (validatedDock != null)
             {
-                resource.AssignToDock(dock);
+                resource.AssignToDock(validatedDock);
             }
 
             // Add qualifications
@@ -93,7 +96,9 @@ namespace PortManagement.Domain.Resources
 
             // Validate qualifications exist
             await ValidateQualifications(dto.RequiredQualificationCodes);
-            var validatedDocks = await ValidateAndGetDocks(dto.AssignedDockIds);
+            
+            // Validate dock exists (if assigned)
+            var validatedDock = await ValidateAndGetDock(dto.AssignedDockId);
 
             // Create new Value Objects
             var newDescription = new ResourceDescription(dto.Description);
@@ -111,10 +116,11 @@ namespace PortManagement.Domain.Resources
             resource.UpdateSetupTime(newSetupTime);
             
 
-            resource.UnassignFromAllDocks();
-            foreach (var dock in validatedDocks)
+            // Update dock assignment - remove old and assign new (if provided)
+            resource.UnassignFromDock();
+            if (validatedDock != null)
             {
-                resource.AssignToDock(dock);
+                resource.AssignToDock(validatedDock);
             }
 
             // Update qualifications - remove all and add new ones
@@ -229,27 +235,23 @@ namespace PortManagement.Domain.Resources
 
 
 
-        private async Task<List<Dock>> ValidateAndGetDocks(List<string> dockIds)
+        // Validates and retrieves a single dock (0..1 relationship)
+        private async Task<Dock> ValidateAndGetDock(string dockId)
         {
-            var docks = new List<Dock>();
-            
-            if (dockIds == null || !dockIds.Any())
-                return docks; // Lista vazia é válida (resource sem dock atribuído)
+            // Null or empty string is valid (resource without assigned dock - mobile resources)
+            if (string.IsNullOrWhiteSpace(dockId))
+                return null;
 
-            foreach (var dockId in dockIds.Where(id => !string.IsNullOrWhiteSpace(id)))
-            {
-                // Assumindo que dockId é um GUID string
-                if (!System.Guid.TryParse(dockId, out var guidId))
-                    throw new BusinessRuleValidationException($"Invalid dock ID format: '{dockId}'.");
-                
-                var dock = await _dockRepo.GetByIdAsync(new DockId(guidId));
-                if (dock == null)
-                    throw new BusinessRuleValidationException($"Dock with ID '{dockId}' does not exist.");
-                
-                docks.Add(dock);
-            }
+            // Validate GUID format
+            if (!System.Guid.TryParse(dockId, out var guidId))
+                throw new BusinessRuleValidationException($"Invalid dock ID format: '{dockId}'.");
             
-            return docks;
+            // Retrieve dock from repository
+            var dock = await _dockRepo.GetByIdAsync(new DockId(guidId));
+            if (dock == null)
+                throw new BusinessRuleValidationException($"Dock with ID '{dockId}' does not exist.");
+            
+            return dock;
         }
 
         
@@ -281,10 +283,12 @@ namespace PortManagement.Domain.Resources
 
         private static ResourceDto ToDto(Resource resource)
         {
-            var assignedDockNames = resource.AssignedDocks.Select(d => d.DockName).ToList();
-            var assignedDocksDisplay = assignedDockNames.Any() 
-                ? string.Join(", ", assignedDockNames) 
-                : "No docks assigned";
+            // Get assigned dock display (singular - 0..1 relationship)
+            var assignedDock = resource.GetAssignedDock();
+            var assignedDockDisplay = assignedDock != null 
+                ? assignedDock.DockName 
+                : "No dock assigned";
+                
             return new ResourceDto
             {
                 Id = resource.Id.AsString(),
@@ -299,9 +303,9 @@ namespace PortManagement.Domain.Resources
                 SetupTimeSeconds = resource.SetupTime.Seconds,
                 FormattedSetupTime = resource.SetupTime.GetFormattedTime(),
                 RequiredQualifications = resource.RequiredQualifications.Select(q => q.AsString()).ToList(),
-                AssignedDockIds = resource.AssignedDocks.Select(d => d.Id.AsString()).ToList(),
+                AssignedDockId = assignedDock?.Id.AsString(),
                 VesselVisitIds = resource.VesselVisits.Select(vv => vv.Id.AsString()).ToList(),
-                AssignedDocksDisplay = assignedDocksDisplay
+                AssignedDockDisplay = assignedDockDisplay
             };
         }
     }

@@ -97,16 +97,16 @@ namespace PortManagement.Infrastructure.Resources
                 return new List<Resource>();
 
             return await _context.Resources
-                .Include(r => r.AssignedDocks)
-                .Where(r => r.AssignedDocks.Any(d => d.Id.AsString() == dockId))
+                .Include(r => r.AssignedDock)
+                .Where(r => r.AssignedDock != null && r.AssignedDock.Id.AsString() == dockId)
                 .ToListAsync();
         }
 
         public async Task<List<Resource>> GetUnassignedResourcesAsync()
         {
             return await _context.Resources
-                .Include(r => r.AssignedDocks)
-                .Where(r => !r.AssignedDocks.Any())
+                .Include(r => r.AssignedDock)
+                .Where(r => r.AssignedDock == null)
                 .ToListAsync();
         }
     }
