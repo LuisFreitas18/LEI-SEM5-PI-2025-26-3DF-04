@@ -521,7 +521,7 @@ namespace PortManagement.Infrastructure
                 createdVesselIds[0],
                 new List<Guid>(),
                 new List<Guid>(),
-                createdShippingAgentRepresentativeIds[0]
+                createdShippingAgentRepresentativeIds[0].ToString()
             ),
             new CreatingVesselVisitDto(
                 "VV-2025-002",
@@ -537,7 +537,7 @@ namespace PortManagement.Infrastructure
                 createdVesselIds[1],
                 new List<Guid>(),
                 new List<Guid>(),
-                createdShippingAgentRepresentativeIds[1]
+                createdShippingAgentRepresentativeIds[1].ToString()
             )
         };
 
