@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -54,7 +55,7 @@ namespace PortManagement.Infrastructure
                     await SeedDocks(scope);
                     await SeedQualifications(scope);
                     await SeedResources(scope);
-                    SeedShippingAgentOrganizations(scope);
+                    await SeedShippingAgentOrganizations(scope);
                     await SeedShippingAgentRepresentatives(scope);
                     await SeedStaffMembers(scope);
                     await SeedVessels(scope);
@@ -262,50 +263,134 @@ namespace PortManagement.Infrastructure
             }
         }
 
-        private void SeedShippingAgentOrganizations(IServiceScope scope)
+        private async Task SeedShippingAgentOrganizations(IServiceScope scope)
         {
             var service = scope.ServiceProvider.GetRequiredService<ShippingAgentOrganizationService>();
 
             _logger.LogInformation("Seeding ShippingAgentOrganizations...");
-            // TODO: Add sample shipping agent organizations
+
+            var organizations = new List<CreatingShippingAgentOrganizationDto>
+            {
+                new CreatingShippingAgentOrganizationDto
+                {
+                    LegalName = "Atlantic Shipping, S.A.",
+                    AlternativeName = "Atlantic Shipping",
+                    Address = "Av. do Porto 100, Porto, Portugal",
+                    TaxNumber = "ATL-PT-500001",
+                    Representatives = new List<CreatingShippingAgentRepresentativeDto>
+                    {
+                        new CreatingShippingAgentRepresentativeDto(
+                            "Maria Costa",
+                            "PT12345678",
+                            "Portugal",
+                            "maria.costa@atlshipping.com",
+                            "931111111"
+                        )
+                    }
+                },
+                new CreatingShippingAgentOrganizationDto
+                {
+                    LegalName = "Blue Ocean Logistics, Lda",
+                    AlternativeName = "Blue Ocean Logistics",
+                    Address = "Rua do Oceano 42, Lisboa, Portugal",
+                    TaxNumber = "BOL-PT-500002",
+                    Representatives = new List<CreatingShippingAgentRepresentativeDto>
+                    {
+                        new CreatingShippingAgentRepresentativeDto(
+                            "Tiago Silva",
+                            "PT87654321",
+                            "Portugal",
+                            "tiago.silva@blueocean.com",
+                            "932222222"
+                        )
+                    }
+                }
+            };
+
+            foreach (var orgDto in organizations)
+            {
+                try
+                {
+                    var created = await service.CreateOrganizationAsync(orgDto);
+                    createdShippingAgentOrganizationIds.Add(created.Id);
+
+                    // Optionally capture representative IDs if needed elsewhere
+                    foreach (var rep in created.Representatives)
+                    {
+                        if (Guid.TryParse(rep.Id, out var repGuid))
+                        {
+                            createdShippingAgentRepresentativeIds.Add(repGuid);
+                        }
+                    }
+
+                    _logger.LogInformation($"Added ShippingAgentOrganization: {orgDto.LegalName} (Tax: {orgDto.TaxNumber})");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"ShippingAgentOrganization {orgDto.LegalName} might already exist: {ex.Message}");
+                }
+            }
+
             _logger.LogInformation("ShippingAgentOrganizations seeding completed");
         }
 
         private async Task SeedShippingAgentRepresentatives(IServiceScope scope)
         {
-            var service = scope.ServiceProvider.GetRequiredService<ShippingAgentRepresentativeService>();
+            var orgService = scope.ServiceProvider.GetRequiredService<ShippingAgentOrganizationService>();
+            var repService = scope.ServiceProvider.GetRequiredService<ShippingAgentRepresentativeService>();
 
             _logger.LogInformation("Seeding ShippingAgentRepresentatives...");
 
-            var representatives = new List<CreatingShippingAgentRepresentativeDto>
+            // Associate new reps with existing organizations to satisfy required OrganizationId
+            if (createdShippingAgentOrganizationIds.Count == 0)
             {
-                new CreatingShippingAgentRepresentativeDto(
+                _logger.LogWarning("No ShippingAgentOrganizations created yet; skipping additional representative seeding.");
+                return;
+            }
+
+            // Prepare two extra reps to attach to the first two orgs (if available)
+            var extraReps = new List<(Guid orgId, CreatingShippingAgentRepresentativeDto rep)>
+            {
+                (createdShippingAgentOrganizationIds[0], new CreatingShippingAgentRepresentativeDto(
                     "Alice Smith",
                     "123456.CitizenID",
                     "Portugal",
                     "alice@shippingco.com",
                     "912345678"
-                ),
-                new CreatingShippingAgentRepresentativeDto(
+                ))
+            };
+
+            if (createdShippingAgentOrganizationIds.Count > 1)
+            {
+                extraReps.Add((createdShippingAgentOrganizationIds[1], new CreatingShippingAgentRepresentativeDto(
                     "Josh Mount",
                     "234567.CitizenID",
                     "Portugal",
                     "josh@shippingco.com",
                     "914567890"
-                ),
-            };
+                )));
+            }
 
-            foreach (var representative in representatives)
+            foreach (var (orgId, repDto) in extraReps)
             {
                 try
                 {
-                    ShippingAgentRepresentativeId id = (await service.RegisterRepresentativeAsync(new RepresentativeName(representative.Name), representative.CitizenId, representative.Nationality, representative.Email, representative.PhoneNumber)).Id;
-                    createdShippingAgentRepresentativeIds.Add(id.AsGuid());
-                    _logger.LogInformation($"Added ShippingAgentRepresentative: {representative.Name}");
+                    await orgService.AddRepresentativeAsync(new ShippingAgentOrganizationId(orgId), repDto);
+
+                    // Refresh org and capture the newly added representative Id
+                    var org = await orgService.GetByIdAsync(new ShippingAgentOrganizationId(orgId));
+                    var added = org.Representatives
+                        .FirstOrDefault(r => r.Email == repDto.Email && r.PhoneNumber == repDto.PhoneNumber);
+                    if (added != null && Guid.TryParse(added.Id, out var repGuid))
+                    {
+                        createdShippingAgentRepresentativeIds.Add(repGuid);
+                    }
+
+                    _logger.LogInformation($"Added ShippingAgentRepresentative: {repDto.Name} to Org {org.LegalName}");
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning($"ShippingAgentRepresentative {representative.Name} might already exist: {ex.Message}");
+                    _logger.LogWarning($"ShippingAgentRepresentative {repDto.Name} might already exist or failed: {ex.Message}");
                 }
             }
         }
