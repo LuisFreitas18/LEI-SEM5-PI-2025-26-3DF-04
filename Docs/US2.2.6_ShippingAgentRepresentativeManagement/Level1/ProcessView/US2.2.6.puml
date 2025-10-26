@@ -1,0 +1,27 @@
+﻿@startuml ProcessView_Level1
+title US 2.2.6 - Manage Shipping Agent Representatives (Level 1 SSD)
+
+actor "Port Authority Officer" as Officer
+participant "Port Management System" as PMS
+
+== Create Representative ==
+Officer -> PMS : Request "New Representative" form
+PMS --> Officer : Show fields (orgId, name, citizen ID, nationality, email, phone)
+Officer -> PMS : Submit representative data
+PMS --> Officer : Confirm representative created or validation error
+
+== Update Representative ==
+Officer -> PMS : Open representative record by id
+PMS --> Officer : Display current details
+Officer -> PMS : Edit representative details (name, credentials, email, phone)
+PMS --> Officer : Confirm update or validation error
+
+== Deactivate/Reactivate Representative ==
+Officer -> PMS : Request deactivate/reactivate action
+PMS --> Officer : Confirm action or validation error
+
+== Search Representatives ==
+Officer -> PMS : Search by name, email, phone, or organization
+PMS --> Officer : Return filtered representative list
+
+@enduml

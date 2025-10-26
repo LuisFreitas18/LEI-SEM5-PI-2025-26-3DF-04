@@ -1,0 +1,135 @@
+﻿@startuml ManageRepresentative_N3VP
+title N3-VP — Manage Shipping Agent Representative (US 2.2.6) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Port Authority Officer" as Officer
+
+participant "ShippingAgentRepresentativesController\n(Presentation Layer)" as Ctrl
+participant "ShippingAgentRepresentativeService\n(Application Layer)" as RepSvc
+participant "ShippingAgentOrganizationService\n(Application Layer)" as OrgSvc
+participant "ShippingAgentRepresentativeRepository\n(Infrastructure Layer)" as RepRepo
+participant "ShippingAgentOrganizationRepository\n(Infrastructure Layer)" as OrgRepo
+participant "ShippingAgentRepresentative\n(Domain Aggregate)" as Rep
+
+== Register representative (requires organizationId) ==
+Officer -> Ctrl : POST /api/ShippingAgentRepresentatives?organizationId={id}\n{ name, citizenId, nationality, email, phone }
+activate Ctrl
+Ctrl -> OrgSvc : AddRepresentativeAsync(orgId, repDto)
+activate OrgSvc
+
+== Business validation ==
+OrgSvc -> OrgRepo : GetByIdAsync(orgId)
+activate OrgRepo
+OrgRepo --> OrgSvc : org (or null)
+deactivate OrgRepo
+
+alt Organization not found
+  OrgSvc --> Ctrl : ArgumentException
+  deactivate OrgSvc
+  Ctrl --> Officer : HTTP 400 Bad Request
+  deactivate Ctrl
+else Validate uniqueness
+  OrgSvc -> RepRepo : ExistsWithEmailAsync(repDto.email)
+  activate RepRepo
+  RepRepo --> OrgSvc : emailExists?(true/false)
+  deactivate RepRepo
+  alt Duplicate email
+    OrgSvc --> Ctrl : BusinessRuleValidationException
+    deactivate OrgSvc
+    Ctrl --> Officer : HTTP 400 Bad Request
+    deactivate Ctrl
+  else
+    OrgSvc -> RepRepo : ExistsWithPhoneNumberAsync(repDto.phoneNumber)
+    activate RepRepo
+    RepRepo --> OrgSvc : phoneExists?(true/false)
+    deactivate RepRepo
+    alt Duplicate phone
+      OrgSvc --> Ctrl : BusinessRuleValidationException
+      deactivate OrgSvc
+      Ctrl --> Officer : HTTP 400 Bad Request
+      deactivate Ctrl
+    else Success
+      == Create and assign ==
+      OrgSvc -> Rep++ : new ShippingAgentRepresentative(name, credential)
+      Rep --> OrgSvc : rep
+
+      OrgSvc -> Rep : AssignToOrganization(orgId)
+      Rep --> OrgSvc : assigned
+
+      OrgSvc -> RepRepo : AddAsync(rep)
+      activate RepRepo
+      RepRepo --> OrgSvc : persisted
+      deactivate RepRepo
+
+      == Response ==
+      OrgSvc --> Ctrl : NoContent()
+      deactivate OrgSvc
+      Ctrl --> Officer : HTTP 204 No Content
+      deactivate Ctrl
+    end
+  end
+end
+
+== Deactivate representative ==
+Officer -> Ctrl : PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+activate Ctrl
+Ctrl -> RepSvc : DeactivateAsync(repId)
+activate RepSvc
+RepSvc -> RepRepo : GetByIdAsync(repId)
+activate RepRepo
+RepRepo --> RepSvc : rep (or null)
+deactivate RepRepo
+alt Not found
+  RepSvc --> Ctrl : InvalidOperationException
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 404 Not Found
+  deactivate Ctrl
+else
+  RepSvc -> Rep : Deactivate()
+  activate Rep
+  Rep --> RepSvc : Active=false
+  deactivate Rep
+  RepSvc --> Ctrl : NoContent()
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 204 No Content
+  deactivate Ctrl
+end
+
+== Reactivate representative ==
+Officer -> Ctrl : PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+activate Ctrl
+Ctrl -> RepSvc : ReactivateAsync(repId)
+activate RepSvc
+RepSvc -> RepRepo : GetByIdAsync(repId)
+activate RepRepo
+RepRepo --> RepSvc : rep (or null)
+deactivate RepRepo
+alt Not found
+  RepSvc --> Ctrl : InvalidOperationException
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 404 Not Found
+  deactivate Ctrl
+else
+  RepSvc -> Rep : Reactivate()
+  activate Rep
+  Rep --> RepSvc : Active=true
+  deactivate Rep
+  RepSvc --> Ctrl : NoContent()
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 204 No Content
+  deactivate Ctrl
+end
+
+@enduml

@@ -1,0 +1,84 @@
+﻿@startuml Components_Level4
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Domain Layer - Shipping Agent Representative Management" {
+  
+  component "ShippingAgentRepresentative\n<<Aggregate>>" as Rep
+  
+  component "Value Objects\n(RepresentativeId, RepresentativeName,\nCredentialReference, OrganizationId)" as VOs
+  
+  component "ShippingAgentRepresentativeService\n<<Application Service>>" as Service
+  
+  component "IShippingAgentRepresentativeRepository\n<<Interface>>" as IRepRepo
+  
+  component "IShippingAgentOrganizationRepository\n<<Interface>>" as IOrgRepo
+}
+
+package "Infrastructure Layer" {
+  component "ShippingAgentRepresentativeRepository\n<<Concrete Repository>>" as RepRepo
+  
+  component "ShippingAgentOrganizationRepository\n<<Concrete Repository>>" as OrgRepo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "ShippingAgentRepresentativesController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> Rep : creates/updates
+Service -down-> IRepRepo : depends on
+Service -down-> IOrgRepo : depends on
+Service --> VOs : creates
+Rep *-right- VOs : composed of
+
+RepRepo .up.|> IRepRepo : implements
+OrgRepo .up.|> IOrgRepo : implements
+RepRepo -down-> DB : uses
+OrgRepo -down-> DB : uses
+RepRepo -up-> Rep : queries/persists
+
+note bottom of Rep
+  **Domain Core**
+  - Business logic & rules
+  - Identity: RepresentativeId (GUID)
+  - One-and-only-one Organization per Rep
+  - Methods: AssignToOrganization(),
+    UpdateDetails(), Deactivate(), Reactivate()
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: GetAllAsync(), GetByIdAsync(),
+    RegisterRepresentativeAsync() (via org),
+    DeactivateAsync(), ReactivateAsync()
+end note
+
+note bottom of RepRepo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interface
+  - Validations: unique Email/Phone
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET, GET by id, POST (with organizationId),
+    PATCH deactivate/reactivate
+end note
+
+@enduml

@@ -1,0 +1,110 @@
+﻿@startuml PhysicalView_Level3
+title US 2.2.6 - Shipping Agent Representative Management\nPhysical View - Level 3 (Deployment Architecture)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
+}
+
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
+  }
+}
+
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [ShippingAgentRepresentatives Table] as RepsTable
+    [ShippingAgentOrganizations Table] as OrgsTable
+  }
+}
+
+' Connections
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> RepsTable : EF Core\nSQL Commands
+Infrastructure --> OrgsTable : Foreign Keys
+
+RepsTable --> OrgsTable : FK_Representatives_Organizations
+
+note right of Browser
+  **Client Applications**
+  - Modern web browsers
+  - REST API testing tools
+end note
+
+note right of Controllers
+  **Presentation Layer**
+  - ShippingAgentRepresentativesController
+  - HTTP endpoints:
+    • GET /api/ShippingAgentRepresentatives
+    • GET /api/ShippingAgentRepresentatives/{id}
+    • POST /api/ShippingAgentRepresentatives?organizationId={id}
+    • PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+    • PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+  - JSON serialization
+  - Error handling
+end note
+
+note right of Services
+  **Application Layer**
+  - ShippingAgentRepresentativeService
+  - ShippingAgentOrganizationService (creation routed via org)
+  - Business rules:
+    • One-organization-per-representative
+    • Unique Email/Phone
+    • Active flag (Deactivate/Reactivate)
+  - DTO mapping
+end note
+
+note right of Domain
+  **Domain Layer**
+  - ShippingAgentRepresentative Aggregate
+  - Value Objects: ShippingAgentRepresentativeId, RepresentativeName, CredentialReference,
+    ShippingAgentOrganizationId
+  - Business invariants
+  - No infrastructure deps
+end note
+
+note right of Infrastructure
+  **Infrastructure Layer**
+  - ShippingAgentRepresentativeRepository
+  - ShippingAgentOrganizationRepository
+  - DbContext
+  - UnitOfWork
+  - EF Core queries
+end note
+
+note right of RepsTable
+  **Representatives Schema**
+  - Id (PK, uniqueidentifier)
+  - OrganizationId (FK, uniqueidentifier)
+  - Name (nvarchar)
+  - CitizenId (nvarchar)
+  - Nationality (nvarchar)
+  - Email (nvarchar, unique)
+  - PhoneNumber (nvarchar, unique)
+  - Active (bit)
+end note
+
+note right of OrgsTable
+  **Organizations Schema**
+  - Id (PK, uniqueidentifier)
+  - LegalName (nvarchar)
+  - AlternativeName (nvarchar)
+  - Address (nvarchar)
+  - TaxNumber (nvarchar, unique)
+end note
+
+@enduml

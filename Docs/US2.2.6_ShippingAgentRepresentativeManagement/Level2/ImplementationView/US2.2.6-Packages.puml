@@ -1,0 +1,86 @@
+﻿@startuml Packages_Level2
+title US 2.2.6 - Shipping Agent Representative Management\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "PortManagement.Controllers" {
+  [ShippingAgentRepresentativesController]
+}
+
+package "PortManagement.Domain" {
+  [ShippingAgentRepresentative <<Aggregate>>]
+  [ShippingAgentRepresentativeService]
+  [ShippingAgentOrganizationService]
+  [DTOs]
+  [Value Objects]
+  [IShippingAgentRepresentativeRepository <<Interface>>]
+  [IShippingAgentOrganizationRepository <<Interface>>]
+}
+
+package "PortManagement.Infrastructure" {
+  [ShippingAgentRepresentativeRepository]
+  [ShippingAgentOrganizationRepository]
+  [PortManagementDbContext]
+  [UnitOfWork]
+}
+
+package "External Frameworks" {
+  [Microsoft.AspNetCore.Mvc]
+  [Microsoft.EntityFrameworkCore]
+}
+
+' Dependencies
+[ShippingAgentRepresentativesController] --> [ShippingAgentRepresentativeService] : uses
+[ShippingAgentRepresentativesController] --> [ShippingAgentOrganizationService] : uses
+[ShippingAgentRepresentativesController] --> [DTOs] : uses
+[ShippingAgentRepresentativesController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+
+[ShippingAgentRepresentativeService] --> [ShippingAgentRepresentative <<Aggregate>>] : manages
+[ShippingAgentRepresentativeService] --> [Value Objects] : creates
+[ShippingAgentRepresentativeService] --> [IShippingAgentRepresentativeRepository <<Interface>>] : uses
+[ShippingAgentRepresentativeService] --> [DTOs] : maps to/from
+
+[ShippingAgentOrganizationService] --> [IShippingAgentOrganizationRepository <<Interface>>] : uses
+
+[ShippingAgentRepresentative <<Aggregate>>] --> [Value Objects] : composed of
+
+[ShippingAgentRepresentativeRepository] ..|> [IShippingAgentRepresentativeRepository <<Interface>>] : implements
+[ShippingAgentOrganizationRepository] ..|> [IShippingAgentOrganizationRepository <<Interface>>] : implements
+[ShippingAgentRepresentativeRepository] --> [PortManagementDbContext] : uses
+[ShippingAgentOrganizationRepository] --> [PortManagementDbContext] : uses
+[ShippingAgentRepresentativeRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+[ShippingAgentOrganizationRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+
+[UnitOfWork] --> [PortManagementDbContext] : uses
+
+note right of "PortManagement.Controllers"
+  **Presentation Layer**
+  REST API endpoints:
+  - GET /api/ShippingAgentRepresentatives
+  - GET /api/ShippingAgentRepresentatives/{id}
+  - POST /api/ShippingAgentRepresentatives?organizationId={id}
+  - PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+  - PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+end note
+
+note right of "PortManagement.Domain"
+  **Domain Layer**
+  Business logic and rules:
+  - One-organization-per-representative rule
+  - Uniqueness: Email, Phone
+  - Active flag and state transitions (Deactivate/Reactivate)
+end note
+
+note right of "PortManagement.Infrastructure"
+  **Infrastructure Layer**
+  Database access via EF Core repositories
+  Unit of Work coordinates commits
+end note
+
+@enduml

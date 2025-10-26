@@ -1,0 +1,81 @@
+﻿@startuml PhysicalView_Level4
+title US 2.2.5 - Shipping Agent Organization Management\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "ShippingAgentOrganizationsController" as CTRL
+    component "ShippingAgentOrganizationService" as SVC
+    component "Organization Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "ShippingAgentOrganizationRepository" as ORG_REPO
+    component "ShippingAgentRepresentativeRepository" as REP_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
+  }
+}
+
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Shipping Agents Schema" as SCHEMA {
+      collections "**ShippingAgentOrganizations**\n- Id (uniqueidentifier, PK)\n- LegalName (nvarchar)\n- AlternativeName (nvarchar)\n- Address (nvarchar)\n- TaxNumber (nvarchar, unique)" as TBL_ORGS
+      
+      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- OrganizationId (uniqueidentifier, FK)\n- Name (nvarchar)\n- CitizenId (nvarchar)\n- Nationality (nvarchar)\n- Email (nvarchar, unique)\n- PhoneNumber (nvarchar, unique)\n- Active (bit)" as TBL_REPS
+    }
+  }
+}
+
+CLIENT_APP -down-> CTRL : HTTPS\n(GET, GET{id}, POST org,\n POST org/{id}/representatives)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> ORG_REPO
+SVC -down-> REP_REPO
+ORG_REPO -down-> CTX
+REP_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_ORGS : ADO.NET\nSQL queries
+CTX -down-> TBL_REPS
+
+TBL_REPS --> TBL_ORGS : FK_Representatives_Organizations
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints:
+    • GET /api/ShippingAgentOrganizations
+    • GET /api/ShippingAgentOrganizations/{id}
+    • POST /api/ShippingAgentOrganizations
+    • POST /api/ShippingAgentOrganizations/{id}/representatives
+  - JSON serialization
+  - Error handling
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Eager loading of Representatives
+  - Uniqueness checks (TaxNumber, Email/Phone)
+end note
+
+note right of SCHEMA
+  **Database Schema (US 2.2.5)**
+  Organizations table:
+  - Must be created with >= 1 Representative
+  - Representatives table has FK to Organizations (1:N)
+  - Unique TaxNumber constraint
+end note
+
+@enduml

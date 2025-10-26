@@ -1,0 +1,84 @@
+﻿@startuml US225_Components_Level3
+title N3-VL — Shipping Agent Organization Management (US 2.2.5) — Vista Lógica
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 15
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+' ===== External API / Driver Layer =====
+package "Frameworks & Drivers Layer" as FD #e6f4f1 {
+  component "Routing\n(ASP.NET Controller Mapping)" as Routing
+  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
+  database "Database\n(SQL Server)" as Database
+}
+
+' ===== Interface Adapters Layer =====
+package "Interface Adapters Layer" as IA #e7ffe7 {
+  component "ShippingAgentOrganizationsController\n(Presentation)" as Ctrl
+  component "ShippingAgentOrganizationRepositoryImpl\n(implements IShippingAgentOrganizationRepository)" as OrgRepoImpl
+  component "ShippingAgentRepresentativeRepositoryImpl\n(implements IShippingAgentRepresentativeRepository)" as RepRepoImpl
+  component "DTO Mapper\n(OrganizationDto <-> Domain)" as Mapper
+}
+
+' ===== Application Layer =====
+package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
+  component "ShippingAgentOrganizationService\n• CreateOrganizationAsync()\n• AddRepresentativeAsync()\n• GetAllAsync() / GetByIdAsync()\n• SearchAsync()\n(validates rules)" as Service
+  component "IShippingAgentOrganizationRepository\n(interface/port)" as OrgRepoPort
+  component "IShippingAgentRepresentativeRepository\n(interface/port)" as RepRepoPort
+  component "IUnitOfWork\n(interface/port)" as UoWPort
+}
+
+' ===== Domain Layer =====
+package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
+  component "ShippingAgentOrganization\n(Aggregate Root)" as Org
+  component "ShippingAgentOrganizationId\n(Value Object)" as OrgId
+  component "RepresentativeName\n(Value Object)" as RepName
+  component "CredentialReference\n(Value Object)" as CredRef
+  component "ShippingAgentRepresentative\n(Related Aggregate)" as Rep
+}
+
+' ===== Dependencies (inward only) =====
+Routing --> Ctrl
+Ctrl --> Service : invokes
+Service --> OrgRepoPort : uses
+Service --> RepRepoPort : uses
+Service --> UoWPort : uses
+Service --> Org : creates/updates
+OrgRepoImpl .up.|> OrgRepoPort : implements
+RepRepoImpl .up.|> RepRepoPort : implements
+OrgRepoImpl --> Persistence : delegates to
+RepRepoImpl --> Persistence : delegates to
+Persistence --> Database
+Mapper --> Org : maps
+
+Org *--> OrgId : id
+Org --> Rep : contains many
+Rep *--> RepName : has
+Rep *--> CredRef : has
+
+note right of Service
+  **Application Service**
+  - Enforces business rules:
+    • Organization requires >= 1 Representative on creation
+    • Unique TaxNumber (organization)
+    • Unique Email/Phone (representatives)
+    • 1-organization-per-representative rule
+  - Coordinates Unit of Work
+end note
+
+note right of Org
+  **Domain Aggregate**
+  - new ShippingAgentOrganization(legalName, altName, address, taxNumber, reps)
+  - AddRepresentative(rep)
+  - Invariants protected
+end note
+
+@enduml

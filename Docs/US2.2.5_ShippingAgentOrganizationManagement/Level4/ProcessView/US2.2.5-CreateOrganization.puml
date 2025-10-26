@@ -1,0 +1,91 @@
+﻿@startuml
+title US 2.2.5 - Create Organization (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam sequence {
+  ArrowThickness 1
+  LifeLineBorderColor #1b4b5a
+}
+
+actor "Port Authority Officer" as Client
+participant "ShippingAgentOrganizationsController" as Controller
+participant "ShippingAgentOrganizationService" as Service
+participant "IShippingAgentOrganizationRepository" as OrgRepo
+participant "IShippingAgentRepresentativeRepository" as RepRepo
+participant "ShippingAgentOrganization" as Entity
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : POST /api/ShippingAgentOrganizations\n{ legalName, alternativeName, address, taxNumber, representatives[] }
+activate Controller
+
+Controller -> Service : CreateOrganizationAsync(dto)
+activate Service
+
+' ===== Validate unique TaxNumber =====
+Service -> OrgRepo : ExistsWithTaxNumberAsync(dto.taxNumber)
+activate OrgRepo
+OrgRepo --> Service : exists (true/false)
+deactivate OrgRepo
+
+alt Duplicate TaxNumber
+  Service -> Service : throw BusinessRuleValidationException
+  Service --> Controller : exception
+  Controller --> Client : HTTP 400 Bad Request\n"Duplicate TaxNumber"
+else TaxNumber OK
+  alt Representatives missing or empty
+    Service -> Service : throw BusinessRuleValidationException
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request\n"At least one representative is required"
+  else Representatives present
+    loop for each rep in dto.representatives
+      Service -> RepRepo : ExistsWithEmailAsync(rep.email)
+      activate RepRepo
+      RepRepo --> Service : emailExists (true/false)
+      deactivate RepRepo
+
+      alt Duplicate email
+        Service -> Service : throw BusinessRuleValidationException
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request\n"Representative email already registered"
+      else Email OK
+        Service -> RepRepo : ExistsWithPhoneNumberAsync(rep.phoneNumber)
+        activate RepRepo
+        RepRepo --> Service : phoneExists (true/false)
+        deactivate RepRepo
+
+        alt Duplicate phone
+          Service -> Service : throw BusinessRuleValidationException
+          Service --> Controller : exception
+          Controller --> Client : HTTP 400 Bad Request\n"Representative phone already registered"
+        end
+      end
+    end
+
+    ' ===== Create aggregate and persist =====
+    Service -> Entity : new ShippingAgentOrganization(...reps)
+    activate Entity
+    Entity --> Service : org
+    deactivate Entity
+
+    Service -> OrgRepo : AddAsync(org)
+    activate OrgRepo
+    OrgRepo --> Service : persisted
+    deactivate OrgRepo
+
+    Service -> UoW : CommitAsync()
+    activate UoW
+    UoW --> Service : changes saved
+    deactivate UoW
+
+    Service -> Service : ToDto(org)
+    Service --> Controller : ShippingAgentOrganizationDto
+    deactivate Service
+
+    Controller --> Client : HTTP 201 Created
+    deactivate Controller
+  end
+end
+
+@enduml

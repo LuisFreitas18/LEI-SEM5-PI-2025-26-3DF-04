@@ -60,4 +60,9 @@ public class ShippingAgentRepresentative : Entity<ShippingAgentRepresentativeId>
     {
         Active = false;
     }
+
+    public void Reactivate()
+    {
+        Active = true;
+    }
 }

@@ -1,0 +1,85 @@
+﻿@startuml ProcessView_Level2
+title US 2.2.5 - Shipping Agent Organization Management (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Port Authority Officer" as Officer
+participant "Port Management Web UI" as UI
+participant "Shipping Agent Organization API\n(ASP.NET Core)" as API
+participant "PortManagementDbContext" as DbContext
+
+== Search Organizations ==
+Officer -> UI : Open "Organizations"
+UI -> API : GET /api/ShippingAgentOrganizations?legalName=&alternativeName=&taxNumber=
+API -> DbContext : SELECT Organizations\nINCLUDE Representatives
+DbContext --> API : organizations
+API --> UI : 200 OK (organization list)
+UI --> Officer : render table
+
+== Create Organization (with representatives) ==
+Officer -> UI : Submit organization data\n(legalName, alternativeName, address, taxNumber, reps[])
+UI -> API : POST /api/ShippingAgentOrganizations {dto}
+API -> DbContext : SELECT Organization by TaxNumber
+DbContext --> API : existing?
+alt TaxNumber already exists
+  API --> UI : 400 Bad Request (duplicate TaxNumber)
+  UI --> Officer : show validation error
+else Representatives missing or empty
+  API --> UI : 400 Bad Request (at least one representative required)
+  UI --> Officer : show validation error
+else Validate representative uniqueness
+  API -> DbContext : SELECT Representative by Email/Phone
+  DbContext --> API : duplicates?
+  alt Duplicate email/phone
+    API --> UI : 400 Bad Request (duplicate rep email/phone)
+    UI --> Officer : show validation error
+  else Valid data
+    API -> DbContext : INSERT Organization + Representatives\n(assign OrgId to each rep)
+    DbContext --> API : created entity (id)
+    API --> UI : 201 Created (organization dto)
+    UI --> Officer : confirm creation
+  end
+end
+
+== Add Representative to Organization ==
+Officer -> UI : Add representative for existing org
+UI -> API : POST /api/ShippingAgentOrganizations/{id}/representatives {repDto}
+API -> DbContext : SELECT Organization by Id
+DbContext --> API : org?
+alt Organization not found
+  API --> UI : 400 Bad Request (Organization not found)
+  UI --> Officer : show validation error
+else Check duplicate rep email/phone
+  API -> DbContext : SELECT Representative by Email/Phone
+  DbContext --> API : duplicate?
+  alt Duplicate
+    API --> UI : 400 Bad Request (duplicate rep email/phone)
+    UI --> Officer : show validation error
+  else Success
+    API -> DbContext : INSERT Representative\nSET OrganizationId = {id}
+    DbContext --> API : inserted
+    API --> UI : 204 No Content
+    UI --> Officer : confirm representative added
+  end
+end
+
+== View Organization Details ==
+Officer -> UI : View details for organization
+UI -> API : GET /api/ShippingAgentOrganizations/{id}
+API -> DbContext : SELECT Organization by Id\nINCLUDE Representatives
+DbContext --> API : entity?
+alt Not found
+  API --> UI : 404 Not Found
+  UI --> Officer : notify missing record
+else Success
+  API --> UI : 200 OK (organization dto + representatives)
+  UI --> Officer : render details
+end
+
+@enduml

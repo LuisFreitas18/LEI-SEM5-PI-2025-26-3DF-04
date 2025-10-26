@@ -29,7 +29,36 @@ Este projeto contém os testes para os agregados **StaffMember** e **Qualificati
   - Testa normalização de espaços
   - Testa limites de comprimento
 
-**Total Nível 1: 36 testes**
+—
+
+- Shipping Agents 
+  - **ShippingAgents/Organizations/ShippingAgentOrganizationTests.cs** (5 testes)
+    - Criação com pelo menos 1 representante
+    - Erro ao criar sem representantes (regra: 1..*)
+    - Erro para TaxNumber vazio
+    - Adicionar representante atribui OrganizationId e persiste na lista
+    - Erro ao adicionar representante nulo
+  - **ShippingAgents/Representatives/ShippingAgentRepresentativeTests.cs** (5 testes)
+    - Construtor válido inicializa Active=true
+    - Atribuição a uma organização define OrganizationId
+    - Reatribuição a organização diferente lança exceção (1-org)
+    - UpdateDetails altera todos os campos (VO Credential)
+    - Deactivate define Active=false
+  - **ShippingAgents/Representatives/RepresentativeNameTests.cs** (3 testes)
+    - Trim do nome
+    - Rejeita vazio/whitespace (teoria com 2 casos)
+
+  Arquivos:
+  - `Tests/Domain/ShippingAgents/Organizations/ShippingAgentOrganizationTests.cs`
+  - `Tests/Domain/ShippingAgents/Representatives/ShippingAgentRepresentativeTests.cs`
+  - `Tests/Domain/ShippingAgents/Representatives/RepresentativeNameTests.cs`
+
+  Como executar apenas Shipping Agents (Nível 1):
+  ```bash
+  dotnet test --filter "FullyQualifiedName~Tests.Domain.ShippingAgents"
+  ```
+
+**Total Nível 1 (incluindo Shipping Agents): +13 testes**
 
 ---
 
@@ -56,7 +85,32 @@ Usa **Moq** para simular repositórios e UnitOfWork.
   - AddAsync - valida código duplicado
   - UpdateAsync - atualiza qualificação existente
 
-**Total Nível 2: 14 testes**
+—
+- Shipping Agents 
+  - **ShippingAgentOrganizationServiceTests.cs** (6 testes)
+    - CreateOrganizationAsync: criação com representantes
+    - Rejeita TaxNumber duplicado
+    - Rejeita sem representantes
+    - AddRepresentativeAsync: adiciona a organização existente
+    - Rejeita email duplicado
+    - GetAllAsync mapeia representantes
+  - **ShippingAgentRepresentativeServiceTests.cs** (5 testes)
+    - Registo rejeita email duplicado
+    - Registo rejeita telefone duplicado
+    - UpdateRepresentativeAsync comita alterações
+    - DeactivateAsync define Active=false
+    - GetAllAsync devolve representantes
+
+  Arquivos:
+  - `Tests/Services/ShippingAgentOrganizationServiceTests.cs`
+  - `Tests/Services/ShippingAgentRepresentativeServiceTests.cs`
+
+  Como executar apenas Shipping Agents (Nível 2):
+  ```bash
+  dotnet test --filter "FullyQualifiedName~Tests.Services.ShippingAgent"
+  ```
+
+**Total Nível 2 (incluindo Shipping Agents): +11 testes**
 
 ---
 
@@ -75,7 +129,24 @@ Usa **InMemoryDatabase** do Entity Framework Core para testar a camada completa 
   - SearchByMultipleQualifications (MatchAll) - valida filtro AND
   - SearchByMultipleQualifications (MatchAny) - valida filtro OR
 
-**Total Nível 3: 8 testes**
+—
+
+- Shipping Agents (novos)
+  - **ShippingAgentsIntegrationTests.cs** (4 testes)
+    - Criação de organização com 1 representante persiste (eager loading)
+    - Criação sem representantes falha com regra de negócio
+    - Adição de representante a organização existente persiste
+    - Desativação de representante define Active=false
+
+  Arquivo:
+  - `Tests/Integration/ShippingAgentsIntegrationTests.cs`
+
+  Como executar apenas Shipping Agents (Nível 3):
+  ```bash
+  dotnet test --filter "FullyQualifiedName~Tests.Integration.ShippingAgents"
+  ```
+
+**Total Nível 3 (incluindo Shipping Agents): +4 testes**
 
 ---
 
@@ -109,56 +180,67 @@ Usa **WebApplicationFactory** para simular requests HTTP reais ao sistema comple
   - POST com código com espaços - valida trim
   - DELETE /api/qualifications/{code} - remove qualification
 
-**Total Nível 4: 21 testes**
+—
+
+- Shipping Agents 
+  - Postman Collection: `SystemTests/ShippingAgents.postman_collection.json`
+    - Cria duas organizações (cada uma com 2 representantes)
+    - Negative: criação de organização sem representantes → 400
+    - GET representantes e captação dinâmica de IDs (por email)
+    - PATCH deactivate / PATCH reactivate e validação via GET (active=false/true)
+    - GET organizações (lista e por id)
+    - Duplicado de representante por email → 400
+
+  Como executar Shipping Agents (Nível 4):
+  - Iniciar API em `https://localhost:5001`
+  - Importar e correr `Tests/SystemTests/ShippingAgents.postman_collection.json` no Postman Runner
+  - (Opcional) Newman CLI pode ser configurado mais tarde para CI
+
+> Nota: os testes de Sistema para Shipping Agents são fornecidos como coleção Postman (runner), alinhados com os endpoints atuais.
 
 ---
 
 ## 📊 Resumo Total
 
-| Nível | Descrição | Quantidade |
-|-------|-----------|------------|
-| 1 | Testes unitários (Domain) | 36 |
-| 2 | Testes com mocks (Services) | 14 |
-| 3 | Testes de integração (InMemory DB) | 8 |
-| 4 | Testes E2E (HTTP) | 21 |
-| **TOTAL** | | **79 testes** |
+Os totais abaixo variam com a evolução do projeto. Uma execução recente do conjunto completo de testes xUnit devolveu:
 
-*(Nota: 3 testes adicionais podem existir dependendo da versão)*
+- Passed: 502, Failed: 0, Skipped: 0 (inclui os testes de Shipping Agents)
+
+Para números por-nível fixos, considerar os subtotais acima e somar conforme necessário. A coleção Postman de Shipping Agents não entra na contagem do `dotnet test` (é executada no Postman Runner).
 
 ---
 
 ## 🚀 Como Executar
 
-### Executar todos os testes:
+### Executar todos os testes (solução inteira):
 ```bash
-dotnet test Controllers.Tests/Controllers.Tests.csproj
+ dotnet test .\LEI-SEM5-PI-2025-26-3DF-04.sln -v:m
 ```
 
-### Executar com detalhes:
+### Executar com detalhes (projeto de testes):
 ```bash
-dotnet test Controllers.Tests/Controllers.Tests.csproj --logger "console;verbosity=detailed"
+ dotnet test Tests/Tests.csproj --logger "console;verbosity=detailed"
 ```
 
-### Executar testes de um nível específico:
+### Executar testes de um nível específico (filtros sugeridos):
 ```bash
 # Nível 1 - Domain
-dotnet test --filter "FullyQualifiedName~Domain"
+ dotnet test --filter "FullyQualifiedName~Tests.Domain"
 
 # Nível 2 - Services
-dotnet test --filter "FullyQualifiedName~Services"
+ dotnet test --filter "FullyQualifiedName~Tests.Services"
 
 # Nível 3 - Integration
-dotnet test --filter "FullyQualifiedName~Integration"
+ dotnet test --filter "FullyQualifiedName~Tests.Integration"
 
-# Nível 4 - System
-dotnet test --filter "FullyQualifiedName~SystemTests"
+# Nível 4 - System (xUnit)
+ dotnet test --filter "FullyQualifiedName~SystemTests"
 ```
 
-### Executar testes de uma classe específica:
-```bash
-dotnet test --filter "FullyQualifiedName~StaffMemberTests"
-dotnet test --filter "FullyQualifiedName~QualificationTests"
-```
+### Executar Sistema (Shipping Agents) no Postman
+1. Iniciar a API (https://localhost:5001)
+2. Importar e correr `Tests/SystemTests/ShippingAgents.postman_collection.json`
+3. Verificar passos de criação, listagens, deactivate/reactivate
 
 ---
 
@@ -174,12 +256,11 @@ dotnet test --filter "FullyQualifiedName~QualificationTests"
 
 ## 📝 Notas Importantes
 
-### Validações Testadas:
+### Validações Testadas (amostra):
 - ✅ Números de telefone devem conter apenas dígitos (9-15 caracteres)
-- ✅ Emails únicos por staff member
-- ✅ Qualificações devem existir antes de serem atribuídas
-- ✅ IDs são imutáveis após criação
-- ✅ Nomes de qualificações aceitam 1+ palavras (com normalização de espaços)
+- ✅ Emails únicos por staff member e por representante
+- ✅ Representante pertence a exatamente 1 organização
+- ✅ Organização precisa de pelo menos 1 representante na criação
 - ✅ Códigos de qualificações são normalizados para UPPERCASE
 
 ### Padrões de Teste:
@@ -190,26 +271,7 @@ dotnet test --filter "FullyQualifiedName~QualificationTests"
 
 ---
 
-## 🐛 Troubleshooting
-
-### Erro: "Phone must contain between 9 and 15 digits"
-- Certifica-te que os números de telefone não contêm o símbolo `+`
-- Usa apenas dígitos: `351912345678` (correto) vs `+351912345678` (incorreto)
-
-### Erro: Warning MSB3026 no build
-- Normal em projetos com `Microsoft.AspNetCore.Mvc.Testing`
-- Não afeta a execução dos testes
-- Pode ser ignorado
-
-### Testes falham com "Could not find Startup"
-- Verifica que tens `using PortManagement;` nos system tests
-- O namespace correto do Startup é `PortManagement.Startup`
-
----
-
 ## ✅ Status Atual
 
-**Todos os 82 testes passam com sucesso! ✨**
-
-Última execução: 21 de Outubro de 2025
-Resultado: `Passed: 82, Failed: 0, Skipped: 0`
+- Execução local (última verificação): `Passed: 502, Failed: 0, Skipped: 0` — inclui testes de Shipping Agents
+- Coleção Postman (Shipping Agents): validada manualmente com sucesso (criação, listagem, deactivate/reactivate)

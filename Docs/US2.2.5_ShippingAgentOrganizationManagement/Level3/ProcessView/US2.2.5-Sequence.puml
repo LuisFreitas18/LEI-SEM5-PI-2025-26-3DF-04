@@ -1,0 +1,168 @@
+﻿@startuml ManageOrganization_N3VP
+title N3-VP — Manage Shipping Agent Organization (US 2.2.5) — Vista de Processo
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBorderColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+skinparam ParticipantBorderColor #2b5173
+skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowThickness 1
+  ParticipantPadding 20
+  BoxPadding 10
+}
+
+actor "Port Authority Officer" as Officer
+
+participant "ShippingAgentOrganizationsController\n(Presentation Layer)" as Ctrl
+participant "ShippingAgentOrganizationService\n(Application Layer)" as Svc
+participant "ShippingAgentOrganizationRepository\n(Infrastructure Layer)" as OrgRepo
+participant "ShippingAgentRepresentativeRepository\n(Infrastructure Layer)" as RepRepo
+participant "ShippingAgentOrganization\n(Domain Aggregate)" as Org
+
+== Create organization (with representatives) ==
+Officer -> Ctrl : POST /api/ShippingAgentOrganizations\n{ legalName, altName, address, taxNumber, representatives[] }
+activate Ctrl
+Ctrl -> Svc : CreateOrganizationAsync(dto)
+activate Svc
+
+' Validate unique tax number
+Svc -> OrgRepo : ExistsWithTaxNumberAsync(dto.taxNumber)
+activate OrgRepo
+OrgRepo --> Svc : exists?(true/false)
+deactivate OrgRepo
+
+alt Tax number already exists
+  Svc --> Ctrl : BusinessRuleValidationException
+  deactivate Svc
+  Ctrl --> Officer : HTTP 400 Bad Request\n"Duplicate TaxNumber"
+  deactivate Ctrl
+else Representatives missing/empty
+  Svc --> Ctrl : BusinessRuleValidationException
+  deactivate Svc
+  Ctrl --> Officer : HTTP 400 Bad Request\n"At least one representative is required"
+  deactivate Ctrl
+else Validate each representative uniqueness
+  loop for each representative in dto.representatives
+    Svc -> RepRepo : ExistsWithEmailAsync(rep.email)
+    activate RepRepo
+    RepRepo --> Svc : emailExists?(true/false)
+    deactivate RepRepo
+
+    alt Duplicate email
+      Svc --> Ctrl : BusinessRuleValidationException
+      deactivate Svc
+      Ctrl --> Officer : HTTP 400 Bad Request\n"Representative email already registered"
+      deactivate Ctrl
+      break
+    else
+      Svc -> RepRepo : ExistsWithPhoneNumberAsync(rep.phoneNumber)
+      activate RepRepo
+      RepRepo --> Svc : phoneExists?(true/false)
+      deactivate RepRepo
+
+      alt Duplicate phone
+        Svc --> Ctrl : BusinessRuleValidationException
+        deactivate Svc
+        Ctrl --> Officer : HTTP 400 Bad Request\n"Representative phone already registered"
+        deactivate Ctrl
+        break
+      end
+    end
+  end
+
+  ' Create aggregate and persist
+  Svc -> Org : new ShippingAgentOrganization(...)
+  activate Org
+  Org --> Svc : org
+  deactivate Org
+
+  Svc -> OrgRepo : AddAsync(org)
+  activate OrgRepo
+  OrgRepo --> Svc : persisted(org)
+  deactivate OrgRepo
+
+  Svc --> Ctrl : ShippingAgentOrganizationDto
+  deactivate Svc
+  Ctrl --> Officer : HTTP 201 Created\n(Location: /api/ShippingAgentOrganizations/{id})
+  deactivate Ctrl
+end
+
+== Add representative to organization ==
+Officer -> Ctrl : POST /api/ShippingAgentOrganizations/{id}/representatives\n{ name, citizenId, nationality, email, phone }
+activate Ctrl
+Ctrl -> Svc : AddRepresentativeAsync(orgId, repDto)
+activate Svc
+
+' Load organization
+Svc -> OrgRepo : GetByIdAsync(orgId)
+activate OrgRepo
+OrgRepo --> Svc : org (or null)
+deactivate OrgRepo
+
+alt Organization not found
+  Svc --> Ctrl : ArgumentException
+  deactivate Svc
+  Ctrl --> Officer : HTTP 400 Bad Request
+  deactivate Ctrl
+else Validate uniqueness
+  Svc -> RepRepo : ExistsWithEmailAsync(repDto.email)
+  activate RepRepo
+  RepRepo --> Svc : emailExists?(true/false)
+  deactivate RepRepo
+
+  alt Duplicate email
+    Svc --> Ctrl : BusinessRuleValidationException
+    deactivate Svc
+    Ctrl --> Officer : HTTP 400 Bad Request\n"Email already registered"
+    deactivate Ctrl
+  else
+    Svc -> RepRepo : ExistsWithPhoneNumberAsync(repDto.phoneNumber)
+    activate RepRepo
+    RepRepo --> Svc : phoneExists?(true/false)
+    deactivate RepRepo
+
+    alt Duplicate phone
+      Svc --> Ctrl : BusinessRuleValidationException
+      deactivate Svc
+      Ctrl --> Officer : HTTP 400 Bad Request\n"Phone number already registered"
+      deactivate Ctrl
+    else Success
+      Svc -> RepRepo : AddAsync(newRep)
+      activate RepRepo
+      RepRepo --> Svc : persisted
+      deactivate RepRepo
+
+      Svc --> Ctrl : NoContent()
+      deactivate Svc
+      Ctrl --> Officer : HTTP 204 No Content
+      deactivate Ctrl
+    end
+  end
+end
+
+== Get organization by id ==
+Officer -> Ctrl : GET /api/ShippingAgentOrganizations/{id}
+activate Ctrl
+Ctrl -> Svc : GetByIdAsync(orgId)
+activate Svc
+Svc -> OrgRepo : GetByIdAsync(orgId)
+activate OrgRepo
+OrgRepo --> Svc : org (or null)
+deactivate OrgRepo
+
+alt Not found
+  Svc --> Ctrl : null
+  deactivate Svc
+  Ctrl --> Officer : HTTP 404 Not Found
+  deactivate Ctrl
+else Found
+  Svc --> Ctrl : ShippingAgentOrganizationDto
+  deactivate Svc
+  Ctrl --> Officer : HTTP 200 OK
+  deactivate Ctrl
+end
+
+@enduml
