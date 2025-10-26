@@ -113,7 +113,7 @@ namespace PortManagement.Domain.Vessels.VesselTypes
             var vesselType = await this._repo.GetByIdAsync(id);
 
             if (vesselType == null) {
-                throw new ArgumentException($"Vessel type with id '{id}' not found.");
+                throw new ArgumentException($"Vessel type with id '{id.AsGuid()}' not found.");
             }
 
             this._repo.Remove(vesselType);

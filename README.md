@@ -32,8 +32,9 @@ A aplicação é dividida em **dois grandes módulos principais**, que comunicam
   - Validação de dados (por exemplo, formato do *IMO Number* e do *Container ID*);
   - Gestão de entidades portuárias (navios, visitas, docas, recursos, colaboradores);
   - Implementação de regras de negócio e algoritmos de planeamento;
-  - Persistência de dados (base de dados configurável entre **SQLite** e **SQL Server**);
+  - Persistência de dados (base de dados configurável em **SQL Server**);
   - Integração com provedores externos de autenticação (**IAM**, p.ex. Google/Microsoft).
+  - Utilização de **Postman** para testes de sistema à API através de requests.
 
 ### Front-end
 
@@ -81,3 +82,72 @@ A aplicação é dividida em **dois grandes módulos principais**, que comunicam
 3. **Demonstrar boas práticas de engenharia de software** (DDD, REST, documentação, CI/CD);
 4. **Aplicar algoritmos de planeamento e otimização** a um contexto realista;
 5. **Promover a colaboração e integração entre equipas multidisciplinares.**
+
+## Como Executar e Testar o Sistema
+
+### - **Execução** -
+
+#### Execução Rápida
+```bash
+run.bat
+```
+**Funcionalidades:**
+- Fica listening em: `http://0.0.0.0:5000` e `https://0.0.0.0:5001` (0.0.0.0 significa que é possível usar o ip da máquina ou localhost se for na própria máquina)
+
+### - **Build** -
+
+#### Build Automatizado
+```bash
+build.bat
+```
+**Funcionalidades:**
+- Clean da solução
+- Restore de dependências NuGet
+- Build em modo Release
+- Verificação automática de erros
+
+### - **Testes** -
+
+#### Execução de Testes
+```bash
+test.bat
+```
+**Funcionalidades:**
+- Executa todos os testes unitários
+- Opção interativa para code coverage
+- Geração de relatório HTML
+- Abre relatório no browser
+
+### - **Configuração** -
+
+#### Toggle de Persistência
+```bash
+toggle-db-persistence.bat
+```
+**Opções:**
+- **Development**: SQL Server (dados persistentes)
+- **Testing**: In-Memory Database (dados temporários)
+
+#### Toggle de Seeding
+```bash
+toggle-bootstrap.bat
+```
+**Opções:**
+- **Enable**: Povoa BD com dados de exemplo
+- **Disable**: BD vazia
+
+#### Configuração SQL Server Remoto
+```bash
+setup-sqlserver-connection.bat
+```
+**Funcionalidades:**
+- Input interativo para IP, database, credenciais
+- Atualização automática do `appsettings.json`
+- Teste de conexão
+- Execução de migrações
+
+### - **URLs Importantes** -
+- **Aplicação**: `https://localhost:5001`
+(localhost ou o ip da máquina a executar `dotnet run`)
+- **Relatório Coverage**: `TestResults/html/index.html`
+
