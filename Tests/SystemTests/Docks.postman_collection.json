@@ -1,0 +1,774 @@
+{
+	"id": "1fd4b9f7-7d1e-4aed-a17a-ac5448f72d3a",
+	"name": "Dock Management - US Tests",
+	"timestamp": "2025-10-26T15:04:52.877Z",
+	"collection_id": "48873707-5321faac-4666-43e7-9f4d-bce804e09b20",
+	"folder_id": 0,
+	"environment_id": "0",
+	"totalPass": 42,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2025-10-26T15:04:50.713Z",
+	"totalFail": 0,
+	"results": [
+		{
+			"id": "0c18de65-e0f7-44b2-aeae-f0822759b78b",
+			"name": "1. Create Dock - Valid Data",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 24,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201 Created": true,
+				"Response has dock ID": true,
+				"Response has correct dock name": true,
+				"Response has correct physical characteristics": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201 Created": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response has dock ID": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response has correct dock name": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response has correct physical characteristics": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				24
+			],
+			"allTests": [
+				{
+					"Status code is 201 Created": true,
+					"Response has dock ID": true,
+					"Response has correct dock name": true,
+					"Response has correct physical characteristics": true
+				}
+			]
+		},
+		{
+			"id": "fa52de7d-dde0-4d26-824d-295a76131881",
+			"name": "2. Create Dock - With Vessel Types",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 6,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201 Created": true,
+				"Response has dock ID": true,
+				"Dock was created successfully": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201 Created": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response has dock ID": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Dock was created successfully": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"Status code is 201 Created": true,
+					"Response has dock ID": true,
+					"Dock was created successfully": true
+				}
+			]
+		},
+		{
+			"id": "36856aae-925f-4c8c-81fe-9bb2f0834256",
+			"name": "3. Create Dock - Duplicate Name (Should Fail)",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 6,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Response contains error message": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains error message": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Response contains error message": true
+				}
+			]
+		},
+		{
+			"id": "eced71c0-74d3-429e-a8ab-906afc5d5cfb",
+			"name": "4. Create Dock - Invalid Data (Missing Name)",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 4,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true
+				}
+			]
+		},
+		{
+			"id": "1759f334-f2bc-4dd4-91bc-99d5c1e98eef",
+			"name": "5. Create Dock - Invalid Physical Characteristics",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 4,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Response contains validation error": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains validation error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Response contains validation error": true
+				}
+			]
+		},
+		{
+			"id": "720c19f9-fde8-4da0-96bd-29f71f613ef0",
+			"name": "6. Get All Docks",
+			"url": "https://localhost:5001/api/Docks",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Response is an array": true,
+				"Array contains dock records": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response is an array": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Array contains dock records": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Response is an array": true,
+					"Array contains dock records": true
+				}
+			]
+		},
+		{
+			"id": "6fa97c7d-62e9-4ffe-b498-8709f72c5619",
+			"name": "7. Get Dock by ID",
+			"url": "https://localhost:5001/api/Docks/af277d48-4b40-4fea-95f3-af7c911af190",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Response contains all required fields": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains all required fields": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Response contains all required fields": true
+				}
+			]
+		},
+		{
+			"id": "eb59470c-6a00-46e9-acd5-f09c72a6cfeb",
+			"name": "8. Search Docks by Name",
+			"url": "https://localhost:5001/api/Docks?name=Dock A",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Results contain matching dock name": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results contain matching dock name": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Results contain matching dock name": true
+				}
+			]
+		},
+		{
+			"id": "f7da5d26-1e6d-45a8-9aa3-4a2d40fa6e13",
+			"name": "9. Search Docks by Location",
+			"url": "https://localhost:5001/api/Docks?location=North",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Results contain matching location": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results contain matching location": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Results contain matching location": true
+				}
+			]
+		},
+		{
+			"id": "87614085-e4da-4801-8433-c7400613d317",
+			"name": "10. Search Docks by Vessel Type",
+			"url": "https://localhost:5001/api/Docks?vesselTypeName=Container",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Results contain docks with matching vessel type": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results contain docks with matching vessel type": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Results contain docks with matching vessel type": true
+				}
+			]
+		},
+		{
+			"id": "765d7729-2a2a-41e7-ba28-62f98d03cdf8",
+			"name": "11. Search Docks - Combined Filters",
+			"url": "https://localhost:5001/api/Docks?name=Dock&location=Terminal",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Results match all filter criteria": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results match all filter criteria": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Results match all filter criteria": true
+				}
+			]
+		},
+		{
+			"id": "72cf1d47-0dcf-40d6-b510-80d808b60c78",
+			"name": "12. Update Dock - Change Name and Location",
+			"url": "https://localhost:5001/api/Docks/af277d48-4b40-4fea-95f3-af7c911af190",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Dock name was updated": true,
+				"Dock location was updated": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Dock name was updated": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Dock location was updated": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Dock name was updated": true,
+					"Dock location was updated": true
+				}
+			]
+		},
+		{
+			"id": "a5eebfb6-850c-4441-878d-0b62bd0a6b85",
+			"name": "13. Update Dock - Change Physical Characteristics",
+			"url": "https://localhost:5001/api/Docks/af277d48-4b40-4fea-95f3-af7c911af190",
+			"time": 4,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Physical characteristics were updated": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Physical characteristics were updated": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Physical characteristics were updated": true
+				}
+			]
+		},
+		{
+			"id": "d8629436-38eb-4c84-8f1d-a5eeb2f08f9c",
+			"name": "14. Update Dock - Change Vessel Types",
+			"url": "https://localhost:5001/api/Docks/af277d48-4b40-4fea-95f3-af7c911af190",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Test skipped - No vessel type available": true
+			},
+			"testPassFailCounts": {
+				"Test skipped - No vessel type available": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"Test skipped - No vessel type available": true
+				}
+			]
+		},
+		{
+			"id": "b713c33e-8dff-481b-8dee-6e081d32182b",
+			"name": "15. Update Dock - Invalid ID Mismatch",
+			"url": "https://localhost:5001/api/Docks/af277d48-4b40-4fea-95f3-af7c911af190",
+			"time": 3,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Response contains ID mismatch error": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains ID mismatch error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Response contains ID mismatch error": true
+				}
+			]
+		},
+		{
+			"id": "025850d2-0944-4939-ab9f-087895c97ffe",
+			"name": "16. Update Dock - Non-existent ID",
+			"url": "https://localhost:5001/api/Docks/99999999-9999-9999-9999-999999999999",
+			"time": 4,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Response contains not found error": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains not found error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Response contains not found error": true
+				}
+			]
+		},
+		{
+			"id": "8ca4df1c-361d-4a13-9bcc-1a3c07c087c8",
+			"name": "17. Delete Dock",
+			"url": "https://localhost:5001/api/Docks/ad0b478c-c81d-4108-8641-b57b359c87f8/hard",
+			"time": 25,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Deleted dock is returned": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Deleted dock is returned": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				25
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Deleted dock is returned": true
+				}
+			]
+		},
+		{
+			"id": "d1632c08-d911-453c-9b63-d5f5f36d9e90",
+			"name": "18. Verify Deleted Dock - Should Not Exist",
+			"url": "https://localhost:5001/api/Docks/ad0b478c-c81d-4108-8641-b57b359c87f8",
+			"time": 4,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true
+				}
+			]
+		},
+		{
+			"id": "aa461af6-5af6-4925-a675-2eb9605321fa",
+			"name": "19. Get Dock - Not Found",
+			"url": "https://localhost:5001/api/Docks/00000000-0000-0000-0000-000000000000",
+			"time": 4,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Response contains not found error": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response contains not found error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Response contains not found error": true
+				}
+			]
+		},
+		{
+			"id": "c92e72d4-b29e-4092-9e76-e02c2c3ce471",
+			"name": "20. Search Docks - No Results",
+			"url": "https://localhost:5001/api/Docks?name=NonExistentDock",
+			"time": 4,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Results array is empty": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results array is empty": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Results array is empty": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 135,
+	"collection": {
+		"requests": [
+			{
+				"id": "0c18de65-e0f7-44b2-aeae-f0822759b78b",
+				"method": "POST"
+			},
+			{
+				"id": "fa52de7d-dde0-4d26-824d-295a76131881",
+				"method": "POST"
+			},
+			{
+				"id": "36856aae-925f-4c8c-81fe-9bb2f0834256",
+				"method": "POST"
+			},
+			{
+				"id": "eced71c0-74d3-429e-a8ab-906afc5d5cfb",
+				"method": "POST"
+			},
+			{
+				"id": "1759f334-f2bc-4dd4-91bc-99d5c1e98eef",
+				"method": "POST"
+			},
+			{
+				"id": "720c19f9-fde8-4da0-96bd-29f71f613ef0",
+				"method": "GET"
+			},
+			{
+				"id": "6fa97c7d-62e9-4ffe-b498-8709f72c5619",
+				"method": "GET"
+			},
+			{
+				"id": "eb59470c-6a00-46e9-acd5-f09c72a6cfeb",
+				"method": "GET"
+			},
+			{
+				"id": "f7da5d26-1e6d-45a8-9aa3-4a2d40fa6e13",
+				"method": "GET"
+			},
+			{
+				"id": "87614085-e4da-4801-8433-c7400613d317",
+				"method": "GET"
+			},
+			{
+				"id": "765d7729-2a2a-41e7-ba28-62f98d03cdf8",
+				"method": "GET"
+			},
+			{
+				"id": "72cf1d47-0dcf-40d6-b510-80d808b60c78",
+				"method": "PUT"
+			},
+			{
+				"id": "a5eebfb6-850c-4441-878d-0b62bd0a6b85",
+				"method": "PUT"
+			},
+			{
+				"id": "d8629436-38eb-4c84-8f1d-a5eeb2f08f9c",
+				"method": "PUT"
+			},
+			{
+				"id": "b713c33e-8dff-481b-8dee-6e081d32182b",
+				"method": "PUT"
+			},
+			{
+				"id": "025850d2-0944-4939-ab9f-087895c97ffe",
+				"method": "PUT"
+			},
+			{
+				"id": "8ca4df1c-361d-4a13-9bcc-1a3c07c087c8",
+				"method": "DELETE"
+			},
+			{
+				"id": "d1632c08-d911-453c-9b63-d5f5f36d9e90",
+				"method": "GET"
+			},
+			{
+				"id": "aa461af6-5af6-4925-a675-2eb9605321fa",
+				"method": "GET"
+			},
+			{
+				"id": "c92e72d4-b29e-4092-9e76-e02c2c3ce471",
+				"method": "GET"
+			}
+		]
+	}
+}

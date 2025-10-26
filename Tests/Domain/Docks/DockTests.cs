@@ -66,7 +66,7 @@ namespace PortManagement.Domain.Tests.Docks
             Assert.Equal(_validMaxDraft, dock.MaxDraft);
             Assert.Equal(2, dock.StorageAreas.Count);
             Assert.Equal(2, dock.VesselTypes.Count);
-            Assert.Equal(2, dock.AssignedResources.Count);
+            Assert.Equal(2, dock.FixedResources.Count);
         }
 
         [Fact]
@@ -98,8 +98,8 @@ namespace PortManagement.Domain.Tests.Docks
             var dock = new Dock(_validDockName, _validDockLocation, _validLength, _validDepth, _validMaxDraft, _validStorageAreas, _validVesselTypes, null);
 
             // Assert
-            Assert.NotNull(dock.AssignedResources);
-            Assert.Empty(dock.AssignedResources);
+            Assert.NotNull(dock.FixedResources);
+            Assert.Empty(dock.FixedResources);
         }
 
         [Fact]

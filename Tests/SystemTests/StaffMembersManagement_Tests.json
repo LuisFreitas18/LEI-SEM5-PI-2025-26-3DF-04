@@ -1,0 +1,941 @@
+{
+	"info": {
+		"name": "US 2.2.11 - Staff Members API (COMPLETE)",
+		"description": "Coleção COMPLETA com todos os cenários de teste",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5000",
+			"type": "string"
+		},
+		{
+			"key": "staffId1",
+			"value": ""
+		},
+		{
+			"key": "staffId2",
+			"value": ""
+		},
+		{
+			"key": "staffId3",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "🔧 SETUP - Qualifications",
+			"item": [
+				{
+					"name": "Create CRANE",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Created or already exists\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"code\": \"CRANE\", \"name\": \"Crane Operator\"}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "Create FORKLIFT",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Created or already exists\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"code\": \"FORKLIFT\", \"name\": \"Forklift Driver\"}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "Create DOCKER",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Created or already exists\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"code\": \"DOCKER\", \"name\": \"Docker Worker\"}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "Create INSPECTOR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Created or already exists\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201, 400]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"code\": \"INSPECTOR\", \"name\": \"Quality Inspector\"}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "✅ CREATE - Success Cases",
+			"item": [
+				{
+					"name": "C01 - Create with qualifications",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+									"pm.test(\"Has ID\", function () {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.id).to.exist;",
+									"    pm.collectionVariables.set('staffId1', json.id);",
+									"});",
+									"pm.test(\"Has 2 qualifications\", () => {",
+									"    pm.expect(pm.response.json().qualifications.length).to.eql(2);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"João Silva\",\n  \"email\": \"joao.silva@portmanagement.com\",\n  \"phone\": \"351912345678\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"08:00:00\",\n  \"endHour\": \"17:00:00\",\n  \"qualifications\": [\"CRANE\", \"FORKLIFT\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "C02 - Create without qualifications",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+									"pm.test(\"No qualifications\", () => {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.qualifications.length).to.eql(0);",
+									"    pm.collectionVariables.set('staffId2', json.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Maria Santos\",\n  \"email\": \"maria.santos@portmanagement.com\",\n  \"phone\": \"351923456789\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"09:00:00\",\n  \"endHour\": \"18:00:00\",\n  \"qualifications\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "C03 - Create 24/7 availability",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+									"pm.test(\"24/7 schedule\", () => {",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.startDay).to.eql(0);",
+									"    pm.expect(json.endDay).to.eql(6);",
+									"    pm.collectionVariables.set('staffId3', json.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Pedro Costa\",\n  \"email\": \"pedro.costa@portmanagement.com\",\n  \"phone\": \"351934567890\",\n  \"startDay\": 0,\n  \"endDay\": 6,\n  \"startHour\": \"00:00:00\",\n  \"endHour\": \"23:59:59\",\n  \"qualifications\": [\"DOCKER\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "📖 READ - Get Operations",
+			"item": [
+				{
+					"name": "R01 - Get All",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Is array\", () => pm.expect(pm.response.json()).to.be.an('array'));",
+									"pm.test(\"Has at least 3 items\", () => pm.expect(pm.response.json().length).to.be.at.least(3));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "R02 - Get By ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Correct ID\", () => {",
+									"    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('staffId1'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId1}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId1}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🔍 SEARCH - Filters",
+			"item": [
+				{
+					"name": "S01 - Filter by name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Results match\", () => {",
+									"    var results = pm.response.json();",
+									"    results.forEach(s => pm.expect(s.shortName.toLowerCase()).to.include('joão'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers?name=João",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"],
+							"query": [{"key": "name", "value": "João"}]
+						}
+					}
+				},
+				{
+					"name": "S02 - Filter by status Available",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"All Available\", () => {",
+									"    var results = pm.response.json();",
+									"    results.forEach(s => pm.expect(s.status).to.eql('Available'));",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers?status=Available",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"],
+							"query": [{"key": "status", "value": "Available"}]
+						}
+					}
+				},
+				{
+					"name": "S03 - Filter by single qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Has CRANE\", () => {",
+									"    var results = pm.response.json();",
+									"    results.forEach(s => {",
+									"        var hasCrane = s.qualifications.some(q => q.code === 'CRANE');",
+									"        pm.expect(hasCrane).to.be.true;",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers?qualification=CRANE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"],
+							"query": [{"key": "qualification", "value": "CRANE"}]
+						}
+					}
+				},
+				{
+					"name": "S04 - Multiple qualifications (OR)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Has CRANE OR DOCKER\", () => {",
+									"    var results = pm.response.json();",
+									"    results.forEach(s => {",
+									"        var codes = s.qualifications.map(q => q.code);",
+									"        var hasAny = codes.includes('CRANE') || codes.includes('DOCKER');",
+									"        pm.expect(hasAny).to.be.true;",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers?qualifications=CRANE,DOCKER&matchAll=false",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"],
+							"query": [
+								{"key": "qualifications", "value": "CRANE,DOCKER"},
+								{"key": "matchAll", "value": "false"}
+							]
+						}
+					}
+				},
+				{
+					"name": "S05 - Multiple qualifications (AND)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Has CRANE AND FORKLIFT\", () => {",
+									"    var results = pm.response.json();",
+									"    results.forEach(s => {",
+									"        var codes = s.qualifications.map(q => q.code);",
+									"        pm.expect(codes).to.include('CRANE');",
+									"        pm.expect(codes).to.include('FORKLIFT');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers?qualifications=CRANE,FORKLIFT&matchAll=true",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"],
+							"query": [
+								{"key": "qualifications", "value": "CRANE,FORKLIFT"},
+								{"key": "matchAll", "value": "true"}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🔄 UPDATE - PUT & PATCH",
+			"item": [
+				{
+					"name": "U01 - PUT Update complete",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Phone updated\", () => {",
+									"    pm.expect(pm.response.json().phone).to.eql('351999888777');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"{{staffId2}}\",\n  \"shortName\": \"Maria Santos\",\n  \"email\": \"maria.santos@portmanagement.com\",\n  \"phone\": \"351999888777\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"09:00:00\",\n  \"endHour\": \"18:00:00\",\n  \"qualifications\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}"]
+						}
+					}
+				},
+				{
+					"name": "U02 - PATCH only phone",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Phone updated\", () => {",
+									"    pm.expect(pm.response.json().phone).to.eql('351987654321');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"phone\": \"351987654321\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}"]
+						}
+					}
+				},
+				{
+					"name": "U03 - PATCH status to Unavailable",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Status Unavailable\", () => {",
+									"    pm.expect(pm.response.json().status).to.eql('Unavailable');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Unavailable\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}"]
+						}
+					}
+				},
+				{
+					"name": "U04 - PATCH status back to Available",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Status Available\", () => {",
+									"    pm.expect(pm.response.json().status).to.eql('Available');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"Available\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🔧 QUALIFICATIONS - Add/Remove",
+			"item": [
+				{
+					"name": "Q01 - Add INSPECTOR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Has INSPECTOR\", () => {",
+									"    var codes = pm.response.json().qualifications.map(q => q.code);",
+									"    pm.expect(codes).to.include('INSPECTOR');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId1}}/qualifications/INSPECTOR",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId1}}", "qualifications", "INSPECTOR"]
+						}
+					}
+				},
+				{
+					"name": "Q02 - Remove CRANE",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"No CRANE\", () => {",
+									"    var codes = pm.response.json().qualifications.map(q => q.code);",
+									"    pm.expect(codes).to.not.include('CRANE');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId1}}/qualifications/CRANE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId1}}", "qualifications", "CRANE"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "❌ ERROR CASES",
+			"item": [
+				{
+					"name": "E01 - Duplicate email",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Mentions email\", () => {",
+									"    pm.expect(pm.response.text()).to.include('email');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Duplicate Test\",\n  \"email\": \"joao.silva@portmanagement.com\",\n  \"phone\": \"351111222333\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"08:00:00\",\n  \"endHour\": \"17:00:00\",\n  \"qualifications\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "E02 - Invalid email format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Test\",\n  \"email\": \"not-an-email\",\n  \"phone\": \"351912345678\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"08:00:00\",\n  \"endHour\": \"17:00:00\",\n  \"qualifications\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "E03 - Invalid phone (too short)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Test\",\n  \"email\": \"test@port.com\",\n  \"phone\": \"123\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"08:00:00\",\n  \"endHour\": \"17:00:00\",\n  \"qualifications\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "E04 - Invalid qualification code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Mentions qualification\", () => {",
+									"    pm.expect(pm.response.text().toLowerCase()).to.include('qualification');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"shortName\": \"Test\",\n  \"email\": \"test.qual@port.com\",\n  \"phone\": \"351912345678\",\n  \"startDay\": 1,\n  \"endDay\": 5,\n  \"startHour\": \"08:00:00\",\n  \"endHour\": \"17:00:00\",\n  \"qualifications\": [\"INVALID_CODE\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers"]
+						}
+					}
+				},
+				{
+					"name": "E05 - Add duplicate qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId1}}/qualifications/FORKLIFT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId1}}", "qualifications", "FORKLIFT"]
+						}
+					}
+				},
+				{
+					"name": "E06 - Remove non-existent qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}/qualifications/DOCKER",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}", "qualifications", "DOCKER"]
+						}
+					}
+				},
+				{
+					"name": "E07 - Get non-existent staff",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/00000000-0000-0000-0000-000000000000",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "00000000-0000-0000-0000-000000000000"]
+						}
+					}
+				},
+				{
+					"name": "E08 - DELETE non-existent staff",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/00000000-0000-0000-0000-000000000000",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "00000000-0000-0000-0000-000000000000"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🗑️ CLEANUP",
+			"item": [
+				{
+					"name": "Delete Staff 1",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId1}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId1}}"]
+						}
+					}
+				},
+				{
+					"name": "Delete Staff 2",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId2}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId2}}"]
+						}
+					}
+				},
+				{
+					"name": "Delete Staff 3",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/StaffMembers/{{staffId3}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "StaffMembers", "{{staffId3}}"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -17,7 +17,8 @@ namespace PortManagement.Domain.Resources
         public ResourceStatus Status { get; private set; }
         public SetupTime SetupTime { get; private set; } // CORRIGIDO: Value Object
 
-        public List<Dock> AssignedDocks { get; private set; }
+        // Navigation: Resource MANY-TO-ONE Dock (0..1 - only for fixed resources)
+        public Dock AssignedDock { get; private set; }
         
         // Navigation: Resource MANY-TO-MANY Qualifications (requirements)
         private readonly List<QualificationCode> _requiredQualifications;
@@ -30,7 +31,7 @@ namespace PortManagement.Domain.Resources
         protected Resource()
         {
             _requiredQualifications = new List<QualificationCode>();
-            AssignedDocks = new List<Dock>();
+            AssignedDock = null;
             VesselVisits = new List<VesselVisit>();
         }
 
@@ -52,7 +53,7 @@ namespace PortManagement.Domain.Resources
 
 
             _requiredQualifications = new List<QualificationCode>();
-            AssignedDocks = new List<Dock>();
+            AssignedDock = null;
             VesselVisits = new List<VesselVisit>();
         }
 
@@ -76,52 +77,25 @@ namespace PortManagement.Domain.Resources
             if (dock == null)
                 throw new BusinessRuleValidationException("Dock cannot be null.");
 
-            if (AssignedDocks.Any(d => d.Id.Equals(dock.Id)))
+            if (AssignedDock != null && AssignedDock.Id.Equals(dock.Id))
                 throw new BusinessRuleValidationException($"Resource is already assigned to dock '{dock.DockName}'.");
 
-            AssignedDocks.Add(dock);
+            this.AssignedDock = dock;
         }
 
-                public void UnassignFromDock(Dock dock)
+        public void UnassignFromDock()
         {
-            if (dock == null)
-                throw new BusinessRuleValidationException("Dock cannot be null.");
-
-            var existingDock = AssignedDocks.FirstOrDefault(d => d.Id.Equals(dock.Id));
-            if (existingDock == null)
-                throw new BusinessRuleValidationException($"Resource is not assigned to dock '{dock.DockName}'.");
-
-            AssignedDocks.Remove(existingDock);
-        }
-
-        public void UnassignFromAllDocks()
-        {
-            AssignedDocks.Clear();
-        }
-
-        public void UpdateAssignedDocks(List<Dock> newDocks)
-        {
-            if (newDocks == null)
-                throw new BusinessRuleValidationException("Docks list cannot be null.");
-
-            AssignedDocks.Clear();
-            foreach (var dock in newDocks)
-            {
-                if (dock != null)
-                {
-                    AssignedDocks.Add(dock);
-                }
-            }
+            this.AssignedDock = null;
         }
 
         public bool IsAssignedToDock(DockId dockId)
         {
-            return AssignedDocks.Any(d => d.Id.Equals(dockId));
+            return AssignedDock != null && AssignedDock.Id.Equals(dockId);
         }
 
-        public IReadOnlyList<Dock> GetAssignedDocks()
+        public Dock GetAssignedDock()
         {
-            return AssignedDocks.AsReadOnly();
+            return AssignedDock;
         }
 
         public void Activate()

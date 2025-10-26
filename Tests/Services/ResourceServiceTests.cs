@@ -126,7 +126,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -158,7 +158,7 @@ namespace Controllers.Tests.Services
                 MovableType = MovableResourceType.YardCrane,
                 CraneContainersPerHour = 20,
                 SetupTimeSeconds = 600,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -188,7 +188,7 @@ namespace Controllers.Tests.Services
                 StaticType = StaticResourceType.STS_Crane,
                 CraneContainersPerHour = 30,
                 SetupTimeSeconds = 0,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -233,8 +233,7 @@ namespace Controllers.Tests.Services
         public async Task AddAsync_WithValidDockIds_AssignsDocksToResource()
         {
             // Arrange
-            var dockId = Guid.NewGuid();
-            var dock = CreateTestDock("DOCK1", dockId);
+            var dock = CreateTestDock("DOCK1");
             
             var dto = new CreatingResourceDto
             {
@@ -245,7 +244,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string> { dockId.ToString() },
+                AssignedDockId = dock.Id.AsString(),
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -259,8 +258,8 @@ namespace Controllers.Tests.Services
 
             // Assert
             Assert.NotNull(result);
-            Assert.Single(result.AssignedDockIds);
-            Assert.NotEmpty(result.AssignedDockIds);
+            Assert.NotNull(result.AssignedDockId);
+            Assert.Equal(dock.Id.AsString(), result.AssignedDockId);
             _mockDockRepo.Verify(r => r.GetByIdAsync(It.IsAny<DockId>()), Times.Once);
         }
 
@@ -277,7 +276,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string> { "invalid-guid" }
+                AssignedDockId = "invalid-guid"
             };
 
             _mockResourceRepo.Setup(r => r.ExistsWithCodeAsync("TRK001")).ReturnsAsync(false);
@@ -302,7 +301,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string> { dockId.ToString() }
+                AssignedDockId = dockId.ToString()
             };
 
             _mockResourceRepo.Setup(r => r.ExistsWithCodeAsync("TRK001")).ReturnsAsync(false);
@@ -327,7 +326,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string> { "CERT001", "CERT002" }
             };
 
@@ -411,7 +410,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 3,
                 TruckAverageSpeedPerHour = 70,
                 SetupTimeSeconds = 400,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -459,8 +458,7 @@ namespace Controllers.Tests.Services
         {
             // Arrange
             var resource = CreateTestTruck("TRK001");
-            var dockId = Guid.NewGuid();
-            var dock = CreateTestDock("DOCK1", dockId);
+            var dock = CreateTestDock("DOCK1");
             
             var dto = new CreatingResourceDto
             {
@@ -471,7 +469,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string> { dockId.ToString() },
+                AssignedDockId = dock.Id.AsString(),
                 RequiredQualificationCodes = new List<string>()
             };
 
@@ -484,7 +482,8 @@ namespace Controllers.Tests.Services
 
             // Assert
             Assert.NotNull(result);
-            Assert.Single(result.AssignedDockIds);
+            Assert.NotNull(result.AssignedDockId);
+            Assert.Equal(dock.Id.AsString(), result.AssignedDockId);
         }
 
         [Fact]
@@ -501,7 +500,7 @@ namespace Controllers.Tests.Services
                 TruckContainersPerTrip = 2,
                 TruckAverageSpeedPerHour = 60,
                 SetupTimeSeconds = 300,
-                AssignedDockIds = new List<string>(),
+                AssignedDockId = null,
                 RequiredQualificationCodes = new List<string> { "CERT001" }
             };
 

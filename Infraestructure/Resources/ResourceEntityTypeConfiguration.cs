@@ -63,25 +63,13 @@ namespace PortManagement.Infrastructure.Resources
                     .HasColumnName("TruckAverageSpeedPerHour");
             });
 
-            
-            builder.HasMany(r => r.AssignedDocks)
-            .WithMany(d => d.AssignedResources)
-            .UsingEntity<Dictionary<string, object>>(
-                "ResourceDocks",
-                j => j.HasOne<Dock>()
-                        .WithMany()
-                        .HasForeignKey("DockId")
-                        .OnDelete(DeleteBehavior.Cascade),
-                j => j.HasOne<Resource>()
-                        .WithMany()
-                        .HasForeignKey("ResourceCode")
-                        .OnDelete(DeleteBehavior.Cascade),
-                j =>
-                {
-                    j.HasKey("ResourceCode", "DockId");
-                    j.ToTable("ResourceDocks");
-                }
-            );
+            // Navigation: Resource MANY-TO-ONE Dock (0..1 relationship)
+            // A resource can be assigned to zero or one dock (only for static resources like STS cranes)
+            builder.HasOne(r => r.AssignedDock)
+                .WithMany(d => d.FixedResources)
+                .HasForeignKey("AssignedDockId")
+                .IsRequired(false)  // Optional relationship (mobile resources have no dock)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Setup Time
             builder.OwnsOne(r => r.SetupTime, setupTime =>

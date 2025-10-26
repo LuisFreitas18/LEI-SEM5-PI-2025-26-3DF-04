@@ -17,7 +17,8 @@ namespace PortManagement.Domain.Resources
         
         public int SetupTimeSeconds { get; set; }
 
-        public List<string> AssignedDockIds { get; set; }
+        // Singular field: Resource can have 0 or 1 assigned dock (only for static resources like STS cranes)
+        public string AssignedDockId { get; set; }
         
         // Lista de qualifications necessárias (pode estar vazia)
         public List<string> RequiredQualificationCodes { get; set; }
@@ -25,7 +26,7 @@ namespace PortManagement.Domain.Resources
         public CreatingResourceDto() 
         {
             RequiredQualificationCodes = new List<string>();
-            AssignedDockIds = new List<string>();
+            AssignedDockId = null;
         }
     }
 }

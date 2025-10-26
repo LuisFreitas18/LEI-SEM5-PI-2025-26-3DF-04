@@ -112,7 +112,7 @@
 			"response": []
 		},
 		{
-			"name": "Setup - Create ShippingAgentRepresentative",
+			"name": "Setup - Create ShippingAgentOrganization&Representative",
 			"event": [
 				{
 					"listen": "test",
@@ -124,7 +124,13 @@
 							"",
 							"const jsonData = pm.response.json();",
 							"",
-							"pm.globals.set(\"shippingAgentRepId-forVesselVisit\", jsonData.id);"
+							"pm.globals.set(\"shippingAgentOrgId-forVesselVisit\", jsonData.id);",
+							"",
+							"if (Array.isArray(jsonData.representatives) && jsonData.representatives.length > 0 && jsonData.representatives[0].id) {",
+							"    pm.globals.set(\"shippingAgentRepId-forVesselVisit\", jsonData.representatives[0].id);",
+							"} else {",
+							"    pm.globals.unset(\"shippingAgentRepId-forVesselVisit\");",
+							"}"
 						],
 						"type": "text/javascript",
 						"packages": {},
@@ -137,7 +143,7 @@
 				"header": [],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n    \"name\": \"John Representative\",\n    \"citizenId\": \"ID123456789\",\n    \"nationality\": \"Portuguese\",\n    \"email\": \"john.rep@testshipping.com\",\n    \"phoneNumber\": \"+351912345678\"\n}",
+					"raw": "{\n    \"legalName\": \"Blue Ocean Logistics, Lda\",\n    \"alternativeName\": \"Blue Ocean Logistics\",\n    \"address\": \"Rua do Oceano 42, Lisboa, Portugal\",\n    \"taxNumber\": \"BOL-PT-500002\",\n    \"representatives\": [\n        {\n            \"name\": \"John Representative\",\n            \"citizenId\": \"ID123456789\",\n            \"nationality\": \"Portuguese\",\n            \"email\": \"john.rep@testshipping.com\",\n            \"phoneNumber\": \"+351912345678\"\n        }\n    ]\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -145,7 +151,7 @@
 					}
 				},
 				"url": {
-					"raw": "https://localhost:5001/api/ShippingAgentRepresentatives",
+					"raw": "https://localhost:5001/api/ShippingAgentOrganizations",
 					"protocol": "https",
 					"host": [
 						"localhost"
@@ -153,7 +159,7 @@
 					"port": "5001",
 					"path": [
 						"api",
-						"ShippingAgentRepresentatives"
+						"ShippingAgentOrganizations"
 					]
 				}
 			},
@@ -964,58 +970,6 @@
 							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
 							"});",
 							"*/"
-						],
-						"type": "text/javascript",
-						"packages": {},
-						"requests": {}
-					}
-				}
-			],
-			"request": {
-				"method": "GET",
-				"header": [],
-				"url": {
-					"raw": "https://localhost:5001/api/VesselVisits/by-representatives-organization/{{shippingAgentRepId-forVesselVisit}}",
-					"protocol": "https",
-					"host": [
-						"localhost"
-					],
-					"port": "5001",
-					"path": [
-						"api",
-						"VesselVisits",
-						"by-representatives-organization",
-						"{{shippingAgentRepId-forVesselVisit}}"
-					]
-				}
-			},
-			"response": []
-		},
-		{
-			"name": "VesselVisits-GetByRepresentativeOrganization-OrganizationNotFound",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"exec": [
-							"pm.test(\"Status code is 400\", function () {",
-							"    pm.response.to.have.status(400);",
-							"});",
-							"",
-							"pm.test(\"Error message contains 'Bad Request'\", function () {",
-							"    const response = pm.response.json();",
-							"    pm.expect(response.error).to.include('Bad Request');",
-							"});",
-							"",
-							"pm.test(\"Message contains 'No shipping agent organization found for representative'\", function () {",
-							"    const response = pm.response.json();",
-							"    pm.expect(response.message).to.include('No shipping agent organization found for representative');",
-							"});",
-							"",
-							"pm.test(\"Response time is acceptable (<1500ms)\", function () {",
-							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
-							"});",
-							""
 						],
 						"type": "text/javascript",
 						"packages": {},

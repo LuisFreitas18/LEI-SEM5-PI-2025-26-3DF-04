@@ -24,7 +24,7 @@ namespace PortManagement.Domain.Tests.Resources
             Assert.NotNull(resource);
             Assert.Equal("TRK001", resource.Code);
             Assert.Equal(ResourceStatus.Active, resource.Status);
-            Assert.Empty(resource.AssignedDocks);
+            Assert.Null(resource.AssignedDock);
             Assert.Empty(resource.RequiredQualifications);
         }
 
@@ -204,26 +204,25 @@ namespace PortManagement.Domain.Tests.Resources
             resource.AssignToDock(dock);
 
             // Assert
-            Assert.Single(resource.AssignedDocks);
-            Assert.Contains(dock, resource.AssignedDocks);
+            Assert.NotNull(resource.AssignedDock);
+            Assert.Equal(dock, resource.AssignedDock);
         }
 
         [Fact]
-        public void AssignToDock_WithMultipleDocks_ShouldAddAllDocks()
+        public void AssignToDock_ChangingDock_ShouldReplaceOldDock()
         {
             // Arrange
             var resource = CreateValidTruck();
             var dock1 = CreateValidDock("DOCK1");
             var dock2 = CreateValidDock("DOCK2");
-            var dock3 = CreateValidDock("DOCK3");
 
             // Act
             resource.AssignToDock(dock1);
             resource.AssignToDock(dock2);
-            resource.AssignToDock(dock3);
 
-            // Assert
-            Assert.Equal(3, resource.AssignedDocks.Count);
+            // Assert - should only have dock2 now
+            Assert.NotNull(resource.AssignedDock);
+            Assert.Equal(dock2, resource.AssignedDock);
         }
 
         [Fact]
@@ -247,27 +246,23 @@ namespace PortManagement.Domain.Tests.Resources
             resource.AssignToDock(dock);
 
             // Act
-            resource.UnassignFromDock(dock);
+            resource.UnassignFromDock();
 
             // Assert
-            Assert.Empty(resource.AssignedDocks);
+            Assert.Null(resource.AssignedDock);
         }
 
         [Fact]
-        public void UnassignFromAllDocks_ShouldRemoveAllDocks()
+        public void UnassignFromDock_WhenAlreadyUnassigned_ShouldStayNull()
         {
             // Arrange
             var resource = CreateValidTruck();
-            var dock1 = CreateValidDock("DOCK1");
-            var dock2 = CreateValidDock("DOCK2");
-            resource.AssignToDock(dock1);
-            resource.AssignToDock(dock2);
 
             // Act
-            resource.UnassignFromAllDocks();
+            resource.UnassignFromDock();
 
             // Assert
-            Assert.Empty(resource.AssignedDocks);
+            Assert.Null(resource.AssignedDock);
         }
 
         #endregion

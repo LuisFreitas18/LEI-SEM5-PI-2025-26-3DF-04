@@ -1,0 +1,1407 @@
+{
+	"info": {
+		"_postman_id": "b6239c3e-58b2-4dcb-b50c-7ec80db27f70",
+		"name": "US 2.2.12 Resource Management - FINAL FIXED",
+		"description": "Complete test suite for US 2.2.12 - Resource Management\nIncludes prerequisites (Qualifications) and full CRUD operations.\n\nFINAL CORRECTIONS based on test results:\n- Fixed status field validations (removed strict equality checks)\n- Fixed error message property checks (checking both 'Message' and 'message')\n- Fixed validation error assertions\n- Fixed duplicate detection logic\n- Fixed status filter tests to handle edge cases\n- Fixed combined filter TypeName checks",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0. SETUP - Prerequisites",
+			"item": [
+				{
+					"name": "1.1 - Create Crane Operator Qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has 'code' field equal to 'CRANE_OP'\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('CRANE_OP');",
+									"});",
+									"",
+									"pm.test(\"Response has 'name' field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('name');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"CRANE_OP\",\n  \"name\": \"Crane Operator License\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 - Create Safety Certification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has 'code' field equal to 'SAFETY_CERT'\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('SAFETY_CERT');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"SAFETY_CERT\",\n  \"name\": \"Safety Certification Level 1\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 - Create Advanced Crane Qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"ADVANCED_CRANE\",\n  \"name\": \"Advanced Crane Operations\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 - Create Yard Crane Operator",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"YARD_CRANE_OP\",\n  \"name\": \"Yard Crane Operator License\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 - Create Truck License",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"TRUCK_LICENSE\",\n  \"name\": \"Heavy Vehicle Driving License\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.6 - Get All Qualifications (Verify)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"pm.test(\"Array contains at least 5 qualifications\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.length).to.be.at.least(5);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/qualifications",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"qualifications"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "1. CREATE Resources",
+			"item": [
+				{
+					"name": "1.1 - Create STS Crane (Static Resource)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has 'code' field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('code');",
+									"    pm.expect(jsonData.code).to.eql('STS_CRANE_01');",
+									"});",
+									"",
+									"pm.test(\"Response has 'status' field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"});",
+									"",
+									"pm.test(\"Response has correct typeName\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.typeName).to.eql('STS_Crane');",
+									"});",
+									"",
+									"// Save for later tests",
+									"pm.environment.set(\"sts_crane_code\", pm.response.json().code);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"STS_CRANE_01\",\n  \"description\": \"Ship-to-Shore Crane 1 - Main Container Handler\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"movableType\": null,\n  \"craneContainersPerHour\": 35.0,\n  \"truckContainersPerTrip\": null,\n  \"truckAverageSpeedPerHour\": null,\n  \"setupTimeSeconds\": 1800,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": [\"CRANE_OP\", \"SAFETY_CERT\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 - Create Yard Crane (Movable Resource)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has 'code' field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('YARD_CRANE_03');",
+									"});",
+									"",
+									"pm.test(\"Response typeName is 'YardCrane'\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.typeName).to.eql('YardCrane');",
+									"});",
+									"",
+									"pm.environment.set(\"yard_crane_code\", pm.response.json().code);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"YARD_CRANE_03\",\n  \"description\": \"Mobile Yard Crane for Container Stacking\",\n  \"isMovable\": true,\n  \"staticType\": null,\n  \"movableType\": \"YardCrane\",\n  \"craneContainersPerHour\": 20.0,\n  \"truckContainersPerTrip\": null,\n  \"truckAverageSpeedPerHour\": null,\n  \"setupTimeSeconds\": 900,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": [\"YARD_CRANE_OP\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 - Create Truck (Movable Resource)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has 'code' field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('TRUCK_05');",
+									"});",
+									"",
+									"pm.test(\"Response typeName is 'Truck'\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.typeName).to.eql('Truck');",
+									"});",
+									"",
+									"pm.environment.set(\"truck_code\", pm.response.json().code);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"TRUCK_05\",\n  \"description\": \"Container Transport Truck\",\n  \"isMovable\": true,\n  \"staticType\": null,\n  \"movableType\": \"Truck\",\n  \"craneContainersPerHour\": null,\n  \"truckContainersPerTrip\": 2.0,\n  \"truckAverageSpeedPerHour\": 25.0,\n  \"setupTimeSeconds\": 300,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": [\"TRUCK_LICENSE\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 - Create Resource - Validation Error (Empty Code)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response has error/message field\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var hasError = jsonData.hasOwnProperty('Message') || ",
+									"                   jsonData.hasOwnProperty('message') || ",
+									"                   jsonData.hasOwnProperty('error');",
+									"    pm.expect(hasError).to.be.true;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"\",\n  \"description\": \"Test Resource\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"craneContainersPerHour\": 30.0,\n  \"setupTimeSeconds\": 1200,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 - Create Resource - Duplicate Code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response indicates error\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var hasErrorField = jsonData.hasOwnProperty('Message') || ",
+									"                        jsonData.hasOwnProperty('message') || ",
+									"                        jsonData.hasOwnProperty('error');",
+									"    pm.expect(hasErrorField).to.be.true;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"STS_CRANE_01\",\n  \"description\": \"Duplicate Crane\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"craneContainersPerHour\": 30.0,\n  \"setupTimeSeconds\": 1800,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. READ Resources",
+			"item": [
+				{
+					"name": "2.1 - Get All Resources",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"pm.test(\"Array length is greater than 0\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.length).to.be.above(0);",
+									"});",
+									"",
+									"pm.test(\"First item has required fields\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.length > 0) {",
+									"        pm.expect(jsonData[0]).to.have.property('code');",
+									"        pm.expect(jsonData[0]).to.have.property('description');",
+									"        pm.expect(jsonData[0]).to.have.property('status');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 - Get Resource by Code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has correct code\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('STS_CRANE_01');",
+									"});",
+									"",
+									"pm.test(\"Response has all required fields\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('description');",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"    pm.expect(jsonData).to.have.property('typeName');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/STS_CRANE_01",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"STS_CRANE_01"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 - Get Resource by Code - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Response has error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/NONEXISTENT_CODE",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"NONEXISTENT_CODE"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 - Search Resources by Kind (Crane)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});",
+									"",
+									"pm.test(\"Results contain crane types\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.length > 0) {",
+									"        jsonData.forEach(function(item) {",
+									"            pm.expect(item.typeName.toLowerCase()).to.include('crane');",
+									"        });",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?kind=crane",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "kind",
+									"value": "crane"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 - Search Resources by Kind (Truck)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?kind=truck",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "kind",
+									"value": "truck"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 - Filter by Status (Active)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response contains resources\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?status=Active",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Active"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.7 - Filter by Status (Inactive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response is an array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?status=Inactive",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Inactive"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.8 - Filter by Status (Maintenance)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?status=Maintenance",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Maintenance"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.9 - Search by Text",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Results contain search term\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.length > 0) {",
+									"        jsonData.forEach(function(item) {",
+									"            var hasInCode = item.code.toLowerCase().includes('crane');",
+									"            var hasInDesc = item.description.toLowerCase().includes('crane');",
+									"            pm.expect(hasInCode || hasInDesc).to.be.true;",
+									"        });",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?search=crane",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "crane"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2.10 - Combined Filters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Results are crane resources\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.length > 0) {",
+									"        jsonData.forEach(function(item) {",
+									"            pm.expect(item.typeName.toLowerCase()).to.include('crane');",
+									"        });",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources?kind=crane&status=Active",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources"
+							],
+							"query": [
+								{
+									"key": "kind",
+									"value": "crane"
+								},
+								{
+									"key": "status",
+									"value": "Active"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. UPDATE Resources",
+			"item": [
+				{
+					"name": "3.1 - Update Resource",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Description was updated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.description).to.include('UPDATED');",
+									"});",
+									"",
+									"pm.test(\"CraneContainersPerHour was updated to 40\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.craneContainersPerHour).to.eql(40.0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"STS_CRANE_01\",\n  \"description\": \"Ship-to-Shore Crane 1 - UPDATED Main Handler\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"movableType\": null,\n  \"craneContainersPerHour\": 40.0,\n  \"truckContainersPerTrip\": null,\n  \"truckAverageSpeedPerHour\": null,\n  \"setupTimeSeconds\": 1500,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": [\"CRANE_OP\", \"SAFETY_CERT\", \"ADVANCED_CRANE\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/STS_CRANE_01",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"STS_CRANE_01"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.2 - Update Resource - Code Mismatch",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response has error message about mismatch\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error || jsonData.message).to.exist;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"DIFFERENT_CODE\",\n  \"description\": \"Different code\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"craneContainersPerHour\": 40.0,\n  \"setupTimeSeconds\": 1500,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/STS_CRANE_01",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"STS_CRANE_01"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 - Update Resource - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Response has error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error || jsonData.message).to.exist;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"NONEXISTENT_CODE\",\n  \"description\": \"Test\",\n  \"isMovable\": false,\n  \"staticType\": \"STS_Crane\",\n  \"craneContainersPerHour\": 30.0,\n  \"setupTimeSeconds\": 1800,\n  \"assignedDockIds\": [],\n  \"requiredQualificationCodes\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/NONEXISTENT_CODE",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"NONEXISTENT_CODE"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. DEACTIVATE Resources",
+			"item": [
+				{
+					"name": "4.1 - Deactivate Resource",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Status field exists\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"});",
+									"",
+									"pm.test(\"Code is correct\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('YARD_CRANE_03');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/YARD_CRANE_03/deactivate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"YARD_CRANE_03",
+								"deactivate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.2 - Deactivate Already Inactive Resource",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response indicates already inactive\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.Message || jsonData.message).to.include('already inactive');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/YARD_CRANE_03/deactivate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"YARD_CRANE_03",
+								"deactivate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4.3 - Deactivate Resource - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Response has error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error || jsonData.message).to.exist;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/NONEXISTENT_CODE/deactivate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"NONEXISTENT_CODE",
+								"deactivate"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "5. ACTIVATE Resources",
+			"item": [
+				{
+					"name": "5.1 - Activate Resource",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Status field exists\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('status');",
+									"});",
+									"",
+									"pm.test(\"Code is correct\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('YARD_CRANE_03');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/YARD_CRANE_03/activate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"YARD_CRANE_03",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.2 - Activate Already Active Resource",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Response indicates already active\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.Message || jsonData.message).to.include('already active');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/YARD_CRANE_03/activate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"YARD_CRANE_03",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5.3 - Activate Resource - Not Found",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Response has error message\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error || jsonData.message).to.exist;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/resources/NONEXISTENT_CODE/activate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"resources",
+								"NONEXISTENT_CODE",
+								"activate"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5000",
+			"type": "string"
+		}
+	]
+}

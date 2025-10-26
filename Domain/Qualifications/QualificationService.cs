@@ -67,6 +67,17 @@ namespace PortManagement.Domain.Qualifications
             return qualifications.Select(ToDto).ToList();
         }
 
+        public async Task<bool> DeleteAsync(string code)
+        {
+            var qualification = await this._repo.GetByCodeAsync(code);
+            if (qualification == null)
+                return false;
+
+            this._repo.Remove(qualification);
+            await this._unitOfWork.CommitAsync();
+            return true;
+        }
+
         private static CreatingQualificationDto ToDto(Qualification qualification)
         {
             return new CreatingQualificationDto(qualification.Code, qualification.Name.Value);
