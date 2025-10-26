@@ -17,11 +17,11 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public List<Guid> StaffMembers { get; set; }
         public List<Guid> Resources { get; set; }
 
-        public Guid ShippingAgentRepresentativeId { get; set; }
+        public string ShippingAgentRepresentativeId { get; set; }
 
         public CreatingVesselVisitDto(string visitId, DateTime eta, DateTime etd,
                                     CargoManifest cargoManifestLoading, CargoManifest cargoManifestUnloading,
-                                    Guid vesselId, List<Guid> staffMembers, List<Guid> resources, Guid shippingAgentRepresentativeId)
+                                    Guid vesselId, List<Guid> staffMembers, List<Guid> resources, string shippingAgentRepresentativeId)
         {
             this.VisitId = visitId;
             this.ETA = eta;
