@@ -1,0 +1,616 @@
+{
+	"info": {
+		"_postman_id": "82b7e407-4410-4ba1-b025-040de064e383",
+		"name": "ShippingAgents",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "49304236",
+		"_collection_link": "https://orbital-module-saganist-78212210-9001204.postman.co/workspace/Miguel-Neves's-Workspace~8dbdf5d2-9bcf-4a87-843c-e0e894aa132c/collection/49304236-82b7e407-4410-4ba1-b025-040de064e383?action=share&source=collection_link&creator=49304236"
+	},
+	"item": [
+		{
+			"name": "POST Organization with no reps → 400 (fail as expected)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test for status code 400",
+							"pm.test('Status 400', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"// Test for response time under 1500ms",
+							"pm.test('Response time <1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test for Content-Type header is application/json",
+							"pm.test('Content-Type is application/json', function () {",
+							"    pm.response.to.have.header('Content-Type');",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+							"});",
+							"",
+							"// Test for error message in response body",
+							"pm.test('Error message is correct', function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('error', 'Validation Error');",
+							"    pm.expect(jsonData).to.have.property('message', 'At least one representative is required.');",
+							"});",
+							"",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"legalName\": \"NoRep Shipping, Lda.\",\n  \"alternativeName\": \"NoRep\",\n  \"address\": \"Av. Zero Reps 1\",\n  \"taxNumber\": \"NOREP-PT-0001\",\n  \"representatives\": []\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "POST Organization A with 2 representatives",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"legalName\": \"Org A, S.A.\",\n  \"alternativeName\": \"Org A\",\n  \"address\": \"Rua A 1\",\n  \"taxNumber\": \"ORGA-PT-0002\",\n  \"representatives\": [\n    {\n      \"name\": \"Rep A1\",\n      \"citizenId\": \"PT-A1\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"{{repEmailA1}}\",\n      \"phoneNumber\": \"930000001\"\n    },\n    {\n      \"name\": \"Rep A2\",\n      \"citizenId\": \"PT-A2\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"{{repEmailA2}}\",\n      \"phoneNumber\": \"930000002\"\n    }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "POST Organization B with 2 representatives",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"legalName\": \"Org B, S.A.\",\n  \"alternativeName\": \"Org B\",\n  \"address\": \"Rua B 2\",\n  \"taxNumber\": \"ORGB-PT-0003\",\n  \"representatives\": [\n    {\n      \"name\": \"Rep B1\",\n      \"citizenId\": \"PT-B1\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"{{repEmailB1}}\",\n      \"phoneNumber\": \"930000003\"\n    },\n    {\n      \"name\": \"Rep B2\",\n      \"citizenId\": \"PT-B2\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"{{repEmailB2}}\",\n      \"phoneNumber\": \"930000004\"\n    }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "POST Organization duplicate (already exists) → 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test for status code 400 (duplicate organization)",
+							"pm.test('Status 400 (duplicate organization)', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"// Test for response time under 1500ms",
+							"pm.test('Response time <1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test for Content-Type header is application/json",
+							"pm.test('Content-Type is application/json', function () {",
+							"    pm.response.to.have.header('Content-Type');",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+							"});",
+							"",
+							"",
+							"// Test that request body includes at least one representative",
+							"pm.test('Request body includes at least one representative', function () {",
+							"    var requestBody = pm.request.body.raw;",
+							"    var parsedBody = {};",
+							"    try {",
+							"        parsedBody = JSON.parse(requestBody);",
+							"    } catch (e) {",
+							"        // If parsing fails, fail the test",
+							"        pm.expect.fail('Request body is not valid JSON');",
+							"    }",
+							"    pm.expect(parsedBody).to.have.property('representatives');",
+							"    pm.expect(parsedBody.representatives).to.be.an('array').that.is.not.empty;",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"legalName\": \"Org A, S.A.\",\n  \"alternativeName\": \"Org A\",\n  \"address\": \"Rua A 1\",\n  \"taxNumber\": \"ORGA-PT-0002\",\n  \"representatives\": [\n    {\n      \"name\": \"Fake Rep\",\n      \"citizenId\": \"PT-X1\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"fake.rep@example.com\",\n      \"phoneNumber\": \"931111111\"\n    }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET All Representatives (capture repIdA1 & repIdB1)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test: Status code is 200",
+							"pm.test('Status code is 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// Test: Response time is less than 1500ms",
+							"pm.test('Response time is less than 1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test: Content-Type is application/json",
+							"pm.test('Content-Type is application/json', function () {",
+							"    pm.response.to.have.header('Content-Type');",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+							"});",
+							"",
+							"// Test: Response is a JSON array",
+							"let data;",
+							"pm.test('Response is a JSON array', function () {",
+							"    data = pm.response.json();",
+							"    pm.expect(data).to.be.an('array');",
+							"});",
+							"",
+							"// Test: Each representative object has required properties and correct types",
+							"pm.test('Each representative has required properties and valid types', function () {",
+							"    data = data || pm.response.json();",
+							"    data.forEach(function(rep, idx) {",
+							"        pm.expect(rep).to.have.property('id').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('name').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('citizenId').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('nationality').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('email').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('phoneNumber').that.is.a('string');",
+							"        pm.expect(rep).to.have.property('active').that.is.a('boolean');",
+							"    });",
+							"});",
+							"",
+							"// Test: No representative object is missing required fields",
+							"pm.test('No representative is missing required fields', function () {",
+							"    data = data || pm.response.json();",
+							"    data.forEach(function(rep, idx) {",
+							"        ['id','name','citizenId','nationality','email','phoneNumber','active'].forEach(function(key) {",
+							"            pm.expect(rep, `Representative at index ${idx} is missing property: ${key}`).to.have.property(key);",
+							"        });",
+							"    });",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentRepresentatives",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "PATCH Representative B1 (deactivate → active=false)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test for status code 204",
+							"pm.test('Status 204', function () {",
+							"    pm.response.to.have.status(204);",
+							"});",
+							"",
+							"// Test for response time under 1500ms",
+							"pm.test('Response time <1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test that Content-Type header is absent or as expected for 204",
+							"pm.test('Content-Type header is absent or as expected for 204', function () {",
+							"    const contentType = pm.response.headers.get('Content-Type');",
+							"    // For 204, Content-Type header is optional and often absent",
+							"    pm.expect(contentType === null || contentType === undefined || contentType === '').to.be.true;",
+							"});",
+							"",
+							"// Test that response body is empty (as per HTTP 204 standard)",
+							"pm.test('Response body is empty for 204', function () {",
+							"    pm.expect(pm.response.text()).to.eql('');",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentRepresentatives/{{repIdB1}}/deactivate",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives",
+						"{{repIdB1}}",
+						"deactivate"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET Representative B1 after deactivate (active=false)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('Status 200', () => pm.response.to.have.status(200));",
+							"const json = pm.response.json(); pm.test('active is false', () => pm.expect(json.active).to.eql(false));",
+							"pm.test('Response time <1500ms', () => pm.expect(pm.response.responseTime).to.be.below(1500));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentRepresentatives/{{repIdB1}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives",
+						"{{repIdB1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "PATCH Representative B1 (reactivate → active=true)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test 1: Status code is 204 (No Content)",
+							"pm.test('Status code is 204 (No Content)', function () {",
+							"    pm.response.to.have.status(204);",
+							"});",
+							"",
+							"// Test 2: Response time is below 1500ms",
+							"pm.test('Response time is below 1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test 3: Response body is empty (as expected for 204)",
+							"pm.test('Response body is empty for 204', function () {",
+							"    pm.expect(pm.response.text()).to.satisfy(function(body) {",
+							"        // Accepts empty string or whitespace only",
+							"        return body.trim().length === 0;",
+							"    });",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentRepresentatives/{{repIdB1}}/reactivate",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives",
+						"{{repIdB1}}",
+						"reactivate"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET Representative B1 after reactivate (active=true)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test 1: Status code is 200",
+							"pm.test('Status code is 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// Test 2: Response time is below 1500ms",
+							"pm.test('Response time is below 1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test 3: Response body is a valid JSON object",
+							"let jsonData;",
+							"pm.test('Response body is a valid JSON object', function () {",
+							"    jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"});",
+							"",
+							"// Test 4: The \"active\" property is true",
+							"pm.test('The \"active\" property is true', function () {",
+							"    jsonData = jsonData || pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('active', true);",
+							"});",
+							"",
+							"// Test 5: All expected properties exist and have correct types",
+							"pm.test('All expected properties exist and have correct types', function () {",
+							"    jsonData = jsonData || pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('name').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('citizenId').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('nationality').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('email').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('phoneNumber').that.is.a('string');",
+							"    pm.expect(jsonData).to.have.property('active').that.is.a('boolean');",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentRepresentatives/{{repIdB1}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentRepresentatives",
+						"{{repIdB1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET All Organizations (simple)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Test: Status code is 200",
+							"pm.test('Status code is 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// Test: Response time is less than 1500ms",
+							"pm.test('Response time is less than 1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							"// Test: Response body is a valid JSON array",
+							"let orgs;",
+							"pm.test('Response body is a valid JSON array', function () {",
+							"    orgs = pm.response.json();",
+							"    pm.expect(orgs).to.be.an('array');",
+							"});",
+							"",
+							"",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET Organization A by Id (simple)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Status code is 200",
+							"pm.test('Status code is 200', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// 2. Response time is below 1500ms",
+							"pm.test('Response time is below 1500ms', function () {",
+							"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+							"});",
+							"",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/ShippingAgentOrganizations/{{organizationIdA}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"ShippingAgentOrganizations",
+						"{{organizationIdA}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:5001"
+		},
+		{
+			"key": "organizationIdA",
+			"value": ""
+		},
+		{
+			"key": "organizationIdB",
+			"value": ""
+		},
+		{
+			"key": "repEmailA1",
+			"value": "rep.a1@example.com"
+		},
+		{
+			"key": "repEmailA2",
+			"value": "rep.a2@example.com"
+		},
+		{
+			"key": "repEmailB1",
+			"value": "rep.b1@example.com"
+		},
+		{
+			"key": "repEmailB2",
+			"value": "rep.b2@example.com"
+		},
+		{
+			"key": "repIdA1",
+			"value": ""
+		},
+		{
+			"key": "repIdB1",
+			"value": ""
+		}
+	]
+}
