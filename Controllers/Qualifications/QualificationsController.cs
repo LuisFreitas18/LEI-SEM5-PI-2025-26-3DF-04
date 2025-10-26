@@ -73,5 +73,15 @@ namespace PortManagement.Controllers.Qualifications
                 return BadRequest(new { Message = ex.Message });
             }
         }
+
+        [HttpDelete("{code}")]
+        public async Task<ActionResult> Delete(string code)
+        {
+            var deleted = await _service.DeleteAsync(code);
+            if (!deleted)
+                return NotFound();
+
+            return Ok();
+        }
     }
 }

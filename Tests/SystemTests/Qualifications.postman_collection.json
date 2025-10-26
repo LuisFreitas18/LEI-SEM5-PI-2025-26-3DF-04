@@ -1,0 +1,930 @@
+{
+	"info": {
+		"name": "US 2.2.13 - Qualifications API",
+		"description": "Comprehensive test collection for Qualification Management",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5000",
+			"type": "string"
+		},
+		{
+			"key": "qualCode1",
+			"value": ""
+		},
+		{
+			"key": "qualCode2",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "✅ CREATE - Success Cases",
+			"item": [
+				{
+					"name": "C01 - Create CRANE qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has Location header\", function () {",
+									"    pm.response.to.have.header('Location');",
+									"});",
+									"",
+									"pm.test(\"Response contains qualification data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('code');",
+									"    pm.expect(jsonData).to.have.property('name');",
+									"    pm.expect(jsonData.code).to.eql('CRANE');",
+									"    pm.expect(jsonData.name).to.eql('Crane Operator');",
+									"    pm.collectionVariables.set('qualCode1', jsonData.code);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"CRANE\",\n  \"name\": \"Crane Operator\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "C02 - Create FORKLIFT qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Code is normalized (uppercase)\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('FORKLIFT');",
+									"    pm.collectionVariables.set('qualCode2', jsonData.code);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"forklift\",\n  \"name\": \"Forklift Driver\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "C03 - Create DOCKER qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"DOCKER\",\n  \"name\": \"Docker Worker\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "C04 - Create INSPECTOR qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"INSPECTOR\",\n  \"name\": \"Quality Inspector\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "📖 READ - Get Operations",
+			"item": [
+				{
+					"name": "R01 - Get All Qualifications",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns array of qualifications\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    pm.expect(jsonData.length).to.be.at.least(4);",
+									"});",
+									"",
+									"pm.test(\"Each qualification has code and name\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    jsonData.forEach(function(qual) {",
+									"        pm.expect(qual).to.have.property('code');",
+									"        pm.expect(qual).to.have.property('name');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "R02 - Get Qualification by Code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns correct qualification\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('CRANE');",
+									"    pm.expect(jsonData.name).to.eql('Crane Operator');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/{{qualCode1}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "{{qualCode1}}"]
+						}
+					}
+				},
+				{
+					"name": "R03 - Get non-existent qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/NONEXISTENT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "NONEXISTENT"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🔍 SEARCH - Filter Operations",
+			"item": [
+				{
+					"name": "S01 - Search by code (partial)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns matching qualifications\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    pm.expect(jsonData.length).to.be.at.least(1);",
+									"    jsonData.forEach(function(qual) {",
+									"        pm.expect(qual.code.toUpperCase()).to.include('CRANE');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications?search=crane",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"],
+							"query": [
+								{"key": "search", "value": "crane"}
+							]
+						}
+					}
+				},
+				{
+					"name": "S02 - Search by name (partial)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns qualifications matching name\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    pm.expect(jsonData.length).to.be.at.least(1);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications?search=operator",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"],
+							"query": [
+								{"key": "search", "value": "operator"}
+							]
+						}
+					}
+				},
+				{
+					"name": "S03 - Search with no results",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns empty array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an('array');",
+									"    pm.expect(jsonData.length).to.eql(0);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications?search=ZZZZNONEXISTENT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"],
+							"query": [
+								{"key": "search", "value": "ZZZZNONEXISTENT"}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "✏️ UPDATE - Modify Operations",
+			"item": [
+				{
+					"name": "U01 - Update qualification name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Qualification name is updated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('CRANE');",
+									"    pm.expect(jsonData.name).to.eql('Advanced Crane Operator');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"CRANE\",\n  \"name\": \"Advanced Crane Operator\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/CRANE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "CRANE"]
+						}
+					}
+				},
+				{
+					"name": "U02 - Update only name (same code)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Name is updated, code unchanged\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('FORKLIFT');",
+									"    pm.expect(jsonData.name).to.eql('Advanced Forklift Driver');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"FORKLIFT\",\n  \"name\": \"Advanced Forklift Driver\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/FORKLIFT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "FORKLIFT"]
+						}
+					}
+				},
+				{
+					"name": "U03 - Update non-existent qualification",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"NONEXISTENT\",\n  \"name\": \"Should Fail\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/NONEXISTENT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "NONEXISTENT"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "❌ ERROR CASES - Validation",
+			"item": [
+				{
+					"name": "E01 - Create with duplicate code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message mentions duplicate\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message.toLowerCase()).to.include('already exists');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"CRANE\",\n  \"name\": \"Duplicate Crane\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "E02 - Create with empty code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"\",\n  \"name\": \"Empty Code Test\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "E03 - Create with empty name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"EMPTYNAME\",\n  \"name\": \"\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "E04 - Create with whitespace-only code",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"   \",\n  \"name\": \"Whitespace Code\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "E05 - Update with code mismatch",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message mentions mismatch\", function () {",
+									"    var responseText = pm.response.text();",
+									"    pm.expect(responseText.toLowerCase()).to.include('mismatch');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"DIFFERENT_CODE\",\n  \"name\": \"Test\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/CRANE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "CRANE"]
+						}
+					}
+				},
+				{
+					"name": "E06 - Create with name exceeding max length",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"LONGNAME\",\n  \"name\": \"This is an extremely long qualification name that exceeds the maximum allowed length and should be rejected by the validation logic in the domain model because it is too long for the database field\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🧪 EDGE CASES - Special Scenarios",
+			"item": [
+				{
+					"name": "EC01 - Create with lowercase code (normalization test)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Code is normalized to uppercase\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('SUPERVISOR');",
+									"    pm.expect(jsonData.code).to.not.eql('supervisor');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"supervisor\",\n  \"name\": \"Port Supervisor\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "EC02 - Create with trimmed code (no spaces in code)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Code is created and name is trimmed\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.code).to.eql('TRIMTEST');",
+									"    pm.expect(jsonData.name).to.eql('Trim Test Qualification');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"code\": \"TRIMTEST\",\n  \"name\": \"  Trim Test Qualification  \"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"]
+						}
+					}
+				},
+				{
+					"name": "EC03 - Search is case-insensitive",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Returns results despite case difference\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.length).to.be.at.least(1);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications?search=CrAnE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications"],
+							"query": [
+								{"key": "search", "value": "CrAnE"}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "🗑️ CLEANUP - Delete Test Data",
+			"item": [
+				{
+					"name": "Delete CRANE",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/CRANE",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "CRANE"]
+						}
+					}
+				},
+				{
+					"name": "Delete FORKLIFT",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/FORKLIFT",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "FORKLIFT"]
+						}
+					}
+				},
+				{
+					"name": "Delete DOCKER",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/DOCKER",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "DOCKER"]
+						}
+					}
+				},
+				{
+					"name": "Delete INSPECTOR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/INSPECTOR",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "INSPECTOR"]
+						}
+					}
+				},
+				{
+					"name": "Delete SUPERVISOR",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/SUPERVISOR",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "SUPERVISOR"]
+						}
+					}
+				},
+				{
+					"name": "Delete TRIMTEST",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status is 200 OK or 404 Not Found\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/Qualifications/TRIMTEST",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "Qualifications", "TRIMTEST"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
