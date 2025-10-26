@@ -1,0 +1,246 @@
+﻿{
+  "info": {
+    "name": "ShippingAgents API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create Organization (with rep)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentOrganizations",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentOrganizations"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"legalName\": \"Atlantic Shipping, S.A.\",\n  \"alternativeName\": \"Atlantic Shipping\",\n  \"address\": \"Av. do Porto 100\",\n  \"taxNumber\": \"ATL-PT-500001\",\n  \"representatives\": [\n    {\n      \"name\": \"Maria Costa\",\n      \"citizenId\": \"PT123\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"maria@atl.com\",\n      \"phoneNumber\": \"931111111\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Add Representative to Organization",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentRepresentatives?organizationId={{organizationId}}",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentRepresentatives"],
+          "query": [
+            {"key": "organizationId", "value": "{{organizationId}}"}
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Alice Smith\",\n  \"citizenId\": \"PT111\",\n  \"nationality\": \"Portugal\",\n  \"email\": \"alice@org.com\",\n  \"phoneNumber\": \"933333333\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List Organizations (with reps)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentOrganizations",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentOrganizations"]
+        }
+      }
+    },
+    {
+      "name": "List Representatives",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentRepresentatives",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentRepresentatives"]
+        }
+      }
+    },
+    {
+      "name": "Deactivate Representative",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentRepresentatives/{{repId}}/deactivate",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentRepresentatives", "{{repId}}", "deactivate"]
+        }
+      }
+    },
+    {
+      "name": "Create Organization (no reps) -> 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentOrganizations",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentOrganizations"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"legalName\": \"NoRep Shipping, Lda.\",\n  \"alternativeName\": \"NoRep\",\n  \"address\": \"Av. Zero Reps 1\",\n  \"taxNumber\": \"NOREP-PT-0001\",\n  \"representatives\": []\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 400\", function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "try {",
+              "  const json = pm.response.json();",
+              "  pm.test(\"Mensagem indica necessidade de representante\", function () {",
+              "    pm.expect((json.message || json.error || \"\").toString().toLowerCase()).to.include(\"representative\");",
+              "  });",
+              "} catch(e) { /* ignore non-JSON */ }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Organization A (with rep) - capture ids",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentOrganizations",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentOrganizations"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"legalName\": \"Org A, S.A.\",\n  \"alternativeName\": \"Org A\",\n  \"address\": \"Rua A 1\",\n  \"taxNumber\": \"ORGA-PT-0002\",\n  \"representatives\": [\n    {\n      \"name\": \"Rep A1\",\n      \"citizenId\": \"PT-A1\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"rep.a1@example.com\",\n      \"phoneNumber\": \"930000001\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201/200 Created\", function () {",
+              "  pm.expect([200,201]).to.include(pm.response.code);",
+              "});",
+              "",
+              "let id = undefined;",
+              "try {",
+              "  const json = pm.response.json();",
+              "  id = json.id || json.organizationId || json.Id || json.OrganizationId;",
+              "} catch(e) {}",
+              "if (id) pm.collectionVariables.set(\"organizationIdA\", id);",
+              "pm.collectionVariables.set(\"repEmailA\", \"rep.a1@example.com\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Organization B (with rep) - capture id",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentOrganizations",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentOrganizations"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"legalName\": \"Org B, S.A.\",\n  \"alternativeName\": \"Org B\",\n  \"address\": \"Rua B 2\",\n  \"taxNumber\": \"ORGB-PT-0003\",\n  \"representatives\": [\n    {\n      \"name\": \"Rep B1\",\n      \"citizenId\": \"PT-B1\",\n      \"nationality\": \"Portugal\",\n      \"email\": \"rep.b1@example.com\",\n      \"phoneNumber\": \"930000002\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201/200 Created\", function () {",
+              "  pm.expect([200,201]).to.include(pm.response.code);",
+              "});",
+              "let id = undefined;",
+              "try {",
+              "  const json = pm.response.json();",
+              "  id = json.id || json.organizationId || json.Id || json.OrganizationId;",
+              "} catch(e) {}",
+              "if (id) pm.collectionVariables.set(\"organizationIdB\", id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Try add same rep (email) to Organization B -> 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": {
+          "raw": "https://localhost:5001/api/ShippingAgentRepresentatives?organizationId={{organizationIdB}}",
+          "protocol": "https",
+          "host": ["localhost"],
+          "port": "5001",
+          "path": ["api", "ShippingAgentRepresentatives"],
+          "query": [
+            {"key": "organizationId", "value": "{{organizationIdB}}"}
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Rep A1 (duplicate)\",\n  \"citizenId\": \"PT-A1-DUP\",\n  \"nationality\": \"Portugal\",\n  \"email\": \"{{repEmailA}}\",\n  \"phoneNumber\": \"930000009\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 400 (duplicate across orgs)\", function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
