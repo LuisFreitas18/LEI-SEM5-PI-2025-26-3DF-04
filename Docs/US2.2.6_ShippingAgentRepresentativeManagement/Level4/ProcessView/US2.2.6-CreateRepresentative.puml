@@ -1,0 +1,86 @@
+﻿@startuml CreateRep_Level4
+title US 2.2.6 - Create Shipping Agent Representative (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor Officer
+participant "ShippingAgentRepresentativesController" as Controller
+participant "ShippingAgentRepresentativeService" as Service
+participant "IShippingAgentRepresentativeRepository" as RepRepoIface
+participant "ShippingAgentRepresentativeRepository" as RepRepo
+participant "ShippingAgentOrganizationRepository" as OrgRepo
+participant "UnitOfWork" as UoW
+participant "ShippingAgentRepresentative" as Rep
+participant "SQL Server DB" as DB
+
+Officer -> Controller : POST /api/shippingAgentRepresentatives {orgId, name, citizenId, nationality, email, phone}
+Controller -> Service : RegisterRepresentativeAsync(dto or params)
+
+' Validate organization exists (if required by flow)
+Service -> OrgRepo : GetByIdAsync(orgId)
+OrgRepo -> DB : SELECT FROM ShippingAgentOrganizations WHERE Id = '{orgId}'
+DB --> OrgRepo : orgEntity or null
+OrgRepo --> Service : orgEntity
+
+alt org not found
+  Service --> Controller : throws BusinessRuleValidationException("Organization not found.")
+  Controller --> Officer : HTTP 400 Bad Request
+else org exists
+  ' Check duplicate email/phone
+  Service -> RepRepoIface : ExistsWithEmailAsync(email)
+  RepRepoIface -> RepRepo : delegate
+  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE Email = '{email}'
+  DB --> RepRepo : bool existsEmail
+  RepRepo --> RepRepoIface : bool existsEmail
+  RepRepoIface --> Service : bool existsEmail
+
+  alt email exists
+    Service --> Controller : throws InvalidOperationException("Representative email already registered")
+    Controller --> Officer : HTTP 400 Bad Request
+  end
+
+  Service -> RepRepoIface : ExistsWithPhoneNumberAsync(phone)
+  RepRepoIface -> RepRepo : delegate
+  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE PhoneNumber = '{phone}'
+  DB --> RepRepo : bool existsPhone
+  RepRepo --> RepRepoIface : bool existsPhone
+  RepRepoIface --> Service : bool existsPhone
+
+  alt phone exists
+    Service --> Controller : throws InvalidOperationException("Representative phone already registered")
+    Controller --> Officer : HTTP 400 Bad Request
+  end
+
+  ' Create rep entity bound to organization
+  Service -> Rep : new ShippingAgentRepresentative(new RepresentativeName(name), new CredentialReference(citizenId, nationality, email, phone))
+  Rep --> Service : rep
+
+  ' Add to repo and commit
+  Service -> RepRepoIface : AddAsync(rep)
+  RepRepoIface -> RepRepo : delegate Add
+  RepRepo -> DB : INSERT INTO ShippingAgentRepresentatives ... (OrganizationId FK)
+  DB --> RepRepo : created
+  RepRepo --> RepRepoIface : rep
+  RepRepoIface --> Service : rep
+
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  UoW --> Service : ok
+
+  Service -> Controller : repDto
+  Controller -> Officer : HTTP 201 Created
+end
+
+note right of Service
+  Business rules enforced:
+  - rep email unique
+  - rep phone unique
+  - representative belongs to a single organization at creation (OrganizationId set)
+end note
+
+@enduml

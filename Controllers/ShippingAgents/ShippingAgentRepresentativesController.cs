@@ -35,7 +35,8 @@ namespace PortManagement.Controllers.ShippingAgents
                 CitizenId = r.Credential.CitizenId,
                 Nationality = r.Credential.Nationality,
                 Email = r.Credential.Email,
-                PhoneNumber = r.Credential.PhoneNumber
+                PhoneNumber = r.Credential.PhoneNumber,
+                Active = r.Active
             }).ToList();
 
             return Ok(result);
@@ -80,7 +81,8 @@ namespace PortManagement.Controllers.ShippingAgents
                 CitizenId = rep.Credential.CitizenId,
                 Nationality = rep.Credential.Nationality,
                 Email = rep.Credential.Email,
-                PhoneNumber = rep.Credential.PhoneNumber
+                PhoneNumber = rep.Credential.PhoneNumber,
+                Active = rep.Active
             };
         }
 
@@ -104,7 +106,7 @@ namespace PortManagement.Controllers.ShippingAgents
                 );
 
 
-                return NoContent();
+               return Ok("updated");
             }
             catch (InvalidOperationException ex)
             {
@@ -119,6 +121,21 @@ namespace PortManagement.Controllers.ShippingAgents
             try
             {
                 await _service.DeactivateAsync(new ShippingAgentRepresentativeId(id));
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return NotFound(new { error = ex.Message });
+            }
+        }
+
+// PATCH: api/ShippingAgentRepresentatives/{id}/reactivate
+        [HttpPatch("{id}/reactivate")]
+        public async Task<IActionResult> Reactivate(Guid id)
+        {
+            try
+            {
+                await _service.ReactivateAsync(new ShippingAgentRepresentativeId(id));
                 return NoContent();
             }
             catch (InvalidOperationException ex)

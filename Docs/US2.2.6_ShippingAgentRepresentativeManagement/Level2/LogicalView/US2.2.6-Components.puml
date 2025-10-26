@@ -1,0 +1,74 @@
+﻿@startuml Components_Level2
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Level 2 (Components)
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Port Management System" {
+  
+  component "Web UI\n(Browser/Client)" as UI
+  
+  component "Shipping Agent Representative API\n(REST Controller)" as API
+  
+  component "Representative Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repositories)" as DataAccess
+  
+  database "Database\n(SQL Server)" as DB
+}
+
+UI --> API : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : EF Core\nLINQ queries
+
+note right of UI
+  **Client Layer**
+  - Port Authority Officer
+  - Register representative for an organization
+  - Deactivate / Reactivate flows
+  - View details
+end note
+
+note right of API
+  **Presentation Layer**
+  - ShippingAgentRepresentativesController
+  - DTOs (RepresentativeDto, CreatingRepresentativeDto)
+  - HTTP endpoints:
+    • GET /api/ShippingAgentRepresentatives
+    • GET /api/ShippingAgentRepresentatives/{id}
+    • POST /api/ShippingAgentRepresentatives?organizationId={id}
+    • PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+    • PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+end note
+
+note right of Business
+  **Application Layer**
+  - ShippingAgentRepresentativeService
+  - ShippingAgentOrganizationService (for routing add via org)
+  - Business validations:
+    • One-organization-per-representative rule
+    • Unique Email/Phone
+    • Active flag and transitions
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - ShippingAgentRepresentativeRepository
+  - ShippingAgentOrganizationRepository
+  - Unit of Work pattern
+  - Entity mapping
+end note
+
+note right of DB
+  **Data Storage**
+  - ShippingAgentRepresentatives
+  - ShippingAgentOrganizations
+  - Relationships & constraints
+end note
+
+@enduml

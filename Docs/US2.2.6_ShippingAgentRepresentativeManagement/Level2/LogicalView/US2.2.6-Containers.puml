@@ -1,0 +1,34 @@
+﻿@startuml Containers_Level2
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Level 2 (Containers)
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Port Management System" {
+  
+  component "Web UI\n(Browser/Client)" as UI
+  
+  component "Representative API\n(REST Controller)" as API
+  
+  component "Representative Service\n(Business Logic)" as Business
+  
+  component "Rep + Org Repositories\n(Data Access)" as DataAccess
+  
+  database "Database\n(SQL Server)" as DB
+}
+
+UI --> API : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : EF Core\nLINQ queries
+
+note right of API
+  - ShippingAgentRepresentativesController
+  - Endpoints: GET, GET by id, POST with organizationId, PATCH deactivate/reactivate
+end note
+
+@enduml

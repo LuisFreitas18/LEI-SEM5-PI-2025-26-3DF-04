@@ -1,0 +1,46 @@
+﻿@startuml ReactivateRepresentative_Level4
+title US 2.2.6 - Reactivate Representative (Level 4 Detailed Process)
+
+skinparam defaultFontName Arial
+skinparam ArrowColor #2b5173
+skinparam LifeLineBackgroundColor #f5faff
+
+actor "Port Authority Officer" as Client
+participant "ShippingAgentRepresentativesController" as Controller
+participant "ShippingAgentRepresentativeService" as Service
+participant "IShippingAgentRepresentativeRepository" as Repo
+participant "ShippingAgentRepresentative" as Entity
+participant "IUnitOfWork" as UoW
+
+Client -> Controller : PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+activate Controller
+
+Controller -> Service : ReactivateAsync(repId)
+activate Service
+
+Service -> Repo : GetByIdAsync(repId)
+activate Repo
+Repo --> Service : rep (or null)
+deactivate Repo
+
+alt Not Found
+  Service --> Controller : exception
+  Controller --> Client : HTTP 404 Not Found
+else Found
+  Service -> Entity : Reactivate()
+  activate Entity
+  Entity --> Service : active=true
+  deactivate Entity
+
+  Service -> UoW : CommitAsync()
+  activate UoW
+  UoW --> Service : saved
+  deactivate UoW
+
+  Service --> Controller : NoContent
+  deactivate Service
+  Controller --> Client : HTTP 204 No Content
+  deactivate Controller
+end
+
+@enduml

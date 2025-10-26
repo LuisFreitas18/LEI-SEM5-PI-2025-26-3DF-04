@@ -1,0 +1,54 @@
+﻿@startuml UseCases_US226
+title US 2.2.6 - Shipping Agent Representative Management\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "Port Authority Officer" as Officer
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Representative) as UC1
+  usecase (UC2: Search Representatives) as UC2
+  usecase (UC3: View Representative Details) as UC3
+  usecase (UC4: Deactivate Representative) as UC4
+  usecase (UC5: Reactivate Representative) as UC5
+}
+
+Officer --> UC1
+Officer --> UC2
+Officer --> UC3
+Officer --> UC4
+Officer --> UC5
+
+note right of UC1
+  **Create Representative**
+  - Provide: Name, Citizen ID, Nationality, Email, Phone
+  - Requires Organization Id (exactly one organization)
+  - Enforce uniqueness: Email, Phone
+  - Assigns representative to organization
+end note
+
+note right of UC2
+  **Search Representatives**
+  - List all, optional filters by Email or Name (UI-driven)
+end note
+
+note right of UC3
+  **View Representative Details**
+  - Show: Id, Name, CitizenId, Nationality, Email, Phone, Active
+end note
+
+note right of UC4
+  **Deactivate Representative**
+  - Soft delete: sets Active=false
+  - Used to prevent interactions without data loss
+end note
+
+note right of UC5
+  **Reactivate Representative**
+  - Sets Active=true
+  - Restores access and notifications
+end note
+
+@enduml

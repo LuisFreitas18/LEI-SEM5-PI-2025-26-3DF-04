@@ -74,7 +74,8 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                     CitizenId = r.Credential.CitizenId,
                     Nationality = r.Credential.Nationality,
                     Email = r.Credential.Email,
-                    PhoneNumber = r.Credential.PhoneNumber
+                    PhoneNumber = r.Credential.PhoneNumber,
+                    Active = r.Active
                 }).ToList()
             };
         }
@@ -95,7 +96,8 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                     CitizenId = r.Credential.CitizenId,
                     Nationality = r.Credential.Nationality,
                     Email = r.Credential.Email,
-                    PhoneNumber = r.Credential.PhoneNumber
+                    PhoneNumber = r.Credential.PhoneNumber,
+                    Active = r.Active
                 }).ToList()
             });
         }
@@ -121,7 +123,8 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                     CitizenId = r.Credential.CitizenId,
                     Nationality = r.Credential.Nationality,
                     Email = r.Credential.Email,
-                    PhoneNumber = r.Credential.PhoneNumber
+                    PhoneNumber = r.Credential.PhoneNumber,
+                    Active = r.Active
                 }).ToList()
             });
         }
@@ -168,7 +171,8 @@ namespace PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations
                     CitizenId = r.Credential.CitizenId,
                     Nationality = r.Credential.Nationality,
                     Email = r.Credential.Email,
-                    PhoneNumber = r.Credential.PhoneNumber
+                    PhoneNumber = r.Credential.PhoneNumber,
+                    Active = r.Active
                 }).ToList()
             };
         }

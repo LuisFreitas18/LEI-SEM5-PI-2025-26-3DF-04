@@ -1,0 +1,82 @@
+﻿@startuml Components_Level4
+title US 2.2.5 - Shipping Agent Organization Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Domain Layer - Shipping Agent Organization Management" {
+  
+  component "ShippingAgentOrganization\n<<Aggregate>>" as Org
+  
+  component "Value Objects\n(OrganizationId, RepresentativeName,\nCredentialReference)" as VOs
+  
+  component "ShippingAgentOrganizationService\n<<Application Service>>" as Service
+  
+  component "IShippingAgentOrganizationRepository\n<<Interface>>" as IOrgRepo
+  
+  component "IShippingAgentRepresentativeRepository\n<<Interface>>" as IRepRepo
+}
+
+package "Infrastructure Layer" {
+  component "ShippingAgentOrganizationRepository\n<<Concrete Repository>>" as OrgRepo
+  
+  component "ShippingAgentRepresentativeRepository\n<<Concrete Repository>>" as RepRepo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "ShippingAgentOrganizationsController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -down-> Service : uses
+Service -down-> Org : creates/updates
+Service -down-> IOrgRepo : depends on
+Service -down-> IRepRepo : depends on
+Service --> VOs : creates
+Org *-right- VOs : composed of
+
+OrgRepo .up.|> IOrgRepo : implements
+RepRepo .up.|> IRepRepo : implements
+OrgRepo -down-> DB : uses
+RepRepo -down-> DB : uses
+OrgRepo -up-> Org : queries/persists
+
+note bottom of Org
+  **Domain Core**
+  - Business logic & rules
+  - Identity: OrganizationId (GUID)
+  - Must include >= 1 Representative
+  - Methods: AddRepresentative(...)
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: GetAllAsync(), GetByIdAsync(), SearchAsync(),
+    CreateOrganizationAsync(), AddRepresentativeAsync()
+end note
+
+note bottom of OrgRepo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interfaces
+  - Validations: unique TaxNumber
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET (list/search), GET by id, POST (org),
+    POST (org/{id}/representatives)
+end note
+
+@enduml
