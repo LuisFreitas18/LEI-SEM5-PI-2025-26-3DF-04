@@ -35,9 +35,18 @@ namespace PortManagement.Infrastructure.Vessels.VesselRecords
             // Configure Captain as owned entity (complex type)
             builder.OwnsOne(v => v.Captain, captain =>
             {
-                captain.Property(c => c.Name).HasColumnName("CaptainName").HasMaxLength(100);
-                captain.Property(c => c.Role).HasColumnName("CaptainRole").HasMaxLength(50);
+                captain.Property(c => c.Name)
+                .HasColumnName("CaptainName")
+                .HasMaxLength(100)
+                .IsRequired();
+
+                captain.Property(c => c.Role)
+                .HasColumnName("CaptainRole")
+                .HasMaxLength(50)
+                .IsRequired();
             });
+            
+            builder.Navigation(v => v.Captain).IsRequired();
 
             // Configure Crew and SafetyCrew as owned collections
             builder.OwnsMany(v => v.Crew, crew =>

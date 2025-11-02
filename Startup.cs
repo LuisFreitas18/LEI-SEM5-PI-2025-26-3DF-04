@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.SqlServer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -55,13 +54,23 @@ namespace PortManagement
                 services.AddDbContext<PortManagementDbContext>(opt =>
                     opt.UseInMemoryDatabase("PortManagementDB_Testing")
                     .ReplaceService<IValueConverterSelector, StronglyEntityIdValueConverterSelector>());
-            } else 
+            }
+            else
             {
                 // SQL Server Configuration
-                services.AddDbContext<PortManagementDbContext>(opt =>
-                    opt.UseSqlServer(Configuration.GetConnectionString("DefaultConnection"))
-                    .EnableSensitiveDataLogging() // Only for development
-                );
+                var connectionString = Configuration.GetConnectionString("DefaultConnection");
+
+                Console.WriteLine($"Using connection: {connectionString}");
+
+                services.AddDbContext<PortManagementDbContext>(options =>
+                    options.UseSqlServer(connectionString, sqlOptions =>
+                    {
+                        sqlOptions.EnableRetryOnFailure(
+                            maxRetryCount: 5,
+                            maxRetryDelay: TimeSpan.FromSeconds(30),
+                            errorNumbersToAdd: null);
+                        sqlOptions.CommandTimeout(300); // 5 minutos
+                    }));
             }
 
             ConfigureMyServices(services);

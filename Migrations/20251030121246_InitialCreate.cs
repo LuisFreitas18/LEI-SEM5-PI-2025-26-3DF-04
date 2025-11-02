@@ -49,35 +49,13 @@ namespace DDDNetCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Resources",
-                schema: "ddd",
-                columns: table => new
-                {
-                    Code = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    Code1 = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    IsMovable = table.Column<bool>(type: "bit", nullable: true),
-                    MovableType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    StaticType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CraneContainersPerHour = table.Column<double>(type: "float", nullable: true),
-                    TruckContainersPerTrip = table.Column<double>(type: "float", nullable: true),
-                    TruckAverageSpeedPerHour = table.Column<double>(type: "float", nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    SetupTimeSeconds = table.Column<int>(type: "int", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Resources", x => x.Code);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "ShippingAgentOrganizations",
                 schema: "PortManagement",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     LegalName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    AlternativeName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    AlternativeName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Address = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
                     TaxNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
                 },
@@ -143,57 +121,33 @@ namespace DDDNetCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ResourceDocks",
+                name: "Resources",
                 schema: "ddd",
                 columns: table => new
                 {
-                    ResourceCode = table.Column<string>(type: "nvarchar(20)", nullable: false),
-                    DockId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    Code = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Code1 = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                    IsMovable = table.Column<bool>(type: "bit", nullable: true),
+                    MovableType = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    StaticType = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CraneContainersPerHour = table.Column<double>(type: "float", nullable: false),
+                    TruckContainersPerTrip = table.Column<double>(type: "float", nullable: true),
+                    TruckAverageSpeedPerHour = table.Column<double>(type: "float", nullable: true),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SetupTimeSeconds = table.Column<int>(type: "int", nullable: true),
+                    AssignedDockId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_ResourceDocks", x => new { x.ResourceCode, x.DockId });
+                    table.PrimaryKey("PK_Resources", x => x.Code);
                     table.ForeignKey(
-                        name: "FK_ResourceDocks_Docks_DockId",
-                        column: x => x.DockId,
+                        name: "FK_Resources_Docks_AssignedDockId",
+                        column: x => x.AssignedDockId,
                         principalSchema: "ddd",
                         principalTable: "Docks",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ResourceDocks_Resources_ResourceCode",
-                        column: x => x.ResourceCode,
-                        principalSchema: "ddd",
-                        principalTable: "Resources",
-                        principalColumn: "Code",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ResourceQualifications",
-                schema: "ddd",
-                columns: table => new
-                {
-                    ResourceCode = table.Column<string>(type: "nvarchar(20)", nullable: false),
-                    QualificationCode = table.Column<string>(type: "nvarchar(15)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ResourceQualifications", x => new { x.ResourceCode, x.QualificationCode });
-                    table.ForeignKey(
-                        name: "FK_ResourceQualifications_Qualifications_QualificationCode",
-                        column: x => x.QualificationCode,
-                        principalSchema: "ddd",
-                        principalTable: "Qualifications",
-                        principalColumn: "Code",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ResourceQualifications_Resources_ResourceCode",
-                        column: x => x.ResourceCode,
-                        principalSchema: "ddd",
-                        principalTable: "Resources",
-                        principalColumn: "Code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -207,7 +161,8 @@ namespace DDDNetCore.Migrations
                     Nationality = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Email = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     PhoneNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                    ShippingAgentOrganizationId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    ShippingAgentOrganizationId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -333,8 +288,8 @@ namespace DDDNetCore.Migrations
                     VesselName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     IMONumber = table.Column<string>(type: "nvarchar(7)", maxLength: 7, nullable: false),
                     Owner = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    CaptainName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    CaptainRole = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
+                    CaptainName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    CaptainRole = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     VesselTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
                 },
                 constraints: table =>
@@ -373,6 +328,33 @@ namespace DDDNetCore.Migrations
                         principalSchema: "ddd",
                         principalTable: "VesselTypes",
                         principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ResourceQualifications",
+                schema: "ddd",
+                columns: table => new
+                {
+                    ResourceCode = table.Column<string>(type: "nvarchar(20)", nullable: false),
+                    QualificationCode = table.Column<string>(type: "nvarchar(15)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ResourceQualifications", x => new { x.ResourceCode, x.QualificationCode });
+                    table.ForeignKey(
+                        name: "FK_ResourceQualifications_Qualifications_QualificationCode",
+                        column: x => x.QualificationCode,
+                        principalSchema: "ddd",
+                        principalTable: "Qualifications",
+                        principalColumn: "Code",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ResourceQualifications_Resources_ResourceCode",
+                        column: x => x.ResourceCode,
+                        principalSchema: "ddd",
+                        principalTable: "Resources",
+                        principalColumn: "Code",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -570,16 +552,16 @@ namespace DDDNetCore.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_ResourceDocks_DockId",
-                schema: "ddd",
-                table: "ResourceDocks",
-                column: "DockId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ResourceQualifications_QualificationCode",
                 schema: "ddd",
                 table: "ResourceQualifications",
                 column: "QualificationCode");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Resources_AssignedDockId",
+                schema: "ddd",
+                table: "Resources",
+                column: "AssignedDockId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Resources_Code",
@@ -715,10 +697,6 @@ namespace DDDNetCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "DockVesselTypes",
-                schema: "ddd");
-
-            migrationBuilder.DropTable(
-                name: "ResourceDocks",
                 schema: "ddd");
 
             migrationBuilder.DropTable(

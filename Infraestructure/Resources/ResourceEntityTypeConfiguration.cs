@@ -54,7 +54,8 @@ namespace PortManagement.Infrastructure.Resources
             builder.OwnsOne(r => r.Capacity, capacity =>
             {
                 capacity.Property(c => c.CraneContainersPerHour)
-                    .HasColumnName("CraneContainersPerHour");
+                    .HasColumnName("CraneContainersPerHour")
+                    .IsRequired();
 
                 capacity.Property(c => c.TruckContainersPerTrip)
                     .HasColumnName("TruckContainersPerTrip");
@@ -62,6 +63,8 @@ namespace PortManagement.Infrastructure.Resources
                 capacity.Property(c => c.TruckAverageSpeedPerHour)
                     .HasColumnName("TruckAverageSpeedPerHour");
             });
+
+            builder.Navigation(r => r.Capacity).IsRequired();
 
             // Navigation: Resource MANY-TO-ONE Dock (0..1 relationship)
             // A resource can be assigned to zero or one dock (only for static resources like STS cranes)

@@ -12,7 +12,7 @@ using PortManagement.Infrastructure;
 namespace DDDNetCore.Migrations
 {
     [DbContext(typeof(PortManagementDbContext))]
-    [Migration("20251023212605_InitialCreate")]
+    [Migration("20251030121246_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -118,6 +118,9 @@ namespace DDDNetCore.Migrations
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("Code");
 
+                    b.Property<Guid?>("AssignedDockId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Code")
                         .HasColumnType("nvarchar(max)");
 
@@ -126,6 +129,8 @@ namespace DDDNetCore.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedDockId");
 
                     b.HasIndex("Id")
                         .IsUnique();
@@ -148,6 +153,7 @@ namespace DDDNetCore.Migrations
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("AlternativeName")
+                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -325,21 +331,6 @@ namespace DDDNetCore.Migrations
                     b.ToTable("VesselVisits", "ddd");
                 });
 
-            modelBuilder.Entity("ResourceDocks", b =>
-                {
-                    b.Property<string>("ResourceCode")
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("DockId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("ResourceCode", "DockId");
-
-                    b.HasIndex("DockId");
-
-                    b.ToTable("ResourceDocks", "ddd");
-                });
-
             modelBuilder.Entity("ResourceQualifications", b =>
                 {
                     b.Property<string>("ResourceCode")
@@ -360,12 +351,16 @@ namespace DDDNetCore.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ShippingAgentOrganizationId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ShippingAgentOrganizationId");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ShippingAgentOrganizationId");
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("ShippingAgentRepresentatives", "ddd");
                 });
@@ -501,12 +496,17 @@ namespace DDDNetCore.Migrations
 
             modelBuilder.Entity("PortManagement.Domain.Resources.Resource", b =>
                 {
+                    b.HasOne("PortManagement.Domain.Docks.Dock", "AssignedDock")
+                        .WithMany("FixedResources")
+                        .HasForeignKey("AssignedDockId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsOne("PortManagement.Domain.Resources.ResourceCapacity", "Capacity", b1 =>
                         {
                             b1.Property<string>("ResourceId")
                                 .HasColumnType("nvarchar(20)");
 
-                            b1.Property<double?>("CraneContainersPerHour")
+                            b1.Property<double>("CraneContainersPerHour")
                                 .HasColumnType("float")
                                 .HasColumnName("CraneContainersPerHour");
 
@@ -587,7 +587,10 @@ namespace DDDNetCore.Migrations
                                 .HasForeignKey("ResourceId");
                         });
 
-                    b.Navigation("Capacity");
+                    b.Navigation("AssignedDock");
+
+                    b.Navigation("Capacity")
+                        .IsRequired();
 
                     b.Navigation("Description");
 
@@ -732,11 +735,13 @@ namespace DDDNetCore.Migrations
                                 .HasColumnType("uniqueidentifier");
 
                             b1.Property<string>("Name")
+                                .IsRequired()
                                 .HasMaxLength(100)
                                 .HasColumnType("nvarchar(100)")
                                 .HasColumnName("CaptainName");
 
                             b1.Property<string>("Role")
+                                .IsRequired()
                                 .HasMaxLength(50)
                                 .HasColumnType("nvarchar(50)")
                                 .HasColumnName("CaptainRole");
@@ -807,7 +812,8 @@ namespace DDDNetCore.Migrations
                                 .HasForeignKey("VesselId");
                         });
 
-                    b.Navigation("Captain");
+                    b.Navigation("Captain")
+                        .IsRequired();
 
                     b.Navigation("Crew");
 
@@ -854,7 +860,7 @@ namespace DDDNetCore.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ShippingAgentRepresentative", "ShippingAgentRepresentative")
-                        .WithMany()
+                        .WithMany("VesselVisits")
                         .HasForeignKey("ShippingAgentRepresentativeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -961,21 +967,6 @@ namespace DDDNetCore.Migrations
                     b.Navigation("Vessel");
                 });
 
-            modelBuilder.Entity("ResourceDocks", b =>
-                {
-                    b.HasOne("PortManagement.Domain.Docks.Dock", null)
-                        .WithMany()
-                        .HasForeignKey("DockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PortManagement.Domain.Resources.Resource", null)
-                        .WithMany()
-                        .HasForeignKey("ResourceCode")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("ResourceQualifications", b =>
                 {
                     b.HasOne("PortManagement.Domain.Qualifications.Qualification", null)
@@ -995,8 +986,9 @@ namespace DDDNetCore.Migrations
                 {
                     b.HasOne("PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations.ShippingAgentOrganization", null)
                         .WithMany("Representatives")
-                        .HasForeignKey("ShippingAgentOrganizationId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.OwnsOne("PortManagement.Domain.ShippingAgents.Representatives.CredentialReference", "Credential", b1 =>
                         {
@@ -1136,6 +1128,8 @@ namespace DDDNetCore.Migrations
 
             modelBuilder.Entity("PortManagement.Domain.Docks.Dock", b =>
                 {
+                    b.Navigation("FixedResources");
+
                     b.Navigation("VesselVisits");
                 });
 
@@ -1152,6 +1146,11 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Vessels.VesselTypes.VesselType", b =>
                 {
                     b.Navigation("Vessels");
+                });
+
+            modelBuilder.Entity("ShippingAgentRepresentative", b =>
+                {
+                    b.Navigation("VesselVisits");
                 });
 #pragma warning restore 612, 618
         }
