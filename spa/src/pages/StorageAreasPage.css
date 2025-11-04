@@ -1,0 +1,18 @@
+.storage-areas-page {
+  padding: 2rem;
+}
+
+.storage-areas-page h1 {
+  color: #1a1a2e;
+  margin-bottom: 1rem;
+}
+
+.content-placeholder {
+  text-align: center;
+  padding: 3rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-top: 2rem;
+  color: #666;
+}

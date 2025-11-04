@@ -1,0 +1,4 @@
+// Re-export all services for convenient imports
+export { default as httpClient } from './http/httpClient';
+export { default as vesselService } from './api/vesselService';
+export { default as API_CONFIG } from './config/api.config';
