@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import './HomePage.css';
 
 /**
@@ -13,24 +14,29 @@ const HomePage = () => {
       </p>
       
       <div className="features">
-        <div className="feature-card">
+        <Link to="/vessels" className="feature-card">
           <h2>Vessel Management</h2>
           <p>Track and manage vessels, vessel types, and visits efficiently.</p>
-        </div>
+        </Link>
         
-        <div className="feature-card">
+        <Link to="/docks" className="feature-card">
           <h2>Dock Management</h2>
           <p>Organize and monitor dock allocations and availability.</p>
-        </div>
+        </Link>
         
-        <div className="feature-card">
+        <Link to="/storage-areas" className="feature-card">
           <h2>Storage Areas</h2>
           <p>Manage storage areas and optimize space utilization.</p>
-        </div>
+        </Link>
+        
+        <Link to="/qualifications" className="feature-card">
+          <h2>Qualifications</h2>
+          <p>Manage staff qualifications, certifications, and validity periods.</p>
+        </Link>
         
         <div className="feature-card">
           <h2>Resource Planning</h2>
-          <p>Track resources, qualifications, and staff assignments.</p>
+          <p>Track resources and staff assignments.</p>
         </div>
       </div>
     </div>

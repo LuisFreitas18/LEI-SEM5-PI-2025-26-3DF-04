@@ -18,6 +18,7 @@ const Header = () => {
             <li><Link to="/vessels">Vessels</Link></li>
             <li><Link to="/docks">Docks</Link></li>
             <li><Link to="/storage-areas">Storage Areas</Link></li>
+            <li><Link to="/qualifications">Qualifications</Link></li>
           </ul>
         </nav>
       </div>
