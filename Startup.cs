@@ -1,11 +1,15 @@
 ﻿using Newtonsoft.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Threading.Tasks;
 
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
@@ -31,7 +35,6 @@ using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
-using System;
 
 namespace PortManagement
 {
@@ -75,13 +78,69 @@ namespace PortManagement
 
             ConfigureMyServices(services);
 
+            // Add Authentication with JWT Bearer (Keycloak)
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    var keycloakConfig = Configuration.GetSection("Authentication:Keycloak");
+                    
+                    options.Authority = keycloakConfig["Authority"];
+                    options.Audience = keycloakConfig["Audience"];
+                    options.RequireHttpsMetadata = bool.Parse(keycloakConfig["RequireHttpsMetadata"] ?? "false");
+                    options.MetadataAddress = keycloakConfig["MetadataAddress"];
+                    
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = keycloakConfig["ValidIssuer"],
+                        ValidateAudience = true,
+                        ValidAudience = keycloakConfig["Audience"],
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero, // Remove default 5 minute tolerance
+                        RoleClaimType = "realm_access.roles" // Keycloak stores roles here
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnAuthenticationFailed = context =>
+                        {
+                            Console.WriteLine($"❌ Authentication failed: {context.Exception.Message}");
+                            return Task.CompletedTask;
+                        },
+                        OnTokenValidated = context =>
+                        {
+                            Console.WriteLine($"✅ Token validated for user: {context.Principal?.Identity?.Name}");
+                            return Task.CompletedTask;
+                        }
+                    };
+                });
+
+            // Add Authorization Policies
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("RequireAdministrator", policy =>
+                    policy.RequireRole("Administrator"));
+                
+                options.AddPolicy("RequirePortOperator", policy =>
+                    policy.RequireRole("PortOperator", "Administrator"));
+                
+                options.AddPolicy("RequireLogisticsOperator", policy =>
+                    policy.RequireRole("LogisticsOperator", "Administrator"));
+                
+                options.AddPolicy("RequireHRManager", policy =>
+                    policy.RequireRole("HRManager", "Administrator"));
+            });
+
             // Add CORS
+            var allowedOrigins = Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() 
+                ?? new[] { "http://localhost:3000", "http://localhost:5173" };
+
             services.AddCors(options =>
             {
                 options.AddPolicy("AllowReactApp",
                     builder =>
                     {
-                        builder.WithOrigins("http://localhost:3000")
+                        builder.WithOrigins(allowedOrigins)
                                .AllowAnyMethod()
                                .AllowAnyHeader()
                                .AllowCredentials();
@@ -139,6 +198,8 @@ namespace PortManagement
             // Enable CORS
             app.UseCors("AllowReactApp");
 
+            // Enable Authentication & Authorization (ORDER MATTERS!)
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>

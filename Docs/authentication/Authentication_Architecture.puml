@@ -1,0 +1,70 @@
+@startuml Authentication_Architecture
+title Authentication & Authorization Architecture - Port Management System
+
+skinparam componentStyle rectangle
+
+' Frontend Layer
+package "Frontend (React SPA)" {
+    component [LoginPage] as Login
+    component [AuthContext\n(OIDC Client)] as AuthContext
+    component [Protected Routes] as Routes
+    component [API Client\n(Axios + Interceptors)] as ApiClient
+}
+
+' Identity Provider
+cloud "Keycloak (IdP)" as Keycloak {
+    component [OAuth 2.0\nAuthorization Server] as OAuth
+    component [User Management] as UserMgmt
+    database [Users & Roles] as UserDB
+}
+
+' Backend Layer
+package "Backend (.NET 8 API)" {
+    component [JWT Bearer\nMiddleware] as JwtMiddleware
+    component [Authorization\nPolicies] as AuthPolicies
+    component [Protected\nControllers] as Controllers
+    component [Domain Services] as Services
+}
+
+' Database
+database "SQL Server" as DB
+
+' Relationships
+Login --> AuthContext : "Trigger login"
+AuthContext --> Keycloak : "1. Redirect to /authorize\n(Authorization Code + PKCE)"
+Keycloak --> AuthContext : "2. Return authorization code"
+AuthContext --> Keycloak : "3. Exchange code for tokens\n(id_token + access_token)"
+AuthContext --> Routes : "Provide auth state"
+Routes --> ApiClient : "Use for API calls"
+ApiClient --> JwtMiddleware : "4. Send Bearer token\nAuthorization: Bearer <JWT>"
+JwtMiddleware --> Keycloak : "5. Validate JWT signature\n(fetch public keys)"
+JwtMiddleware --> AuthPolicies : "6. Check user roles/claims"
+AuthPolicies --> Controllers : "Allow/Deny access"
+Controllers --> Services : "Process request"
+Services --> DB : "Query/Update data"
+
+' Notes
+note right of AuthContext
+  **Tokens Stored:**
+  - id_token (user identity)
+  - access_token (API access)
+  - refresh_token (renew)
+end note
+
+note right of JwtMiddleware
+  **Validation Checks:**
+  ✓ Signature (RSA public key)
+  ✓ Expiration (exp claim)
+  ✓ Issuer (iss claim)
+  ✓ Audience (aud claim)
+end note
+
+note right of AuthPolicies
+  **Policies:**
+  - RequireAdministrator
+  - RequirePortOperator
+  - RequireLogisticsOperator
+  - RequireHRManager
+end note
+
+@enduml
