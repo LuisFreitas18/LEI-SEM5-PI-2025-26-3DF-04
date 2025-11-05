@@ -2,43 +2,60 @@
  * Vessel Type Definitions
  */
 
+export interface VesselPersonnel {
+  name: string;
+  role: string;
+}
+
 export interface VesselType {
   id: string;
-  code: string;
-  name: string;
-  description?: string;
+  vesselTypeName: string;
+  vesselTypeDescription: string;
+  vesselCapacityTEU: number;
+  operationalConstraints: OperationalConstraints;
+}
+
+export interface OperationalConstraints {
+  maxRows: number;
+  maxBays: number;
+  maxTiers: number;
 }
 
 export interface Vessel {
   id: string;
-  name: string;
+  vesselName: string;
   imoNumber: string;
-  callSign: string;
+  owner: string;
+  captain: VesselPersonnel;
+  crew: VesselPersonnel[];
+  safetyCrew?: VesselPersonnel[]; // Optional
+  vesseltype: VesselType;
   vesselTypeId: string;
-  capacity?: number;
-  length?: number;
-  width?: number;
-  draft?: number;
+  vesselVisits?: any[];
 }
 
-export interface CreateVesselDto {
-  name: string;
+export interface CreatingVesselDto {
+  vesselName: string;
   imoNumber: string;
-  callSign: string;
+  owner: string;
+  captain: VesselPersonnel;
+  crew: VesselPersonnel[];
+  safetyCrew?: VesselPersonnel[]; // Optional
   vesselTypeId: string;
-  capacity?: number;
-  length?: number;
-  width?: number;
-  draft?: number;
 }
 
 export interface UpdateVesselDto {
-  name?: string;
+  vesselName?: string;
   imoNumber?: string;
-  callSign?: string;
+  owner?: string;
+  captain?: VesselPersonnel;
+  crew?: VesselPersonnel[];
+  safetyCrew?: VesselPersonnel[];
   vesselTypeId?: string;
-  capacity?: number;
-  length?: number;
-  width?: number;
-  draft?: number;
+}
+
+// Helper types
+export interface CreateVesselPersonnelDto {
+  name: string;
+  role: string;
 }

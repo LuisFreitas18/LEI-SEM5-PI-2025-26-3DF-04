@@ -1,6 +1,6 @@
 import httpClient from '../http/httpClient';
 import API_CONFIG from '../config/api.config';
-import { Vessel, VesselType } from '@/types/vessel.types';
+import { CreatingVesselDto, Vessel, VesselType } from '@/types/vessel.types';
 
 /**
  * Vessel Service
@@ -24,22 +24,22 @@ class VesselService {
   /**
    * Create new vessel
    */
-  async createVessel(vessel: Partial<Vessel>): Promise<Vessel> {
+  async createVessel(vessel: Partial<CreatingVesselDto>): Promise<Vessel> {
     return httpClient.post<Vessel>(API_CONFIG.ENDPOINTS.VESSELS, vessel);
   }
 
   /**
    * Update vessel
    */
-  async updateVessel(id: string, vessel: Partial<Vessel>): Promise<Vessel> {
+  async updateVessel(id: string, vessel: Partial<CreatingVesselDto>): Promise<Vessel> {
     return httpClient.put<Vessel>(`${API_CONFIG.ENDPOINTS.VESSELS}/${id}`, vessel);
   }
 
   /**
    * Delete vessel
    */
-  async deleteVessel(id: string): Promise<void> {
-    return httpClient.delete<void>(`${API_CONFIG.ENDPOINTS.VESSELS}/${id}`);
+  async deleteVessel(id: string): Promise<Vessel> {
+    return httpClient.delete<Vessel>(`${API_CONFIG.ENDPOINTS.VESSELS}/${id}`);
   }
 
   /**
@@ -48,6 +48,7 @@ class VesselService {
   async getAllVesselTypes(): Promise<VesselType[]> {
     return httpClient.get<VesselType[]>(API_CONFIG.ENDPOINTS.VESSEL_TYPES);
   }
+
 }
 
 export const vesselService = new VesselService();
