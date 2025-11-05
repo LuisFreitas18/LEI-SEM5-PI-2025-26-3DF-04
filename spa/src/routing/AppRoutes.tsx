@@ -6,6 +6,7 @@ import DocksPage from '@/pages/DocksPage';
 import StorageAreasPage from '@/pages/StorageAreasPage';
 import QualificationsPage from '@/pages/QualificationsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
+import { LoginPage } from '@/components/LoginPage';
 
 /**
  * Application Routes
@@ -20,6 +21,7 @@ const AppRoutes = () => {
         <Route path="docks" element={<DocksPage />} />
         <Route path="storage-areas" element={<StorageAreasPage />} />
         <Route path="qualifications" element={<QualificationsPage />} />
+        <Route path="login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

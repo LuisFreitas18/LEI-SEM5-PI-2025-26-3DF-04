@@ -1,7 +1,7 @@
 import { useAuth } from '../contexts/AuthContext';
 
 export const Navbar = () => {
-  const { user, logout, hasRole } = useAuth();
+  const { user, logout } = useAuth();
 
   const getRoles = () => {
     const roles = (user?.profile as any)?.realm_access?.roles || [];

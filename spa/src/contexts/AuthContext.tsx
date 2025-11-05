@@ -1,6 +1,19 @@
 import { createContext, useContext, ReactNode } from 'react';
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
-import { User, UserManager } from 'oidc-client-ts';
+import { User } from 'oidc-client-ts';
+
+// Extended user profile interface for Keycloak
+interface KeycloakProfile {
+  realm_access?: {
+    roles: string[];
+  };
+  resource_access?: {
+    [clientId: string]: {
+      roles: string[];
+    };
+  };
+  [key: string]: any;
+}
 
 // Keycloak OIDC Configuration
 const oidcConfig: AuthProviderProps = {
@@ -63,7 +76,11 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     logout: () => auth.signoutRedirect(),
     getAccessToken: () => auth.user?.access_token,
     hasRole: (role: string) => {
-      const roles = auth.user?.profile?.realm_access?.roles || [];
+      if (!auth.user?.profile) return false;
+      
+      // Type assertion for Keycloak profile
+      const profile = auth.user.profile as KeycloakProfile;
+      const roles = profile.realm_access?.roles || [];
       return Array.isArray(roles) && roles.includes(role);
     },
   };
