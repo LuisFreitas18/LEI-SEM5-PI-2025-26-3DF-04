@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using PortManagement.Domain.Shared;
@@ -8,6 +9,7 @@ namespace PortManagement.Controllers.Qualifications
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Policy = "RequireHRManager")] // Only HR Managers can manage qualifications
     public class QualificationsController : ControllerBase
     {
         private readonly QualificationService _service;
