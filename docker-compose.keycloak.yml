@@ -10,8 +10,10 @@ services:
       - "8080:8080"
     command:
       - start-dev
+      - --import-realm
     volumes:
       - keycloak_data:/opt/keycloak/data
+      - ./keycloak/imports:/opt/keycloak/data/import
 
 volumes:
   keycloak_data:
