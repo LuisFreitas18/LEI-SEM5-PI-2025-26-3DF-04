@@ -115,7 +115,7 @@ namespace Tests.Integration
             Assert.NotNull(result);
             Assert.Equal(vessel.VesselName, result.VesselName);
             Assert.Equal(vessel.IMONumber, result.IMONumber);
-            Assert.Equal(vesselType.Id, result.VesselTypeId.AsGuid());
+            Assert.Equal(vesselType.Id, result.VesselType.Id.AsGuid());
         }
 
         [Fact]
@@ -189,7 +189,7 @@ namespace Tests.Integration
 
             // Assert
             Assert.Equal(2, result.Count);
-            Assert.All(result, v => Assert.NotEqual(Guid.Empty, v.VesselTypeId.AsGuid()));
+            Assert.All(result, v => Assert.NotEqual(Guid.Empty, v.VesselType.Id.AsGuid()));
         }
 
         #endregion

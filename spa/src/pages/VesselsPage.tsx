@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { vesselService } from '@/services';
-import { Vessel, CreatingVesselDto, VesselPersonnel, VesselType } from '@/types/vessel.types';
+import { Vessel, CreatingVesselDto, VesselType, VesselPersonnel} from '@/types/vessel.types';
 import './VesselsPage.css';
 
 /**
@@ -8,60 +8,43 @@ import './VesselsPage.css';
  * Displays and manages vessels
  * Aligned with backend API
  */
+
+
+
 const VesselsPage = () => {
   const [vessels, setVessels] = useState<Vessel[]>([]);
-  const [vesselTypes, setVesselTypes] = useState<VesselType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingTypes, setLoadingTypes] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [searchTerm] = useState('');
+  const [searchFilters, setSearchFilters] = useState({
+    name: '',
+    imoNumber: '',
+    owner: ''
+  });
+  const [showCaptainModal, setShowCaptainModal] = useState(false);
   const [formData, setFormData] = useState<CreatingVesselDto>({
     vesselName: '',
     imoNumber: '',
     owner: '',
-    captain: { name: '', role: 'Captain' },
+    captain: { name: '', role: '' },
     crew: [],
     safetyCrew: [],
     vesselTypeId: ''
   });
 
-  // Form helpers for crew management
-  const [newCrewMember, setNewCrewMember] = useState<VesselPersonnel>({ name: '', role: '' });
-  const [newSafetyMember, setNewSafetyMember] = useState<VesselPersonnel>({ name: '', role: '' });
-
   useEffect(() => {
-    loadInitialData();
+    loadVessels();
   }, []);
 
-  const loadInitialData = async () => {
-    await Promise.all([loadVessels(), loadVesselTypes()]);
-  };
-
-  const loadVessels = async (search?: string) => {
+  const loadVessels = async (filters?: { name?: string, imoNumber?: string, owner?: string }) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await vesselService.getAllVessels();
-      console.log('Loaded vessels:', data);
-      
-      let filteredData = Array.isArray(data) ? data : [];
-      
-      // Apply search filter if provided
-      if (search?.trim()) {
-        const searchLower = search.toLowerCase();
-        filteredData = filteredData.filter(vessel => 
-          (vessel.vesselName || '').toLowerCase().includes(searchLower) ||
-          (vessel.imoNumber || '').toLowerCase().includes(searchLower) ||
-          (vessel.owner || '').toLowerCase().includes(searchLower) ||
-          (vessel.captain?.name || '').toLowerCase().includes(searchLower)
-        );
-      }
-      
-      setVessels(filteredData);
+      const data = await vesselService.getAllVessels(filters);
+      setVessels(data);
     } catch (err) {
       setError('Failed to load vessels. Please try again later.');
       console.error('Error loading vessels:', err);
@@ -70,28 +53,34 @@ const VesselsPage = () => {
     }
   };
 
-  const loadVesselTypes = async () => {
-    try {
-      setLoadingTypes(true);
-      const data = await vesselService.getAllVesselTypes();
-      console.log('Loaded vessel types:', data);
-      setVesselTypes(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Error loading vessel types:', err);
-    } finally {
-      setLoadingTypes(false);
-    }
-  };
-
   const handleSearch = () => {
-    if (searchTerm.trim()) {
-      loadVessels(searchTerm);
-    } else {
+    // Create filters for non-empty fields
+    const filters: any = {};
+    if (searchFilters.name.trim()) filters.name = searchFilters.name.trim();
+    if (searchFilters.imoNumber.trim()) filters.imoNumber = searchFilters.imoNumber.trim();
+    if (searchFilters.owner.trim()) filters.owner = searchFilters.owner.trim();
+
+    // If there are no filters, load all vessels
+    if (Object.keys(filters).length === 0) {
       loadVessels();
+    } else {
+      loadVessels(filters);
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleClearSearch = () => {
+    setSearchFilters({ name: '', imoNumber: '', owner: '' });
+    loadVessels();
+  };
+
+  const handleFilterChange = (field: string, value: string) => {
+    setSearchFilters(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -99,75 +88,20 @@ const VesselsPage = () => {
     }));
   };
 
-  const handleCaptainChange = (field: keyof VesselPersonnel, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      captain: {
-        ...prev.captain,
-        [field]: value
-      }
-    }));
-  };
-
-  const addCrewMember = () => {
-    if (newCrewMember.name.trim() && newCrewMember.role.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        crew: [...prev.crew, { ...newCrewMember }]
-      }));
-      setNewCrewMember({ name: '', role: '' });
-    }
-  };
-
-  const removeCrewMember = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      crew: prev.crew.filter((_, i) => i !== index)
-    }));
-  };
-
-  const addSafetyMember = () => {
-    if (newSafetyMember.name.trim() && newSafetyMember.role.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        safetyCrew: [...(prev.safetyCrew || []), { ...newSafetyMember }]
-      }));
-      setNewSafetyMember({ name: '', role: '' });
-    }
-  };
-
-  const removeSafetyMember = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      safetyCrew: prev.safetyCrew?.filter((_, i) => i !== index) || []
-    }));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    console.log('📝 Submitting vessel form:', formData);
-    console.log('🔧 Editing ID:', editingId);
+    console.log('📝 Submitting form:', formData);
+    console.log('🔧 Editing code:', editingCode);
     
     setError(null);
     setSuccessMessage(null);
     
-    // Validation
-    if (!formData.captain.name.trim()) {
-      setError('Captain name is required');
-      return;
-    }
-    
-    if (!formData.vesselTypeId) {
-      setError('Please select a vessel type');
-      return;
-    }
-    
     try {
-      if (editingId) {
+      if (editingCode) {
         // Update existing vessel
-        console.log('⚙️ Updating vessel:', editingId, formData);
-        const result = await vesselService.updateVessel(editingId, formData);
+        console.log('⚙️ Updating vessel:', editingCode, formData);
+        const result = await vesselService.updateVessel(editingCode, formData);
         console.log('✅ Updated successfully:', result);
         setSuccessMessage(`Vessel "${result.vesselName}" updated successfully!`);
       } else {
@@ -180,7 +114,7 @@ const VesselsPage = () => {
       
       // Reset form and reload data
       setShowForm(false);
-      setEditingId(null);
+      setEditingCode(null);
       resetForm();
       await loadVessels();
     } catch (err: any) {
@@ -190,28 +124,28 @@ const VesselsPage = () => {
       
       const errorMessage = err.response?.data?.Message || err.response?.data?.message || 
                           err.message ||
-                          `Failed to ${editingId ? 'update' : 'create'} vessel.`;
+                          `Failed to ${editingCode ? 'update' : 'create'} vessel.`;
       setError(errorMessage);
     }
   };
 
   const handleEdit = (vessel: Vessel) => {
-    setEditingId(vessel.id);
+    setEditingCode(vessel.imoNumber);
     setFormData({
-      vesselName: vessel.vesselName || '',
-      imoNumber: vessel.imoNumber || '',
-      owner: vessel.owner || '',
-      captain: vessel.captain || { name: '', role: 'Captain' },
-      crew: Array.isArray(vessel.crew) ? vessel.crew : [],
-      safetyCrew: Array.isArray(vessel.safetyCrew) ? vessel.safetyCrew : [],
-      vesselTypeId: vessel.vesselTypeId || ''
+      imoNumber: vessel.imoNumber,
+      vesselName: vessel.vesselName,
+      owner: vessel.owner,
+      captain: { name: vessel.captain.name, role: vessel.captain.role },
+      crew: vessel.crew,
+      safetyCrew: vessel.safetyCrew,
+      vesselTypeId: vessel.vesselType.id,
     });
     setShowForm(true);
     setError(null);
   };
 
-  const handleDelete = async (id: string, vesselName: string) => {
-    if (!window.confirm(`Are you sure you want to delete vessel "${vesselName}"?`)) {
+  const handleDelete = async (id: string) => {
+    if (!window.confirm(`Are you sure you want to delete vessel "${id}"?`)) {
       return;
     }
 
@@ -220,7 +154,7 @@ const VesselsPage = () => {
 
     try {
       await vesselService.deleteVessel(id);
-      setSuccessMessage(`Vessel "${vesselName}" deleted successfully!`);
+      setSuccessMessage(`Vessel "${id}" deleted successfully!`);
       await loadVessels();
     } catch (err: any) {
       const errorMessage = err.response?.data?.Message || err.response?.data?.message || 
@@ -235,39 +169,19 @@ const VesselsPage = () => {
       vesselName: '',
       imoNumber: '',
       owner: '',
-      captain: { name: '', role: 'Captain' },
+      captain: { name: '', role: '' },
       crew: [],
       safetyCrew: [],
-      vesselTypeId: ''
+      vesselTypeId: '',
     });
-    setNewCrewMember({ name: '', role: '' });
-    setNewSafetyMember({ name: '', role: '' });
   };
 
   const handleCancel = () => {
     setShowForm(false);
-    setEditingId(null);
+    setEditingCode(null);
     resetForm();
     setError(null);
     setSuccessMessage(null);
-  };
-
-  const getVesselTypeName = (vesselTypeId: string) => {
-    if (!vesselTypeId) return 'Unknown';
-    const vesselType = vesselTypes.find(vt => vt.id === vesselTypeId);
-    return vesselType?.vesselTypeName || vesselTypeId;
-  };
-
-  // ✅ Helper function to safely render vessel data
-  const renderVesselCellData = (data: any): string => {
-    if (data === null || data === undefined) return 'N/A';
-    if (typeof data === 'string') return data;
-    if (typeof data === 'number') return data.toString();
-    if (typeof data === 'object') {
-      // If it's an object, convert to string
-      return JSON.stringify(data);
-    }
-    return String(data);
   };
 
   if (loading) {
@@ -282,239 +196,212 @@ const VesselsPage = () => {
       {successMessage && <div className="success-message">{successMessage}</div>}
 
       <div className="vessels-header">
-        <div className="search-bar">
-          <input
-            type="text"
-            placeholder="Search vessels by name, IMO, owner, or captain..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-          />
-          <button className="btn-search" onClick={handleSearch}>
-            Search
-          </button>
-          {searchTerm && (
-            <button className="btn-clear" onClick={() => { setSearchTerm(''); loadVessels(); }}>
-              Clear
+        <div className="search-section">
+          <div className="search-section-header">
+            <h3>Search Vessels</h3>
+            {!showForm && (
+              <button 
+                className="btn-primary" 
+                onClick={() => setShowForm(true)}
+              >
+                Add New Vessel
+              </button>
+            )}
+          </div>
+          
+          <div className="search-filters">
+            <div className="filter-group">
+              <label htmlFor="search-name">Name</label>
+              <input
+                type="text"
+                id="search-name"
+                placeholder="Search by vessel name..."
+                value={searchFilters.name}
+                onChange={(e) => handleFilterChange('name', e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            
+            <div className="filter-group">
+              <label htmlFor="search-imo">IMO Number</label>
+              <input
+                type="text"
+                id="search-imo"
+                placeholder="Search by IMO number..."
+                value={searchFilters.imoNumber}
+                onChange={(e) => handleFilterChange('imoNumber', e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                maxLength={7}
+                pattern="[0-9]*"
+              />
+            </div>
+            
+            <div className="filter-group">
+              <label htmlFor="search-owner">Owner</label>
+              <input
+                type="text"
+                id="search-owner"
+                placeholder="Search by owner..."
+                value={searchFilters.owner}
+                onChange={(e) => handleFilterChange('owner', e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+          </div>
+          
+          <div className="search-actions">
+            <button className="btn-search" onClick={handleSearch}>
+              Search
             </button>
-          )}
+            {(searchFilters.name || searchFilters.imoNumber || searchFilters.owner) && (
+              <button className="btn-clear" onClick={handleClearSearch}>
+                Clear All
+              </button>
+            )}
+          </div>
         </div>
-        {!showForm && (
-          <button 
-            className="btn-primary" 
-            onClick={() => setShowForm(true)}
-          >
-            Add New Vessel
-          </button>
-        )}
       </div>
 
       {showForm && (
         <div className="vessel-form-container">
-          <h2>{editingId ? 'Edit Vessel' : 'New Vessel'}</h2>
+          <h2 style={{ color: '#00c3ff' }}>{editingCode ? 'Edit Vessel' : 'New Vessel'}</h2>
           <form onSubmit={handleSubmit} className="vessel-form">
-            
-            {/* Basic Information */}
-            <div className="form-section">
-              <h3>Basic Information</h3>
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="vesselName">Vessel Name *</label>
-                  <input
-                    type="text"
-                    id="vesselName"
-                    name="vesselName"
-                    value={formData.vesselName}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="e.g., Ocean Explorer"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="imoNumber">IMO Number *</label>
-                  <input
-                    type="text"
-                    id="imoNumber"
-                    name="imoNumber"
-                    value={formData.imoNumber}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="e.g., IMO1234567"
-                  />
-                </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="vesselName">Name *</label>
+                <input
+                  type="text"
+                  id="vesselName"
+                  name="vesselName"
+                  value={formData.vesselName}
+                  onChange={handleInputChange}
+                  required
+                  placeholder="e.g., Atlantic Explorer"
+                  maxLength={200}
+                />
+                <small className="field-hint">Max 200 characters</small>
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="owner">Owner *</label>
-                  <input
-                    type="text"
-                    id="owner"
-                    name="owner"
-                    value={formData.owner}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="e.g., Ocean Shipping Co."
-                  />
-                </div>
+              <div className="form-group">
+                <label htmlFor="imoNumber">IMO Number *</label>
+                <input
+                  type="text"
+                  id="imoNumber"
+                  name="imoNumber"
+                  value={formData.imoNumber}
+                  onChange={handleInputChange}
+                  required
+                  disabled={!!editingCode}
+                  placeholder="e.g., 9074729"
+                  maxLength={7}
+                  pattern="[0-9]{7}"
+                  title="7 digits IMO number"
+                />
+                <small className="field-hint">
+                  7 digits IMO number (check digit)
+                </small>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="owner">Owner *</label>
+                <input
+                  type="text"
+                  id="owner"
+                  name="owner"
+                  value={formData.owner}
+                  onChange={handleInputChange}
+                  required
+                  placeholder="e.g., Owner Name"
+                  maxLength={200}
+                />
+                <small className="field-hint">Max 200 characters</small>
+              </div>
 
                 <div className="form-group">
-                  <label htmlFor="vesselTypeId">Vessel Type *</label>
-                  <select
-                    id="vesselTypeId"
-                    name="vesselTypeId"
-                    value={formData.vesselTypeId}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loadingTypes}
+                <label htmlFor="captain">Captain *</label>
+                <div className="captain-input-container">
+                  <input
+                  type="text"
+                  id="captain-display"
+                  value={formData.captain.name ? `${formData.captain.name} (${formData.captain.role})` : ''}
+                  readOnly
+                  placeholder="Click to set captain details"
+                  className="captain-display-input"
+                  />
+                  <button
+                  type="button"
+                  className="btn-secondary btn-small"
+                  onClick={() => setShowCaptainModal(true)}
                   >
-                    <option value="">
-                      {loadingTypes ? 'Loading vessel types...' : 'Select Vessel Type'}
-                    </option>
-                    {vesselTypes.map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.vesselTypeName} ({type.vesselCapacityTEU} TEU)
-                      </option>
-                    ))}
-                  </select>
-                  {loadingTypes && <small className="field-hint">Loading available vessel types...</small>}
+                  {formData.captain.name ? 'Edit' : 'Set'} Captain
+                  </button>
                 </div>
-              </div>
-            </div>
-
-            {/* Captain Information */}
-            <div className="form-section">
-              <h3>Captain Information</h3>
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="captainName">Captain Name *</label>
-                  <input
-                    type="text"
-                    id="captainName"
-                    value={formData.captain.name}
-                    onChange={(e) => handleCaptainChange('name', e.target.value)}
-                    required
-                    placeholder="e.g., John Smith"
-                  />
+                <small className="field-hint">
+                  Captain name and role required
+                </small>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="captainRole">Captain Role</label>
-                  <input
-                    type="text"
-                    id="captainRole"
-                    value={formData.captain.role}
-                    onChange={(e) => handleCaptainChange('role', e.target.value)}
-                    placeholder="Captain"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Crew Management */}
-            <div className="form-section">
-              <h3>Crew Management</h3>
-              
-              <div className="crew-add-section">
-                <h4>Add Crew Member</h4>
-                <div className="form-row">
-                  <div className="form-group">
+                {showCaptainModal && (
+                <div className="modal-overlay">
+                  <div className="modal" style={{ color: '#2e7d32' }}>
+                  <h3>Captain Details</h3>
+                  <div className="modal-form">
+                    <div className="form-group">
+                    <label htmlFor="captain-name">Name *</label>
                     <input
                       type="text"
-                      placeholder="Crew member name"
-                      value={newCrewMember.name}
-                      onChange={(e) => setNewCrewMember(prev => ({ ...prev, name: e.target.value }))}
+                      id="captain-name"
+                      value={formData.captain.name}
+                      onChange={(e) => setFormData(prev => ({
+                      ...prev,
+                      captain: { ...prev.captain, name: e.target.value }
+                      }))}
+                      required
+                      placeholder="Name"
+                      maxLength={100}
                     />
-                  </div>
-                  <div className="form-group">
+                    </div>
+                    <div className="form-group">
+                    <label htmlFor="captain-role">Role *</label>
                     <input
                       type="text"
-                      placeholder="Role (e.g., Engineer, Cook)"
-                      value={newCrewMember.role}
-                      onChange={(e) => setNewCrewMember(prev => ({ ...prev, role: e.target.value }))}
+                      id="captain-role"
+                      value={formData.captain.role}
+                      onChange={(e) => setFormData(prev => ({
+                      ...prev,
+                      captain: { ...prev.captain, role: e.target.value }
+                      }))}
+                      required
+                      placeholder="Captain"
+                      maxLength={50}
                     />
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <button type="button" onClick={addCrewMember} className="btn-small btn-primary">
-                      Add Crew
+                  <div className="modal-actions">
+                    <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setShowCaptainModal(false)}
+                    disabled={!formData.captain.name || !formData.captain.role}
+                    >
+                    Save
+                    </button>
+                    <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setShowCaptainModal(false)}
+                    >
+                    Cancel
                     </button>
                   </div>
-                </div>
-              </div>
-
-              {formData.crew.length > 0 && (
-                <div className="crew-list">
-                  <h4>Current Crew ({formData.crew.length})</h4>
-                  {formData.crew.map((member, index) => (
-                    <div key={index} className="crew-item">
-                      <span><strong>{member.name}</strong> - {member.role}</span>
-                      <button 
-                        type="button" 
-                        onClick={() => removeCrewMember(index)}
-                        className="btn-small btn-danger"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Safety Crew Management */}
-            <div className="form-section">
-              <h3>Safety Crew Management (Optional)</h3>
-              
-              <div className="crew-add-section">
-                <h4>Add Safety Crew Member</h4>
-                <div className="form-row">
-                  <div className="form-group">
-                    <input
-                      type="text"
-                      placeholder="Safety crew member name"
-                      value={newSafetyMember.name}
-                      onChange={(e) => setNewSafetyMember(prev => ({ ...prev, name: e.target.value }))}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <input
-                      type="text"
-                      placeholder="Safety role (e.g., Safety Officer)"
-                      value={newSafetyMember.role}
-                      onChange={(e) => setNewSafetyMember(prev => ({ ...prev, role: e.target.value }))}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <button type="button" onClick={addSafetyMember} className="btn-small btn-primary">
-                      Add Safety
-                    </button>
                   </div>
                 </div>
-              </div>
-
-              {formData.safetyCrew && formData.safetyCrew.length > 0 && (
-                <div className="crew-list">
-                  <h4>Current Safety Crew ({formData.safetyCrew.length})</h4>
-                  {formData.safetyCrew.map((member, index) => (
-                    <div key={index} className="crew-item">
-                      <span><strong>{member.name}</strong> - {member.role}</span>
-                      <button 
-                        type="button" 
-                        onClick={() => removeSafetyMember(index)}
-                        className="btn-small btn-danger"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                )}
             </div>
 
             <div className="form-actions">
               <button type="submit" className="btn-primary">
-                {editingId ? 'Update' : 'Create'} Vessel
+                {editingCode ? 'Update' : 'Create'} Vessel
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>
                 Cancel
@@ -537,27 +424,18 @@ const VesselsPage = () => {
                 <th>IMO Number</th>
                 <th>Owner</th>
                 <th>Captain</th>
-                <th>Vessel Type</th>
-                <th>Crew Count</th>
-                <th>Safety Crew</th>
+                <th>VesselType</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {vessels.map((vessel) => (
-                <tr key={vessel.id || `vessel-${Math.random()}`}>
-                  <td><strong>{renderVesselCellData(vessel.vesselName)}</strong></td>
-                  <td>{renderVesselCellData(vessel.imoNumber)}</td>
-                  <td>{renderVesselCellData(vessel.owner)}</td>
-                  <td>
-                    {vessel.captain 
-                      ? `${vessel.captain.name || 'N/A'} (${vessel.captain.role || 'N/A'})`
-                      : 'N/A'
-                    }
-                  </td>
-                  <td>{getVesselTypeName(vessel.vesselTypeId)}</td>
-                  <td>{Array.isArray(vessel.crew) ? vessel.crew.length : 0}</td>
-                  <td>{Array.isArray(vessel.safetyCrew) ? vessel.safetyCrew.length : 0}</td>
+                <tr key={vessel.vesselName}>
+                  <td><strong>{vessel.vesselName}</strong></td>
+                  <td>{vessel.imoNumber}</td>
+                  <td>{vessel.owner}</td>
+                  <td>{vessel.captain.name}</td>
+                  <td>{vessel.vesselType.vesselTypeName}</td>
                   <td>
                     <button 
                       className="btn-small" 
@@ -567,7 +445,7 @@ const VesselsPage = () => {
                     </button>
                     <button 
                       className="btn-small btn-danger" 
-                      onClick={() => handleDelete(vessel.id, vessel.vesselName || 'Unknown')}
+                      onClick={() => handleDelete(vessel.id)}
                     >
                       Delete
                     </button>

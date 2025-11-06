@@ -29,8 +29,7 @@ export interface Vessel {
   captain: VesselPersonnel;
   crew: VesselPersonnel[];
   safetyCrew?: VesselPersonnel[]; // Optional
-  vesseltype: VesselType;
-  vesselTypeId: string;
+  vesselType: VesselType;
   vesselVisits?: any[];
 }
 

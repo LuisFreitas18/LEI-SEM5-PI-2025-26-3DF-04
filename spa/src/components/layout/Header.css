@@ -14,11 +14,33 @@
   align-items: center;
 }
 
-.logo a {
+.logo {
+  flex: 1;
+}
+
+.logo-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem; /* Espaço entre logo e texto */
+  text-decoration: none;
+  color: inherit;
+}
+
+.logo-icon {
+  width: 35px;  /* Ajusta o tamanho conforme necessário */
+  height: 35px;
+  object-fit: contain; /* Mantém proporções */
+}
+
+.logo-text {
   font-size: 1.5rem;
   font-weight: bold;
-  color: white;
-  text-decoration: none;
+  color: #fff; /* ou a cor que quiseres */
+}
+
+/* Hover effect opcional */
+.logo-link:hover .logo-text {
+  color: #4CAF50; /* cor de hover */
 }
 
 .nav ul {
@@ -39,4 +61,15 @@
 
 .nav a:hover {
   background-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 768px) {
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .logo-text {
+    font-size: 1.2rem;
+  }
 }

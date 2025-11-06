@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import './Header.css';
+import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
+
 
 /**
  * Header Component
@@ -10,7 +12,10 @@ const Header = () => {
     <header className="header">
       <div className="header-container">
         <div className="logo">
-          <Link to="/">Port Management System</Link>
+          <Link to="/" className="logo-link">
+            <img src={logoIcon} alt="Port Management Logo" className="logo-icon" />
+            <span className="logo-text">Port Management System</span>
+          </Link>
         </div>
         <nav className="nav">
           <ul>
