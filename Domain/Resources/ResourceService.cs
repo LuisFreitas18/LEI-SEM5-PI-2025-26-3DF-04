@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
@@ -186,7 +187,7 @@ namespace PortManagement.Domain.Resources
             {
                 var term = searchTerm.Trim().ToUpper();
                 resources = resources.Where(r => 
-                    r.Code.Contains(term) || 
+                    r.Code.Value.Contains(term) || 
                     r.Description.Value.ToUpper().Contains(term)
                 ).ToList();
             }
@@ -283,30 +284,48 @@ namespace PortManagement.Domain.Resources
 
         private static ResourceDto ToDto(Resource resource)
         {
-            // Get assigned dock display (singular - 0..1 relationship)
-            var assignedDock = resource.GetAssignedDock();
-            var assignedDockDisplay = assignedDock != null 
-                ? assignedDock.DockName 
-                : "No dock assigned";
-                
-            return new ResourceDto
+            if (resource == null)
+                throw new ArgumentNullException(nameof(resource));
+
+            try
             {
-                Id = resource.Id.AsString(),
-                Code = resource.Code,
-                Description = resource.Description.Value,
-                TypeName = resource.Type.GetTypeName(),
-                IsMovable = resource.Type.IsMovable,
-                CraneContainersPerHour = resource.Capacity.CraneContainersPerHour,
-                TruckContainersPerTrip = resource.Capacity.TruckContainersPerTrip,
-                TruckAverageSpeedPerHour = resource.Capacity.TruckAverageSpeedPerHour,
-                Status = resource.Status,
-                SetupTimeSeconds = resource.SetupTime.Seconds,
-                FormattedSetupTime = resource.SetupTime.GetFormattedTime(),
-                RequiredQualifications = resource.RequiredQualifications.Select(q => q.AsString()).ToList(),
-                AssignedDockId = assignedDock?.Id.AsString(),
-                VesselVisitIds = resource.VesselVisits.Select(vv => vv.Id.AsString()).ToList(),
-                AssignedDockDisplay = assignedDockDisplay
-            };
+                // Get assigned dock display (singular - 0..1 relationship)
+                var assignedDock = resource.GetAssignedDock();
+                var assignedDockDisplay = assignedDock != null 
+                    ? assignedDock.DockName 
+                    : "No dock assigned";
+                    
+                return new ResourceDto
+                {
+                    Id = resource.Id?.AsString() ?? Guid.NewGuid().ToString(),
+                    Code = resource.Code?.AsString() ?? "UNKNOWN",
+                    Description = resource.Description?.Value ?? "No description",
+                    TypeName = resource.Type?.GetTypeName() ?? "Unknown",
+                    IsMovable = resource.Type?.IsMovable ?? false,
+                    CraneContainersPerHour = resource.Capacity?.CraneContainersPerHour,
+                    TruckContainersPerTrip = resource.Capacity?.TruckContainersPerTrip,
+                    TruckAverageSpeedPerHour = resource.Capacity?.TruckAverageSpeedPerHour,
+                    Status = resource.Status,
+                    SetupTimeSeconds = resource.SetupTime?.Seconds ?? 0,
+                    FormattedSetupTime = resource.SetupTime?.GetFormattedTime() ?? "0 seconds",
+                    RequiredQualifications = resource.RequiredQualifications?.Select(q => q.AsString()).ToList() ?? new List<string>(),
+                    AssignedDockId = assignedDock?.Id?.AsString(),
+                    VesselVisitIds = resource.VesselVisits?.Select(vv => vv.Id.AsString()).ToList() ?? new List<string>(),
+                    AssignedDockDisplay = assignedDockDisplay
+                };
+            }
+            catch (Exception ex)
+            {
+                // Log which property is null
+                System.Console.WriteLine($"ERROR in ToDto for Resource ID: {resource.Id?.AsString() ?? "null"}");
+                System.Console.WriteLine($"  Code: {(resource.Code == null ? "NULL" : "OK")}");
+                System.Console.WriteLine($"  Description: {(resource.Description == null ? "NULL" : "OK")}");
+                System.Console.WriteLine($"  Type: {(resource.Type == null ? "NULL" : "OK")}");
+                System.Console.WriteLine($"  Capacity: {(resource.Capacity == null ? "NULL" : "OK")}");
+                System.Console.WriteLine($"  SetupTime: {(resource.SetupTime == null ? "NULL" : "OK")}");
+                System.Console.WriteLine($"  Exception: {ex.Message}");
+                throw;
+            }
         }
     }
 }

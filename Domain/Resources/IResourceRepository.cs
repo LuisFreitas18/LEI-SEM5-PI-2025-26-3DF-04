@@ -4,11 +4,11 @@ using PortManagement.Domain.Shared;
 
 namespace PortManagement.Domain.Resources
 {
-    public interface IResourceRepository : IRepository<Resource, ResourceCode>
+    public interface IResourceRepository : IRepository<Resource, ResourceId>
     {
         Task<bool> ExistsWithCodeAsync(string code);
         Task<Resource> GetByCodeAsync(string code);
-        Task<bool> ExistsWithCodeExceptIdAsync(string code, ResourceCode excludeId);
+        Task<bool> ExistsWithCodeExceptIdAsync(string code, ResourceId excludeId);
         Task<List<Resource>> SearchByCodeOrDescriptionAsync(string searchTerm);
         Task<List<Resource>> GetActiveResourcesAsync();
         Task<List<Resource>> GetResourcesByStatusAsync(ResourceStatus status);

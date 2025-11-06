@@ -104,7 +104,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             // assign resources
             foreach (var resourceId in dto.Resources)
             {
-                var resource = await this._resourceRepo.GetByIdAsync(new ResourceCode(resourceId));
+                var resource = await this._resourceRepo.GetByIdAsync(new ResourceId(resourceId));
                 if (resource != null)
                 {
                     vesselVisit.AddResource(resource);
