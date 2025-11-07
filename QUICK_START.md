@@ -9,6 +9,21 @@ cd LEI-SEM5-PI-2025-26-3DF-04
 ```
 
 ### 2️⃣ Iniciar o Keycloak (Autenticação)
+
+**Opção A: Script Automático (Recomendado)**
+
+**Windows:**
+```bash
+.\setup-keycloak-fresh.bat
+```
+
+**Linux/Mac:**
+```bash
+chmod +x setup-keycloak-fresh.sh
+./setup-keycloak-fresh.sh
+```
+
+**Opção B: Manual**
 ```bash
 # Se é a PRIMEIRA VEZ ou após git pull com alterações:
 docker-compose -f docker-compose.keycloak.yml down -v
@@ -18,19 +33,21 @@ docker-compose -f docker-compose.keycloak.yml up -d
 
 ⚠️ **Importante**: O flag `-v` apaga o volume e força reimportação do realm!
 
-### 3️⃣ Criar um User de Teste
+### 3️⃣ Definir Passwords dos Users de Teste
+
+**Os users já existem, mas precisas definir as passwords!**
 
 1. Acede: http://localhost:8080
 2. Login: `admin` / `admin`
 3. Seleciona realm **PortManagement**
-4. **Users** → **Add user**
-5. Preenche:
-   - Username: `test-admin`
-   - Email: `test@example.com`
-6. **Create** → Tab **Credentials**
-7. Define password: `admin123`
-8. Desativa **Temporary**
-9. Tab **Role mapping** → **Assign role** → Escolhe `Administrator`
+4. **Users** → Seleciona um user (ex: `admin`)
+5. Tab **Credentials** → **Reset password**
+6. Define password (ex: `admin123`)
+7. **Desativa** "Temporary"
+8. **Save**
+9. Repete para outros users (officer, logistics, agent)
+
+📖 **Ver lista completa:** [KEYCLOAK_CREDENTIALS.md](./KEYCLOAK_CREDENTIALS.md)
 
 ### 4️⃣ Iniciar o Backend (.NET)
 ```bash
@@ -52,8 +69,12 @@ Frontend: `http://localhost:3000`
 
 1. Abre http://localhost:3000
 2. Clica em **Login**
-3. Login: `test-admin` / `admin123`
-4. Deve aparecer o emoji 👑 no header (significa Administrator)
+3. Login com um dos users (ex: `admin` / `admin123`)
+4. Deve aparecer o emoji da role no header:
+   - 👑 Administrator
+   - ⚓ PortAuthorityOfficer
+   - 📦 LogisticsOperator
+   - 🚢 ShippingAgentRepresentative
 
 ---
 
