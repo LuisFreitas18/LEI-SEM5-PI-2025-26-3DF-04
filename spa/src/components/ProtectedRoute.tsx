@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -10,14 +11,21 @@ interface ProtectedRouteProps {
  * Redirects to login if user is not authenticated
  */
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const { isAuthenticated, isLoading, login } = useAuth();
+    const { isAuthenticated, isLoading } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
 
   useEffect(() => {
     // If not loading and not authenticated, redirect to login
     if (!isLoading && !isAuthenticated) {
-      login();
+      console.log('❌ Not authenticated - redirecting to /login');
+      // 🔥 Guardar a página atual para voltar depois do login
+      navigate('/login', { 
+        replace: true, 
+        state: { from: location } 
+      });
     }
-  }, [isLoading, isAuthenticated, login]);
+  }, [isLoading, isAuthenticated, navigate, location]);
 
   // Show loading while checking authentication
   if (isLoading) {

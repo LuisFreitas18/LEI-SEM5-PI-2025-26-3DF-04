@@ -7,6 +7,8 @@ import API_CONFIG from '../config/api.config';
  */
 class HttpClient {
   private instance: AxiosInstance;
+  private getTokenCallback: (() => string | undefined) | null = null;
+
 
   constructor() {
     // Create axios instance with default configuration
@@ -24,19 +26,30 @@ class HttpClient {
   }
 
   /**
+   * Set Token Getter
+   * Sets a callback function to retrieve the authentication token
+   */
+    public setTokenGetter(callback: () => string | undefined): void {
+    this.getTokenCallback = callback;
+  }
+
+  /**
    * Request Interceptor
    * Adds authentication tokens and other headers to outgoing requests
    */
   private setupRequestInterceptor(): void {
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        // Add authentication token if available
-        const token = localStorage.getItem('auth_token');
+        
+        const token = this.getTokenCallback?.() || localStorage.getItem('auth_token');
+        
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
+          console.log('🔑 Token added to request:', token.substring(0, 50) + '...');
+        } else {
+          console.warn('⚠️ No token available for request to:', config.url);
         }
 
-        // Log request in development
         if (import.meta.env.DEV) {
           console.log('🚀 Request:', config.method?.toUpperCase(), config.url);
         }

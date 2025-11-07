@@ -15,7 +15,7 @@ namespace PortManagement.Controllers.Vessels
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] // 🔐 PROTEÇÃO POR ROLE
+    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
     public class VesselsController : ControllerBase
     {
         private readonly VesselService _service;

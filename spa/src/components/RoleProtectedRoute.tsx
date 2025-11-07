@@ -30,9 +30,15 @@ export const RoleProtectedRoute = ({
   const hasRequiredRole = requiredRoles.some(role => hasRole(role));
 
   useEffect(() => {
-    // Se está autenticado mas não tem a role necessária, redireciona para home
+    if (!isLoading && !isAuthenticated) {
+      console.log('❌ Not authenticated - redirecting to /login');
+      navigate('/login', { replace: true });
+      return;
+    }
+
+    // If authenticated but lacks required role
     if (!isLoading && isAuthenticated && user?.access_token && !hasRequiredRole) {
-      navigate(fallbackPath, { replace: true });
+      console.warn('⚠️ Access denied. User lacks required roles:', requiredRoles);
     }
   }, [isLoading, isAuthenticated, hasRequiredRole, navigate, fallbackPath, requiredRoles, user]);
 
@@ -54,26 +60,23 @@ export const RoleProtectedRoute = ({
     );
   }
 
-  // Not authenticated - redirect to home (auth will be handled by Layout/Header)
+  // Not authenticated - redirect handled by useEffect
   if (!isAuthenticated) {
-    navigate('/', { replace: true });
     return null;
   }
 
-  // Wait for access token to be available
+  // Wait for user data
   if (!user?.access_token) {
     return (
       <div style={{
         display: 'flex',
-        flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
         minHeight: '100vh',
         fontSize: '1.2rem',
-        color: 'var(--text-primary)',
-        gap: '1rem'
+        color: 'var(--text-primary)'
       }}>
-        <div>🔄 Loading user data...</div>
+        🔄 Loading user data...
       </div>
     );
   }
@@ -119,6 +122,6 @@ export const RoleProtectedRoute = ({
     );
   }
 
-  // User is authenticated AND has required role
+  console.log('✅ Access granted - User has required roles');
   return <>{children}</>;
 };

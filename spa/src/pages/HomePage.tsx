@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth as useOidcAuth} from 'react-oidc-context';
 import './HomePage.css';
 
 /**
@@ -8,6 +9,15 @@ import './HomePage.css';
  */
 const HomePage = () => {
   const { t } = useTranslation();
+
+  // DEBUG: Check if authenticated
+  const auth  = useOidcAuth();
+
+  if (auth.isAuthenticated) {
+    console.log('User is authenticated');
+  } else {
+    console.log('User is not authenticated');
+  }
   
   return (
     <div className="home-page">

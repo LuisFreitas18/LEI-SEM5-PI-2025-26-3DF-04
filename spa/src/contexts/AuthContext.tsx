@@ -1,6 +1,8 @@
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, ReactNode, useEffect } from 'react';
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
-import { User } from 'oidc-client-ts';
+import { User} from 'oidc-client-ts';
+import { httpClient } from '../services/http/httpClient';
+
 
 // Keycloak OIDC Configuration
 const oidcConfig: AuthProviderProps = {
@@ -54,6 +56,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const auth = useOidcAuth();
+
+  useEffect(() => {
+    httpClient.setTokenGetter(() => auth.user?.access_token);
+//    console.log('🔑 HttpClient configured with OIDC token getter');
+  }, [auth.user?.access_token]);
+
+  useEffect(() => {
+    if (auth.user?.access_token) {
+//      console.log('🔑 Access Token available:', auth.user.access_token.substring(0, 50) + '...');
+      
+      // Decode and log roles
+      try {
+        const payload = auth.user.access_token.split('.')[1];
+        const decoded = JSON.parse(atob(payload));
+//        console.log('👤 User roles:', decoded.realm_access?.roles || []);
+//        console.log('👤 Token audience:', decoded.aud);
+      } catch (e) {
+        console.error('Failed to decode token');
+      }
+    }
+  }, [auth.user?.access_token]);
 
   const value: AuthContextType = {
     user: auth.user,
