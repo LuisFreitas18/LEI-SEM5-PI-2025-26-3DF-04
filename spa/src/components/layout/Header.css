@@ -99,6 +99,19 @@
   display: flex;
   gap: 0.75rem;
   align-items: center;
+  flex-shrink: 0;
+}
+
+.user-name {
+  color: var(--header-text);
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.95rem;
+  white-space: nowrap;
+  order: 4;
 }
 
 .control-btn {
@@ -125,16 +138,45 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+.login-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-weight: 600;
+  min-width: 100px;
+  justify-content: center;
+  order: 2;
+}
+
+.login-btn:hover {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.logout-btn {
+  background: rgba(231, 76, 60, 0.2);
+  border: 1px solid rgba(231, 76, 60, 0.4);
+  font-weight: 600;
+  order: 2;
+}
+
+.logout-btn:hover {
+  background: rgba(231, 76, 60, 0.4);
+  border-color: #e74c3c;
+  box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+}
+
 .language-btn {
   min-width: 130px;
   justify-content: center;
   font-weight: 600;
   letter-spacing: 0.5px;
+  order: 3;
 }
 
 .theme-btn {
   min-width: 50px;
   font-size: 1.25rem;
+  order: 5;
 }
 
 @media (max-width: 768px) {

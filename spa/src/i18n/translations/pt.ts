@@ -7,6 +7,8 @@ export const pt = {
       docks: 'Docas',
       storageAreas: 'Áreas de Armazenamento',
       qualifications: 'Qualificações',
+      login: 'Entrar',
+      logout: 'Sair',
     },
     // Common
     common: {
@@ -73,6 +75,15 @@ export const pt = {
       updateError: 'Falha ao atualizar qualificação.',
       deleteError: 'Falha ao eliminar qualificação.',
       loadError: 'Falha ao carregar qualificações. Por favor tente novamente.',
+    },
+    // Login Page
+    login: {
+      subtitle: 'Por favor inicie sessão para continuar',
+      button: 'Entrar com Keycloak',
+      loading: 'A carregar...',
+      feature1: 'Autenticação segura com Keycloak',
+      feature2: 'Gerir navios e operações portuárias',
+      feature3: 'Sincronização de dados em tempo real',
     },
     // Footer
     footer: {

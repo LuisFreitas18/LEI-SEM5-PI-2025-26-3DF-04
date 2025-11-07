@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import './Header.css';
 import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
 
@@ -12,6 +13,7 @@ import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
 const Header = () => {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
+  const { isAuthenticated, user, login, logout } = useAuth();
 
   const toggleLanguage = () => {
     const newLang = i18n.language === 'en' ? 'pt' : 'en';
@@ -38,6 +40,26 @@ const Header = () => {
           </ul>
         </nav>
         <div className="header-controls">
+          {isAuthenticated && user ? (
+            <>
+              <span className="user-name">👤 {user.profile.name || user.profile.preferred_username}</span>
+              <button 
+                className="control-btn logout-btn" 
+                onClick={() => logout()}
+                title={t('nav.logout', 'Logout')}
+              >
+                🚪 {t('nav.logout', 'Logout')}
+              </button>
+            </>
+          ) : (
+            <button 
+              className="control-btn login-btn" 
+              onClick={() => login()}
+              title={t('nav.login', 'Login')}
+            >
+              🔐 {t('nav.login', 'Login')}
+            </button>
+          )}
           <button 
             className="control-btn language-btn" 
             onClick={toggleLanguage}

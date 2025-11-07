@@ -7,6 +7,8 @@ export const en = {
       docks: 'Docks',
       storageAreas: 'Storage Areas',
       qualifications: 'Qualifications',
+      login: 'Login',
+      logout: 'Logout',
     },
     // Common
     common: {
@@ -73,6 +75,15 @@ export const en = {
       updateError: 'Failed to update qualification.',
       deleteError: 'Failed to delete qualification.',
       loadError: 'Failed to load qualifications. Please try again later.',
+    },
+    // Login Page
+    login: {
+      subtitle: 'Please sign in to continue',
+      button: 'Sign in with Keycloak',
+      loading: 'Loading...',
+      feature1: 'Secure authentication with Keycloak',
+      feature2: 'Manage vessels and port operations',
+      feature3: 'Real-time data synchronization',
     },
     // Footer
     footer: {

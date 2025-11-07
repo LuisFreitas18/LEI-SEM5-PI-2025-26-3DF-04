@@ -15,13 +15,16 @@ import { LoginPage } from '@/components/LoginPage';
 const AppRoutes = () => {
   return (
     <Routes>
+      {/* Public route - Login */}
+      <Route path="/login" element={<LoginPage />} />
+      
+      {/* All routes public for now - manual login via button */}
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="vessels" element={<VesselsPage />} />
         <Route path="docks" element={<DocksPage />} />
         <Route path="storage-areas" element={<StorageAreasPage />} />
         <Route path="qualifications" element={<QualificationsPage />} />
-        <Route path="login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
