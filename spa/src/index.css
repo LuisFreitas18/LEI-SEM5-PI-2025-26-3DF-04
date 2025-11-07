@@ -1,12 +1,61 @@
-:root {
+/* Light Theme (Default) */
+:root[data-theme="light"] {
+  --bg-primary: #f5f7fa;
+  --bg-secondary: #e8ecf1;
+  --text-primary: #1a202c;
+  --text-secondary: #4a5568;
+  --label-color: #374151;
+  --border-color: #cbd5e0;
+  --button-bg: #f7fafc;
+  --button-hover: #edf2f7;
+  --button-text: #2d3748;
+  --link-color: #3182ce;
+  --link-hover: #2c5282;
+  --header-bg: #2c3e50;
+  --header-text: #ffffff;
+  --success-color: #38a169;
+  --error-color: #e53e3e;
+  --warning-color: #ed8936;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e0;
+  --card-bg: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.08);
+  
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
+/* Dark Theme */
+:root[data-theme="dark"] {
+  --bg-primary: #0f1419;
+  --bg-secondary: #1a1f2e;
+  --text-primary: #ffffff;
+  --text-secondary: #a0aec0;
+  --label-color: #ffffff;
+  --border-color: #4a5568;
+  --button-bg: #2d3748;
+  --button-hover: #4a5568;
+  --button-text: #e2e8f0;
+  --link-color: #63b3ed;
+  --link-hover: #90cdf4;
+  --header-bg: #0a0e14;
+  --header-text: #ffffff;
+  --success-color: #68d391;
+  --error-color: #fc8181;
+  --warning-color: #f6ad55;
+  --input-bg: #374151;
+  --input-border: #6b7280;
+  --card-bg: #1a202c;
+  --shadow: rgba(0, 0, 0, 0.3);
+  
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -25,6 +74,9 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s, color 0.3s;
 }
 
 #root {
@@ -35,12 +87,13 @@ body {
 
 a {
   font-weight: 500;
-  color: #646cff;
+  color: var(--link-color);
   text-decoration: inherit;
+  transition: color 0.25s;
 }
 
 a:hover {
-  color: #535bf2;
+  color: var(--link-hover);
 }
 
 h1 {
@@ -55,13 +108,15 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: var(--button-bg);
+  color: var(--text-primary);
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: border-color 0.25s, background-color 0.25s;
 }
 
 button:hover {
-  border-color: #646cff;
+  border-color: var(--link-color);
+  background-color: var(--button-hover);
 }
 
 button:focus,
@@ -69,15 +124,65 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
+/* Placeholder styles for better visibility */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #9ca3af;
+  opacity: 0.8;
+}
+
 @media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
+  :root:not([data-theme]) {
+    --bg-primary: #f5f7fa;
+    --bg-secondary: #e8ecf1;
+    --text-primary: #1a202c;
+    --text-secondary: #4a5568;
+    --label-color: #374151;
+    --border-color: #cbd5e0;
+    --button-bg: #f7fafc;
+    --button-hover: #edf2f7;
+    --button-text: #2d3748;
+    --link-color: #3182ce;
+    --link-hover: #2c5282;
+    --header-bg: #2c3e50;
+    --header-text: #ffffff;
+    --success-color: #38a169;
+    --error-color: #e53e3e;
+    --warning-color: #ed8936;
+    --input-bg: #ffffff;
+    --input-border: #cbd5e0;
+    --card-bg: #ffffff;
+    --shadow: rgba(0, 0, 0, 0.08);
   }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg-primary: #0f1419;
+    --bg-secondary: #1a1f2e;
+    --text-primary: #ffffff;
+    --text-secondary: #a0aec0;
+    --label-color: #ffffff;
+    --border-color: #4a5568;
+    --button-bg: #2d3748;
+    --button-hover: #4a5568;
+    --button-text: #e2e8f0;
+    --link-color: #63b3ed;
+    --link-hover: #90cdf4;
+    --header-bg: #0a0e14;
+    --header-text: #ffffff;
+    --success-color: #68d391;
+    --error-color: #fc8181;
+    --warning-color: #f6ad55;
+    --input-bg: #374151;
+    --input-border: #6b7280;
+    --card-bg: #1a202c;
+    --shadow: rgba(0, 0, 0, 0.3);
   }
 }

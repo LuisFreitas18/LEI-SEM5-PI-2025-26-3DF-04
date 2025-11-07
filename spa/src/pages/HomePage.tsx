@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import './HomePage.css';
 
 /**
@@ -6,37 +7,39 @@ import './HomePage.css';
  * Landing page for the Port Management System
  */
 const HomePage = () => {
+  const { t } = useTranslation();
+  
   return (
     <div className="home-page">
-      <h1>Welcome to Port Management System</h1>
+      <h1>{t('home.title')}</h1>
       <p className="subtitle">
-        A comprehensive solution for managing port operations, vessels, docks, and storage areas.
+        {t('home.subtitle')}
       </p>
       
       <div className="features">
         <Link to="/vessels" className="feature-card">
-          <h2>Vessel Management</h2>
-          <p>Track and manage vessels, vessel types, and visits efficiently.</p>
+          <h2>{t('home.features.vessels.title')}</h2>
+          <p>{t('home.features.vessels.description')}</p>
         </Link>
         
         <Link to="/docks" className="feature-card">
-          <h2>Dock Management</h2>
-          <p>Organize and monitor dock allocations and availability.</p>
+          <h2>{t('home.features.docks.title')}</h2>
+          <p>{t('home.features.docks.description')}</p>
         </Link>
         
         <Link to="/storage-areas" className="feature-card">
-          <h2>Storage Areas</h2>
-          <p>Manage storage areas and optimize space utilization.</p>
+          <h2>{t('home.features.storage.title')}</h2>
+          <p>{t('home.features.storage.description')}</p>
         </Link>
         
         <Link to="/qualifications" className="feature-card">
-          <h2>Qualifications</h2>
-          <p>Manage staff qualifications, certifications, and validity periods.</p>
+          <h2>{t('home.features.qualifications.title')}</h2>
+          <p>{t('home.features.qualifications.description')}</p>
         </Link>
         
         <div className="feature-card">
-          <h2>Resource Planning</h2>
-          <p>Track resources and staff assignments.</p>
+          <h2>{t('home.features.resources.title')}</h2>
+          <p>{t('home.features.resources.description')}</p>
         </div>
       </div>
     </div>

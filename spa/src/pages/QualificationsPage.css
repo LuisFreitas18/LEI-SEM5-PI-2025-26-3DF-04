@@ -1,9 +1,11 @@
 .qualifications-page {
   padding: 2rem;
+  background-color: var(--bg-primary);
+  min-height: calc(100vh - 200px);
 }
 
 .qualifications-page h1 {
-  color: #1a1a2e;
+  color: var(--text-primary);
   margin-bottom: 2rem;
 }
 
@@ -25,19 +27,24 @@
 
 .search-bar input {
   flex: 1;
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--input-border);
+  border-radius: 8px;
   font-size: 1rem;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  transition: all 0.3s ease;
 }
 
 .search-bar input:focus {
   outline: none;
-  border-color: #4CAF50;
+  border-color: var(--link-color);
+  box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+  transform: translateY(-1px);
 }
 
 .btn-search {
-  background-color: #2196F3;
+  background-color: var(--link-color);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
@@ -48,11 +55,11 @@
 }
 
 .btn-search:hover {
-  background-color: #0b7dda;
+  background-color: var(--link-hover);
 }
 
 .btn-clear {
-  background-color: #6c757d;
+  background-color: var(--text-secondary);
   color: white;
   padding: 0.75rem 1rem;
   border: none;
@@ -63,37 +70,42 @@
 }
 
 .btn-clear:hover {
-  background-color: #5a6268;
+  opacity: 0.9;
 }
 
 .btn-primary {
-  background-color: #4CAF50;
+  background: linear-gradient(135deg, var(--success-color) 0%, #45a049 100%);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 1rem;
-  transition: background-color 0.3s;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 .btn-primary:hover {
-  background-color: #45a049;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
 }
 
 .btn-secondary {
-  background-color: #6c757d;
+  background-color: var(--text-secondary);
   color: white;
   padding: 0.75rem 1.5rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 1rem;
-  transition: background-color 0.3s;
+  font-weight: 600;
+  transition: all 0.3s ease;
 }
 
 .btn-secondary:hover {
-  background-color: #5a6268;
+  opacity: 0.9;
+  transform: translateY(-2px);
 }
 
 .btn-small {
@@ -102,70 +114,84 @@
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  background-color: #2196F3;
+  background-color: var(--link-color);
   color: white;
   font-size: 0.875rem;
   transition: background-color 0.3s;
 }
 
 .btn-small:hover {
-  background-color: #0b7dda;
+  background-color: var(--link-hover);
 }
 
 .btn-danger {
-  background-color: #f44336;
+  background-color: var(--error-color);
 }
 
 .btn-danger:hover {
-  background-color: #da190b;
+  opacity: 0.9;
 }
 
 .loading {
   text-align: center;
   padding: 2rem;
   font-size: 1.2rem;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .error-message {
-  background-color: #ffebee;
-  color: #c62828;
+  background-color: rgba(239, 83, 80, 0.1);
+  color: var(--error-color);
   padding: 1rem;
   border-radius: 4px;
   margin-bottom: 1rem;
-  border-left: 4px solid #c62828;
+  border-left: 4px solid var(--error-color);
 }
 
 .success-message {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: rgba(102, 187, 106, 0.1);
+  color: var(--success-color);
   padding: 1rem;
   border-radius: 4px;
   margin-bottom: 1rem;
-  border-left: 4px solid #4caf50;
+  border-left: 4px solid var(--success-color);
 }
 
 .empty-state {
   text-align: center;
   padding: 3rem;
-  color: #666;
-  background: white;
+  color: var(--text-secondary);
+  background: var(--card-bg);
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px var(--shadow);
 }
 
 /* Form Styles */
 .qualification-form-container {
-  background: white;
+  background: var(--card-bg);
   padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px var(--shadow), 0 2px 4px -1px var(--shadow);
   margin-bottom: 2rem;
+  border: 1px solid var(--border-color);
+  position: relative;
+  overflow: hidden;
+}
+
+.qualification-form-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--link-color), var(--success-color));
 }
 
 .qualification-form-container h2 {
-  color: #1a1a2e;
+  color: var(--text-primary);
   margin-bottom: 1.5rem;
+  font-weight: 600;
 }
 
 .qualification-form {
@@ -188,38 +214,43 @@
 .form-group label {
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #333;
+  color: var(--label-color);
 }
 
 .form-group input,
 .form-group textarea,
 .form-group select {
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--input-border);
+  border-radius: 8px;
   font-size: 1rem;
   font-family: inherit;
-  transition: border-color 0.3s;
+  transition: all 0.3s ease;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
 }
 
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {
   outline: none;
-  border-color: #4CAF50;
+  border-color: var(--link-color);
+  box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+  transform: translateY(-1px);
 }
 
 .form-group input:disabled {
-  background-color: #f5f5f5;
+  background-color: var(--bg-secondary);
   cursor: not-allowed;
-  color: #999;
+  color: var(--text-secondary);
+  opacity: 0.7;
 }
 
 .field-hint {
   display: block;
   margin-top: 0.25rem;
   font-size: 0.875rem;
-  color: #666;
+  color: var(--text-secondary);
   font-style: italic;
 }
 
@@ -255,10 +286,11 @@
 
 /* Table Styles */
 .qualifications-table {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: var(--card-bg);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px var(--shadow), 0 2px 4px -1px var(--shadow);
   overflow: hidden;
+  border: 1px solid var(--border-color);
 }
 
 .qualifications-table table {
@@ -267,20 +299,26 @@
 }
 
 .qualifications-table th {
-  background-color: #1a1a2e;
-  color: white;
+  background: linear-gradient(135deg, var(--header-bg) 0%, #34495e 100%);
+  color: var(--header-text);
   padding: 1rem;
   text-align: left;
   font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+  letter-spacing: 0.5px;
 }
 
 .qualifications-table td {
   padding: 1rem;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
 }
 
 .qualifications-table tr:hover {
-  background-color: #f5f5f5;
+  background-color: var(--bg-secondary);
+  transform: scale(1.001);
+  transition: all 0.2s ease;
 }
 
 .qualifications-table tbody tr:last-child td {

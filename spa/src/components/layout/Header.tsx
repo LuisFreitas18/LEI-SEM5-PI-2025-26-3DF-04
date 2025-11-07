@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/contexts/ThemeContext';
 import './Header.css';
 import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
 
@@ -8,6 +10,15 @@ import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
  * Navigation bar for the application
  */
 const Header = () => {
+  const { t, i18n } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
+
+  const toggleLanguage = () => {
+    const newLang = i18n.language === 'en' ? 'pt' : 'en';
+    i18n.changeLanguage(newLang);
+    localStorage.setItem('language', newLang);
+  };
+
   return (
     <header className="header">
       <div className="header-container">
@@ -19,13 +30,29 @@ const Header = () => {
         </div>
         <nav className="nav">
           <ul>
-            <li><Link to="/">Home</Link></li>
-            <li><Link to="/vessels">Vessels</Link></li>
-            <li><Link to="/docks">Docks</Link></li>
-            <li><Link to="/storage-areas">Storage Areas</Link></li>
-            <li><Link to="/qualifications">Qualifications</Link></li>
+            <li><Link to="/">{t('nav.home')}</Link></li>
+            <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
+            <li><Link to="/docks">{t('nav.docks')}</Link></li>
+            <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
+            <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
           </ul>
         </nav>
+        <div className="header-controls">
+          <button 
+            className="control-btn language-btn" 
+            onClick={toggleLanguage}
+            title={i18n.language === 'en' ? 'Switch to Portuguese' : 'Mudar para Inglês'}
+          >
+            {i18n.language === 'en' ? '🇬🇧 English' : '🇵🇹 Português'}
+          </button>
+          <button 
+            className="control-btn theme-btn" 
+            onClick={toggleTheme}
+            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+          >
+            {theme === 'light' ? '🌙' : '☀️'}
+          </button>
+        </div>
       </div>
     </header>
   );

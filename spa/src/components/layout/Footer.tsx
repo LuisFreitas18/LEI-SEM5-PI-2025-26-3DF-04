@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import './Footer.css';
 
 /**
@@ -5,10 +6,12 @@ import './Footer.css';
  * Application footer with copyright information
  */
 const Footer = () => {
+  const { t } = useTranslation();
+  
   return (
     <footer className="footer">
       <div className="footer-container">
-        <p>&copy; 2025 Port Management System. All rights reserved. Team04-3DF</p>
+        <p>{t('footer.copyright')} Team04-3DF</p>
       </div>
     </footer>
   );
