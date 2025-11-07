@@ -55,6 +55,33 @@
         "attributes": {}
       },
       {
+        "id": "39a846ad-fa9f-4c2f-aec7-18182554ed56",
+        "name": "PortAuthorityOfficer",
+        "description": "Manage vessels, docks, storage areas, shipping agents, and review vessel visits (US 2.2.1-2.2.7)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7ad7e567-562c-468a-86a5-6d862d06babd",
+        "attributes": {}
+      },
+      {
+        "id": "aec7322c-86f6-4dee-a8e4-9299aa0a8b56",
+        "name": "Administrator",
+        "description": "Full system access",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7ad7e567-562c-468a-86a5-6d862d06babd",
+        "attributes": {}
+      },
+      {
+        "id": "c3b2626f-c0e6-437e-a0b2-e8872342ef9c",
+        "name": "ShippingAgentRepresentative",
+        "description": "Submit and manage vessel visit notifications (US 2.2.8-2.2.10)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7ad7e567-562c-468a-86a5-6d862d06babd",
+        "attributes": {}
+      },
+      {
         "id": "70095fd5-cb50-43b1-815a-5adbaa350722",
         "name": "default-roles-portmanagement",
         "description": "${role_default-roles}",
@@ -79,6 +106,15 @@
         "id": "a087c09d-08a8-426f-ac9e-1abe855155a0",
         "name": "uma_authorization",
         "description": "${role_uma_authorization}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7ad7e567-562c-468a-86a5-6d862d06babd",
+        "attributes": {}
+      },
+      {
+        "id": "fd36d3d9-0cef-4d62-809e-b3b2b9b75c07",
+        "name": "LogisticsOperator",
+        "description": "Manage staff members, resources, and qualifications (US 2.2.11-2.2.13)",
         "composite": false,
         "clientRole": false,
         "containerId": "7ad7e567-562c-468a-86a5-6d862d06babd",
@@ -594,7 +630,9 @@
       "publicClient": true,
       "frontchannelLogout": false,
       "protocol": "openid-connect",
-      "attributes": {},
+      "attributes": {
+        "post.logout.redirect.uris": "+"
+      },
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": false,
       "nodeReRegistrationTimeout": 0,
@@ -632,7 +670,9 @@
       "publicClient": false,
       "frontchannelLogout": false,
       "protocol": "openid-connect",
-      "attributes": {},
+      "attributes": {
+        "post.logout.redirect.uris": "+"
+      },
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": false,
       "nodeReRegistrationTimeout": 0,
@@ -680,6 +720,7 @@
       "protocol": "openid-connect",
       "attributes": {
         "oidc.ciba.grant.enabled": "false",
+        "post.logout.redirect.uris": "+",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.session.required": "true",
         "backchannel.logout.revoke.offline.tokens": "false"
@@ -714,10 +755,10 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "http://localhost:5173/*"
+        "http://localhost:3000/*"
       ],
       "webOrigins": [
-        "http://localhost:5173"
+        "http://localhost:3000"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -730,7 +771,7 @@
       "frontchannelLogout": true,
       "protocol": "openid-connect",
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:5173/*",
+        "post.logout.redirect.uris": "http://localhost:3000/*",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
         "use.refresh.tokens": "true",
@@ -781,7 +822,9 @@
       "publicClient": false,
       "frontchannelLogout": false,
       "protocol": "openid-connect",
-      "attributes": {},
+      "attributes": {
+        "post.logout.redirect.uris": "+"
+      },
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": false,
       "nodeReRegistrationTimeout": 0,
@@ -885,6 +928,7 @@
           "config": {
             "introspection.token.claim": "true",
             "multivalued": "true",
+            "userinfo.token.claim": "true",
             "user.attribute": "foo",
             "id.token.claim": "true",
             "access.token.claim": "true",
@@ -1118,7 +1162,8 @@
           "config": {
             "id.token.claim": "true",
             "introspection.token.claim": "true",
-            "access.token.claim": "true"
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         }
       ]
@@ -1447,14 +1492,14 @@
         "subComponents": {},
         "config": {
           "allowed-protocol-mapper-types": [
+            "saml-user-property-mapper",
+            "saml-role-list-mapper",
             "oidc-usermodel-attribute-mapper",
-            "oidc-usermodel-property-mapper",
-            "oidc-address-mapper",
             "oidc-sha256-pairwise-sub-mapper",
             "oidc-full-name-mapper",
+            "oidc-usermodel-property-mapper",
             "saml-user-attribute-mapper",
-            "saml-user-property-mapper",
-            "saml-role-list-mapper"
+            "oidc-address-mapper"
           ]
         }
       },
@@ -1533,13 +1578,13 @@
         "subComponents": {},
         "config": {
           "allowed-protocol-mapper-types": [
-            "saml-user-attribute-mapper",
-            "oidc-sha256-pairwise-sub-mapper",
-            "oidc-full-name-mapper",
-            "oidc-usermodel-attribute-mapper",
             "saml-role-list-mapper",
+            "oidc-usermodel-attribute-mapper",
+            "saml-user-attribute-mapper",
+            "oidc-full-name-mapper",
             "saml-user-property-mapper",
             "oidc-address-mapper",
+            "oidc-sha256-pairwise-sub-mapper",
             "oidc-usermodel-property-mapper"
           ]
         }
@@ -2223,8 +2268,12 @@
     "cibaExpiresIn": "120",
     "cibaAuthRequestedUserHint": "login_hint",
     "oauth2DeviceCodeLifespan": "600",
+    "clientOfflineSessionMaxLifespan": "0",
     "oauth2DevicePollingInterval": "5",
+    "clientSessionIdleTimeout": "0",
     "parRequestUriLifespan": "60",
+    "clientSessionMaxLifespan": "0",
+    "clientOfflineSessionIdleTimeout": "0",
     "cibaInterval": "5",
     "realmReusableOtpCode": "false"
   },
