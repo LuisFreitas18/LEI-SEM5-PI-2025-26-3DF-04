@@ -149,5 +149,32 @@ setup-sqlserver-connection.bat
 ### - **URLs Importantes** -
 - **Aplicação**: `https://localhost:5001`
 (localhost ou o ip da máquina a executar `dotnet run`)
+- **Keycloak Admin Console**: `http://localhost:8080` (admin/admin)
 - **Relatório Coverage**: `TestResults/html/index.html`
 
+---
+
+## 🔑 Autenticação com Keycloak
+
+O sistema utiliza **Keycloak** para autenticação OAuth 2.0 / OIDC.
+
+### Setup Inicial do Keycloak
+
+```bash
+# Iniciar o Keycloak
+docker-compose -f docker-compose.keycloak.yml up -d
+
+# Aguardar ~30 segundos
+# Aceder: http://localhost:8080
+# Login: admin / admin
+```
+
+O realm **PortManagement** é automaticamente importado com:
+- ✅ Roles pré-configuradas (Administrator, PortAuthorityOfficer, LogisticsOperator, ShippingAgentRepresentative)
+- ✅ Clients configurados (port-management-spa, port-management-api)
+
+**📖 Guia completo:** [KEYCLOAK_SETUP.md](./KEYCLOAK_SETUP.md)
+
+**🔧 Documentação de autenticação:** [AUTHENTICATION_SETUP.md](./AUTHENTICATION_SETUP.md)
+
+---
