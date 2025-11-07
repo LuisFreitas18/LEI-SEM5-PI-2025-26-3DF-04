@@ -13,12 +13,21 @@ import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
 const Header = () => {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
-  const { isAuthenticated, user, login, logout } = useAuth();
+  const { isAuthenticated, user, login, logout, hasRole } = useAuth();
 
   const toggleLanguage = () => {
     const newLang = i18n.language === 'en' ? 'pt' : 'en';
     i18n.changeLanguage(newLang);
     localStorage.setItem('language', newLang);
+  };
+
+  // Função para obter o emoji da role
+  const getRoleEmoji = () => {
+    if (hasRole('Administrator')) return '👑';
+    if (hasRole('PortAuthorityOfficer')) return '⚓';
+    if (hasRole('LogisticsOperator')) return '📦';
+    if (hasRole('ShippingAgentRepresentative')) return '🚢';
+    return '👤';
   };
 
   return (
@@ -33,23 +42,52 @@ const Header = () => {
         <nav className="nav">
           <ul>
             <li><Link to="/">{t('nav.home')}</Link></li>
-            <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
-            <li><Link to="/docks">{t('nav.docks')}</Link></li>
-            <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
-            <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
+            
+            {/* US 2.2.1-2.2.7: Port Authority Officer */}
+            {(hasRole('PortAuthorityOfficer') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
+                <li><Link to="/docks">{t('nav.docks')}</Link></li>
+                <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
+              </>
+            )}
+            
+            {/* US 2.2.11-2.2.13: Logistics Operator */}
+            {(hasRole('LogisticsOperator') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
+                <li><Link to="/resources">{t('nav.resources', 'Resources')}</Link></li>
+                <li><Link to="/staff">{t('nav.staff', 'Staff')}</Link></li>
+              </>
+            )}
+            
+            {/* US 2.2.8-2.2.10: Shipping Agent Representative */}
+            {(hasRole('ShippingAgentRepresentative') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
+              </>
+            )}
           </ul>
         </nav>
         <div className="header-controls">
           {isAuthenticated && user ? (
             <>
-              <span className="user-name">👤 {user.profile.name || user.profile.preferred_username}</span>
-              <button 
-                className="control-btn logout-btn" 
-                onClick={() => logout()}
-                title={t('nav.logout', 'Logout')}
-              >
-                🚪 {t('nav.logout', 'Logout')}
-              </button>
+              {/* Badge da role do utilizador com botão de logout integrado */}
+              <div className="user-role-container">
+                <span className="user-role-badge">
+                  <span className="role-emoji">{getRoleEmoji()}</span>
+                  <span className="user-name-display">
+                    {user.profile.preferred_username || user.profile.name}
+                  </span>
+                </span>
+                <button 
+                  className="logout-emoji-btn" 
+                  onClick={() => logout()}
+                  title={t('nav.logout', 'Logout')}
+                >
+                  👋
+                </button>
+              </div>
             </>
           ) : (
             <button 

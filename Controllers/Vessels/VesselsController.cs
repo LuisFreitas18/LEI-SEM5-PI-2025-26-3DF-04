@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
@@ -7,8 +8,14 @@ using PortManagement.Domain.Vessels.VesselRecords;
 
 namespace PortManagement.Controllers.Vessels
 {
+    /// <summary>
+    /// Vessel Management Controller
+    /// US 2.2.2 - Vessel Records Management
+    /// Access: PortAuthorityOfficer, Administrator
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] // 🔐 PROTEÇÃO POR ROLE
     public class VesselsController : ControllerBase
     {
         private readonly VesselService _service;

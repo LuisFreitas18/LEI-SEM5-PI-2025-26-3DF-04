@@ -2,25 +2,12 @@ import { createContext, useContext, ReactNode } from 'react';
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
 import { User } from 'oidc-client-ts';
 
-// Extended user profile interface for Keycloak
-interface KeycloakProfile {
-  realm_access?: {
-    roles: string[];
-  };
-  resource_access?: {
-    [clientId: string]: {
-      roles: string[];
-    };
-  };
-  [key: string]: any;
-}
-
 // Keycloak OIDC Configuration
 const oidcConfig: AuthProviderProps = {
   authority: 'http://localhost:8080/realms/PortManagement',
   client_id: 'port-management-spa',
-  redirect_uri: window.location.origin,
-  post_logout_redirect_uri: window.location.origin,
+  redirect_uri: 'http://localhost:3000',
+  post_logout_redirect_uri: 'http://localhost:3000',
   response_type: 'code',
   scope: 'openid profile email roles',
   
@@ -76,12 +63,20 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     logout: () => auth.signoutRedirect(),
     getAccessToken: () => auth.user?.access_token,
     hasRole: (role: string) => {
-      if (!auth.user?.profile) return false;
+      if (!auth.user?.access_token) return false;
       
-      // Type assertion for Keycloak profile
-      const profile = auth.user.profile as KeycloakProfile;
-      const roles = profile.realm_access?.roles || [];
-      return Array.isArray(roles) && roles.includes(role);
+      try {
+        // Decode the access token to get roles (JWT format: header.payload.signature)
+        const payload = auth.user.access_token.split('.')[1];
+        const decodedPayload = JSON.parse(atob(payload));
+        
+        // Keycloak stores roles in realm_access.roles
+        const roles = decodedPayload.realm_access?.roles || [];
+        return Array.isArray(roles) && roles.includes(role);
+      } catch (error) {
+        console.error('Error decoding access token:', error);
+        return false;
+      }
     },
   };
 

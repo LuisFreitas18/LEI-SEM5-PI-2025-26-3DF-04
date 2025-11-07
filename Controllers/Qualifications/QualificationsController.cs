@@ -7,9 +7,14 @@ using PortManagement.Domain.Qualifications;
 
 namespace PortManagement.Controllers.Qualifications
 {
+    /// <summary>
+    /// Qualifications Management Controller
+    /// US 2.2.13 - Qualifications Management
+    /// Access: LogisticsOperator, Administrator
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = "RequireHRManager")] // Only HR Managers can manage qualifications
+    [Authorize(Roles = "LogisticsOperator,Administrator")] // 🔐 PROTEÇÃO POR ROLE
     public class QualificationsController : ControllerBase
     {
         private readonly QualificationService _service;
