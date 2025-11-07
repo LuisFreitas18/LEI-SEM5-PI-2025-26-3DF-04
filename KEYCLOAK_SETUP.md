@@ -72,20 +72,40 @@ Quando alguém da equipa atualiza o realm (adiciona roles, users, etc.):
 git pull
 ```
 
-### **2. Reiniciar o Keycloak para Reimportar**
+### **2. IMPORTANTE: Reset Completo do Keycloak**
 
-**Opção A: Reimportar (mantém dados existentes):**
-```bash
-docker-compose -f docker-compose.keycloak.yml restart
-```
+⚠️ **O Keycloak NÃO reimporta automaticamente se o realm já existe!**
 
-**Opção B: Reset completo (apaga tudo e reimporta):**
+Tens que fazer **reset completo** (apaga o volume Docker):
+
+**Windows:**
 ```bash
 docker-compose -f docker-compose.keycloak.yml down -v
 docker-compose -f docker-compose.keycloak.yml up -d
 ```
 
-⚠️ **Atenção**: A opção B apaga TODOS os users que criaste localmente!
+**Linux/Mac:**
+```bash
+docker-compose -f docker-compose.keycloak.yml down -v
+docker-compose -f docker-compose.keycloak.yml up -d
+```
+
+O flag `-v` **apaga o volume** e força o Keycloak a reimportar do ficheiro JSON!
+
+### **Alternativa: Importação Manual**
+
+Se não quiseres apagar tudo:
+
+1. Acede a http://localhost:8080
+2. Login: `admin` / `admin`
+3. Seleciona o realm **PortManagement**
+4. **Realm Settings** → **Action** → **Partial Import**
+5. Clica em **Browse** e seleciona `keycloak/imports/PortManagement-realm.json`
+6. Marca:
+   - ✅ **If a resource exists**: `Overwrite`
+7. Clica em **Import**
+
+⚠️ **Nota**: Importação manual pode não importar users corretamente. Reset completo é mais confiável.
 
 ---
 

@@ -10,9 +10,13 @@ cd LEI-SEM5-PI-2025-26-3DF-04
 
 ### 2️⃣ Iniciar o Keycloak (Autenticação)
 ```bash
+# Se é a PRIMEIRA VEZ ou após git pull com alterações:
+docker-compose -f docker-compose.keycloak.yml down -v
 docker-compose -f docker-compose.keycloak.yml up -d
 ```
 ⏱️ Aguarda ~30 segundos
+
+⚠️ **Importante**: O flag `-v` apaga o volume e força reimportação do realm!
 
 ### 3️⃣ Criar um User de Teste
 

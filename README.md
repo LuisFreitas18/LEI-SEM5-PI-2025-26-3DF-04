@@ -161,7 +161,8 @@ O sistema utiliza **Keycloak** para autenticação OAuth 2.0 / OIDC.
 ### Setup Inicial do Keycloak
 
 ```bash
-# Iniciar o Keycloak
+# Iniciar o Keycloak (primeira vez ou após git pull)
+docker-compose -f docker-compose.keycloak.yml down -v
 docker-compose -f docker-compose.keycloak.yml up -d
 
 # Aguardar ~30 segundos
@@ -169,9 +170,12 @@ docker-compose -f docker-compose.keycloak.yml up -d
 # Login: admin / admin
 ```
 
+⚠️ **Importante**: Use sempre `down -v` antes de `up` para garantir que o realm é reimportado com users e roles!
+
 O realm **PortManagement** é automaticamente importado com:
 - ✅ Roles pré-configuradas (Administrator, PortAuthorityOfficer, LogisticsOperator, ShippingAgentRepresentative)
 - ✅ Clients configurados (port-management-spa, port-management-api)
+- ✅ Users de teste pré-criados (admin, agent, logistics, portauthority)
 
 **📖 Guia completo:** [KEYCLOAK_SETUP.md](./KEYCLOAK_SETUP.md)
 
