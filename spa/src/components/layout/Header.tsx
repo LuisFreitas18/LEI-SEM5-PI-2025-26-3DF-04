@@ -41,7 +41,6 @@ const Header = () => {
         </div>
         <nav className="nav">
           <ul>
-            <li><Link to="/">{t('nav.home')}</Link></li>
             
             {/* US 2.2.1-2.2.7: Port Authority Officer */}
             {(hasRole('PortAuthorityOfficer') || hasRole('Administrator')) && (
