@@ -46,6 +46,7 @@ const Header = () => {
             {/* US 2.2.1-2.2.7: Port Authority Officer */}
             {(hasRole('PortAuthorityOfficer') || hasRole('Administrator')) && (
               <>
+                <li><Link to="/vessel-types">{t('nav.vesselTypes')}</Link></li>
                 <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
                 <li><Link to="/docks">{t('nav.docks')}</Link></li>
                 <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>

@@ -27,6 +27,12 @@ const HomePage = () => {
       </p>
       
       <div className="features">
+
+        <Link to="/vessel-types" className="feature-card">
+          <h2>{t('home.features.vesselTypes.title')}</h2>
+          <p>{t('home.features.vesselTypes.description')}</p>
+        </Link>
+        
         <Link to="/vessels" className="feature-card">
           <h2>{t('home.features.vessels.title')}</h2>
           <p>{t('home.features.vessels.description')}</p>

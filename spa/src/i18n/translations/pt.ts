@@ -3,6 +3,7 @@ export const pt = {
     // Navigation
     nav: {
       home: 'Início',
+      vesselTypes: 'Tipos de Navios',
       vessels: 'Navios',
       docks: 'Docas',
       storageAreas: 'Áreas de Armazenamento',
@@ -28,8 +29,12 @@ export const pt = {
     // Home Page
     home: {
       title: 'Bem-vindo ao Sistema de Gestão Portuária',
-      subtitle: 'Uma solução abrangente para gerir operações portuárias, navios, docas e áreas de armazenamento.',
+      subtitle: 'Uma solução abrangente para gerir operações portuárias, tipos de navios, navios, docas e áreas de armazenamento.',
       features: {
+        vesselTypes: {
+          title: 'Gestão de Tipos de Navios',
+          description: 'Crie, atualize e elimine tipos de navios com descrições detalhadas.',
+        },
         vessels: {
           title: 'Gestão de Navios',
           description: 'Rastreie e gira navios, tipos de navios e visitas de forma eficiente.',

@@ -1,5 +1,6 @@
 // Re-export all services for convenient imports
 export { default as httpClient } from './http/httpClient';
+export { default as vesselTypeService } from './api/vesselTypeService';
 export { default as vesselService } from './api/vesselService';
 export { default as qualificationService } from './api/qualificationService';
 export { default as dockService } from './api/dockService';

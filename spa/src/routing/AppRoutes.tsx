@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
 import HomePage from '@/pages/HomePage';
 import VesselsPage from '@/pages/VesselsPage';
+import VesselTypesPage from '@/pages/VesselTypesPage';
 import DocksPage from '@/pages/DocksPage';
 import StorageAreasPage from '@/pages/StorageAreasPage';
 import QualificationsPage from '@/pages/QualificationsPage';
@@ -29,6 +30,16 @@ const AppRoutes = () => {
       <Route path="/" element={<Layout />}>
         {/* Home - Public page (no authentication required) */}
         <Route index element={<HomePage />} />
+
+        {/* US 2.2.1 - Vessel Types Management (Port Authority Officer only) */}
+        <Route
+          path="vessel-types"
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <VesselTypesPage />
+            </RoleProtectedRoute>
+          }
+        />
         
         {/* US 2.2.2 - Vessel Management (Port Authority Officer only) */}
         <Route 

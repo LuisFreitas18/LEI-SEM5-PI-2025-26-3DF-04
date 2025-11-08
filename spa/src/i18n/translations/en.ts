@@ -3,6 +3,7 @@ export const en = {
     // Navigation
     nav: {
       home: 'Home',
+      vesselTypes: 'Vessel Types',
       vessels: 'Vessels',
       docks: 'Docks',
       storageAreas: 'Storage Areas',
@@ -28,8 +29,12 @@ export const en = {
     // Home Page
     home: {
       title: 'Welcome to Port Management System',
-      subtitle: 'A comprehensive solution for managing port operations, vessels, docks, and storage areas.',
+      subtitle: 'A comprehensive solution for managing port operations, vessel types, vessels, docks, and storage areas.',
       features: {
+        vesselTypes: {
+          title: 'Vessel Types Management',
+          description: 'Create, update, and delete vessel types with detailed descriptions.',
+        },
         vessels: {
           title: 'Vessel Management',
           description: 'Track and manage vessels, vessel types, and visits efficiently.',
