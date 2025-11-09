@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { vesselService } from '@/services';
 import { Vessel, CreatingVesselDto, VesselType } from '@/types/vessel.types';
+import { useTranslation } from 'react-i18next';
 import './VesselsPage.css';
 
 /**
@@ -12,6 +13,8 @@ import './VesselsPage.css';
 
 
 const VesselsPage = () => {
+  const { t } = useTranslation();
+
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +64,7 @@ const VesselsPage = () => {
       const data = await vesselService.getAllVessels(filters);
       setVessels(data);
     } catch (err) {
-      setError('Failed to load vessels. Please try again later.');
+      setError(t('vessels.failedToLoadVessels'));
       console.error('Error loading vessels:', err);
     } finally {
       setLoading(false);
@@ -107,7 +110,7 @@ const VesselsPage = () => {
     e.preventDefault();
 
     if (!formData.vesselTypeId) {
-      setError('Please select a vessel type.');
+      setError(t('vessels.errorSelectVesselType'));
       return;
     }
 
@@ -158,8 +161,8 @@ const VesselsPage = () => {
       captain: { name: vessel.captain.name, role: vessel.captain.role },
       crew: vessel.crew || [],
       safetyCrew: vessel.safetyCrew || [],
-      vesselTypeId: typeof vessel.vesselType.id === 'object' 
-        ? (vessel.vesselType.id as any).value 
+      vesselTypeId: typeof vessel.vesselType.id === 'object'
+        ? (vessel.vesselType.id as any).value
         : vessel.vesselType.id,
     });
     setShowForm(true);
@@ -210,13 +213,20 @@ const VesselsPage = () => {
   };
 
   const handleAddCrewMember = () => {
-    if (tempPersonnel.name.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        crew: [...(prev.crew || []), { name: tempPersonnel.name, role: tempPersonnel.role }]
-      }));
-      setTempPersonnel({ name: '', role: '' });
+    if (!tempPersonnel.name.trim()) {
+      alert(t('vessels.nameRequired'));
+      return;
     }
+    if (!tempPersonnel.role.trim()) {
+      alert(t('vessels.roleRequired'));
+      return;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      crew: [...(prev.crew || []), { name: tempPersonnel.name, role: tempPersonnel.role }]
+    }));
+    setTempPersonnel({ name: '', role: '' });
   };
 
   const handleRemoveCrewMember = (index: number) => {
@@ -227,13 +237,20 @@ const VesselsPage = () => {
   };
 
   const handleAddSafetyCrewMember = () => {
-    if (tempPersonnel.name.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        safetyCrew: [...(prev.safetyCrew || []), { name: tempPersonnel.name, role: tempPersonnel.role }]
-      }));
-      setTempPersonnel({ name: '', role: '' });
+    if (!tempPersonnel.name.trim()) {
+      alert(t('vessels.nameRequired'));
+      return;
     }
+    if (!tempPersonnel.role.trim()) {
+      alert(t('vessels.roleRequired'));
+      return;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      safetyCrew: [...(prev.safetyCrew || []), { name: tempPersonnel.name, role: tempPersonnel.role }]
+    }));
+    setTempPersonnel({ name: '', role: '' });
   };
 
   const handleRemoveSafetyCrewMember = (index: number) => {
@@ -246,7 +263,7 @@ const VesselsPage = () => {
   const getVesselTypeName = (id: string) => {
     const type = vesselTypes.find(t => t.id === id);
     console.log('🔧 Vessel Type ID:', id, 'Found type:', type?.id, 'Name:', type?.vesselTypeName);
-    return type ? type.vesselTypeName : 'Not selected';
+    return type ? type.vesselTypeName : t('vessels.notSelected');
   };
 
   const handleCancel = () => {
@@ -263,7 +280,7 @@ const VesselsPage = () => {
 
   return (
     <div className="vessels-page">
-      <h1>Vessels Management</h1>
+      <h1>{t('vessels.title')}</h1>
 
       {error && <div className="error-message">{error}</div>}
       {successMessage && <div className="success-message">{successMessage}</div>}
@@ -271,24 +288,24 @@ const VesselsPage = () => {
       <div className="vessels-header">
         <div className="search-section">
           <div className="search-section-header">
-            <h3>Search Vessels</h3>
+            <h3>{t('vessels.searchVessels')}</h3>
             {!showForm && (
               <button
                 className="btn-primary"
                 onClick={() => setShowForm(true)}
               >
-                + Add New Vessel
+                + {t('vessels.addNew')}
               </button>
             )}
           </div>
 
           <div className="search-filters">
             <div className="filter-group">
-              <label htmlFor="search-name">Name</label>
+              <label htmlFor="search-name">{t('vessels.name')}</label>
               <input
                 type="text"
                 id="search-name"
-                placeholder="Search by vessel name..."
+                placeholder={t('vessels.searchByName')}
                 value={searchFilters.name}
                 onChange={(e) => handleFilterChange('name', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -296,11 +313,11 @@ const VesselsPage = () => {
             </div>
 
             <div className="filter-group">
-              <label htmlFor="search-imo">IMO Number</label>
+              <label htmlFor="search-imo">{t('vessels.imoNumber')}</label>
               <input
                 type="text"
                 id="search-imo"
-                placeholder="Search by IMO number..."
+                placeholder={t('vessels.searchByIMO')}
                 value={searchFilters.imoNumber}
                 onChange={(e) => handleFilterChange('imoNumber', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -310,11 +327,11 @@ const VesselsPage = () => {
             </div>
 
             <div className="filter-group">
-              <label htmlFor="search-owner">Owner</label>
+              <label htmlFor="search-owner">{t('vessels.owner')}</label>
               <input
                 type="text"
                 id="search-owner"
-                placeholder="Search by owner..."
+                placeholder={t('vessels.searchByOwner')}
                 value={searchFilters.owner}
                 onChange={(e) => handleFilterChange('owner', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -324,11 +341,11 @@ const VesselsPage = () => {
 
           <div className="search-actions">
             <button className="btn-search" onClick={handleSearch}>
-              Search
+              {t('vessels.search')}
             </button>
             {(searchFilters.name || searchFilters.imoNumber || searchFilters.owner) && (
               <button className="btn-clear" onClick={handleClearSearch}>
-                Clear All
+                {t('vessels.clearAll')}
               </button>
             )}
           </div>
@@ -337,12 +354,12 @@ const VesselsPage = () => {
 
       {showForm && (
         <div className="vessel-form-container">
-          <h2 style={{ color: '#00c3ff' }}>{editingCode ? 'Edit Vessel' : 'New Vessel'}</h2>
+          <h2 style={{ color: '#00c3ff' }}>{editingCode ? t('vessels.editVessel') : t('vessels.newVessel')}</h2>
           <form onSubmit={handleSubmit} className="vessel-form">
             {/* ===== TOP ROW: Basic Info ===== */}
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="vesselName">Name *</label>
+                <label htmlFor="vesselName">{t('vessels.name')} *</label>
                 <input
                   type="text"
                   id="vesselName"
@@ -350,14 +367,14 @@ const VesselsPage = () => {
                   value={formData.vesselName}
                   onChange={handleInputChange}
                   required
-                  placeholder="e.g., Atlantic Explorer"
+                  placeholder={t('vessels.namePlaceholder')}
                   maxLength={200}
                 />
-                <small className="field-hint">Max 200 characters</small>
+                <small className="field-hint">{t('vessels.nameHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="imoNumber">IMO Number *</label>
+                <label htmlFor="imoNumber">{t('vessels.imoNumber')} *</label>
                 <input
                   type="text"
                   id="imoNumber"
@@ -366,16 +383,16 @@ const VesselsPage = () => {
                   onChange={handleInputChange}
                   required
                   disabled={!!editingCode}
-                  placeholder="e.g., 9074729"
+                  placeholder={t('vessels.imoPlaceholder')}
                   maxLength={7}
                   pattern="[0-9]{7}"
-                  title="7 digits IMO number"
+                  title={t('vessels.imoHint')}
                 />
-                <small className="field-hint">7 digits IMO number</small>
+                <small className="field-hint">{t('vessels.imoHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="owner">Owner *</label>
+                <label htmlFor="owner">{t('vessels.owner')} *</label>
                 <input
                   type="text"
                   id="owner"
@@ -383,21 +400,21 @@ const VesselsPage = () => {
                   value={formData.owner}
                   onChange={handleInputChange}
                   required
-                  placeholder="e.g., Owner Name"
+                  placeholder={t('vessels.ownerPlaceholder')}
                   maxLength={200}
                 />
-                <small className="field-hint">Max 200 characters</small>
+                <small className="field-hint">{t('vessels.ownerHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="captain">Captain *</label>
+                <label htmlFor="captain">{t('vessels.captain')} *</label>
                 <div className="captain-input-container">
                   <input
                     type="text"
                     id="captain-display"
                     value={formData.captain.name ? `${formData.captain.name} (${formData.captain.role})` : ''}
                     readOnly
-                    placeholder="Click to set captain details"
+                    placeholder={t('vessels.captainPlaceholder')}
                     className="captain-display-input"
                   />
                   <button
@@ -405,21 +422,21 @@ const VesselsPage = () => {
                     className="btn-secondary btn-small"
                     onClick={handleOpenCaptainModal}
                   >
-                    Set Captain
+                    {t('vessels.setCaptainBtn')}
                   </button>
                 </div>
-                <small className="field-hint">Captain name and role required</small>
+                <small className="field-hint">{t('vessels.captainHint')}</small>
               </div>
             </div>
 
             {/* ===== BOTTOM ROW: Crew, Safety Crew, Vessel Type ===== */}
             <div className="form-row">
               <div className="form-group">
-                <label>Crew ({formData.crew?.length || 0})</label>
+                <label>{t('vessels.crew')} ({formData.crew?.length || 0})</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     {!formData.crew || formData.crew.length === 0 ? (
-                      <span className="placeholder-text">No crew members added</span>
+                      <span className="placeholder-text">{t('vessels.noCrew')}</span>
                     ) : (
                       <span className="count-text">{formData.crew.length} member(s)</span>
                     )}
@@ -429,18 +446,18 @@ const VesselsPage = () => {
                     className="btn-secondary btn-small"
                     onClick={() => setShowCrewModal(true)}
                   >
-                    Manage Crew
+                    {t('vessels.manageCrew')}
                   </button>
                 </div>
-                <small className="field-hint">Add vessel crew members</small>
+                <small className="field-hint">{t('vessels.crewHint')}</small>
               </div>
 
               <div className="form-group">
-                <label>Safety Crew (Optional) ({formData.safetyCrew?.length || 0})</label>
+                <label>{t('vessels.safetyCrew')} {t('vessels.optional')} ({formData.safetyCrew?.length || 0})</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     {!formData.safetyCrew || formData.safetyCrew.length === 0 ? (
-                      <span className="placeholder-text">No safety crew added</span>
+                      <span className="placeholder-text">{t('vessels.noSafetyCrew')}</span>
                     ) : (
                       <span className="count-text">{formData.safetyCrew.length} member(s)</span>
                     )}
@@ -450,20 +467,20 @@ const VesselsPage = () => {
                     className="btn-secondary btn-small"
                     onClick={() => setShowSafetyCrewModal(true)}
                   >
-                    Manage Safety Crew
+                    {t('vessels.manageSafetyCrewBtn')}
                   </button>
                 </div>
-                <small className="field-hint">Add safety crew members (Optional)</small>
+                <small className="field-hint">{t('vessels.safetyCrewHint')}</small>
               </div>
 
               <div className="form-group">
-                <label>Vessel Type *</label>
+                <label>{t('vessels.vesselType')} *</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     {formData.vesselTypeId ? (
                       <span className="selected-text">{getVesselTypeName(formData.vesselTypeId)}</span>
                     ) : (
-                      <span className="placeholder-text">Select vessel type</span>
+                      <span className="placeholder-text">{t('vessels.selectVesselType')}</span>
                     )}
                   </div>
                   <button
@@ -471,11 +488,11 @@ const VesselsPage = () => {
                     className="btn-secondary btn-small"
                     onClick={() => setShowVesselTypeModal(true)}
                   >
-                    Select Type
+                    {t('vessels.selectType')}
                   </button>
                 </div>
-                <small className="field-hint">Required vessel classification</small>
-                {!formData.vesselTypeId && <small className="error-hint">⚠️ Vessel type is required</small>}
+                <small className="field-hint">{t('vessels.vesselTypeHint')}</small>
+                {!formData.vesselTypeId && <small className="error-hint">{t('vessels.errorSelectVesselType')}</small>}
               </div>
             </div>
 
@@ -485,10 +502,10 @@ const VesselsPage = () => {
             {showCaptainModal && (
               <div className="modal-overlay" onClick={() => setShowCaptainModal(false)}>
                 <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                  <h3>Set Captain</h3>
+                  <h3>{t('vessels.setCaptain')}</h3>
                   <div className="modal-form">
                     <div className="form-group">
-                      <label>Name *</label>
+                      <label>{t('vessels.personnelName')} *</label>
                       <input
                         type="text"
                         value={formData.captain.name}
@@ -496,12 +513,12 @@ const VesselsPage = () => {
                           ...prev,
                           captain: { ...prev.captain, name: e.target.value }
                         }))}
-                        placeholder="Captain Name"
+                        placeholder={t('vessels.captainName')}
                         required
                       />
                     </div>
                     <div className="form-group">
-                      <label>Role</label>
+                      <label>{t('vessels.personnelRole')}</label>
                       <input
                         type="text"
                         value={formData.captain.role}
@@ -509,17 +526,17 @@ const VesselsPage = () => {
                           ...prev,
                           captain: { ...prev.captain, role: e.target.value }
                         }))}
-                        placeholder="Captain"
+                        placeholder={t('vessels.captainRolePlaceholder')}
                         required
                       />
                     </div>
                   </div>
                   <div className="modal-actions">
                     <button type="button" className="btn-primary" onClick={() => setShowCaptainModal(false)}>
-                      Save
+                      {t('common.save')}
                     </button>
                     <button type="button" className="btn-secondary" onClick={() => setShowCaptainModal(false)}>
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>
@@ -530,37 +547,37 @@ const VesselsPage = () => {
             {showCrewModal && (
               <div className="modal-overlay" onClick={() => setShowCrewModal(false)}>
                 <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                  <h3>Manage Crew</h3>
+                  <h3>{t('vessels.manageCrew')}</h3>
                   <div className="modal-form">
                     <div className="form-group">
-                      <label>Name *</label>
+                      <label>{t('vessels.personnelName')} *</label>
                       <input
                         type="text"
                         value={tempPersonnel.name}
                         onChange={(e) => setTempPersonnel(prev => ({ ...prev, name: e.target.value }))}
-                        placeholder="Crew Member Name"
+                        placeholder={t('vessels.crewMemberName')}
                         required
                       />
                     </div>
                     <div className="form-group">
-                      <label>Role</label>
+                      <label>{t('vessels.personnelRole')} *</label>
                       <input
                         type="text"
                         value={tempPersonnel.role}
                         onChange={(e) => setTempPersonnel(prev => ({ ...prev, role: e.target.value }))}
-                        placeholder="Role"
+                        placeholder={t('vessels.rolePlaceholder')}
                         required
                       />
                     </div>
                     <button type="button" className="btn-primary btn-small" onClick={handleAddCrewMember}>
-                      + Add Member
+                      {t('vessels.addMember')}
                     </button>
                   </div>
 
                   <div className="personnel-list">
-                    <h4>Current Crew ({formData.crew?.length || 0})</h4>
+                    <h4>{t('vessels.currentCrew', { count: formData.crew?.length || 0 })}</h4>
                     {!formData.crew || formData.crew.length === 0 ? (
-                      <p className="empty-list">No crew members added</p>
+                      <p className="empty-list">{t('vessels.noCrew')}</p>
                     ) : (
                       <ul>
                         {(formData.crew || []).map((member, index) => (
@@ -584,7 +601,7 @@ const VesselsPage = () => {
                       setShowCrewModal(false);
                       setTempPersonnel({ name: '', role: '' });
                     }}>
-                      Done
+                      {t('vessels.done')}
                     </button>
                   </div>
                 </div>
@@ -595,37 +612,37 @@ const VesselsPage = () => {
             {showSafetyCrewModal && (
               <div className="modal-overlay" onClick={() => setShowSafetyCrewModal(false)}>
                 <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                  <h3>Manage Safety Crew</h3>
+                  <h3>{t('vessels.manageSafetyCrew')}</h3>
                   <div className="modal-form">
                     <div className="form-group">
-                      <label>Name *</label>
+                      <label>{t('vessels.personnelName')} *</label>
                       <input
                         type="text"
                         value={tempPersonnel.name}
                         onChange={(e) => setTempPersonnel(prev => ({ ...prev, name: e.target.value }))}
-                        placeholder="Safety Crew Member Name"
+                        placeholder={t('vessels.safetyCrewMemberName')}
                         required
                       />
                     </div>
                     <div className="form-group">
-                      <label>Role</label>
+                      <label>{t('vessels.personnelRole')} *</label>
                       <input
                         type="text"
                         value={tempPersonnel.role}
                         onChange={(e) => setTempPersonnel(prev => ({ ...prev, role: e.target.value }))}
-                        placeholder="Role"
+                        placeholder={t('vessels.rolePlaceholder')}
                         required
                       />
                     </div>
                     <button type="button" className="btn-primary btn-small" onClick={handleAddSafetyCrewMember}>
-                      + Add Member
+                      {t('vessels.addMember')}
                     </button>
                   </div>
 
                   <div className="personnel-list">
-                    <h4>Current Safety Crew ({formData.safetyCrew?.length || 0})</h4>
+                    <h4>{t('vessels.currentSafetyCrew', { count: formData.safetyCrew?.length || 0 })}</h4>
                     {!formData.safetyCrew || formData.safetyCrew.length === 0 ? (
-                      <p className="empty-list">No safety crew members added</p>
+                      <p className="empty-list">{t('vessels.noSafetyCrew')}</p>
                     ) : (
                       <ul>
                         {(formData.safetyCrew || []).map((member, index) => (
@@ -649,7 +666,7 @@ const VesselsPage = () => {
                       setShowSafetyCrewModal(false);
                       setTempPersonnel({ name: '', role: '' });
                     }}>
-                      Done
+                      {t('vessels.done')}
                     </button>
                   </div>
                 </div>
@@ -660,10 +677,10 @@ const VesselsPage = () => {
             {showVesselTypeModal && (
               <div className="modal-overlay" onClick={() => setShowVesselTypeModal(false)}>
                 <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                  <h3>Select Vessel Type</h3>
+                  <h3>{t('vessels.selectVesselTypeTitle')}</h3>
                   <div className="vessel-type-list">
                     {vesselTypes.length === 0 ? (
-                      <p className="empty-list">Loading vessel types...</p>
+                      <p className="empty-list">{t('vessels.loadingVesselTypes')}</p>
                     ) : (
                       <ul>
                         {vesselTypes.map((type) => (
@@ -684,7 +701,7 @@ const VesselsPage = () => {
                   </div>
                   <div className="modal-actions">
                     <button type="button" className="btn-secondary" onClick={() => setShowVesselTypeModal(false)}>
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>
@@ -694,10 +711,10 @@ const VesselsPage = () => {
             {/* Form Actions */}
             <div className="form-actions">
               <button type="submit" className="btn-primary">
-                {editingCode ? 'Update' : 'Create'} Vessel
+                {editingCode ? t('common.update') : t('common.create')} Vessel
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </form>
@@ -706,19 +723,19 @@ const VesselsPage = () => {
 
       {vessels.length === 0 ? (
         <div className="empty-state">
-          <p>No vessels found. {searchTerm ? 'Try a different search term.' : 'Add your first vessel to get started.'}</p>
+          <p>{t('vessels.noVesselsFound')} {searchTerm ? t('vessels.tryDifferentSearch') : t('vessels.addFirstVessel')}</p>
         </div>
       ) : (
         <div className="vessels-table">
           <table>
             <thead>
               <tr>
-                <th>Vessel Name</th>
-                <th>IMO Number</th>
-                <th>Owner</th>
-                <th>Captain</th>
-                <th>VesselType</th>
-                <th>Actions</th>
+                <th>{t('vessels.name')}</th>
+                <th>{t('vessels.imoNumber')}</th>
+                <th>{t('vessels.owner')}</th>
+                <th>{t('vessels.captain')}</th>
+                <th>{t('vessels.vesselType')}</th>
+                <th>{t('vessels.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -734,13 +751,13 @@ const VesselsPage = () => {
                       className="btn-small"
                       onClick={() => handleEdit(vessel)}
                     >
-                      Edit
+                      {t('common.edit')}
                     </button>
                     <button
                       className="btn-small btn-danger"
                       onClick={() => handleDelete(vessel.id, vessel.vesselName)}
                     >
-                      Delete
+                      {t('common.delete')}
                     </button>
                   </td>
                 </tr>
@@ -750,7 +767,7 @@ const VesselsPage = () => {
         </div>
       )}
       <div className="summary">
-        Total: {vessels.length} vessel(s)
+        {t('vessels.totalVessels', { count: vessels.length })}
       </div>
     </div>
   );
