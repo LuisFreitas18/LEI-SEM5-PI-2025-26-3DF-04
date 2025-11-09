@@ -1,3 +1,6 @@
+import { fail } from "assert";
+import { error } from "console";
+
 export const en = {
   translation: {
     // Navigation
@@ -80,6 +83,107 @@ export const en = {
       updateError: 'Failed to update qualification.',
       deleteError: 'Failed to delete qualification.',
       loadError: 'Failed to load qualifications. Please try again later.',
+    },
+    // Vessels Page
+    vessels: {
+      title: 'Vessels Management',
+      addNew: 'Add New Vessel',
+      newVessel: 'New Vessel',
+      editVessel: 'Edit Vessel',
+      searchVessels: 'Search Vessels',
+      
+      // Fields
+      name: 'Name',
+      imoNumber: 'IMO Number',
+      owner: 'Owner',
+      captain: 'Captain',
+      crew: 'Crew',
+      safetyCrew: 'Safety Crew',
+      vesselType: 'Vessel Type',
+      actions: 'Actions',
+      
+      // Placeholders
+      namePlaceholder: 'e.g., Atlantic Explorer',
+      imoPlaceholder: 'e.g., 9074729',
+      ownerPlaceholder: 'e.g., Owner Name',
+      captainPlaceholder: 'Click to set captain details',
+      searchByName: 'Search by vessel name...',
+      searchByIMO: 'Search by IMO number...',
+      searchByOwner: 'Search by owner...',
+      selectVesselType: 'Select vessel type',
+      
+      // Hints
+      nameHint: 'Max 200 characters',
+      imoHint: '7 digits IMO number',
+      ownerHint: 'Max 200 characters',
+      captainHint: 'Captain name and role required',
+      crewHint: 'Add vessel crew members',
+      safetyCrewHint: 'Add safety crew members (Optional)',
+      vesselTypeHint: 'Required vessel classification',
+      
+      // Counts
+      crewCount: '({{count}} member(s))',
+      safetyCrewCount: '({{count}} member(s))',
+      totalVessels: 'Total: {{count}} vessel(s)',
+      
+      // Modal titles
+      setCaptain: 'Set Captain',
+      manageCrew: 'Manage Crew',
+      manageSafetyCrew: 'Manage Safety Crew',
+      selectVesselTypeTitle: 'Select Vessel Type',
+      
+      // Personnel
+      personnelName: 'Name',
+      personnelRole: 'Role',
+      addMember: '+ Add Member',
+      currentCrew: 'Current Crew ({{count}})',
+      currentSafetyCrew: 'Current Safety Crew ({{count}})',
+      noCrew: 'No crew members added',
+      noSafetyCrew: 'No safety crew members added',
+      
+      // Buttons
+      search: 'Search',
+      clearAll: 'Clear All',
+      setCaptainBtn: 'Set Captain',
+      manageSafetyCrewBtn: 'Manage Safety Crew',
+      selectType: 'Select Type',
+      done: 'Done',
+      
+      // Messages
+      failedToLoadVessels: 'Failed to load vessels. Please try again later.',
+      errorSelectVesselType: '⚠️ Vessel type is required',
+      loadingVesselTypes: 'Loading vessel types...',
+      noVesselsFound: 'No vessels found.',
+      tryDifferentSearch: 'Try a different search term.',
+      addFirstVessel: 'Add your first vessel to get started.',
+      
+      // Confirmations
+      deleteConfirm: 'Are you sure you want to delete vessel "{{name}}"?',
+      
+      // Success messages
+      createSuccess: 'Vessel "{{name}}" created successfully!',
+      updateSuccess: 'Vessel "{{name}}" updated successfully!',
+      deleteSuccess: 'Vessel "{{id}}" deleted successfully!',
+      
+      // Error messages
+      createError: 'Failed to {{action}} vessel.',
+      nameRequired: 'Name is required',
+      roleRequired: 'Role is required',
+      notSelected: 'Not selected',
+      
+      // Captain specific
+      captainName: 'Captain Name',
+      captainRole: 'Captain Role',
+      captainRolePlaceholder: 'Captain',
+      
+      // Crew specific
+      crewMemberName: 'Crew Member Name',
+      safetyCrewMemberName: 'Safety Crew Member Name',
+      rolePlaceholder: 'Role',
+      roleOptional: 'Role (optional)',
+      
+      // Optional labels
+      optional: '(Optional)',
     },
     // Login Page
     login: {

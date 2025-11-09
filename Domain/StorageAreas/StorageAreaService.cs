@@ -148,7 +148,7 @@ namespace PortManagement.Domain.StorageAreas
             };
         }
 
-        public async Task<StorageAreaDto> UpdateAsync(Guid id, StorageAreaDto dto)
+        public async Task<StorageAreaDto> UpdateAsync(Guid id, CreatingStorageAreaWithDocksDto dto)
         {
             var storageArea = await this._repo.GetByIdAsync(new StorageAreaId(id));
 
@@ -165,7 +165,23 @@ namespace PortManagement.Domain.StorageAreas
             storageArea.ChangeCurrentOccupancyTEU(dto.CurrentOccupancyTEU);
             storageArea.ChangeLocation(dto.Location);
             storageArea.ChangeStorageType(dto.StorageType);
-            storageArea.ChangeDocks(dto.Docks);
+
+            // fetch specified docks to assign to the storage area
+            var docksToAssign = new List<Dock>();
+            foreach (var dockId in dto.DockIds)
+            {
+                var dock = await this._dockRepo.GetByIdAsync(new DockId(dockId));
+                if (dock != null)
+                {
+                    docksToAssign.Add(dock);
+                }
+                else
+                {
+                    throw new ArgumentException($"Dock with ID '{dockId}' does not exist.");
+                }
+            }
+
+            storageArea.ChangeDocks(docksToAssign);
 
             await this._unitOfWork.CommitAsync();
 

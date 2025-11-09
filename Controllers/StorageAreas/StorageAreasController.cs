@@ -52,10 +52,10 @@ namespace PortManagement.Controllers.StorageAreas
             return cat;
         }
 
-        // POST: api/StorageAreas
+        // POST: api/StorageAreas/with-no-docks
         // Creates a new StorageArea, by default assigns no Docks. The user can/must assign them later.
-        [HttpPost]
-        public async Task<ActionResult<StorageAreaDto>> Create(CreatingStorageAreaDto dto)
+        [HttpPost("with-no-docks")]
+        public async Task<ActionResult<StorageAreaDto>> CreateWithNoDocks(CreatingStorageAreaDto dto)
         {
             try
             {
@@ -128,10 +128,10 @@ namespace PortManagement.Controllers.StorageAreas
             }
         }
 
-        // POST: api/StorageAreas/with-docks
+        // POST: api/StorageAreas
         // Creates a new StorageArea, assigns the Docks whose IDs are provided in the request body
-        [HttpPost("with-docks")]
-        public async Task<ActionResult<StorageAreaDto>> CreateWithDocks(CreatingStorageAreaWithDocksDto dto)
+        [HttpPost]
+        public async Task<ActionResult<StorageAreaDto>> Create(CreatingStorageAreaWithDocksDto dto)
         {
             try
             {
@@ -169,7 +169,7 @@ namespace PortManagement.Controllers.StorageAreas
 
         // PUT: api/StorageAreas/5
         [HttpPut("{id}")]
-        public async Task<ActionResult<StorageAreaDto>> Update(Guid id, StorageAreaDto dto)
+        public async Task<ActionResult<StorageAreaDto>> Update(Guid id, CreatingStorageAreaWithDocksDto dto)
         {
             try
             {
@@ -204,9 +204,9 @@ namespace PortManagement.Controllers.StorageAreas
             }
         }
 
-        // DELETE: api/StorageAreas/5/hard
-        [HttpDelete("{id}/hard")]
-        public async Task<ActionResult<StorageAreaDto>> HardDelete(Guid id)
+        // DELETE: api/StorageAreas/5
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<StorageAreaDto>> Delete(Guid id)
         {
             try
             {

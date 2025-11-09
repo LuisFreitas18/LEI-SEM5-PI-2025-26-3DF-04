@@ -81,6 +81,107 @@ export const pt = {
       deleteError: 'Falha ao eliminar qualificação.',
       loadError: 'Falha ao carregar qualificações. Por favor tente novamente.',
     },
+    // Vessels Page
+    vessels: {
+      title: 'Gestão de Navios',
+      addNew: 'Adicionar Novo Navio',
+      newVessel: 'Novo Navio',
+      editVessel: 'Editar Navio',
+      searchVessels: 'Pesquisar Navios',
+      
+      // Fields
+      name: 'Nome',
+      imoNumber: 'Número IMO',
+      owner: 'Proprietário',
+      captain: 'Capitão',
+      crew: 'Tripulação',
+      safetyCrew: 'Tripulação de Segurança',
+      vesselType: 'Tipo de Navio',
+      actions: 'Ações',
+      
+      // Placeholders
+      namePlaceholder: 'ex., Atlantic Explorer',
+      imoPlaceholder: 'ex., 9074729',
+      ownerPlaceholder: 'ex., Nome do Proprietário',
+      captainPlaceholder: 'Clique para definir detalhes do capitão',
+      searchByName: 'Pesquisar por nome do navio...',
+      searchByIMO: 'Pesquisar por número IMO...',
+      searchByOwner: 'Pesquisar por proprietário...',
+      selectVesselType: 'Selecionar tipo de navio',
+      
+      // Hints
+      nameHint: 'Máximo 200 caracteres',
+      imoHint: 'Número IMO de 7 dígitos',
+      ownerHint: 'Máximo 200 caracteres',
+      captainHint: 'Nome e função do capitão obrigatórios',
+      crewHint: 'Adicionar membros da tripulação',
+      safetyCrewHint: 'Adicionar membros da tripulação de segurança (Opcional)',
+      vesselTypeHint: 'Classificação do navio obrigatória',
+      
+      // Counts
+      crewCount: '({{count}} membro(s))',
+      safetyCrewCount: '({{count}} membro(s))',
+      totalVessels: 'Total: {{count}} navio(s)',
+      
+      // Modal titles
+      setCaptain: 'Definir Capitão',
+      manageCrew: 'Gerir Tripulação',
+      manageSafetyCrew: 'Gerir Tripulação de Segurança',
+      selectVesselTypeTitle: 'Selecionar Tipo de Navio',
+      
+      // Personnel
+      personnelName: 'Nome',
+      personnelRole: 'Função',
+      addMember: '+ Adicionar Membro',
+      currentCrew: 'Tripulação Atual ({{count}})',
+      currentSafetyCrew: 'Tripulação de Segurança Atual ({{count}})',
+      noCrew: 'Nenhum membro da tripulação adicionado',
+      noSafetyCrew: 'Nenhum membro da tripulação de segurança adicionado',
+      
+      // Buttons
+      search: 'Pesquisar',
+      clearAll: 'Limpar Tudo',
+      setCaptainBtn: 'Definir Capitão',
+      manageSafetyCrewBtn: 'Gerir Tripulação de Segurança',
+      selectType: 'Selecionar Tipo',
+      done: 'Concluído',
+      
+      // Messages
+      failedToLoadVessels: 'Falha ao carregar navios. Por favor tente novamente.',
+      errorSelectVesselType: '⚠️ Tipo de navio é obrigatório',
+      loadingVesselTypes: 'A carregar tipos de navios...',
+      noVesselsFound: 'Nenhum navio encontrado.',
+      tryDifferentSearch: 'Tente um termo de pesquisa diferente.',
+      addFirstVessel: 'Adicione o seu primeiro navio para começar.',
+      
+      // Confirmations
+      deleteConfirm: 'Tem a certeza que deseja eliminar o navio "{{name}}"?',
+      
+      // Success messages
+      createSuccess: 'Navio "{{name}}" criado com sucesso!',
+      updateSuccess: 'Navio "{{name}}" atualizado com sucesso!',
+      deleteSuccess: 'Navio "{{id}}" eliminado com sucesso!',
+      
+      // Error messages
+      createError: 'Falha ao {{action}} navio.',
+      nameRequired: 'Nome é obrigatório',
+      roleRequired: 'Função é obrigatória',
+      notSelected: 'Não selecionado',
+      
+      // Captain specific
+      captainName: 'Nome do Capitão',
+      captainRole: 'Função do Capitão',
+      captainRolePlaceholder: 'Capitão',
+      
+      // Crew specific
+      crewMemberName: 'Nome do Membro da Tripulação',
+      safetyCrewMemberName: 'Nome do Membro da Tripulação de Segurança',
+      rolePlaceholder: 'Função',
+      roleOptional: 'Função (opcional)',
+      
+      // Optional labels
+      optional: '(Opcional)',
+    },
     // Login Page
     login: {
       subtitle: 'Por favor inicie sessão para continuar',
