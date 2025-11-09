@@ -25,7 +25,7 @@ namespace PortManagement.Controllers.Qualifications
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<CreatingQualificationDto>>> GetAll(
+        public async Task<ActionResult<IEnumerable<QualificationDto>>> GetAll(
             [FromQuery] string search = null)
         {
             if (!string.IsNullOrEmpty(search))
@@ -38,7 +38,7 @@ namespace PortManagement.Controllers.Qualifications
         }
 
         [HttpGet("{code}")]
-        public async Task<ActionResult<CreatingQualificationDto>> GetByCode(string code)
+        public async Task<ActionResult<QualificationDto>> GetByCode(string code)
         {
             var qualification = await _service.GetByCodeAsync(code);
             if (qualification == null)
@@ -48,7 +48,7 @@ namespace PortManagement.Controllers.Qualifications
         }
 
         [HttpPost]
-        public async Task<ActionResult<CreatingQualificationDto>> Create(CreatingQualificationDto dto)
+        public async Task<ActionResult<QualificationDto>> Create(CreatingQualificationDto dto)
         {
             try
             {
@@ -62,7 +62,7 @@ namespace PortManagement.Controllers.Qualifications
         }
 
         [HttpPut("{code}")]
-        public async Task<ActionResult<CreatingQualificationDto>> Update(string code, CreatingQualificationDto dto)
+        public async Task<ActionResult<QualificationDto>> Update(string code, CreatingQualificationDto dto)
         {
             if (code != dto.Code)
                 return BadRequest("Code mismatch");

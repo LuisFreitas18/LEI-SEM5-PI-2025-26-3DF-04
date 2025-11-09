@@ -16,19 +16,19 @@ namespace PortManagement.Domain.Qualifications
             this._repo = repo;
         }
 
-        public async Task<List<CreatingQualificationDto>> GetAllAsync()
+        public async Task<List<QualificationDto>> GetAllAsync()
         {
             var list = await this._repo.GetAllAsync();
             return list.ConvertAll(ToDto);
         }
 
-        public async Task<CreatingQualificationDto> GetByCodeAsync(string code)
+        public async Task<QualificationDto> GetByCodeAsync(string code)
         {
             var qualification = await this._repo.GetByCodeAsync(code);
             return qualification == null ? null : ToDto(qualification);
         }
 
-        public async Task<CreatingQualificationDto> AddAsync(CreatingQualificationDto dto)
+        public async Task<QualificationDto> AddAsync(CreatingQualificationDto dto)
         {
             if (await this._repo.ExistsWithCodeAsync(dto.Code))
                 throw new BusinessRuleValidationException($"A qualification with code '{dto.Code}' already exists.");
@@ -42,7 +42,7 @@ namespace PortManagement.Domain.Qualifications
             return ToDto(qualification);
         }
 
-        public async Task<CreatingQualificationDto> UpdateAsync(string code, CreatingQualificationDto dto)
+        public async Task<QualificationDto> UpdateAsync(string code, CreatingQualificationDto dto)
         {
             var qualification = await this._repo.GetByCodeAsync(code);
             if (qualification == null)
@@ -58,7 +58,7 @@ namespace PortManagement.Domain.Qualifications
             return ToDto(qualification);
         }
 
-        public async Task<List<CreatingQualificationDto>> SearchAsync(string searchTerm)
+        public async Task<List<QualificationDto>> SearchAsync(string searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
                 return await GetAllAsync();
@@ -78,9 +78,9 @@ namespace PortManagement.Domain.Qualifications
             return true;
         }
 
-        private static CreatingQualificationDto ToDto(Qualification qualification)
+        private static QualificationDto ToDto(Qualification qualification)
         {
-            return new CreatingQualificationDto(qualification.Code, qualification.Name.Value);
+            return new QualificationDto(qualification.InternalId, qualification.Code, qualification.Name.Value);
         }
     }
 }

@@ -1,15 +1,18 @@
 using PortManagement.Domain.Shared;
+using System;
 
 namespace PortManagement.Domain.Qualifications
 {
     public class Qualification : Entity<QualificationCode>, IAggregateRoot
     {
+        public Guid InternalId { get; private set; }
         public string Code { get; private set; }
         public QualificationName Name { get; private set; }
 
         public Qualification()
         {
             // For EF
+            this.InternalId = Guid.NewGuid();
         }
 
         public Qualification(string code, QualificationName name)
@@ -22,6 +25,7 @@ namespace PortManagement.Domain.Qualifications
 
             var normalizedCode = ValidateAndNormalizeCode(code);
             
+            this.InternalId = Guid.NewGuid();
             this.Id = new QualificationCode(normalizedCode);
             this.Code = normalizedCode;
             this.Name = name;
