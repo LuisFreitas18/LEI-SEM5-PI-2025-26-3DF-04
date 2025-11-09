@@ -428,7 +428,7 @@ const StaffMembersPage = () => {
 
             <div className="form-actions">
               <button type="submit" className="btn-primary">
-                {editingId ? t('common.update') : t('common.create')} {t('staffMembers.title').split(' ')[0]}
+                {editingId ? t('common.update') : t('common.create')} {t('staffMembers.member')}
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>
                 {t('common.cancel')}

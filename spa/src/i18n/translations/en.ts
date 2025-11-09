@@ -56,6 +56,10 @@ export const en = {
           title: 'Qualifications',
           description: 'Manage staff qualifications, certifications, and validity periods.',
         },
+        staffMembers: {
+          title: 'Staff Members',
+          description: 'Manage team members, work schedules, and their qualifications.',
+        },
         resources: {
           title: 'Resource Planning',
           description: 'Track resources and staff assignments.',
@@ -90,6 +94,7 @@ export const en = {
     staffMembers: {
       title: 'Staff Members Management',
       subtitle: 'Manage your team members, their qualifications, and work schedules',
+      member: 'Member',
       addNew: 'Add New Member',
       newMember: 'New Staff Member',
       editMember: 'Edit Staff Member',
