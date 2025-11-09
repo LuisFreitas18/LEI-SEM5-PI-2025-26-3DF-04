@@ -40,4 +40,6 @@ note right of DB
   - Relationships
 end note
 
+DM --(0- DB
+
 @enduml
