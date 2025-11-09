@@ -1,6 +1,3 @@
-import { fail } from "assert";
-import { error } from "console";
-
 export const en = {
   translation: {
     // Navigation
@@ -244,6 +241,73 @@ export const en = {
       
       // Optional labels
       optional: '(Optional)',
+    },
+    // Storage Areas Page
+    storageAreas: {
+      title: 'Storage Areas Management',
+      addNew: 'Add New Storage Area',
+      newStorageArea: 'New Storage Area',
+      editStorageArea: 'Edit Storage Area',
+      searchStorageAreas: 'Search Storage Areas',
+      
+      // Fields
+      areaId: 'Area ID',
+      maxCapacityTEU: 'Max Capacity (TEU)',
+      currentOccupancyTEU: 'Current Occupancy (TEU)',
+      location: 'Location',
+      storageType: 'Storage Type',
+      docks: 'Docks',
+      actions: 'Actions',
+      
+      // Placeholders
+      areaIdPlaceholder: 'e.g., AREA-001',
+      maxCapacityTEUPlaceholder: 'e.g., 1000',
+      currentOccupancyTEUPlaceholder: 'e.g., 500',
+      locationPlaceholder: 'e.g., North Terminal',
+      storageTypePlaceholder: 'Select storage type',
+      searchByAreaId: 'Search by area ID...',
+      
+      // Hints
+      areaIdHint: 'Max 50 characters',
+      maxCapacityTEUHint: 'Maximum capacity in TEU',
+      currentOccupancyTEUHint: 'Current occupancy in TEU',
+      locationHint: 'Physical location of the storage area',
+      storageTypeHint: 'Type of storage (Yard/Warehouse)',
+      docksHint: 'Select associated docks',
+      
+      // Storage Types
+      yard: 'Yard',
+      warehouse: 'Warehouse',
+      
+      // Docks
+      selectDocks: 'Select Docks',
+      noDocks: 'No docks assigned',
+      noDocksAvailable: 'No docks available',
+      noDocksAssigned: 'No docks assigned',
+      manageDocks: 'Manage Docks',
+      
+      // Buttons
+      search: 'Search',
+      clearAll: 'Clear All',
+      selectType: 'Select Type',
+      
+      // Messages
+      failedToLoadStorageAreas: 'Failed to load storage areas. Please try again later.',
+      noStorageAreasFound: 'No storage areas found.',
+      tryDifferentSearch: 'Try a different search term.',
+      addFirstStorageArea: 'Add your first storage area to get started.',
+      notSelected: 'Not selected',
+      
+      // Confirmations
+      deleteConfirm: 'Are you sure you want to delete storage area "{{name}}"?',
+      
+      // Success messages
+      createSuccess: 'Storage area "{{name}}" created successfully!',
+      updateSuccess: 'Storage area "{{name}}" updated successfully!',
+      deleteSuccess: 'Storage area "{{name}}" deleted successfully!',
+      
+      // Totals
+      totalStorageAreas: 'Total: {{count}} storage area(s)',
     },
     // Login Page
     login: {

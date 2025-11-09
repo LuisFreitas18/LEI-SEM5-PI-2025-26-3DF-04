@@ -42,19 +42,3 @@ export interface CreatingVesselDto {
   safetyCrew?: VesselPersonnel[]; // Optional
   vesselTypeId: string;
 }
-
-export interface UpdateVesselDto {
-  vesselName?: string;
-  imoNumber?: string;
-  owner?: string;
-  captain?: VesselPersonnel;
-  crew?: VesselPersonnel[];
-  safetyCrew?: VesselPersonnel[];
-  vesselTypeId?: string;
-}
-
-// Helper types
-export interface CreateVesselPersonnelDto {
-  name: string;
-  role: string;
-}

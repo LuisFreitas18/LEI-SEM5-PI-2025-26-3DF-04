@@ -242,6 +242,73 @@ export const pt = {
       // Optional labels
       optional: '(Opcional)',
     },
+    // Storage Areas Page
+    storageAreas: {
+      title: 'Gestão de Áreas de Armazenamento',
+      addNew: 'Adicionar Nova Área',
+      newStorageArea: 'Nova Área de Armazenamento',
+      editStorageArea: 'Editar Área de Armazenamento',
+      searchStorageAreas: 'Pesquisar Áreas de Armazenamento',
+      
+      // Fields
+      areaId: 'ID da Área',
+      maxCapacityTEU: 'Capacidade Máxima (TEU)',
+      currentOccupancyTEU: 'Ocupação Atual (TEU)',
+      location: 'Localização',
+      storageType: 'Tipo de Armazenamento',
+      docks: 'Docas',
+      actions: 'Ações',
+      
+      // Placeholders
+      areaIdPlaceholder: 'ex., AREA-001',
+      maxCapacityTEUPlaceholder: 'ex., 1000',
+      currentOccupancyTEUPlaceholder: 'ex., 500',
+      locationPlaceholder: 'ex., Terminal Norte',
+      storageTypePlaceholder: 'Selecionar tipo de armazenamento',
+      searchByAreaId: 'Pesquisar por ID da área...',
+      
+      // Hints
+      areaIdHint: 'Máximo 50 caracteres',
+      maxCapacityTEUHint: 'Capacidade máxima em TEU',
+      currentOccupancyTEUHint: 'Ocupação atual em TEU',
+      locationHint: 'Localização física da área de armazenamento',
+      storageTypeHint: 'Tipo de armazenamento (Pátio/Armazém)',
+      docksHint: 'Selecionar docas associadas',
+      
+      // Storage Types
+      yard: 'Pátio',
+      warehouse: 'Armazém',
+      
+      // Docks
+      selectDocks: 'Selecionar Docas',
+      noDocks: 'Sem docas atribuídas',
+      noDocksAvailable: 'Sem docas disponíveis',
+      noDocksAssigned: 'Sem docas atribuídas',
+      manageDocks: 'Gerir Docas',
+      
+      // Buttons
+      search: 'Pesquisar',
+      clearAll: 'Limpar Tudo',
+      selectType: 'Selecionar Tipo',
+      
+      // Messages
+      failedToLoadStorageAreas: 'Falha ao carregar áreas de armazenamento. Por favor tente novamente.',
+      noStorageAreasFound: 'Nenhuma área de armazenamento encontrada.',
+      tryDifferentSearch: 'Tente um termo de pesquisa diferente.',
+      addFirstStorageArea: 'Adicione a sua primeira área de armazenamento para começar.',
+      notSelected: 'Não selecionado',
+      
+      // Confirmations
+      deleteConfirm: 'Tem a certeza que deseja eliminar a área de armazenamento "{{name}}"?',
+      
+      // Success messages
+      createSuccess: 'Área de armazenamento "{{name}}" criada com sucesso!',
+      updateSuccess: 'Área de armazenamento "{{name}}" atualizada com sucesso!',
+      deleteSuccess: 'Área de armazenamento "{{name}}" eliminada com sucesso!',
+      
+      // Totals
+      totalStorageAreas: 'Total: {{count}} área(s) de armazenamento',
+    },
     // Login Page
     login: {
       subtitle: 'Por favor inicie sessão para continuar',

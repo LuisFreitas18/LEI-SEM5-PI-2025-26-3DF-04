@@ -1,5 +1,5 @@
 /**
- * Vessel Type Definitions 
+ * Vessel Type Type Definitions 
  */
 
 export interface OperationalConstraints {

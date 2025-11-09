@@ -1,4 +1,11 @@
-﻿using Newtonsoft.Json;
+﻿using System;
+using System.Threading.Tasks;
+using System.Security.Claims;
+
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Serialization;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -8,9 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.IdentityModel.Tokens;
-using System;
-using System.Threading.Tasks;
-using System.Security.Claims;
 
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
@@ -33,7 +37,6 @@ using PortManagement.Infrastructure.StorageAreas;
 using PortManagement.Infrastructure.Qualifications;
 using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
-using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
 
@@ -192,6 +195,8 @@ namespace PortManagement
             services.AddControllers().AddNewtonsoftJson(options =>
             {
                 options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+                options.SerializerSettings.Converters.Add(new StringEnumConverter());
+                options.SerializerSettings.ContractResolver = new CamelCasePropertyNamesContractResolver();
             });
 
         }

@@ -280,7 +280,9 @@ const VesselsPage = () => {
 
   return (
     <div className="vessels-page">
-      <h1>{t('vessels.title')}</h1>
+      <div className="page-header">
+        <h1>{t('vessels.title')}</h1>
+      </div>
 
       {error && <div className="error-message">{error}</div>}
       {successMessage && <div className="success-message">{successMessage}</div>}
