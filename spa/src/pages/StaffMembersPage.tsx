@@ -455,7 +455,6 @@ const StaffMembersPage = () => {
                   </div>
                   <div className="member-details">
                     <h3 className="member-name">{member.shortName}</h3>
-                    <span className="member-id">{t('staffMembers.id')}: {member.id}</span>
                   </div>
                 </div>
                 <span className={`status-indicator ${member.status.toLowerCase()}`}>
