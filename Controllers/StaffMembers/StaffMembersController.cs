@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace PortManagement.Controllers.StaffMembers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "LogisticsOperator,Administrator")] // 🔐 PROTEÇÃO POR ROLE
     public class StaffMembersController : ControllerBase
     {
         private readonly StaffMemberService _service;
