@@ -6,6 +6,7 @@ import VesselTypesPage from '@/pages/VesselTypesPage';
 import DocksPage from '@/pages/DocksPage';
 import StorageAreasPage from '@/pages/StorageAreasPage';
 import QualificationsPage from '@/pages/QualificationsPage';
+import StaffMembersPage from '@/pages/StaffMembersPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -77,6 +78,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
               <QualificationsPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 2.2.11 - Staff Members Management (Logistics Operator only) */}
+        <Route 
+          path="staff-members" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <StaffMembersPage />
             </RoleProtectedRoute>
           } 
         />
