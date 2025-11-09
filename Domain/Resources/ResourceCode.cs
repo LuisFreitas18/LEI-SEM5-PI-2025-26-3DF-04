@@ -1,25 +1,22 @@
 using System;
-using Newtonsoft.Json;
 using PortManagement.Domain.Shared;
 
 namespace PortManagement.Domain.Resources
 {
-    public class ResourceCode : EntityId
+    public class ResourceCode : IValueObject
     {
+        public string Value { get; private set; }
 
-        [JsonConstructor]
-        public ResourceCode(Guid value) : base(value)
+        public ResourceCode(string value)
         {
-        }
-        public ResourceCode(string value) : base(ValidateAndNormalize(value))
-        {
+            this.Value = ValidateAndNormalize(value);
         }
 
         private static string ValidateAndNormalize(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
                 throw new BusinessRuleValidationException("Resource code cannot be empty.");
-            if (value.Length > 15)
+            if (value.Length > 20)
                 throw new BusinessRuleValidationException("Resource code cannot exceed 20 characters.");
             
             // Validação alfanumérica
@@ -29,16 +26,25 @@ namespace PortManagement.Domain.Resources
             return value.Trim().ToUpperInvariant();
         }
 
-        protected override object createFromString(string text)
+        public string AsString()
         {
-            return ValidateAndNormalize(text);
-        }
-
-        public override string AsString()
-        {
-            return (string)ObjValue;
+            return Value;
         }
 
         public override string ToString() => Value;
+
+        public override bool Equals(object obj)
+        {
+            if (obj == null || GetType() != obj.GetType())
+                return false;
+
+            var other = (ResourceCode)obj;
+            return Value == other.Value;
+        }
+
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
     }
 }

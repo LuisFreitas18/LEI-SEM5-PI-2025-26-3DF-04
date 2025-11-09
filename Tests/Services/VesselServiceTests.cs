@@ -203,16 +203,15 @@ namespace Tests.Services
             var existingVessel = CreateValidVessel("Old Name", "9074729");
             typeof(Vessel).GetProperty("Id")?.SetValue(existingVessel, new VesselId(vesselId));
 
-            var dto = new VesselDto
+            var dto = new CreatingVesselDto
             {
-                Id = vesselId,
                 VesselName = "Updated Name",
                 IMONumber = "9074729",
                 Owner = "Updated Owner",
                 Captain = new VesselPersonnel("New Captain", "Master"),
                 Crew = new List<VesselPersonnel> { new VesselPersonnel("New Crew", "Engineer") },
                 SafetyCrew = new List<VesselPersonnel>(),
-                VesselTypeId = _validVesselTypeId
+                VesselTypeId = _validVesselTypeId.AsGuid()
             };
 
             _mockRepository.Setup(r => r.GetByIdAsync(new VesselId(vesselId))).ReturnsAsync(existingVessel);
@@ -237,7 +236,7 @@ namespace Tests.Services
         {
             // Arrange
             var vesselId = Guid.NewGuid();
-            var dto = new VesselDto { Id = vesselId };
+            var dto = new CreatingVesselDto { VesselName = "Updated Name", IMONumber = "9074729", Owner = "Updated Owner", Captain = new VesselPersonnel("New Captain", "Master"), Crew = new List<VesselPersonnel> { new VesselPersonnel("New Crew", "Engineer") }, SafetyCrew = new List<VesselPersonnel>(), VesselTypeId = _validVesselTypeId.AsGuid() };
 
             _mockRepository.Setup(r => r.GetByIdAsync(new VesselId(vesselId))).ReturnsAsync((Vessel)null);
 
@@ -258,16 +257,15 @@ namespace Tests.Services
             var existingVessel = CreateValidVessel("Test Vessel", "9074729");
             typeof(Vessel).GetProperty("Id")?.SetValue(existingVessel, new VesselId(vesselId));
 
-            var dto = new VesselDto
+            var dto = new CreatingVesselDto
             {
-                Id = vesselId,
                 VesselName = "Test Vessel",
                 IMONumber = "9074729", // Different IMO
                 Owner = "Test Owner",
                 Captain = _validCaptain,
                 Crew = _validCrew,
                 SafetyCrew = new List<VesselPersonnel>(),
-                VesselTypeId = _validVesselTypeId
+                VesselTypeId = _validVesselTypeId.AsGuid()
             };
 
             _mockRepository.Setup(r => r.GetByIdAsync(new VesselId(vesselId))).ReturnsAsync(existingVessel);

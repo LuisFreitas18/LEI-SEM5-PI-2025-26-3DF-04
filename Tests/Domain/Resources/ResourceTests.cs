@@ -22,7 +22,7 @@ namespace PortManagement.Domain.Tests.Resources
 
             // Assert
             Assert.NotNull(resource);
-            Assert.Equal("TRK001", resource.Code);
+            Assert.Equal("TRK001", resource.Code.AsString());
             Assert.Equal(ResourceStatus.Active, resource.Status);
             Assert.Null(resource.AssignedDock);
             Assert.Empty(resource.RequiredQualifications);
@@ -105,7 +105,7 @@ namespace PortManagement.Domain.Tests.Resources
             var resource = new Resource(input, description, type, capacity, setupTime);
 
             // Assert
-            Assert.Equal(expected, resource.Code);
+            Assert.Equal(expected, resource.Code.AsString());
         }
 
         #endregion

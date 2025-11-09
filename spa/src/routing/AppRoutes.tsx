@@ -1,0 +1,91 @@
+import { Routes, Route } from 'react-router-dom';
+import Layout from '@/components/layout/Layout';
+import HomePage from '@/pages/HomePage';
+import VesselsPage from '@/pages/VesselsPage';
+import VesselTypesPage from '@/pages/VesselTypesPage';
+import DocksPage from '@/pages/DocksPage';
+import StorageAreasPage from '@/pages/StorageAreasPage';
+import QualificationsPage from '@/pages/QualificationsPage';
+import NotFoundPage from '@/pages/NotFoundPage';
+import { LoginPage } from '@/components/LoginPage';
+import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
+
+/**
+ * Application Routes
+ * Centralized routing configuration with Role-Based Access Control
+ * 
+ * Role Mapping:
+ * - Administrator: Full access to all pages
+ * - PortAuthorityOfficer: Vessels, Docks, Storage Areas (US 2.2.1-2.2.7)
+ * - LogisticsOperator: Qualifications, Resources, Staff (US 2.2.11-2.2.13)
+ * - ShippingAgentRepresentative: Vessel Visits (US 2.2.8-2.2.10)
+ */
+const AppRoutes = () => {
+  return (
+    <Routes>
+      {/* Public route - Login */}
+      <Route path="/login" element={<LoginPage />} />
+      
+      {/* Protected routes with role-based access control */}
+      <Route path="/" element={<Layout />}>
+        {/* Home - Public page (no authentication required) */}
+        <Route index element={<HomePage />} />
+
+        {/* US 2.2.1 - Vessel Types Management (Port Authority Officer only) */}
+        <Route
+          path="vessel-types"
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <VesselTypesPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
+        {/* US 2.2.2 - Vessel Management (Port Authority Officer only) */}
+        <Route 
+          path="vessels" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <VesselsPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 2.2.3 - Docks Management (Port Authority Officer only) */}
+        <Route 
+          path="docks" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <DocksPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 2.2.4 - Storage Areas Management (Port Authority Officer only) */}
+        <Route 
+          path="storage-areas" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <StorageAreasPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 2.2.13 - Qualifications Management (Logistics Operator only) */}
+        <Route 
+          path="qualifications" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <QualificationsPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* 404 Not Found */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+};
+
+export default AppRoutes;

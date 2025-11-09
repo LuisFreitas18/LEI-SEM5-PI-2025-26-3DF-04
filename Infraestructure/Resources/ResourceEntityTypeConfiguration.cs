@@ -15,15 +15,24 @@ namespace PortManagement.Infrastructure.Resources
 
             builder.HasKey(r => r.Id);
 
+            // Primary Key: GUID
             builder.Property(r => r.Id)
                 .HasConversion(
-                    id => id.AsString(),
-                    value => new ResourceCode(value))    
-                    .HasColumnName("Code") 
+                    id => id.AsGuid(),
+                    value => new ResourceId(value))
+                .IsRequired();
+
+            // Code: Unique business identifier (separate from ID)
+            builder.OwnsOne(r => r.Code, code =>
+            {
+                code.Property(c => c.Value)
+                    .HasColumnName("Code")
                     .IsRequired()
                     .HasMaxLength(20);
-
-            
+                    
+                code.HasIndex(c => c.Value)
+                    .IsUnique();
+            });
 
             // Resource Description
             builder.OwnsOne(r => r.Description, desc =>
@@ -55,13 +64,15 @@ namespace PortManagement.Infrastructure.Resources
             {
                 capacity.Property(c => c.CraneContainersPerHour)
                     .HasColumnName("CraneContainersPerHour")
-                    .IsRequired();
+                    .IsRequired(false);  // Optional: only for cranes
 
                 capacity.Property(c => c.TruckContainersPerTrip)
-                    .HasColumnName("TruckContainersPerTrip");
+                    .HasColumnName("TruckContainersPerTrip")
+                    .IsRequired(false);  // Optional: only for trucks
 
                 capacity.Property(c => c.TruckAverageSpeedPerHour)
-                    .HasColumnName("TruckAverageSpeedPerHour");
+                    .HasColumnName("TruckAverageSpeedPerHour")
+                    .IsRequired(false);  // Optional: only for trucks
             });
 
             builder.Navigation(r => r.Capacity).IsRequired();
@@ -97,11 +108,11 @@ namespace PortManagement.Infrastructure.Resources
                     .OnDelete(DeleteBehavior.Cascade),
                 j => j.HasOne<Resource>()
                     .WithMany()
-                    .HasForeignKey("ResourceCode")
+                    .HasForeignKey("ResourceId")
                     .OnDelete(DeleteBehavior.Cascade),
                 j =>
                 {
-                    j.HasKey("ResourceCode", "QualificationCode");
+                    j.HasKey("ResourceId", "QualificationCode");
                     j.ToTable("ResourceQualifications");
                 }
             );
@@ -110,10 +121,6 @@ namespace PortManagement.Infrastructure.Resources
             builder.HasMany(r => r.VesselVisits)
                 .WithMany(vv => vv.Resources)
                 .UsingEntity("VesselVisitResources");
-
-            // Unique constraint for Code
-            builder.HasIndex(r => r.Id)
-                .IsUnique();
         }
     }
 }

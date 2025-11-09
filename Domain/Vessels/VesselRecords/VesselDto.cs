@@ -14,7 +14,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
         public VesselPersonnel Captain { get; set; }
         public List<VesselPersonnel> Crew { get; set; }
         public List<VesselPersonnel> SafetyCrew { get; set; } // Optional
-        public VesselTypeId VesselTypeId { get; set; }
+        public VesselType VesselType { get; set; }
 
         public List<VesselVisit> VesselVisits { get; set; }
 

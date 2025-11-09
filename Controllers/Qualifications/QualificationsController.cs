@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using PortManagement.Domain.Shared;
@@ -6,8 +7,14 @@ using PortManagement.Domain.Qualifications;
 
 namespace PortManagement.Controllers.Qualifications
 {
+    /// <summary>
+    /// Qualifications Management Controller
+    /// US 2.2.13 - Qualifications Management
+    /// Access: LogisticsOperator, Administrator
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "LogisticsOperator,Administrator")] // 🔐 PROTEÇÃO POR ROLE
     public class QualificationsController : ControllerBase
     {
         private readonly QualificationService _service;

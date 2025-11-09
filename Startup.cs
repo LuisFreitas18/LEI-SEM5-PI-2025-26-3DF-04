@@ -1,11 +1,16 @@
 ﻿using Newtonsoft.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Threading.Tasks;
+using System.Security.Claims;
 
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselTypes;
@@ -31,7 +36,6 @@ using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
-using System;
 
 namespace PortManagement
 {
@@ -74,6 +78,116 @@ namespace PortManagement
             }
 
             ConfigureMyServices(services);
+
+            // Add Authentication with JWT Bearer (Keycloak)
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    var keycloakConfig = Configuration.GetSection("Authentication:Keycloak");
+
+                    options.Authority = keycloakConfig["Authority"];
+                    options.RequireHttpsMetadata = bool.Parse(keycloakConfig["RequireHttpsMetadata"] ?? "false");
+                    options.MetadataAddress = keycloakConfig["MetadataAddress"];
+
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = keycloakConfig["ValidIssuer"],
+                        ValidateAudience = true,
+                        ValidAudiences = new[] { "account", "port-management-api" },
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero,
+                        // RoleClaimType = "realm_access.roles"
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnTokenValidated = context =>
+                        {
+                            var claimsIdentity = context.Principal.Identity as ClaimsIdentity;
+                            if (claimsIdentity != null)
+                            {
+                                // Extract roles from realm_access.roles as add as claims of type Role
+                                var realmAccessClaim = claimsIdentity.FindFirst("realm_access");
+                                if (realmAccessClaim != null && !string.IsNullOrEmpty(realmAccessClaim.Value))
+                                {
+                                    try
+                                    {
+                                        var realmAccess = System.Text.Json.JsonDocument.Parse(realmAccessClaim.Value);
+                                        if (realmAccess.RootElement.TryGetProperty("roles", out var rolesElement))
+                                        {
+                                            foreach (var role in rolesElement.EnumerateArray())
+                                            {
+                                                var roleValue = role.GetString();
+                                                if (!string.IsNullOrEmpty(roleValue))
+                                                {
+                                                    claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, roleValue));
+                                                    Console.WriteLine($"✅ Added role claim: {roleValue}");
+                                                }
+                                            }
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        Console.WriteLine($"❌ Error parsing realm_access: {ex.Message}");
+                                    }
+                                }
+
+                                // DEBUG: Log all claims
+                                Console.WriteLine($"✅ Token validated for user: {claimsIdentity.Name ?? "Unknown"}");
+                                Console.WriteLine($"👤 All claims:");
+                                foreach (var claim in claimsIdentity.Claims)
+                                {
+                                    Console.WriteLine($"   - {claim.Type}: {claim.Value}");
+                                }
+                            }
+
+                            return Task.CompletedTask;
+                        },
+                        OnAuthenticationFailed = context =>
+                        {
+                            Console.WriteLine($"❌ Authentication failed: {context.Exception.Message}");
+                            return Task.CompletedTask;
+                        },
+                        OnChallenge = context =>
+                        {
+                            Console.WriteLine($"🚨 JWT Challenge: {context.Error} - {context.ErrorDescription}");
+                            return Task.CompletedTask;
+                        }
+                    };
+                });
+
+            // Add Authorization Policies
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("RequireAdministrator", policy =>
+                    policy.RequireRole("Administrator"));
+
+                options.AddPolicy("RequirePortOperator", policy =>
+                    policy.RequireRole("PortOperator", "Administrator"));
+
+                options.AddPolicy("RequireLogisticsOperator", policy =>
+                    policy.RequireRole("LogisticsOperator", "Administrator"));
+
+                options.AddPolicy("RequireHRManager", policy =>
+                    policy.RequireRole("HRManager", "Administrator"));
+            });
+
+            // Add CORS
+            var allowedOrigins = Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                ?? new[] { "http://localhost:3000", "http://localhost:5173" };
+
+            services.AddCors(options =>
+            {
+                options.AddPolicy("AllowReactApp",
+                    builder =>
+                    {
+                        builder.WithOrigins(allowedOrigins)
+                               .AllowAnyMethod()
+                               .AllowAnyHeader()
+                               .AllowCredentials();
+                    });
+            });
 
             services.AddControllers().AddNewtonsoftJson(options =>
             {
@@ -118,12 +232,16 @@ namespace PortManagement
             {
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
+                app.UseHttpsRedirection();
             }
-
-            app.UseHttpsRedirection();
 
             app.UseRouting();
 
+            // Enable CORS
+            app.UseCors("AllowReactApp");
+
+            // Enable Authentication & Authorization (ORDER MATTERS!)
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>

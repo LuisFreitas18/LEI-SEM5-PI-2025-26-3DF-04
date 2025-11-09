@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
@@ -7,8 +8,14 @@ using PortManagement.Domain.Vessels.VesselRecords;
 
 namespace PortManagement.Controllers.Vessels
 {
+    /// <summary>
+    /// Vessel Management Controller
+    /// US 2.2.2 - Vessel Records Management
+    /// Access: PortAuthorityOfficer, Administrator
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
     public class VesselsController : ControllerBase
     {
         private readonly VesselService _service;
@@ -93,7 +100,7 @@ namespace PortManagement.Controllers.Vessels
 
         // PUT: api/Vessels/5
         [HttpPut("{id}")]
-        public async Task<ActionResult<VesselDto>> Update(Guid id, VesselDto dto)
+        public async Task<ActionResult<VesselDto>> Update(Guid id, CreatingVesselDto dto)
         {
             try
             {
@@ -128,9 +135,9 @@ namespace PortManagement.Controllers.Vessels
             }
         }
 
-        // DELETE: api/Vessels/5/hard
-        [HttpDelete("{id}/hard")]
-        public async Task<ActionResult<VesselDto>> HardDelete(Guid id)
+        // DELETE: api/Vessels/5
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<VesselDto>> Delete(Guid id)
         {
             try
             {

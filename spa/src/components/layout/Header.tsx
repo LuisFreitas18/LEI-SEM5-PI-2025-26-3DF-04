@@ -1,0 +1,121 @@
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
+import './Header.css';
+import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
+
+
+/**
+ * Header Component
+ * Navigation bar for the application
+ */
+const Header = () => {
+  const { t, i18n } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
+  const { isAuthenticated, user, login, logout, hasRole } = useAuth();
+
+  const toggleLanguage = () => {
+    const newLang = i18n.language === 'en' ? 'pt' : 'en';
+    i18n.changeLanguage(newLang);
+    localStorage.setItem('language', newLang);
+  };
+
+  // Função para obter o emoji da role
+  const getRoleEmoji = () => {
+    if (hasRole('Administrator')) return '👑';
+    if (hasRole('PortAuthorityOfficer')) return '⚓';
+    if (hasRole('LogisticsOperator')) return '📦';
+    if (hasRole('ShippingAgentRepresentative')) return '🚢';
+    return '👤';
+  };
+
+  return (
+    <header className="header">
+      <div className="header-container">
+        <div className="logo">
+          <Link to="/" className="logo-link">
+            <img src={logoIcon} alt="Port Management Logo" className="logo-icon" />
+            <span className="logo-text">Port Management System</span>
+          </Link>
+        </div>
+        <nav className="nav">
+          <ul>
+            
+            {/* US 2.2.1-2.2.7: Port Authority Officer */}
+            {(hasRole('PortAuthorityOfficer') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/vessel-types">{t('nav.vesselTypes')}</Link></li>
+                <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
+                <li><Link to="/docks">{t('nav.docks')}</Link></li>
+                <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
+              </>
+            )}
+            
+            {/* US 2.2.11-2.2.13: Logistics Operator */}
+            {(hasRole('LogisticsOperator') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
+                <li><Link to="/resources">{t('nav.resources', 'Resources')}</Link></li>
+                <li><Link to="/staff">{t('nav.staff', 'Staff')}</Link></li>
+              </>
+            )}
+            
+            {/* US 2.2.8-2.2.10: Shipping Agent Representative */}
+            {(hasRole('ShippingAgentRepresentative') || hasRole('Administrator')) && (
+              <>
+                <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
+              </>
+            )}
+          </ul>
+        </nav>
+        <div className="header-controls">
+          {isAuthenticated && user ? (
+            <>
+              {/* Badge da role do utilizador com botão de logout integrado */}
+              <div className="user-role-container">
+                <span className="user-role-badge">
+                  <span className="role-emoji">{getRoleEmoji()}</span>
+                  <span className="user-name-display">
+                    {user.profile.preferred_username || user.profile.name}
+                  </span>
+                </span>
+                <button 
+                  className="logout-emoji-btn" 
+                  onClick={() => logout()}
+                  title={t('nav.logout', 'Logout')}
+                >
+                  👋
+                </button>
+              </div>
+            </>
+          ) : (
+            <button 
+              className="control-btn login-btn" 
+              onClick={() => login()}
+              title={t('nav.login', 'Login')}
+            >
+              🔐 {t('nav.login', 'Login')}
+            </button>
+          )}
+          <button 
+            className="control-btn language-btn" 
+            onClick={toggleLanguage}
+            title={i18n.language === 'en' ? 'Switch to Portuguese' : 'Mudar para Inglês'}
+          >
+            {i18n.language === 'en' ? '🇬🇧 English' : '🇵🇹 Português'}
+          </button>
+          <button 
+            className="control-btn theme-btn" 
+            onClick={toggleTheme}
+            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+          >
+            {theme === 'light' ? '🌙' : '☀️'}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

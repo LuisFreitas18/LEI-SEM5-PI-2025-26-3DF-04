@@ -7,7 +7,7 @@ using PortManagement.Infrastructure.Shared;
 
 namespace PortManagement.Infrastructure.Resources
 {
-    public class ResourceRepository : BaseRepository<Resource, ResourceCode>, IResourceRepository
+    public class ResourceRepository : BaseRepository<Resource, ResourceId>, IResourceRepository
     {
         private readonly PortManagementDbContext _context;
 
@@ -23,7 +23,7 @@ namespace PortManagement.Infrastructure.Resources
 
             var normalizedCode = code.Trim().ToUpper();
             return await _context.Resources
-                .AnyAsync(r => r.Code == normalizedCode);
+                .AnyAsync(r => r.Code.Value == normalizedCode);
         }
 
         public async Task<Resource> GetByCodeAsync(string code)
@@ -33,17 +33,17 @@ namespace PortManagement.Infrastructure.Resources
 
             var normalizedCode = code.Trim().ToUpper();
             return await _context.Resources
-                .FirstOrDefaultAsync(r => r.Code == normalizedCode);
+                .FirstOrDefaultAsync(r => r.Code.Value == normalizedCode);
         }
 
-        public async Task<bool> ExistsWithCodeExceptIdAsync(string code, ResourceCode excludeId)
+        public async Task<bool> ExistsWithCodeExceptIdAsync(string code, ResourceId excludeId)
         {
             if (string.IsNullOrWhiteSpace(code))
                 return false;
 
             var normalizedCode = code.Trim().ToUpper();
             return await _context.Resources
-                .AnyAsync(r => r.Code == normalizedCode && r.Id != excludeId);
+                .AnyAsync(r => r.Code.Value == normalizedCode && r.Id != excludeId);
         }
 
         public async Task<List<Resource>> SearchByCodeOrDescriptionAsync(string searchTerm)
@@ -53,7 +53,7 @@ namespace PortManagement.Infrastructure.Resources
 
             var term = searchTerm.Trim().ToUpper();
             return await _context.Resources
-                .Where(r => r.Code.Contains(term) || 
+                .Where(r => r.Code.Value.Contains(term) || 
                            r.Description.Value.ToUpper().Contains(term))
                 .ToListAsync();
         }

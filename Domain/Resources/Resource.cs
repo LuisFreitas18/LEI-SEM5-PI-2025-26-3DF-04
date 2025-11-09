@@ -8,9 +8,9 @@ using PortManagement.Domain.Vessels.VesselVisits;
 
 namespace PortManagement.Domain.Resources
 {
-    public class Resource : Entity<ResourceCode>, IAggregateRoot
+    public class Resource : Entity<ResourceId>, IAggregateRoot
     {
-        public string Code { get; private set; }
+        public ResourceCode Code { get; private set; }
         public ResourceDescription Description { get; private set; }
         public ResourceType Type { get; private set; }
         public ResourceCapacity Capacity { get; private set; }
@@ -41,10 +41,8 @@ namespace PortManagement.Domain.Resources
             if (string.IsNullOrWhiteSpace(code))
                 throw new BusinessRuleValidationException("Resource code cannot be empty.");
 
-            var normalizedCode = ValidateAndNormalizeCode(code);
-            
-            this.Id = new ResourceCode(normalizedCode);
-            this.Code = normalizedCode;
+            this.Id = new ResourceId(Guid.NewGuid());
+            this.Code = new ResourceCode(code);
             this.Description = description ?? throw new BusinessRuleValidationException("Resource description is required.");
             this.Type = type ?? throw new BusinessRuleValidationException("Resource type is required.");
             this.Capacity = capacity ?? throw new BusinessRuleValidationException("Resource capacity is required.");
@@ -142,20 +140,5 @@ namespace PortManagement.Domain.Resources
         }
 
         public bool IsAvailable => Status == ResourceStatus.Active;
-
-
-        private static string ValidateAndNormalizeCode(string code)
-        {
-            if (string.IsNullOrWhiteSpace(code))
-                throw new BusinessRuleValidationException("Resource code cannot be empty.");
-            
-            if (code.Length > 20)
-                throw new BusinessRuleValidationException("Resource code cannot exceed 20 characters.");
-
-            if (!System.Text.RegularExpressions.Regex.IsMatch(code, @"^[A-Za-z0-9_-]+$"))
-                throw new BusinessRuleValidationException("Resource code must contain only letters, numbers, underscores, and hyphens.");
-
-            return code.Trim().ToUpper();
-        }
     }
 }

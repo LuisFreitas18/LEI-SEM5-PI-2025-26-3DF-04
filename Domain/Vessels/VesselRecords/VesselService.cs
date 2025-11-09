@@ -30,7 +30,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
+                VesselType = v.VesselType,
                 VesselVisits = v.VesselVisits
             });
 
@@ -53,7 +53,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
+                VesselType = v.VesselType,
                 VesselVisits = v.VesselVisits
             };
         }
@@ -79,12 +79,12 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
+                VesselType = vessel.VesselType,
                 VesselVisits = vessel.VesselVisits
             };
         }
 
-        public async Task<VesselDto> UpdateAsync(Guid id, VesselDto dto)
+        public async Task<VesselDto> UpdateAsync(Guid id, CreatingVesselDto dto)
         {
             var vessel = await this._repo.GetByIdAsync(new VesselId(id));
 
@@ -102,7 +102,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
             vessel.ChangeCaptain(dto.Captain);
             vessel.ChangeCrew(dto.Crew);
             vessel.ChangeSafetyCrew(dto.SafetyCrew);
-            vessel.ChangeVesselType(dto.VesselTypeId);
+            vessel.ChangeVesselType(new VesselTypeId(dto.VesselTypeId));
 
             await this._unitOfWork.CommitAsync();
 
@@ -115,7 +115,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
+                VesselType = vessel.VesselType,
                 VesselVisits = vessel.VesselVisits
             };
         }
@@ -140,7 +140,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = vessel.Captain,
                 Crew = vessel.Crew,
                 SafetyCrew = vessel.SafetyCrew,
-                VesselTypeId = vessel.VesselTypeId,
+                VesselType = vessel.VesselType,
                 VesselVisits = vessel.VesselVisits
             };
         }
@@ -169,7 +169,7 @@ namespace PortManagement.Domain.Vessels.VesselRecords
                 Captain = v.Captain,
                 Crew = v.Crew,
                 SafetyCrew = v.SafetyCrew,
-                VesselTypeId = v.VesselTypeId,
+                VesselType = v.VesselType,
                 VesselVisits = v.VesselVisits
             });
         }

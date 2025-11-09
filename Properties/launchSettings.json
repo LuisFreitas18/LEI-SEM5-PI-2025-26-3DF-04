@@ -14,8 +14,8 @@
       "launchBrowser": true,
       "launchUrl": "api/values",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "SEED_DATABASE": "false"
+        "ASPNETCORE_ENVIRONMENT": "Testing",
+        "SEED_DATABASE": "true"
       }
     },
     "PortManagement": {
@@ -24,8 +24,8 @@
       "launchUrl": "api/values",
       "applicationUrl": "https://0.0.0.0:5001;http://0.0.0.0:5000",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "SEED_DATABASE": "false"
+        "ASPNETCORE_ENVIRONMENT": "Testing",
+        "SEED_DATABASE": "true"
       }
     }
   }

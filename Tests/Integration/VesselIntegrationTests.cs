@@ -115,7 +115,7 @@ namespace Tests.Integration
             Assert.NotNull(result);
             Assert.Equal(vessel.VesselName, result.VesselName);
             Assert.Equal(vessel.IMONumber, result.IMONumber);
-            Assert.Equal(vesselType.Id, result.VesselTypeId.AsGuid());
+            Assert.Equal(vesselType.Id, result.VesselType.Id.AsGuid());
         }
 
         [Fact]
@@ -125,16 +125,15 @@ namespace Tests.Integration
             var vesselType = await CreateVesselTypeAsync();
             var vessel = await CreateVesselAsync("Original Name", "9876543", vesselType.Id);
 
-            var updateDto = new VesselDto
+            var updateDto = new CreatingVesselDto
             {
-                Id = vessel.Id,
                 VesselName = "Updated Name",
                 IMONumber = "9074729", // Different valid IMO
                 Owner = "Updated Owner",
                 Captain = new VesselPersonnel("New Captain", "Master"),
                 Crew = new List<VesselPersonnel> { new VesselPersonnel("New Engineer", "Chief Engineer") },
                 SafetyCrew = new List<VesselPersonnel> { new VesselPersonnel("Safety Officer", "Safety") },
-                VesselTypeId = new VesselTypeId(vesselType.Id)
+                VesselTypeId = vesselType.Id
             };
 
             // Act
@@ -190,7 +189,7 @@ namespace Tests.Integration
 
             // Assert
             Assert.Equal(2, result.Count);
-            Assert.All(result, v => Assert.NotEqual(Guid.Empty, v.VesselTypeId.AsGuid()));
+            Assert.All(result, v => Assert.NotEqual(Guid.Empty, v.VesselType.Id.AsGuid()));
         }
 
         #endregion
@@ -238,16 +237,15 @@ namespace Tests.Integration
             var vessel1 = await CreateVesselAsync("Vessel 1", "9876543", vesselType.Id);
             var vessel2 = await CreateVesselAsync("Vessel 2", "9074729", vesselType.Id);
 
-            var updateDto = new VesselDto
+            var updateDto = new CreatingVesselDto
             {
-                Id = vessel2.Id,
                 VesselName = "Vessel 2 Updated",
                 IMONumber = "9876543", // Same as vessel1
                 Owner = "Updated Owner",
                 Captain = CreateCaptain(),
                 Crew = CreateCrew(),
                 SafetyCrew = new List<VesselPersonnel>(),
-                VesselTypeId = new VesselTypeId(vesselType.Id)
+                VesselTypeId = vesselType.Id
             };
 
             // Act & Assert
