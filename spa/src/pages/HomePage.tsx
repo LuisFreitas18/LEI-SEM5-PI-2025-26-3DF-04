@@ -53,6 +53,11 @@ const HomePage = () => {
           <p>{t('home.features.qualifications.description')}</p>
         </Link>
         
+        <Link to="/staff-members" className="feature-card">
+          <h2>{t('home.features.staffMembers.title')}</h2>
+          <p>{t('home.features.staffMembers.description')}</p>
+        </Link>
+        
         <div className="feature-card">
           <h2>{t('home.features.resources.title')}</h2>
           <p>{t('home.features.resources.description')}</p>

@@ -1,7 +1,8 @@
 .staff-members-page {
   padding: 2rem;
   max-width: 1600px;
-  margin: 0 auto;
+  margin: 0;
+  margin-left: 0;
   min-height: calc(100vh - 200px);
   background-color: var(--bg-primary);
 }
@@ -10,26 +11,36 @@
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 2rem;
   padding: 2rem;
   background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(44, 62, 80, 0.3);
   color: white;
+  gap: 2rem;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
 }
 
 .header-content h1 {
-  margin: 0 0 0.5rem 0;
+  margin: 0;
   font-size: 2.5rem;
   font-weight: 700;
   color: white;
+  line-height: 1.2;
 }
 
 .page-subtitle {
   margin: 0;
   opacity: 0.95;
   font-size: 1.1rem;
+  line-height: 1.5;
 }
 
 .btn-add-new {
@@ -46,6 +57,8 @@
   align-items: center;
   gap: 0.5rem;
   box-shadow: 0 4px 12px rgba(22, 160, 133, 0.3);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-add-new:hover {
