@@ -4,4 +4,5 @@ export { default as vesselTypeService } from './api/vesselTypeService';
 export { default as vesselService } from './api/vesselService';
 export { default as qualificationService } from './api/qualificationService';
 export { default as dockService } from './api/dockService';
+export { default as staffMemberService } from './api/staffMemberService';
 export { default as API_CONFIG } from './config/api.config';

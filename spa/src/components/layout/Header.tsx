@@ -57,7 +57,7 @@ const Header = () => {
               <>
                 <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
                 <li><Link to="/resources">{t('nav.resources', 'Resources')}</Link></li>
-                <li><Link to="/staff">{t('nav.staff', 'Staff')}</Link></li>
+                <li><Link to="/staff-members">{t('nav.staff', 'Staff Members')}</Link></li>
               </>
             )}
             
