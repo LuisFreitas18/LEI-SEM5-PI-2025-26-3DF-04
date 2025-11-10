@@ -19,7 +19,7 @@ const DocksPage: React.FC = () => {
   const [formData, setFormData] = useState<CreatingDockDto>({
     dockName: '',
     dockLocation: '',
-    lenght: 0,
+    length: 0,
     depth: 0,
     maxDraft: 0,
     storageAreas: [],
@@ -30,17 +30,18 @@ const DocksPage: React.FC = () => {
 
   useEffect(() => {
     fetchDocks();
-  }, []);
+  }, []); 
 
   const fetchDocks = async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await dockService.getAllDocks();
-      setDocks(data);
+      setDocks(data || []); 
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch docks');
       console.error('Error fetching docks:', err);
+      setError(err.message || 'Failed to fetch docks');
+      setDocks([]); 
     } finally {
       setLoading(false);
     }
@@ -51,9 +52,10 @@ const DocksPage: React.FC = () => {
       setLoading(true);
       setError(null);
       const data = await dockService.getAllDocks(filters);
-      setDocks(data);
+      setDocks(data || []);
     } catch (err: any) {
       setError(err.message || 'Failed to search docks');
+      setDocks([]);
     } finally {
       setLoading(false);
     }
@@ -69,7 +71,7 @@ const DocksPage: React.FC = () => {
     setFormData({
       dockName: '',
       dockLocation: '',
-      lenght: 0,
+      length: 0,
       depth: 0,
       maxDraft: 0,
       storageAreas: [],
@@ -84,11 +86,11 @@ const DocksPage: React.FC = () => {
     setFormData({
       dockName: dock.dockName,
       dockLocation: dock.dockLocation,
-      lenght: dock.lenght,
+      length: dock.length,
       depth: dock.depth,
       maxDraft: dock.maxDraft,
-      storageAreas: dock.storageAreas,
-      vesselTypes: dock.vesselTypes,
+      storageAreas: dock.storageAreas || [],
+      vesselTypes: dock.vesselTypes || [],
     });
     setShowForm(true);
     setFormError(null);
@@ -111,7 +113,7 @@ const DocksPage: React.FC = () => {
           ...editingDock,
           dockName: formData.dockName,
           dockLocation: formData.dockLocation,
-          lenght: formData.lenght,
+          length: formData.length,
           depth: formData.depth,
           maxDraft: formData.maxDraft,
           storageAreas: formData.storageAreas || [],
@@ -128,7 +130,8 @@ const DocksPage: React.FC = () => {
       setShowForm(false);
       setEditingDock(null);
     } catch (err: any) {
-      setFormError(err.response?.data?.message || err.message || 'Failed to save dock');
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to save dock';
+      setFormError(errorMsg);
       console.error('Error saving dock:', err);
     } finally {
       setSaving(false);
@@ -136,7 +139,7 @@ const DocksPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete dock "${name}"?`)) {
+    if (!window.confirm(`Are you sure you want to delete dock "${name}"?`)) {
       return;
     }
 
@@ -145,15 +148,24 @@ const DocksPage: React.FC = () => {
       alert('Dock deleted successfully!');
       await fetchDocks();
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete dock');
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to delete dock';
+      alert(errorMsg);
       console.error('Error deleting dock:', err);
     }
   };
 
+  if (loading) {
+    return (
+      <div className="docks-page">
+        <div className="loading">Loading docks...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="docks-page">
       <div className="page-header">
-        <h1>Docks Management</h1>
+        <h1> Docks Management</h1>
         {!showForm && (
           <button className="btn btn-primary" onClick={handleCreateNew}>
             + Create New Dock
@@ -176,6 +188,7 @@ const DocksPage: React.FC = () => {
                   required
                   maxLength={100}
                   disabled={saving}
+                  placeholder="e.g., Dock A1"
                 />
               </div>
 
@@ -189,6 +202,7 @@ const DocksPage: React.FC = () => {
                   required
                   maxLength={200}
                   disabled={saving}
+                  placeholder="e.g., North Port"
                 />
               </div>
 
@@ -196,13 +210,14 @@ const DocksPage: React.FC = () => {
                 <label htmlFor="lenght">Length (m) *</label>
                 <input
                   type="number"
-                  id="lenght"
-                  value={formData.lenght}
-                  onChange={(e) => setFormData({ ...formData, lenght: Number(e.target.value) })}
+                  id="length"
+                  value={formData.length || ''}
+                  onChange={(e) => setFormData({ ...formData, length: Number(e.target.value) })}
                   required
                   min="0.01"
                   step="0.01"
                   disabled={saving}
+                  placeholder="e.g., 150.5"
                 />
               </div>
 
@@ -211,12 +226,13 @@ const DocksPage: React.FC = () => {
                 <input
                   type="number"
                   id="depth"
-                  value={formData.depth}
+                  value={formData.depth || ''}
                   onChange={(e) => setFormData({ ...formData, depth: Number(e.target.value) })}
                   required
                   min="0.01"
                   step="0.01"
                   disabled={saving}
+                  placeholder="e.g., 12.3"
                 />
               </div>
 
@@ -225,12 +241,13 @@ const DocksPage: React.FC = () => {
                 <input
                   type="number"
                   id="maxDraft"
-                  value={formData.maxDraft}
+                  value={formData.maxDraft || ''}
                   onChange={(e) => setFormData({ ...formData, maxDraft: Number(e.target.value) })}
                   required
                   min="0.01"
                   step="0.01"
                   disabled={saving}
+                  placeholder="e.g., 10.5"
                 />
               </div>
             </div>
@@ -240,10 +257,19 @@ const DocksPage: React.FC = () => {
             )}
 
             <div className="form-actions">
-              <button type="button" className="btn btn-secondary" onClick={handleCancelForm} disabled={saving}>
+              <button 
+                type="button" 
+                className="btn btn-secondary" 
+                onClick={handleCancelForm} 
+                disabled={saving}
+              >
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button 
+                type="submit" 
+                className="btn btn-primary" 
+                disabled={saving}
+              >
                 {saving ? 'Saving...' : (editingDock ? 'Update Dock' : 'Create Dock')}
               </button>
             </div>
@@ -253,26 +279,26 @@ const DocksPage: React.FC = () => {
 
       {!showForm && (
         <div className="filters-section">
-          <h3>Search Filters</h3>
+          <h3> Search Filters</h3>
           <div className="filters">
             <input
               type="text"
               placeholder="Search by name..."
-              value={filters.name}
+              value={filters.name || ''}
               onChange={(e) => setFilters({ ...filters, name: e.target.value })}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
             />
             <input
               type="text"
               placeholder="Search by location..."
-              value={filters.location}
+              value={filters.location || ''}
               onChange={(e) => setFilters({ ...filters, location: e.target.value })}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
             />
             <input
               type="text"
               placeholder="Search by vessel type..."
-              value={filters.vesselTypeName}
+              value={filters.vesselTypeName || ''}
               onChange={(e) => setFilters({ ...filters, vesselTypeName: e.target.value })}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
             />
@@ -288,69 +314,65 @@ const DocksPage: React.FC = () => {
 
       {error && (
         <div className="error-banner">
-          <strong>Error:</strong> {error}
+          <strong> Error:</strong> {error}
         </div>
       )}
 
-      {loading ? (
-        <div className="loading">Loading docks...</div>
-      ) : (
-        <>
-          <div className="table-container">
-            <table className="docks-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Location</th>
-                  <th>Length (m)</th>
-                  <th>Depth (m)</th>
-                  <th>Max Draft (m)</th>
-                  <th>Actions</th>
+      <div className="table-container">
+        <table className="docks-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Location</th>
+              <th>Length (m)</th>
+              <th>Depth (m)</th>
+              <th>Max Draft (m)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {docks.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="no-data">
+                  No docks found. Click "Create New Dock" to add one.
+                </td>
+              </tr>
+            ) : (
+              docks.map((dock) => (
+                <tr key={dock.id}>
+                  <td>{dock.dockName}</td>
+                  <td>{dock.dockLocation}</td>
+                  <td>{dock.length.toFixed(2)}</td>
+                  <td>{dock.depth.toFixed(2)}</td>
+                  <td>{dock.maxDraft.toFixed(2)}</td>
+                  <td className="actions">
+                    <button
+                      className="btn btn-small btn-edit"
+                      onClick={() => handleEdit(dock)}
+                      disabled={showForm}
+                      title="Edit this dock"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="btn btn-small btn-delete"
+                      onClick={() => handleDelete(dock.id, dock.dockName)}
+                      disabled={showForm}
+                      title="Delete this dock"
+                    >
+                      Delete
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {docks.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="no-data">
-                      No docks found. Click "Create New Dock" to add one.
-                    </td>
-                  </tr>
-                ) : (
-                  docks.map((dock) => (
-                    <tr key={dock.id}>
-                      <td>{dock.dockName}</td>
-                      <td>{dock.dockLocation}</td>
-                      <td>{dock.lenght.toFixed(2)}</td>
-                      <td>{dock.depth.toFixed(2)}</td>
-                      <td>{dock.maxDraft.toFixed(2)}</td>
-                      <td className="actions">
-                        <button
-                          className="btn btn-small btn-edit"
-                          onClick={() => handleEdit(dock)}
-                          disabled={showForm}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-small btn-delete"
-                          onClick={() => handleDelete(dock.id, dock.dockName)}
-                          disabled={showForm}
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-          <div className="summary">
-            Total: {docks.length} dock(s)
-          </div>
-        </>
-      )}
+      <div className="summary">
+        Total: <strong>{docks.length}</strong> dock(s)
+      </div>
     </div>
   );
 };

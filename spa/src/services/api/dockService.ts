@@ -40,14 +40,14 @@ class DockService {
   }
 
   /**
-   * Atualizar doca existente
+   * Update existing dock by ID
    */
   async updateDock(id: string, dock: Dock): Promise<Dock> {
     return httpClient.put<Dock>(`${API_CONFIG.ENDPOINTS.DOCKS}/${id}`, dock);
   }
 
   /**
-   * Apagar doca (hard delete)
+   * Delete dock by ID
    */
   async deleteDock(id: string): Promise<Dock> {
     return httpClient.delete<Dock>(`${API_CONFIG.ENDPOINTS.DOCKS}/${id}/hard`);

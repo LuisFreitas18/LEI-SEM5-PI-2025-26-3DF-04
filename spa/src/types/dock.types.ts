@@ -6,7 +6,7 @@ export interface Dock {
     id: string;
     dockName: string;
     dockLocation: string;
-    lenght: number;
+    length: number;
     depth: number;
     maxDraft: number;
     storageAreas: string[];
@@ -17,7 +17,7 @@ export interface Dock {
 export interface CreatingDockDto {
     dockName: string;
     dockLocation: string;
-    lenght: number;
+    length: number;
     depth: number;
     maxDraft: number;
     storageAreas?: string[];
@@ -33,7 +33,7 @@ export interface SearchDock {
 export interface UpdateDockDto {
     id: string;
     dockName: string;
-    lenght: number;
+    length: number;
     depth: number;
     maxDraft: number;
     storageAreas: string[];
