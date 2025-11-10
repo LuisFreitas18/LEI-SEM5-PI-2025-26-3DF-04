@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { dockService } from '@/services/api/dockService';
-import { Dock, SearchDock, CreatingDockDto } from '@/types/dock.types';
+import { storageAreaService } from '@/services/api/storageAreaService';
+import { vesselTypeService } from '@/services/api/vesselTypeService';
+import { Dock, CreatingDockDto, SearchDock } from '@/types/dock.types';
+import { StorageArea } from '@/types/storageArea.types';
+import { VesselType } from '@/types/vesselType.types';
 import './DocksPage.css';
 
 const DocksPage: React.FC = () => {
   const [docks, setDocks] = useState<Dock[]>([]);
+  const [storageAreas, setStorageAreas] = useState<StorageArea[]>([]);
+  const [vesselTypes, setVesselTypes] = useState<VesselType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,6 +21,8 @@ const DocksPage: React.FC = () => {
   });
 
   const [showForm, setShowForm] = useState(false);
+  const [showStorageAreaModal, setShowStorageAreaModal] = useState(false);
+  const [showVesselTypeModal, setShowVesselTypeModal] = useState(false);
   const [editingDock, setEditingDock] = useState<Dock | null>(null);
   const [formData, setFormData] = useState<CreatingDockDto>({
     dockName: '',
@@ -28,22 +36,46 @@ const DocksPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Temporary selections for modals
+  const [tempSelectedStorageAreas, setTempSelectedStorageAreas] = useState<string[]>([]);
+  const [tempSelectedVesselTypes, setTempSelectedVesselTypes] = useState<string[]>([]);
+
   useEffect(() => {
     fetchDocks();
-  }, []); 
+    fetchStorageAreas();
+    fetchVesselTypes();
+  }, []);
 
   const fetchDocks = async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await dockService.getAllDocks();
-      setDocks(data || []); 
+      setDocks(data || []);
     } catch (err: any) {
       console.error('Error fetching docks:', err);
       setError(err.message || 'Failed to fetch docks');
-      setDocks([]); 
+      setDocks([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchStorageAreas = async () => {
+    try {
+      const data = await storageAreaService.getAllStorageAreas();
+      setStorageAreas(data || []);
+    } catch (err: any) {
+      console.error('Error fetching storage areas:', err);
+    }
+  };
+
+  const fetchVesselTypes = async () => {
+    try {
+      const data = await vesselTypeService.getAllVesselTypes();
+      setVesselTypes(data || []);
+    } catch (err: any) {
+      console.error('Error fetching vessel types:', err);
     }
   };
 
@@ -154,6 +186,70 @@ const DocksPage: React.FC = () => {
     }
   };
 
+  const getStorageAreaName = (id: string) => {
+    const area = storageAreas.find(sa => sa.id === id);
+    return area?.areaId || id;
+  };
+
+  const getVesselTypeName = (id: string) => {
+    const type = vesselTypes.find(vt => vt.id === id);
+    return type?.vesselTypeName || id;
+  };
+
+  // Storage Area Modal Handlers
+  const handleOpenStorageAreaModal = () => {
+    setTempSelectedStorageAreas([...(formData.storageAreas || [])]);
+    setShowStorageAreaModal(true);
+  };
+
+  const handleStorageAreaToggle = (areaId: string) => {
+    setTempSelectedStorageAreas(prev => {
+      const isSelected = prev.includes(areaId);
+      return isSelected
+        ? prev.filter(id => id !== areaId)
+        : [...prev, areaId];
+    });
+  };
+
+  const handleConfirmStorageAreas = () => {
+    setFormData(prev => ({
+      ...prev,
+      storageAreas: [...tempSelectedStorageAreas]
+    }));
+    setShowStorageAreaModal(false);
+  };
+
+  const handleCancelStorageAreaModal = () => {
+    setShowStorageAreaModal(false);
+  };
+
+  // Vessel Type Modal Handlers
+  const handleOpenVesselTypeModal = () => {
+    setTempSelectedVesselTypes([...(formData.vesselTypes || [])]);
+    setShowVesselTypeModal(true);
+  };
+
+  const handleVesselTypeToggle = (typeId: string) => {
+    setTempSelectedVesselTypes(prev => {
+      const isSelected = prev.includes(typeId);
+      return isSelected
+        ? prev.filter(id => id !== typeId)
+        : [...prev, typeId];
+    });
+  };
+
+  const handleConfirmVesselTypes = () => {
+    setFormData(prev => ({
+      ...prev,
+      vesselTypes: [...tempSelectedVesselTypes]
+    }));
+    setShowVesselTypeModal(false);
+  };
+
+  const handleCancelVesselTypeModal = () => {
+    setShowVesselTypeModal(false);
+  };
+
   if (loading) {
     return (
       <div className="docks-page">
@@ -165,12 +261,7 @@ const DocksPage: React.FC = () => {
   return (
     <div className="docks-page">
       <div className="page-header">
-        <h1> Docks Management</h1>
-        {!showForm && (
-          <button className="btn btn-primary" onClick={handleCreateNew}>
-            + Create New Dock
-          </button>
-        )}
+        <h1>Docks Management</h1>
       </div>
 
       {showForm && (
@@ -179,97 +270,128 @@ const DocksPage: React.FC = () => {
           <form onSubmit={handleSubmitForm}>
             <div className="form-grid">
               <div className="form-group">
-                <label htmlFor="dockName">Dock Name *</label>
+                <label>Dock Name *</label>
                 <input
                   type="text"
-                  id="dockName"
                   value={formData.dockName}
                   onChange={(e) => setFormData({ ...formData, dockName: e.target.value })}
                   required
-                  maxLength={100}
-                  disabled={saving}
-                  placeholder="e.g., Dock A1"
+                  placeholder="Enter dock name..."
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="dockLocation">Location *</label>
+                <label>Location *</label>
                 <input
                   type="text"
-                  id="dockLocation"
                   value={formData.dockLocation}
                   onChange={(e) => setFormData({ ...formData, dockLocation: e.target.value })}
                   required
-                  maxLength={200}
-                  disabled={saving}
-                  placeholder="e.g., North Port"
+                  placeholder="Enter location..."
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="lenght">Length (m) *</label>
+                <label>Length (m) *</label>
                 <input
                   type="number"
-                  id="length"
-                  value={formData.length || ''}
-                  onChange={(e) => setFormData({ ...formData, length: Number(e.target.value) })}
-                  required
-                  min="0.01"
                   step="0.01"
-                  disabled={saving}
-                  placeholder="e.g., 150.5"
+                  value={formData.length}
+                  onChange={(e) => setFormData({ ...formData, length: parseFloat(e.target.value) })}
+                  required
+                  min="0"
                 />
+                <small className="helper-text">Dock length in meters</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="depth">Depth (m) *</label>
+                <label>Depth (m) *</label>
                 <input
                   type="number"
-                  id="depth"
-                  value={formData.depth || ''}
-                  onChange={(e) => setFormData({ ...formData, depth: Number(e.target.value) })}
-                  required
-                  min="0.01"
                   step="0.01"
-                  disabled={saving}
-                  placeholder="e.g., 12.3"
+                  value={formData.depth}
+                  onChange={(e) => setFormData({ ...formData, depth: parseFloat(e.target.value) })}
+                  required
+                  min="0"
                 />
+                <small className="helper-text">Water depth in meters</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="maxDraft">Max Draft (m) *</label>
+                <label>Max Draft (m) *</label>
                 <input
                   type="number"
-                  id="maxDraft"
-                  value={formData.maxDraft || ''}
-                  onChange={(e) => setFormData({ ...formData, maxDraft: Number(e.target.value) })}
-                  required
-                  min="0.01"
                   step="0.01"
-                  disabled={saving}
-                  placeholder="e.g., 10.5"
+                  value={formData.maxDraft}
+                  onChange={(e) => setFormData({ ...formData, maxDraft: parseFloat(e.target.value) })}
+                  required
+                  min="0"
                 />
+                <small className="helper-text">Maximum vessel draft allowed</small>
+              </div>
+            </div>
+
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Storage Areas</label>
+                <div className="selection-display">
+                  <input
+                    type="text"
+                    value={
+                      formData.storageAreas && formData.storageAreas.length > 0
+                        ? `${formData.storageAreas.length} storage area(s) selected`
+                        : 'No storage areas assigned'
+                    }
+                    readOnly
+                    className="selection-input"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-select"
+                    onClick={handleOpenStorageAreaModal}
+                  >
+                    Select Storage Areas
+                  </button>
+                </div>
+                <small className="helper-text">Select associated storage areas</small>
+              </div>
+
+              <div className="form-group">
+                <label>Vessel Types</label>
+                <div className="selection-display">
+                  <input
+                    type="text"
+                    value={
+                      formData.vesselTypes && formData.vesselTypes.length > 0
+                        ? `${formData.vesselTypes.length} vessel type(s) selected`
+                        : 'No vessel types assigned'
+                    }
+                    readOnly
+                    className="selection-input"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-select"
+                    onClick={handleOpenVesselTypeModal}
+                  >
+                    Select Vessel Types
+                  </button>
+                </div>
+                <small className="helper-text">Select compatible vessel types</small>
               </div>
             </div>
 
             {formError && (
-              <div className="error-message">{formError}</div>
+              <div className="error-message">
+                {formError}
+              </div>
             )}
 
             <div className="form-actions">
-              <button 
-                type="button" 
-                className="btn btn-secondary" 
-                onClick={handleCancelForm} 
-                disabled={saving}
-              >
+              <button type="button" className="btn btn-secondary" onClick={handleCancelForm}>
                 Cancel
               </button>
-              <button 
-                type="submit" 
-                className="btn btn-primary" 
-                disabled={saving}
-              >
+              <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving...' : (editingDock ? 'Update Dock' : 'Create Dock')}
               </button>
             </div>
@@ -277,35 +399,124 @@ const DocksPage: React.FC = () => {
         </div>
       )}
 
+      {/* Storage Area Selection Modal */}
+      {showStorageAreaModal && (
+        <div className="modal-overlay" onClick={handleCancelStorageAreaModal}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Select Storage Areas</h3>
+            <div className="modal-list">
+              {storageAreas.length === 0 ? (
+                <p className="no-data-modal">No storage areas available</p>
+              ) : (
+                storageAreas.map(area => (
+                  <label key={area.id} className="modal-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={tempSelectedStorageAreas.includes(area.id)}
+                      onChange={() => handleStorageAreaToggle(area.id)}
+                    />
+                    <span>{area.areaId}</span>
+                  </label>
+                ))
+              )}
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={handleCancelStorageAreaModal}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={handleConfirmStorageAreas}>
+                Confirm Selection
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Vessel Type Selection Modal */}
+      {showVesselTypeModal && (
+        <div className="modal-overlay" onClick={handleCancelVesselTypeModal}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Select Vessel Types</h3>
+            <div className="modal-list">
+              {vesselTypes.length === 0 ? (
+                <p className="no-data-modal">No vessel types available</p>
+              ) : (
+                vesselTypes.map(type => (
+                  <label key={type.id} className="modal-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={tempSelectedVesselTypes.includes(type.id)}
+                      onChange={() => handleVesselTypeToggle(type.id)}
+                    />
+                    <span>{type.vesselTypeName}</span>
+                  </label>
+                ))
+              )}
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={handleCancelVesselTypeModal}>
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={handleConfirmVesselTypes}>
+                Confirm Selection
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!showForm && (
-        <div className="filters-section">
-          <h3> Search Filters</h3>
-          <div className="filters">
-            <input
-              type="text"
-              placeholder="Search by name..."
-              value={filters.name || ''}
-              onChange={(e) => setFilters({ ...filters, name: e.target.value })}
-              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <input
-              type="text"
-              placeholder="Search by location..."
-              value={filters.location || ''}
-              onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <input
-              type="text"
-              placeholder="Search by vessel type..."
-              value={filters.vesselTypeName || ''}
-              onChange={(e) => setFilters({ ...filters, vesselTypeName: e.target.value })}
-              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <button className="btn btn-secondary" onClick={handleSearch}>
+        <div className="search-section">
+          <div className="search-section-header">
+            <h3>Search Docks</h3>
+            <button className="btn-primary" onClick={handleCreateNew}>
+              + Create New Dock
+            </button>
+          </div>
+          
+          <div className="search-filters">
+            <div className="filter-group">
+              <label htmlFor="search-name">Name</label>
+              <input
+                type="text"
+                id="search-name"
+                placeholder="Search by name..."
+                value={filters.name || ''}
+                onChange={(e) => setFilters({ ...filters, name: e.target.value })}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            
+            <div className="filter-group">
+              <label htmlFor="search-location">Location</label>
+              <input
+                type="text"
+                id="search-location"
+                placeholder="Search by location..."
+                value={filters.location || ''}
+                onChange={(e) => setFilters({ ...filters, location: e.target.value })}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+            
+            <div className="filter-group">
+              <label htmlFor="search-vessel-type">Vessel Type</label>
+              <input
+                type="text"
+                id="search-vessel-type"
+                placeholder="Search by vessel type..."
+                value={filters.vesselTypeName || ''}
+                onChange={(e) => setFilters({ ...filters, vesselTypeName: e.target.value })}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+          </div>
+
+          <div className="search-actions">
+            <button className="btn-search" onClick={handleSearch}>
               Search
             </button>
-            <button className="btn btn-secondary" onClick={handleClearFilters}>
+            <button className="btn-clear" onClick={handleClearFilters}>
               Clear
             </button>
           </div>
@@ -314,7 +525,7 @@ const DocksPage: React.FC = () => {
 
       {error && (
         <div className="error-banner">
-          <strong> Error:</strong> {error}
+          <strong>Error:</strong> {error}
         </div>
       )}
 
@@ -327,41 +538,61 @@ const DocksPage: React.FC = () => {
               <th>Length (m)</th>
               <th>Depth (m)</th>
               <th>Max Draft (m)</th>
+              <th>Storage Areas</th>
+              <th>Vessel Types</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {docks.length === 0 ? (
               <tr>
-                <td colSpan={6} className="no-data">
-                  No docks found. Click "Create New Dock" to add one.
+                <td colSpan={8} className="no-data">
+                  No docks found. Create your first dock!
                 </td>
               </tr>
             ) : (
               docks.map((dock) => (
                 <tr key={dock.id}>
-                  <td>{dock.dockName}</td>
+                  <td className="dock-name">{dock.dockName}</td>
                   <td>{dock.dockLocation}</td>
                   <td>{dock.length.toFixed(2)}</td>
                   <td>{dock.depth.toFixed(2)}</td>
                   <td>{dock.maxDraft.toFixed(2)}</td>
-                  <td className="actions">
-                    <button
-                      className="btn btn-small btn-edit"
-                      onClick={() => handleEdit(dock)}
-                      disabled={showForm}
-                      title="Edit this dock"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="btn btn-small btn-delete"
-                      onClick={() => handleDelete(dock.id, dock.dockName)}
-                      disabled={showForm}
-                      title="Delete this dock"
-                    >
-                      Delete
-                    </button>
+                  <td>
+                    {dock.storageAreas && dock.storageAreas.length > 0 ? (
+                      <div className="tags-container">
+                        {dock.storageAreas.map(areaId => (
+                          <span key={areaId} className="tag tag-storage">
+                            {getStorageAreaName(areaId)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="no-data-inline">No storage areas assigned</span>
+                    )}
+                  </td>
+                  <td>
+                    {dock.vesselTypes && dock.vesselTypes.length > 0 ? (
+                      <div className="tags-container">
+                        {dock.vesselTypes.map(typeId => (
+                          <span key={typeId} className="tag tag-vessel">
+                            {getVesselTypeName(typeId)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="no-data-inline">No vessel types assigned</span>
+                    )}
+                  </td>
+                  <td>
+                    <div className="actions">
+                      <button className="btn-small btn-edit" onClick={() => handleEdit(dock)}>
+                        Edit
+                      </button>
+                      <button className="btn-small btn-delete" onClick={() => handleDelete(dock.id, dock.dockName)}>
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
