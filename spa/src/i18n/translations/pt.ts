@@ -27,6 +27,8 @@ export const pt = {
       noData: 'Sem dados',
       confirm: 'Confirmar',
       addNew: 'Adicionar Novo',
+      close: 'Fechar',
+      done: 'Concluído',
     },
     // Home Page
     home: {
@@ -283,6 +285,9 @@ export const pt = {
       // Storage Types
       yard: 'Pátio',
       warehouse: 'Armazém',
+      selectStorageType: 'Selecionar Tipo de Armazenamento',
+      yardDescription: 'Área de armazenamento ao ar livre para contentores',
+      warehouseDescription: 'Instalação de armazenamento coberta',
       
       // Docks
       selectDocks: 'Selecionar Docas',
@@ -290,6 +295,7 @@ export const pt = {
       noDocksAvailable: 'Sem docas disponíveis',
       noDocksAssigned: 'Sem docas atribuídas',
       manageDocks: 'Gerir Docas',
+      selectedDocks: 'Docas Selecionadas',
       
       // Buttons
       search: 'Pesquisar',
@@ -302,6 +308,12 @@ export const pt = {
       tryDifferentSearch: 'Tente um termo de pesquisa diferente.',
       addFirstStorageArea: 'Adicione a sua primeira área de armazenamento para começar.',
       notSelected: 'Não selecionado',
+      
+      // Error messages
+      errorStorageTypeRequired: '⚠️ O Tipo de Armazenamento é obrigatório. Por favor selecione Pátio ou Armazém',
+      errorMaxCapacityNegative: '⚠️ A Capacidade Máxima deve ser maior ou igual a 0',
+      errorOccupancyNegative: '⚠️ A Ocupação Atual deve ser maior ou igual a 0',
+      errorOccupancyExceedsCapacity: '⚠️ A Ocupação Atual não pode exceder a Capacidade Máxima',
       
       // Confirmations
       deleteConfirm: 'Tem a certeza que deseja eliminar a área de armazenamento "{{name}}"?',

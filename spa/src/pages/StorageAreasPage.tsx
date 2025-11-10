@@ -25,13 +25,15 @@ const StorageAreasPage = () => {
   const [searchFilters, setSearchFilters] = useState({
     areaId: '',
   });
+  const [showStorageTypeModal, setShowStorageTypeModal] = useState(false);
+  const [showDocksModal, setShowDocksModal] = useState(false);
   const [docks, setDocks] = useState<Dock[]>([]);
   const [formData, setFormData] = useState<CreatingStorageAreaWithDocksDto>({
     areaId: '',
     maxCapacityTEU: 0,
     currentOccupancyTEU: 0,
     location: '',
-    storageType: StorageTypeEnum.Empty,
+    storageType: StorageTypeEnum.Yard,
     dockIds: [],
   });
 
@@ -105,6 +107,30 @@ const StorageAreasPage = () => {
     setError(null);
     setSuccessMessage(null);
 
+    // Validações
+    if (!formData.storageType) {
+      setError(t('storageAreas.errorStorageTypeRequired'));
+      return;
+    }
+
+    const maxCapacity = Number(formData.maxCapacityTEU);
+    const currentOccupancy = Number(formData.currentOccupancyTEU);
+
+    if (maxCapacity < 0) {
+      setError(t('storageAreas.errorMaxCapacityNegative'));
+      return;
+    }
+
+    if (currentOccupancy < 0) {
+      setError(t('storageAreas.errorOccupancyNegative'));
+      return;
+    }
+
+    if (currentOccupancy > maxCapacity) {
+      setError(t('storageAreas.errorOccupancyExceedsCapacity'));
+      return;
+    }
+
     try {
       if (editingCode) {
         // Update existing storageArea
@@ -138,6 +164,18 @@ const StorageAreasPage = () => {
   };
 
   const handleEdit = (storageArea: StorageArea) => {
+//    console.log('📝 Editing storage area:', storageArea);
+//    console.log('🚢 Storage area docks:', storageArea.docks);
+    
+    // Extract dock IDs and handle both string and object formats
+    const dockIds = storageArea.docks ? storageArea.docks.map(d => {
+      // Handle if id is an object with a 'value' property
+      const id = typeof d.id === 'object' && (d.id as any)?.value ? (d.id as any).value : d.id;
+      return id;
+    }) : [];
+    
+//    console.log('🔑 Extracted dock IDs:', dockIds);
+    
     setEditingCode(storageArea.id);
     setFormData({
       areaId: storageArea.areaId,
@@ -145,7 +183,7 @@ const StorageAreasPage = () => {
       currentOccupancyTEU: storageArea.currentOccupancyTEU,
       location: storageArea.location,
       storageType: storageArea.storageType,
-      dockIds: storageArea.docks ? storageArea.docks.map(d => d.id) : [],
+      dockIds: dockIds,
     });
     setShowForm(true);
     setError(null);
@@ -177,15 +215,45 @@ const StorageAreasPage = () => {
       maxCapacityTEU: 0,
       currentOccupancyTEU: 0,
       location: '',
-      storageType: StorageTypeEnum.Empty,
+      storageType: StorageTypeEnum.Yard,
       dockIds: [],
     });
   };
 
-  const getDockName = (id: string) => {
-    const dock = docks.find(d => d.id === id);
-    console.log('🔧 Dock ID:', id, 'Found dock:', dock?.id, 'Name:', dock?.dockName);
-    return dock ? dock.dockName : t('storageAreas.notSelected');
+  const getDockName = (id: string | any) => {
+    // Handle if id is an object with a 'value' property
+    const actualId = typeof id === 'object' && id?.value ? id.value : id;
+//    console.log('Original ID:', id, 'Actual ID:', actualId);
+    
+    const dock = docks.find(d => d.id === actualId);
+    return dock ? dock.dockName : `Not found (${actualId})`;
+  };
+
+  const getStorageTypeName = () => {
+    if (formData.storageType === StorageTypeEnum.Yard) return 'Yard';
+    if (formData.storageType === StorageTypeEnum.Warehouse) return 'Warehouse';
+    return 'Yard';
+  };
+
+  const handleDockToggle = (dockId: string) => {
+    setFormData(prev => {
+      const currentDockIds = prev.dockIds || [];
+      const isSelected = currentDockIds.includes(dockId);
+      
+      if (isSelected) {
+        // Remove dock
+        return {
+          ...prev,
+          dockIds: currentDockIds.filter(id => id !== dockId)
+        };
+      } else {
+        // Add dock
+        return {
+          ...prev,
+          dockIds: [...currentDockIds, dockId]
+        };
+      }
+    });
   };
 
   const handleCancel = () => {
@@ -320,23 +388,175 @@ const StorageAreasPage = () => {
 
                 <div className="form-group">
                   <label htmlFor="storageType">{t('storageAreas.storageType')} *</label>
-                  <input
-                    type="text"
-                    id="storageType"
-                    name="storageType"
-                    value={formData.storageType}
-                    onChange={handleInputChange}
-                    required
-                    placeholder={t('storageAreas.storageTypePlaceholder')}
-                  />
+                  <div className="list-input-container">
+                    <div 
+                      className="list-display" 
+                      style={{ cursor: 'not-allowed', opacity: 0.7 }}
+                    >
+                      <span className="selected-text">
+                        {getStorageTypeName()}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-small"
+                      onClick={() => setShowStorageTypeModal(true)}
+                    >
+                      {t('storageAreas.selectType')}
+                    </button>
+                  </div>
                   <small className="field-hint">{t('storageAreas.storageTypeHint')}</small>
                 </div>
 
-                // Docks Multi-Select
+                {/* Docks Multi-Select */}
+                <div className="form-group">
+                  <label htmlFor="docks">{t('storageAreas.docks')}</label>
+                  <div className="list-input-container">
+                    <div 
+                      className="list-display" 
+                      style={{ cursor: 'not-allowed', opacity: 0.7 }}
+                    >
+                      <span className={!formData.dockIds || formData.dockIds.length === 0 ? 'placeholder-text' : 'count-text'}>
+                        {!formData.dockIds || formData.dockIds.length === 0 
+                          ? t('storageAreas.noDocks')
+                          : `${formData.dockIds.length} dock(s) selected`
+                        }
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-small"
+                      onClick={() => setShowDocksModal(true)}
+                    >
+                      {t('storageAreas.selectDocks')}
+                    </button>
+                  </div>
+                  <small className="field-hint">{t('storageAreas.docksHint')}</small>
+                </div>
 
               </div>
 
               {/* ===== MODALS ===== */}
+
+              {/* Docks Multi-Select Modal */}
+              {showDocksModal && (
+                <div className="modal-overlay" onClick={() => setShowDocksModal(false)}>
+                  <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                    <h3>{t('storageAreas.selectDocks')}</h3>
+                    
+                    {docks.length === 0 ? (
+                      <p className="empty-list">{t('storageAreas.noDocksAvailable')}</p>
+                    ) : (
+                      <div className="docks-checkbox-list">
+                        {docks.map((dock) => {
+                          // Extract dock ID (handle object format)
+                          const dockId = typeof dock.id === 'object' && (dock.id as any)?.value 
+                            ? (dock.id as any).value 
+                            : dock.id;
+                          
+                          const isChecked = formData.dockIds?.includes(dockId) || false;
+                          
+                          /*
+                          console.log('🔍 Dock checkbox:', {
+                            dockName: dock.dockName,
+                            rawDockId: dock.id,
+                            extractedDockId: dockId,
+                            formDataDockIds: formData.dockIds,
+                            isChecked
+                          });
+                          */
+                          
+                          return (
+                            <label key={dockId} className="checkbox-item">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => handleDockToggle(dockId)}
+                              />
+                              <div className="checkbox-content">
+                                <strong>🚢 {dock.dockName}</strong>
+                                <p>{dock.docklocation} • Length: {dock.length}m • Depth: {dock.depth}m</p>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="modal-summary">
+                      <strong>{t('storageAreas.selectedDocks')}: {formData.dockIds?.length || 0}</strong>
+                      {formData.dockIds && formData.dockIds.length > 0 && (
+                        <div className="selected-items">
+                          {formData.dockIds.map((id, idx) => (
+                            <span key={typeof id === 'string' ? id : `dock-${idx}`} className="selected-chip">
+                              {getDockName(id)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="modal-actions">
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => setShowDocksModal(false)}
+                      >
+                        {t('common.done')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setShowDocksModal(false)}
+                      >
+                        {t('common.close')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Storage Type Modal */}
+              {showStorageTypeModal && (
+                <div className="modal-overlay" onClick={() => setShowStorageTypeModal(false)}>
+                  <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                    <h3>{t('storageAreas.selectStorageType')}</h3>
+                    <div className="vessel-type-list">
+                      <ul>
+                        <li
+                          className={formData.storageType === StorageTypeEnum.Yard ? 'selected' : ''}
+                          onClick={() => {
+                            setFormData(prev => ({ ...prev, storageType: StorageTypeEnum.Yard }));
+                            setShowStorageTypeModal(false);
+                          }}
+                        >
+                          <strong>🏗️ Yard</strong>
+                          <p>{t('storageAreas.yardDescription')}</p>
+                        </li>
+                        <li
+                          className={formData.storageType === StorageTypeEnum.Warehouse ? 'selected' : ''}
+                          onClick={() => {
+                            setFormData(prev => ({ ...prev, storageType: StorageTypeEnum.Warehouse }));
+                            setShowStorageTypeModal(false);
+                          }}
+                        >
+                          <strong>🏭 Warehouse</strong>
+                          <p>{t('storageAreas.warehouseDescription')}</p>
+                        </li>
+                      </ul>
+                    </div>
+                    <div className="modal-actions">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setShowStorageTypeModal(false)}
+                      >
+                        {t('common.close')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Form Actions */}
               <div className="form-actions">
@@ -379,7 +599,33 @@ const StorageAreasPage = () => {
                     <td>{storageArea.storageType}</td>
                     <td>
                       {storageArea.docks && storageArea.docks.length > 0 ? (
-                        storageArea.docks.map(dock => dock.dockName).join(', ')
+                        <div className="docks-badge-container">
+                          <span className="docks-badge">
+                            {storageArea.docks.length} dock(s)
+                          </span>
+                          <div className="docks-tooltip">
+                            <div className="docks-tooltip-header">
+                              <strong>Associated Docks ({storageArea.docks.length})</strong>
+                            </div>
+                            <div className="docks-tooltip-list">
+                              {storageArea.docks.map((dock, idx) => {
+                                // Extract ID safely (handle object format)
+                                const dockId = typeof dock.id === 'object' && (dock.id as any)?.value 
+                                  ? (dock.id as any).value 
+                                  : dock.id;
+                                return (
+                                  <div key={dockId || `dock-${idx}`} className="dock-item">
+                                    <span className="dock-number">{idx + 1}.</span>
+                                    <div className="dock-details">
+                                      <strong>{dock.dockName}</strong>
+                                      <small>{dock.docklocation} • {dock.length}m × {dock.depth}m</small>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
                       ) : (
                         <em>{t('storageAreas.noDocksAssigned')}</em>
                       )}

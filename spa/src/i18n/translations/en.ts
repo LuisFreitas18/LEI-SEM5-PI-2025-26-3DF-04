@@ -1,3 +1,5 @@
+import { doesNotMatch } from "assert";
+
 export const en = {
   translation: {
     // Navigation
@@ -27,6 +29,8 @@ export const en = {
       noData: 'No data found',
       confirm: 'Confirm',
       addNew: 'Add New',
+      close: 'Close',
+      done: 'Done',
     },
     // Home Page
     home: {
@@ -283,6 +287,9 @@ export const en = {
       // Storage Types
       yard: 'Yard',
       warehouse: 'Warehouse',
+      selectStorageType: 'Select Storage Type',
+      yardDescription: 'Open outdoor storage area for containers',
+      warehouseDescription: 'Covered indoor storage facility',
       
       // Docks
       selectDocks: 'Select Docks',
@@ -290,6 +297,7 @@ export const en = {
       noDocksAvailable: 'No docks available',
       noDocksAssigned: 'No docks assigned',
       manageDocks: 'Manage Docks',
+      selectedDocks: 'Selected Docks',
       
       // Buttons
       search: 'Search',
@@ -302,6 +310,12 @@ export const en = {
       tryDifferentSearch: 'Try a different search term.',
       addFirstStorageArea: 'Add your first storage area to get started.',
       notSelected: 'Not selected',
+      
+      // Error messages
+      errorStorageTypeRequired: '⚠️ Storage Type is required. Please select Yard or Warehouse',
+      errorMaxCapacityNegative: '⚠️ Max Capacity must be greater than or equal to 0',
+      errorOccupancyNegative: '⚠️ Current Occupancy must be greater than or equal to 0',
+      errorOccupancyExceedsCapacity: '⚠️ Current Occupancy cannot exceed Max Capacity',
       
       // Confirmations
       deleteConfirm: 'Are you sure you want to delete storage area "{{name}}"?',
