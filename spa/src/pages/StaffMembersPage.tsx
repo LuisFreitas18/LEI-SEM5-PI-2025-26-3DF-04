@@ -44,6 +44,8 @@ const StaffMembersPage = () => {
       setLoading(true);
       setError(null);
       const data = await staffMemberService.getAllStaffMembers(filters);
+      console.log('📊 Loaded staff members:', data);
+      console.log('📊 First member sample:', data[0]);
       setStaffMembers(data);
     } catch (err) {
       setError(t('staffMembers.loadError'));
@@ -154,8 +156,8 @@ const StaffMembersPage = () => {
       shortName: staffMember.shortName,
       email: staffMember.email,
       phone: staffMember.phone,
-      startDay: staffMember.startDay,
-      endDay: staffMember.endDay,
+      startDay: getDayIndex(staffMember.startDay),
+      endDay: getDayIndex(staffMember.endDay),
       startHour: staffMember.startHour,
       endHour: staffMember.endHour,
       qualifications: staffMember.qualifications.map(q => q.code),
@@ -210,6 +212,12 @@ const StaffMembersPage = () => {
   const formatTime = (timeString: string) => {
     // Convert "HH:mm:ss" to "HH:mm"
     return timeString.substring(0, 5);
+  };
+
+  // Convert day string to number (backend sends "Monday" but we need index)
+  const getDayIndex = (day: string | number): number => {
+    if (typeof day === 'number') return day;
+    return DayOfWeekNames.findIndex(d => d === day);
   };
 
   if (loading) {
@@ -483,9 +491,13 @@ const StaffMembersPage = () => {
                   <span className="info-icon">📅</span>
                   <div className="info-content">
                     <label>{t('staffMembers.workDays')}</label>
-                    <span>{t(`staffMembers.days.${DayOfWeekNames[member.startDay].toLowerCase()}`)} - {t(`staffMembers.days.${DayOfWeekNames[member.endDay].toLowerCase()}`)}</span>
+                    <span>
+                      {member.startDay !== undefined && member.endDay !== undefined 
+                        ? `${t(`staffMembers.days.${DayOfWeekNames[getDayIndex(member.startDay)].toLowerCase()}`)} - ${t(`staffMembers.days.${DayOfWeekNames[getDayIndex(member.endDay)].toLowerCase()}`)}`
+                        : 'N/A'}
+                    </span>
                     <span className="work-hours">
-                      🕐 {formatTime(member.startHour)} - {formatTime(member.endHour)}
+                      🕐 {member.startHour ? formatTime(member.startHour) : 'N/A'} - {member.endHour ? formatTime(member.endHour) : 'N/A'}
                     </span>
                   </div>
                 </div>

@@ -8,8 +8,8 @@ export interface StaffMember {
   shortName: string;
   email: string;
   phone: string;
-  startDay: number; // DayOfWeek as number (0 = Sunday, 1 = Monday, etc.)
-  endDay: number;
+  startDay: number | string; // Backend sends string ("Monday"), but API accepts number
+  endDay: number | string;
   startHour: string; // TimeSpan as string "HH:mm:ss"
   endHour: string;
   status: string; // "Active" or "Inactive"
