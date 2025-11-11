@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
@@ -20,27 +21,64 @@ namespace PortManagement.Controllers.Vessels
         }
 
         // GET: api/VesselVisits
-        // Suporta filtros opcionais via query string (ex: ?vessel=vesselId&status=status&representative=shippingAgentRepresentativeId&eta=etaTime&etd=etdTime)
+        // Suporta filtros opcionais via query string (ex: ?vessel=vesselId&status=status&representative=shippingAgentRepresentativeId&eta=etaTime&etd=etdTime&includeDeleted=true&onlyDeleted=true)
         [HttpGet]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAll(
             [FromQuery] string vessel = null,
             [FromQuery] string status = null,
             [FromQuery] string representative = null,
             [FromQuery] DateTime? eta = null,
-            [FromQuery] DateTime? etd = null)
+            [FromQuery] DateTime? etd = null,
+            [FromQuery] bool includeDeleted = false,
+            [FromQuery] bool onlyDeleted = false)
         {
-            if (string.IsNullOrEmpty(vessel) && string.IsNullOrEmpty(status) && string.IsNullOrEmpty(representative) && eta == null && etd == null)
+            try
             {
-                return await _service.GetAllAsync();
-            }
+                bool hasFilters = !string.IsNullOrEmpty(vessel) ||
+                                 !string.IsNullOrEmpty(status) ||
+                                 !string.IsNullOrEmpty(representative) ||
+                                 eta.HasValue ||
+                                 etd.HasValue;
 
-            var results = await _service.SearchAsync(vessel, status, representative, eta, etd);
-            return Ok(results);
+                List<VesselVisitDto> results;
+
+                if (!hasFilters)
+                {
+                    results = await _service.GetAllIncludingDeletedAsync();
+
+                    if (!includeDeleted && !onlyDeleted)
+                    {
+                        results = results.FindAll(v => !v.IsDeleted);
+                    }
+                }
+                else
+                {
+                    results = await _service.SearchAsync(includeDeleted, vessel, status, representative, eta, etd);
+                }
+
+                if (onlyDeleted)
+                {
+                    results = results.FindAll(v => v.IsDeleted);
+                }
+
+                return Ok(results);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
         }
 
 
-        // GET: api/VesselVisits/5
+        // GET: api/VesselVisits/5 (Includes Soft Deleted)
         [HttpGet("{id}")]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
         public async Task<ActionResult<VesselVisitDto>> GetGetById(Guid id)
         {
             var cat = await _service.GetByIdAsync(new VesselVisitId(id));
@@ -59,6 +97,7 @@ namespace PortManagement.Controllers.Vessels
 
         // GET: api/VesselVisits/by-representatives-organization/5
         [HttpGet("by-representatives-organization/{representativeId}")]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetByRepresentativesOrganizationId(Guid representativeId)
         {
             try
@@ -97,6 +136,7 @@ namespace PortManagement.Controllers.Vessels
 
         // POST: api/VesselVisits
         [HttpPost]
+        [Authorize(Roles = "ShippingAgentRepresentative,Administrator")] 
         public async Task<ActionResult<VesselVisitDto>> Create(CreatingVesselVisitDto dto)
         {
             try
@@ -135,7 +175,8 @@ namespace PortManagement.Controllers.Vessels
 
         // PUT: api/VesselVisits/5
         [HttpPut("{id}")]
-        public async Task<ActionResult<VesselVisitDto>> Update(Guid id, VesselVisitDto dto)
+        [Authorize(Roles = "ShippingAgentRepresentative,Administrator")] 
+        public async Task<ActionResult<VesselVisitDto>> Update(Guid id, UpdateVesselVisitDto dto)
         {
             try
             {
@@ -170,13 +211,14 @@ namespace PortManagement.Controllers.Vessels
             }
         }
 
-        // PUT: api/VesselVisits/5/approve
-        [HttpPut("{id}/approve")]
-        public async Task<ActionResult<VesselVisitDto>> ApproveVisit(ApproveVesselVisitDto dto)
+        // POST: api/VesselVisits/5/approve
+        [HttpPost("{id}/approve")]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
+        public async Task<ActionResult<VesselVisitDto>> ApproveVisit(Guid id, ApproveVesselVisitDto dto)
         {
             try
             {
-                var cat = await _service.ApproveVisitAsync(dto);
+                var cat = await _service.ApproveVisitAsync(id, dto);
                 return Ok(cat);
             }
             catch (ArgumentException ex)
@@ -199,13 +241,14 @@ namespace PortManagement.Controllers.Vessels
             }
         }
 
-        // PUT: api/VesselVisits/5/reject
-        [HttpPut("{id}/reject")]
-        public async Task<ActionResult<VesselVisitDto>> RejectVisit(RejectVesselVisitDto dto)
+        // POST: api/VesselVisits/5/reject
+        [HttpPost("{id}/reject")]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")]
+        public async Task<ActionResult<VesselVisitDto>> RejectVisit(Guid id, RejectVesselVisitDto dto)
         {
             try
             {
-                var cat = await _service.RejectVisitAsync(dto);
+                var cat = await _service.RejectVisitAsync(id, dto);
                 return Ok(cat);
             }
             catch (ArgumentException ex)
@@ -230,11 +273,12 @@ namespace PortManagement.Controllers.Vessels
 
         // DELETE: api/VesselVisits/5/hard
         [HttpDelete("{id}/hard")]
+        [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<VesselVisitDto>> HardDelete(Guid id)
         {
             try
             {
-                var cat = await _service.DeleteAsync(new VesselVisitId(id));
+                var cat = await _service.HardDeleteAsync(new VesselVisitId(id));
 
                 if (cat == null)
                 {
@@ -258,6 +302,65 @@ namespace PortManagement.Controllers.Vessels
                     error = "Invalid Data",
                     message = ex.Message
                 });
+            }
+        }
+
+        // DELETE: api/VesselVisits/5/soft
+        [HttpDelete("{id}/soft")]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")]
+        public async Task<ActionResult<VesselVisitDto>> SoftDelete(Guid id)
+        {
+            try
+            {
+                var result = await _service.SoftDeleteAsync(new VesselVisitId(id));
+
+                if (result == null)
+                {
+                    return NotFound(new
+                    {
+                        error = "VesselVisit not found",
+                        message = $"No vessel visit found with ID: {id}"
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "Vessel visit marked as deleted",
+                    data = result
+                });
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        [HttpPut("{id}/restore")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<ActionResult<VesselVisitDto>> Restore(Guid id)
+        {
+            try
+            {
+                var result = await _service.RestoreAsync(new VesselVisitId(id));
+
+                if (result == null)
+                {
+                    return NotFound(new
+                    {
+                        error = "VesselVisit not found",
+                        message = $"No vessel visit found with ID: {id}"
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "Vessel visit restored successfully",
+                    data = result
+                });
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
             }
         }
     }

@@ -137,6 +137,16 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 .WithMany(r => r.VesselVisits)
                 .UsingEntity("VesselVisitResources");
 
+            // Soft Delete
+            builder.Property(o => o.IsDeleted)
+                .IsRequired()
+                .HasDefaultValue(false);
+
+            builder.Property(o => o.DeletedAt)
+                .IsRequired(false);
+
+            builder.HasQueryFilter(v => !v.IsDeleted);
+
             // Indexes for performance
             builder.HasIndex(o => o.ETA);
             builder.HasIndex(o => o.ETD);

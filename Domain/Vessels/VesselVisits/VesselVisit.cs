@@ -42,12 +42,17 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         // Navigation : VesselVisits MANY-TO-MANY Resources
         public List<Resource> Resources { get; private set; }
 
+        // SOFT DELETE  
+        public bool IsDeleted { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
+
         public VesselVisit()
         {
             // For EF
             DecisionLogs = new List<DecisionLog>();
             StaffMembers = new List<StaffMember>();
             Resources = new List<Resource>();
+            IsDeleted = false;
         }
 
         public VesselVisit(string visitId, DateTime eta, DateTime etd, VisitStatusEnum visitStatus,
@@ -87,6 +92,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             this.DecisionLogs = new List<DecisionLog>();
             this.StaffMembers = new List<StaffMember>();
             this.Resources = new List<Resource>();
+            this.IsDeleted = false;
         }
 
         public void ChangeVisitId(string visitId)
@@ -117,7 +123,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         {
             if (this.VisitStatus != VisitStatusEnum.Rejected && !string.IsNullOrWhiteSpace(rejectionReason))
                 throw new BusinessRuleValidationException("RejectionReason can only be set if VisitStatus is Rejected.");
-            
+
             this.RejectionReason = rejectionReason;
         }
 
@@ -126,12 +132,15 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             if (!Enum.IsDefined(typeof(VisitStatusEnum), visitStatus))
                 throw new ArgumentException("Invalid VisitStatus.");
 
-            if (visitStatus == VisitStatusEnum.Rejected) {
+            if (visitStatus == VisitStatusEnum.Rejected)
+            {
                 if (string.IsNullOrWhiteSpace(rejectionReason))
                     throw new ArgumentException("RejectionReason is required for Rejected visits.");
 
                 this.RejectionReason = rejectionReason;
-            } else {
+            }
+            else
+            {
                 this.RejectionReason = null;
             }
 
@@ -235,6 +244,24 @@ namespace PortManagement.Domain.Vessels.VesselVisits
                 throw new ArgumentNullException(nameof(resources));
 
             this.Resources = resources;
+        }
+
+        public void SoftDelete()
+        {
+            if (this.IsDeleted)
+                throw new BusinessRuleValidationException("Vessel visit is already deleted.");
+
+            this.IsDeleted = true;
+            this.DeletedAt = DateTime.UtcNow;
+        }
+
+        public void Restore()
+        {
+            if (!this.IsDeleted)
+                throw new BusinessRuleValidationException("Vessel visit is not deleted.");
+
+            this.IsDeleted = false;
+            this.DeletedAt = null;
         }
     }
 }

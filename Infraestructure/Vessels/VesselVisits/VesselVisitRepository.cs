@@ -64,5 +64,17 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 vv.VisitId == visitId &&
                 !vv.Id.Equals(excludeId));
         }
+
+        // Soft Delete
+        public async Task<List<VesselVisit>> GetAllIncludingDeletedAsync()
+        {
+            return await _context.VesselVisits.IgnoreQueryFilters().ToListAsync();
+        }
+        
+        public async Task<VesselVisit> GetByIdIncludingDeletedAsync(VesselVisitId id)
+        {
+            return await _context.VesselVisits.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(v => v.Id == id);
+        }
     }
 }

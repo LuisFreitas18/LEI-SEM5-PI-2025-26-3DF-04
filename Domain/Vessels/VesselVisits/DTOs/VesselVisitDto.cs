@@ -28,5 +28,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public List<Resource> Resources { get; set; }
 
         public ShippingAgentRepresentativeId ShippingAgentRepresentativeId { get; set; }
+
+        // Soft Delete
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
     }
 }

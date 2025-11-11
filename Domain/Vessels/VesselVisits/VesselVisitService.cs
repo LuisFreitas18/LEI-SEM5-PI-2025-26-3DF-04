@@ -55,9 +55,32 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             return listDto;
         }
 
+        public async Task<List<VesselVisitDto>> GetAllIncludingDeletedAsync()
+        {
+            var list = await this._repo.GetAllIncludingDeletedAsync();
+
+            return list.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
+            {
+                Id = v.Id.AsGuid(),
+                VisitId = v.VisitId,
+                ETA = v.ETA,
+                ETD = v.ETD,
+                VisitStatus = v.VisitStatus,
+                RejectionReason = v.RejectionReason,
+                DecisionLogs = v.DecisionLogs,
+                CargoManifestLoading = v.CargoManifestLoading,
+                CargoManifestUnloading = v.CargoManifestUnloading,
+                VesselId = v.VesselId,
+                DockId = v.DockId,
+                StaffMembers = v.StaffMembers,
+                Resources = v.Resources,
+                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
+            });
+        }
+
         public async Task<VesselVisitDto> GetByIdAsync(VesselVisitId id)
         {
-            var v = await this._repo.GetByIdAsync(id);
+            var v = await this._repo.GetByIdIncludingDeletedAsync(id);
 
             if (v == null)
                 return null;
@@ -134,7 +157,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<VesselVisitDto> UpdateAsync(Guid id, VesselVisitDto dto)
+        public async Task<VesselVisitDto> UpdateAsync(Guid id, UpdateVesselVisitDto dto)
         {
             var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(id));
 
@@ -177,9 +200,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<VesselVisitDto> ApproveVisitAsync(ApproveVesselVisitDto dto)
+        public async Task<VesselVisitDto> ApproveVisitAsync(Guid id, ApproveVesselVisitDto dto)
         {
-            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(dto.VesselVisitId));
+            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(id));
 
             if (vesselVisit == null)
                 throw new ArgumentException("Vessel visit not found.");
@@ -220,9 +243,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<VesselVisitDto> RejectVisitAsync(RejectVesselVisitDto dto)
+        public async Task<VesselVisitDto> RejectVisitAsync(Guid id, RejectVesselVisitDto dto)
         {
-            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(dto.VesselVisitId));
+            var vesselVisit = await this._repo.GetByIdAsync(new VesselVisitId(id));
 
             if (vesselVisit == null)
                 throw new ArgumentException("Vessel visit not found.");
@@ -256,7 +279,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<VesselVisitDto> DeleteAsync(VesselVisitId id)
+        public async Task<VesselVisitDto> HardDeleteAsync(VesselVisitId id)
         {
             var vesselVisit = await this._repo.GetByIdAsync(id);
 
@@ -286,9 +309,71 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             };
         }
 
-        public async Task<List<VesselVisitDto>> SearchAsync(string vesselId, string status, string shippingAgentRepresentativeId, DateTime? eta, DateTime? etd)
+        public async Task<VesselVisitDto> SoftDeleteAsync(VesselVisitId id)
         {
-            var allVesselVisits = await this._repo.GetAllAsync();
+            var vesselVisit = await this._repo.GetByIdAsync(id);
+
+            if (vesselVisit == null)
+                return null;
+
+            // Mark as deleted
+            vesselVisit.SoftDelete();
+
+            await this._unitOfWork.CommitAsync();
+
+            return new VesselVisitDto
+            {
+                Id = vesselVisit.Id.AsGuid(),
+                VisitId = vesselVisit.VisitId,
+                ETA = vesselVisit.ETA,
+                ETD = vesselVisit.ETD,
+                VisitStatus = vesselVisit.VisitStatus,
+                RejectionReason = vesselVisit.RejectionReason,
+                DecisionLogs = vesselVisit.DecisionLogs,
+                CargoManifestLoading = vesselVisit.CargoManifestLoading,
+                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
+                VesselId = vesselVisit.VesselId,
+                DockId = vesselVisit.DockId,
+                StaffMembers = vesselVisit.StaffMembers,
+                Resources = vesselVisit.Resources,
+                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
+            };
+        }
+
+        public async Task<VesselVisitDto> RestoreAsync(VesselVisitId id)
+        {
+            var vesselVisit = await this._repo.GetByIdIncludingDeletedAsync(id);
+
+            if (vesselVisit == null)
+                return null;
+
+            // Mark as not deleted
+            vesselVisit.Restore();
+
+            await this._unitOfWork.CommitAsync();
+
+            return new VesselVisitDto
+            {
+                Id = vesselVisit.Id.AsGuid(),
+                VisitId = vesselVisit.VisitId,
+                ETA = vesselVisit.ETA,
+                ETD = vesselVisit.ETD,
+                VisitStatus = vesselVisit.VisitStatus,
+                RejectionReason = vesselVisit.RejectionReason,
+                DecisionLogs = vesselVisit.DecisionLogs,
+                CargoManifestLoading = vesselVisit.CargoManifestLoading,
+                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
+                VesselId = vesselVisit.VesselId,
+                DockId = vesselVisit.DockId,
+                StaffMembers = vesselVisit.StaffMembers,
+                Resources = vesselVisit.Resources,
+                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
+            };
+        }
+
+        public async Task<List<VesselVisitDto>> SearchAsync(bool includeDeleted, string vesselId, string status, string shippingAgentRepresentativeId, DateTime? eta, DateTime? etd)
+        {
+            var allVesselVisits = includeDeleted ? await this._repo.GetAllIncludingDeletedAsync() : await this._repo.GetAllAsync();
 
             var filtered = allVesselVisits;
 
@@ -343,7 +428,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             {
                 return new List<VesselVisitDto>();
             }
-            
+
             var filtered = allVesselVisits.FindAll(vv =>
                 shippingAgentsFromSameOrganization.Exists(sa => sa.Id.Equals(vv.ShippingAgentRepresentativeId))
             );

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace PortManagement.Controllers.StorageAreas
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
     public class StorageAreasController : ControllerBase
     {
         private readonly StorageAreaService _service;
