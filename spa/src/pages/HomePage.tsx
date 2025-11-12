@@ -58,10 +58,10 @@ const HomePage = () => {
           <p>{t('home.features.staffMembers.description')}</p>
         </Link>
         
-        <div className="feature-card">
+        <Link to="/resources" className="feature-card">
           <h2>{t('home.features.resources.title')}</h2>
           <p>{t('home.features.resources.description')}</p>
-        </div>
+        </Link>
       </div>
     </div>
   );

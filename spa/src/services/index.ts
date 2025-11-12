@@ -7,3 +7,4 @@ export { default as qualificationService } from './api/qualificationService';
 export { default as dockService } from './api/dockService';
 export { default as staffMemberService } from './api/staffMemberService';
 export { default as storageAreaService } from './api/storageAreaService';
+export { default as resourceService } from './api/resourceService';

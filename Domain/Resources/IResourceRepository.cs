@@ -18,5 +18,7 @@ namespace PortManagement.Domain.Resources
         Task<List<Resource>> GetResourcesAssignedToDockAsync(string dockId);
 
         Task<List<Resource>> GetUnassignedResourcesAsync();
+        // Persist qualifications into the underlying storage representation (e.g. shadow property)
+        void PersistQualifications(Resource resource);
     }
 }

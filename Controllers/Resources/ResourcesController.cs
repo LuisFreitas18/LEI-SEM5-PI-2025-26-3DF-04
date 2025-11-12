@@ -9,7 +9,7 @@ namespace PortManagement.Controllers.Resources
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize] // Require authentication for all endpoints
+    [Authorize(Roles = "LogisticsOperator,Administrator")]// Require authentication for all endpoints
     public class ResourcesController : ControllerBase
     {
         private readonly ResourceService _service;
@@ -122,6 +122,28 @@ namespace PortManagement.Controllers.Resources
                     });
 
                 return Ok(resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
+        // DELETE: api/resources/STS_CRANE_01
+        [HttpDelete("{code}")]
+        public async Task<ActionResult> Delete(string code)
+        {
+            try
+            {
+                var resource = await _service.GetByCodeAsync(code);
+                if (resource == null)
+                    return NotFound(new { 
+                        error = "Resource not found", 
+                        message = $"No resource found with code: {code}" 
+                    });
+
+                await _service.DeleteAsync(new ResourceCode(code));
+                return NoContent(); // 204 No Content - successful deletion
             }
             catch (BusinessRuleValidationException ex)
             {

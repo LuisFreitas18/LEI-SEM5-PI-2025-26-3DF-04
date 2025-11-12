@@ -71,17 +71,22 @@ namespace PortManagement.Domain.Resources
             }
 
             // Add qualifications
+            Console.WriteLine($"🔧 CREATE: Qualifications to add: {dto.RequiredQualificationCodes?.Count ?? 0}");
             if (dto.RequiredQualificationCodes != null)
             {
                 foreach (var qualCode in dto.RequiredQualificationCodes)
                 {
+                    Console.WriteLine($"   Adding: {qualCode}");
                     resource.AddQualificationRequirement(new QualificationCode(qualCode));
                 }
             }
 
             await this._repo.AddAsync(resource);
+            // Persist qualifications into storage (shadow property) before commit
+            _repo.PersistQualifications(resource);
             await this._unitOfWork.CommitAsync();
 
+            Console.WriteLine($"🔧 CREATE: After commit, qualifications count: {resource.RequiredQualifications.Count}");
             return ToDto(resource);
         }
 
@@ -126,20 +131,27 @@ namespace PortManagement.Domain.Resources
 
             // Update qualifications - remove all and add new ones
             var currentQualifications = resource.RequiredQualifications.ToList();
+            Console.WriteLine($"🔧 UPDATE: Current qualifications count: {currentQualifications.Count}");
             foreach (var qualCode in currentQualifications)
             {
+                Console.WriteLine($"   Removing: {qualCode.AsString()}");
                 resource.RemoveQualificationRequirement(qualCode);
             }
             
+            Console.WriteLine($"🔧 UPDATE: New qualifications to add: {dto.RequiredQualificationCodes?.Count ?? 0}");
             if (dto.RequiredQualificationCodes != null)
             {
                 foreach (var qualCode in dto.RequiredQualificationCodes)
                 {
+                    Console.WriteLine($"   Adding: {qualCode}");
                     resource.AddQualificationRequirement(new QualificationCode(qualCode));
                 }
             }
 
+            // Persist qualifications into storage (shadow property) before commit
+            _repo.PersistQualifications(resource);
             await this._unitOfWork.CommitAsync();
+            Console.WriteLine($"🔧 UPDATE: After commit, qualifications count: {resource.RequiredQualifications.Count}");
             return ToDto(resource);
         }
 
@@ -161,6 +173,24 @@ namespace PortManagement.Domain.Resources
                 return null;
 
             resource.Activate();
+            await this._unitOfWork.CommitAsync();
+            return ToDto(resource);
+        }
+
+        public async Task<ResourceDto> DeleteAsync(ResourceCode code)
+        {
+            var resource = await this._repo.GetByCodeAsync(code.Value);
+            if (resource == null)
+                return null;
+
+            // Check if resource is assigned to any vessel visits
+            if (resource.VesselVisits != null && resource.VesselVisits.Any())
+            {
+                throw new BusinessRuleValidationException(
+                    $"Cannot delete resource '{code.Value}' because it is assigned to {resource.VesselVisits.Count} vessel visit(s).");
+            }
+
+            this._repo.Remove(resource);
             await this._unitOfWork.CommitAsync();
             return ToDto(resource);
         }
@@ -289,6 +319,16 @@ namespace PortManagement.Domain.Resources
 
             try
             {
+                Console.WriteLine($"🔄 ToDto for resource: {resource.Code?.AsString()}");
+                Console.WriteLine($"   Qualifications count: {resource.RequiredQualifications?.Count ?? 0}");
+                if (resource.RequiredQualifications != null)
+                {
+                    foreach (var qual in resource.RequiredQualifications)
+                    {
+                        Console.WriteLine($"     - {qual.AsString()}");
+                    }
+                }
+                
                 // Get assigned dock display (singular - 0..1 relationship)
                 var assignedDock = resource.GetAssignedDock();
                 var assignedDockDisplay = assignedDock != null 
