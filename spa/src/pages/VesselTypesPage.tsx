@@ -156,7 +156,7 @@ const VesselTypesPage: React.FC = () => {
   return (
     <div className="vessel-types-page">
       <div className="page-header">
-        <h1>Vessel Types Management</h1>
+        <h1>🚢 Vessel Types Management</h1>
         {!showForm && (
           <button className="btn btn-primary" onClick={handleCreateNew}>
             + Create New Vessel Type

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using PortManagement.Domain.Vessels.VesselVisits;
@@ -15,26 +16,28 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
             _context = context;
         }
 
-        // Override to include related Docks when fetching a VesselVisit by Id
         public new async Task<VesselVisit> GetByIdAsync(VesselVisitId id)
         {
             return await _context.VesselVisits
-                .Include(vv => vv.Dock)
                 .Include(vv => vv.Vessel)
+                    .ThenInclude(v => v.VesselType)
+                .Include(vv => vv.Dock)
                 .Include(vv => vv.ShippingAgentRepresentative)
                 .Include(vv => vv.StaffMembers)
                 .Include(vv => vv.Resources)
-                .FirstOrDefaultAsync(vv => vv.Id == id);
+                .FirstOrDefaultAsync(vv => vv.Id == id && !vv.IsDeleted);
         }
 
         public new async Task<List<VesselVisit>> GetAllAsync()
         {
             return await _context.VesselVisits
-                .Include(vv => vv.Dock)
                 .Include(vv => vv.Vessel)
+                    .ThenInclude(v => v.VesselType)
+                .Include(vv => vv.Dock)
                 .Include(vv => vv.ShippingAgentRepresentative)
                 .Include(vv => vv.StaffMembers)
                 .Include(vv => vv.Resources)
+                .Where(vv => !vv.IsDeleted)
                 .ToListAsync();
         }
 
@@ -68,12 +71,27 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
         // Soft Delete
         public async Task<List<VesselVisit>> GetAllIncludingDeletedAsync()
         {
-            return await _context.VesselVisits.IgnoreQueryFilters().ToListAsync();
+            return await _context.VesselVisits
+                .Include(vv => vv.Vessel)
+                    .ThenInclude(v => v.VesselType)
+                .Include(vv => vv.Dock)
+                .Include(vv => vv.ShippingAgentRepresentative)
+                .Include(vv => vv.StaffMembers)
+                .Include(vv => vv.Resources)
+                .IgnoreQueryFilters()
+                .ToListAsync();
         }
         
         public async Task<VesselVisit> GetByIdIncludingDeletedAsync(VesselVisitId id)
         {
-            return await _context.VesselVisits.IgnoreQueryFilters()
+            return await _context.VesselVisits
+                .Include(vv => vv.Vessel)
+                    .ThenInclude(v => v.VesselType)
+                .Include(vv => vv.Dock)
+                .Include(vv => vv.ShippingAgentRepresentative)
+                .Include(vv => vv.StaffMembers)
+                .Include(vv => vv.Resources)
+                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(v => v.Id == id);
         }
     }

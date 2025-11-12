@@ -261,7 +261,7 @@ const DocksPage: React.FC = () => {
   return (
     <div className="docks-page">
       <div className="page-header">
-        <h1>Docks Management</h1>
+        <h1>🏗️ Docks Management</h1>
       </div>
 
       {showForm && (

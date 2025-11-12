@@ -228,7 +228,7 @@ const StaffMembersPage = () => {
     <div className="staff-members-page">
       <div className="page-header">
         <div className="header-content">
-          <h1>👥 {t('staffMembers.title')}</h1>
+          <h1>👷 {t('staffMembers.title')}</h1>
           <p className="page-subtitle">{t('staffMembers.subtitle')}</p>
         </div>
         {!showForm && (

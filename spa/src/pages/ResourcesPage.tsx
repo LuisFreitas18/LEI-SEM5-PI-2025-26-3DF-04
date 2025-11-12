@@ -332,7 +332,7 @@ const ResourcesPage = () => {
     <div className="resources-page">
       <div className="page-header">
         <div className="header-content">
-          <h1>🏗️ {t('resources.title')}</h1>
+          <h1>🔧 {t('resources.title')}</h1>
           <p className="page-subtitle">{t('resources.subtitle')}</p>
         </div>
         {!showForm && (

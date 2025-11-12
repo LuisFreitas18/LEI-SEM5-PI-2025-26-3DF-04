@@ -69,7 +69,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 cm.Property(c => c.NumberOfContainers);
                 cm.Property(c => c.IsDangerousCargo);
                 cm.Property(c => c.CargoType).HasConversion<string>();
-    
+
                 cm.Property(c => c.ContainerISO)
                 .HasConversion(
                     v => v != null ? string.Join(';', v) : null,
@@ -93,39 +93,41 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 dl.ToTable("VesselVisitDecisionLogs", SchemaNames.PortManagement);
             });
 
-            // Foreign Keys
+            // Navigation : VesselVisit MANY-TO-ONE Vessel
+            builder.HasOne(o => o.Vessel)
+                .WithMany(v => v.VesselVisits)
+                .HasForeignKey(o => o.VesselId)
+                .HasConstraintName("FK_VesselVisits_Vessels")
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.Property(o => o.VesselId)
                 .HasConversion(
                     id => id.AsGuid(),
                     guid => new VesselId(guid));
+
+            // Navigation : VesselVisit MANY-TO-ONE Dock
+            builder.HasOne(o => o.Dock)
+                .WithMany(d => d.VesselVisits)
+                .HasForeignKey(o => o.DockId)
+                .HasConstraintName("FK_VesselVisits_Docks")
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.Property(o => o.DockId)
                 .HasConversion(
                     id => id.AsGuid(),
                     guid => new DockId(guid));
 
-            builder.Property(o => o.ShippingAgentRepresentativeId)
-                .HasConversion(
-                    id => id.AsGuid(),
-                    guid => new ShippingAgentRepresentativeId(guid));
-
-            // Navigation : VesselVisit MANY-TO-ONE Vessel
-            builder.HasOne(o => o.Vessel)
-                .WithMany(v => v.VesselVisits)
-                .HasForeignKey(o => o.VesselId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            // Navigation : VesselVisit MANY-TO-ONE Dock
-            builder.HasOne(o => o.Dock)
-                .WithMany(d => d.VesselVisits)
-                .HasForeignKey(o => o.DockId)
-                .OnDelete(DeleteBehavior.Restrict);
-
             // Navigation : VesselVisit MANY-TO-ONE ShippingAgentRepresentative
             builder.HasOne(o => o.ShippingAgentRepresentative)
                 .WithMany(r => r.VesselVisits)
                 .HasForeignKey(o => o.ShippingAgentRepresentativeId)
+                .HasConstraintName("FK_VesselVisits_ShippingAgentRepresentatives")
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Property(o => o.ShippingAgentRepresentativeId)
+            .HasConversion(
+                id => id.AsGuid(),
+                guid => new ShippingAgentRepresentativeId(guid));
 
             // Relationship : VesselVisit MANY-TO-MANY StaffMembers
             builder.HasMany(o => o.StaffMembers)

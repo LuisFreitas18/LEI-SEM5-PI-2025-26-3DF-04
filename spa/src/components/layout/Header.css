@@ -51,13 +51,14 @@
 .nav {
   flex: 1 1 auto;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start; 
   min-width: 0;
   overflow-x: auto; 
   overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgba(102, 126, 234, 0.5) rgba(255, 255, 255, 0.1);
-  padding-bottom: 4px; 
+  padding: 4px 8px; 
+  margin-left: -8px; 
 }
 
 .nav::-webkit-scrollbar {
@@ -87,7 +88,8 @@
   padding: 0;
   flex-wrap: nowrap;
   align-items: center;
-  min-width: max-content;
+  min-width: max-content; 
+  width: max-content; 
 }
 
 .nav a {
@@ -99,6 +101,7 @@
   white-space: nowrap;
   font-size: 0.9rem;
   position: relative;
+  display: inline-block; 
 }
 
 .nav a::after {
@@ -123,7 +126,34 @@
   width: 80%;
 }
 
-/* Header Controls */
+/* ✅ Adicionar indicador visual de scroll */
+.nav::before,
+.nav::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 6px;
+  width: 30px;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.nav::before {
+  left: 0;
+  background: linear-gradient(to right, var(--header-bg), transparent);
+  opacity: 0;
+}
+
+.nav::after {
+  right: 0;
+  background: linear-gradient(to left, var(--header-bg), transparent);
+}
+
+.nav:hover::before {
+  opacity: 1;
+}
+
 .header-controls {
   display: flex;
   gap: 0.6rem;
@@ -132,7 +162,6 @@
   flex-wrap: nowrap;
 }
 
-/* Container para o badge da role com botão de logout integrado */
 .user-role-container {
   position: relative;
   display: inline-flex;
@@ -141,7 +170,6 @@
   flex-shrink: 0;
 }
 
-/* Badge da role do utilizador */
 .user-role-badge {
   color: var(--header-text);
   font-weight: 600;
@@ -169,7 +197,6 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
-/* Emoji da role */
 .role-emoji {
   font-size: 1.2rem;
   display: flex;
@@ -183,7 +210,6 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Nome do utilizador */
 .user-name-display {
   font-weight: 600;
   color: var(--header-text);
@@ -194,7 +220,6 @@
   text-overflow: ellipsis;
 }
 
-/* Botão de logout com emoji sobreposto */
 .logout-emoji-btn {
   position: absolute;
   right: 5px;
@@ -322,6 +347,7 @@
     order: 3;
     flex-basis: 100%;
     padding-bottom: 6px;
+    justify-content: flex-start;
   }
   
   .nav::-webkit-scrollbar {

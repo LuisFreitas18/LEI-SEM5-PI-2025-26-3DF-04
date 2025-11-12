@@ -80,6 +80,7 @@ const VesselVisitsPage = () => {
       setError(null);
       const data = await vesselVisitService.getAllVesselVisits(filters);
       setVesselVisits(data);
+      console.log('Loaded vessel visits:', data);
     } catch (err: any) {
       setError('Failed to load vessel visits');
       console.error('Error loading vessel visits:', err);
@@ -213,36 +214,56 @@ const VesselVisitsPage = () => {
 
   const handleApprove = (visit: VesselVisit) => {
     if (!canApprove || visit.visitStatus !== VisitStatusEnum.InProgress) return;
-    
+
     setSelectedVisit(visit);
-    setSelectedDock('');
+
+    if (!selectedDock) {
+      setSelectedDock('');
+    }
     setShowApproveModal(true);
   };
 
   const confirmApprove = async () => {
-    if (!selectedVisit || !selectedDock) {
+    console.log('🔍 Debugging approval:', {
+      selectedVisit: selectedVisit?.visitId,
+      selectedDock: selectedDock,
+      selectedDockType: typeof selectedDock
+    });
+
+    if (!selectedVisit) {
+      setError('No visit selected');
+      return;
+    }
+
+    if (!selectedDock || selectedDock.trim() === '') {
       setError('Please select a dock');
       return;
     }
 
     try {
-      await vesselVisitService.approveVesselVisit(selectedVisit.id, {
-        dockId: selectedDock,
+      const approvalData = {
+        dockId: selectedDock.trim(),
         officerId: user?.profile?.sub || ''
-      });
+      };
+
+      console.log('📤 Sending approval data:', approvalData);
+
+      await vesselVisitService.approveVesselVisit(selectedVisit.id, approvalData);
       setSuccessMessage(`Vessel visit "${selectedVisit.visitId}" approved successfully!`);
+
       setShowApproveModal(false);
       setSelectedVisit(null);
       setSelectedDock('');
       await loadVesselVisits();
     } catch (err: any) {
+      console.error('❌ Approval error:', err);
       setError(err.response?.data?.Message || 'Failed to approve vessel visit');
     }
   };
 
   const handleReject = (visit: VesselVisit) => {
     if (!canReject || visit.visitStatus !== VisitStatusEnum.InProgress) return;
-    
+
     setSelectedVisit(visit);
     setRejectionReason('');
     setShowRejectModal(true);
@@ -331,7 +352,7 @@ const VesselVisitsPage = () => {
     setFormData(prev => {
       const currentStaffIds = prev.staffMemberIds || [];
       const isSelected = currentStaffIds.includes(staffId);
-      
+
       if (isSelected) {
         return {
           ...prev,
@@ -350,7 +371,7 @@ const VesselVisitsPage = () => {
     setFormData(prev => {
       const currentResourceIds = prev.resourceIds || [];
       const isSelected = currentResourceIds.includes(resourceId);
-      
+
       if (isSelected) {
         return {
           ...prev,
@@ -372,7 +393,7 @@ const VesselVisitsPage = () => {
   return (
     <div className="vessel-visits-page">
       <div className="page-header">
-        <h1>🚢 Vessel Visits Management</h1>
+        <h1>📅 Vessel Visits Management</h1>
       </div>
 
       {error && <div className="error-message">{error}</div>}
@@ -450,7 +471,7 @@ const VesselVisitsPage = () => {
             {editingVisit ? 'Edit Vessel Visit' : 'New Vessel Visit'}
           </h2>
           <form onSubmit={handleSubmit} className="vessel-visit-form">
-            
+
             {/* Top Row: Visit ID, ETA, ETD */}
             <div className="form-row">
               <div className="form-group">
@@ -523,7 +544,7 @@ const VesselVisitsPage = () => {
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={!formData.staffMemberIds || formData.staffMemberIds.length === 0 ? 'placeholder-text' : 'count-text'}>
-                      {!formData.staffMemberIds || formData.staffMemberIds.length === 0 
+                      {!formData.staffMemberIds || formData.staffMemberIds.length === 0
                         ? 'No staff assigned'
                         : `${formData.staffMemberIds.length} staff member(s) selected`
                       }
@@ -545,7 +566,7 @@ const VesselVisitsPage = () => {
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={!formData.resourceIds || formData.resourceIds.length === 0 ? 'placeholder-text' : 'count-text'}>
-                      {!formData.resourceIds || formData.resourceIds.length === 0 
+                      {!formData.resourceIds || formData.resourceIds.length === 0
                         ? 'No resources assigned'
                         : `${formData.resourceIds.length} resource(s) selected`
                       }
@@ -661,7 +682,7 @@ const VesselVisitsPage = () => {
         <div className="modal-overlay" onClick={() => setShowStaffModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Select Staff Members</h3>
-            
+
             {staffMembers.length === 0 ? (
               <p className="empty-list">No staff members available</p>
             ) : (
@@ -700,7 +721,7 @@ const VesselVisitsPage = () => {
         <div className="modal-overlay" onClick={() => setShowResourcesModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Select Resources</h3>
-            
+
             {resources.length === 0 ? (
               <p className="empty-list">No resources available</p>
             ) : (
@@ -741,7 +762,7 @@ const VesselVisitsPage = () => {
             <h3>✅ Approve Vessel Visit</h3>
             <p><strong>Visit ID:</strong> {selectedVisit?.visitId}</p>
             <p><strong>Vessel:</strong> {selectedVisit?.vessel?.vesselName}</p>
-            
+
             <div className="form-group">
               <label htmlFor="approvalDock">Assign Dock *</label>
               <select
@@ -778,7 +799,7 @@ const VesselVisitsPage = () => {
             <h3>❌ Reject Vessel Visit</h3>
             <p><strong>Visit ID:</strong> {selectedVisit?.visitId}</p>
             <p><strong>Vessel:</strong> {selectedVisit?.vessel?.vesselName}</p>
-            
+
             <div className="form-group">
               <label htmlFor="rejectionReason">Rejection Reason *</label>
               <textarea

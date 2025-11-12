@@ -271,7 +271,7 @@ const StorageAreasPage = () => {
   return (
     <div className="storageAreas-page">
       <div className="page-header">
-        <h1>{t('storageAreas.title')}</h1>
+        <h1>📦 {t('storageAreas.title')}</h1>
       </div>
 
       {error && <div className="error-message">{error}</div>}

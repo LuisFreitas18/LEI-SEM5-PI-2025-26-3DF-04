@@ -147,7 +147,7 @@ const QualificationsPage = () => {
 
   return (
     <div className="qualifications-page">
-      <h1>Qualifications Management</h1>
+      <h1>🎓 Qualifications Management</h1>
       
       {error && <div className="error-message">{error}</div>}
       {successMessage && <div className="success-message">{successMessage}</div>}
