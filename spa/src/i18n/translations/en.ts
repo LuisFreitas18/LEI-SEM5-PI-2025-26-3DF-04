@@ -32,43 +32,45 @@ export const en = {
       done: 'Done',
     },
     // Home Page
-    home: {
-      title: 'Welcome to Port Management System',
-      subtitle: 'A comprehensive solution for managing port operations, vessel types, vessels, docks, and storage areas.',
-      features: {
-        vesselTypes: {
-          title: 'Vessel Types Management',
-          description: 'Create, update, and delete vessel types with detailed descriptions.',
+    "home": {
+      "title": "Welcome to Port Management System",
+      "subtitle": "Comprehensive solution for managing port operations, vessels, staff, and resources",
+      "noPermission": "You do not have permission to access this feature",
+      "permissionRequired": "Permission Required",
+      "features": {
+        "vesselTypes": {
+          "title": "Vessel Types",
+          "description": "Manage different types of vessels and their specifications"
         },
-        vessels: {
-          title: 'Vessel Management',
-          description: 'Track and manage vessels and respective vessel types.',
+        "vessels": {
+          "title": "Vessels",
+          "description": "Register and manage vessel information"
         },
-        vesselVisits: {
-          title: 'Vessel Visits Management',
-          description: 'Track and manage vessel visits, see dates, statuses, and other details.',
+        "docks": {
+          "title": "Docks",
+          "description": "Manage port docks and berths"
         },
-        docks: {
-          title: 'Dock Management',
-          description: 'Organize and monitor dock allocations and availability.',
+        "storage": {
+          "title": "Storage Areas",
+          "description": "Manage cargo storage areas and capacity"
         },
-        storage: {
-          title: 'Storage Areas',
-          description: 'Manage storage areas and optimize space utilization.',
+        "qualifications": {
+          "title": "Qualifications",
+          "description": "Manage staff qualifications and certifications"
         },
-        qualifications: {
-          title: 'Qualifications',
-          description: 'Manage staff qualifications, certifications, and validity periods.',
+        "resources": {
+          "title": "Resources",
+          "description": "Manage port equipment and resources"
         },
-        staffMembers: {
-          title: 'Staff Members',
-          description: 'Manage team members, work schedules, and their qualifications.',
+        "staff": {
+          "title": "Staff Members",
+          "description": "Manage port staff and their assignments"
         },
-        resources: {
-          title: 'Resource Planning',
-          description: 'Track resources and staff assignments.',
-        },
-      },
+        "vesselVisits": {
+          "title": "Vessel Visits",
+          "description": "Manage vessel visits and schedules"
+        }
+      }
     },
     // Qualifications Page
     qualifications: {
@@ -160,7 +162,7 @@ export const en = {
       newVessel: 'New Vessel',
       editVessel: 'Edit Vessel',
       searchVessels: 'Search Vessels',
-      
+
       // Fields
       name: 'Name',
       imoNumber: 'IMO Number',
@@ -170,7 +172,7 @@ export const en = {
       safetyCrew: 'Safety Crew',
       vesselType: 'Vessel Type',
       actions: 'Actions',
-      
+
       // Placeholders
       namePlaceholder: 'e.g., Atlantic Explorer',
       imoPlaceholder: 'e.g., 9074729',
@@ -180,7 +182,7 @@ export const en = {
       searchByIMO: 'Search by IMO number...',
       searchByOwner: 'Search by owner...',
       selectVesselType: 'Select vessel type',
-      
+
       // Hints
       nameHint: 'Max 200 characters',
       imoHint: '7 digits IMO number',
@@ -189,18 +191,18 @@ export const en = {
       crewHint: 'Add vessel crew members',
       safetyCrewHint: 'Add safety crew members (Optional)',
       vesselTypeHint: 'Required vessel classification',
-      
+
       // Counts
       crewCount: '({{count}} member(s))',
       safetyCrewCount: '({{count}} member(s))',
       totalVessels: 'Total: {{count}} vessel(s)',
-      
+
       // Modal titles
       setCaptain: 'Set Captain',
       manageCrew: 'Manage Crew',
       manageSafetyCrew: 'Manage Safety Crew',
       selectVesselTypeTitle: 'Select Vessel Type',
-      
+
       // Personnel
       personnelName: 'Name',
       personnelRole: 'Role',
@@ -209,7 +211,7 @@ export const en = {
       currentSafetyCrew: 'Current Safety Crew ({{count}})',
       noCrew: 'No crew members added',
       noSafetyCrew: 'No safety crew members added',
-      
+
       // Buttons
       search: 'Search',
       clearAll: 'Clear All',
@@ -217,7 +219,7 @@ export const en = {
       manageSafetyCrewBtn: 'Manage Safety Crew',
       selectType: 'Select Type',
       done: 'Done',
-      
+
       // Messages
       failedToLoadVessels: 'Failed to load vessels. Please try again later.',
       errorSelectVesselType: '⚠️ Vessel type is required',
@@ -225,32 +227,32 @@ export const en = {
       noVesselsFound: 'No vessels found.',
       tryDifferentSearch: 'Try a different search term.',
       addFirstVessel: 'Add your first vessel to get started.',
-      
+
       // Confirmations
       deleteConfirm: 'Are you sure you want to delete vessel "{{name}}"?',
-      
+
       // Success messages
       createSuccess: 'Vessel "{{name}}" created successfully!',
       updateSuccess: 'Vessel "{{name}}" updated successfully!',
       deleteSuccess: 'Vessel "{{id}}" deleted successfully!',
-      
+
       // Error messages
       createError: 'Failed to {{action}} vessel.',
       nameRequired: 'Name is required',
       roleRequired: 'Role is required',
       notSelected: 'Not selected',
-      
+
       // Captain specific
       captainName: 'Captain Name',
       captainRole: 'Captain Role',
       captainRolePlaceholder: 'Captain',
-      
+
       // Crew specific
       crewMemberName: 'Crew Member Name',
       safetyCrewMemberName: 'Safety Crew Member Name',
       rolePlaceholder: 'Role',
       roleOptional: 'Role (optional)',
-      
+
       // Optional labels
       optional: '(Optional)',
     },
@@ -276,7 +278,7 @@ export const en = {
       noResourcesFound: 'No Resources Found',
       tryDifferentFilters: 'Try different filters or search terms.',
       addFirstResource: 'Add your first resource to get started!',
-      
+
       // Fields
       code: 'Code',
       description: 'Description',
@@ -298,17 +300,17 @@ export const en = {
       requiredQualifications: 'Required Qualifications',
       noQualifications: 'None',
       noQualificationsAvailable: 'No qualifications available',
-      
+
       // Hints
       codeHint: 'Alphanumeric only, max 20 characters (e.g., STS_CRANE_01)',
-      
+
       // Actions
       edit: 'Edit',
       delete: 'Delete',
       activate: 'Activate',
       deactivate: 'Deactivate',
       setMaintenance: 'Set Maintenance',
-      
+
       // Messages
       deleteConfirm: 'Are you sure you want to delete resource "{{code}}"?',
       createSuccess: 'Resource "{{code}}" created successfully!',
@@ -328,7 +330,7 @@ export const en = {
       newStorageArea: 'New Storage Area',
       editStorageArea: 'Edit Storage Area',
       searchStorageAreas: 'Search Storage Areas',
-      
+
       // Fields
       areaId: 'Area ID',
       maxCapacityTEU: 'Max Capacity (TEU)',
@@ -337,7 +339,7 @@ export const en = {
       storageType: 'Storage Type',
       docks: 'Docks',
       actions: 'Actions',
-      
+
       // Placeholders
       areaIdPlaceholder: 'e.g., AREA-001',
       maxCapacityTEUPlaceholder: 'e.g., 1000',
@@ -345,7 +347,7 @@ export const en = {
       locationPlaceholder: 'e.g., North Terminal',
       storageTypePlaceholder: 'Select storage type',
       searchByAreaId: 'Search by area ID...',
-      
+
       // Hints
       areaIdHint: 'Max 50 characters',
       maxCapacityTEUHint: 'Maximum capacity in TEU',
@@ -353,14 +355,14 @@ export const en = {
       locationHint: 'Physical location of the storage area',
       storageTypeHint: 'Type of storage (Yard/Warehouse)',
       docksHint: 'Select associated docks',
-      
+
       // Storage Types
       yard: 'Yard',
       warehouse: 'Warehouse',
       selectStorageType: 'Select Storage Type',
       yardDescription: 'Open outdoor storage area for containers',
       warehouseDescription: 'Covered indoor storage facility',
-      
+
       // Docks
       selectDocks: 'Select Docks',
       noDocks: 'No docks assigned',
@@ -368,33 +370,33 @@ export const en = {
       noDocksAssigned: 'No docks assigned',
       manageDocks: 'Manage Docks',
       selectedDocks: 'Selected Docks',
-      
+
       // Buttons
       search: 'Search',
       clearAll: 'Clear All',
       selectType: 'Select Type',
-      
+
       // Messages
       failedToLoadStorageAreas: 'Failed to load storage areas. Please try again later.',
       noStorageAreasFound: 'No storage areas found.',
       tryDifferentSearch: 'Try a different search term.',
       addFirstStorageArea: 'Add your first storage area to get started.',
       notSelected: 'Not selected',
-      
+
       // Error messages
       errorStorageTypeRequired: '⚠️ Storage Type is required. Please select Yard or Warehouse',
       errorMaxCapacityNegative: '⚠️ Max Capacity must be greater than or equal to 0',
       errorOccupancyNegative: '⚠️ Current Occupancy must be greater than or equal to 0',
       errorOccupancyExceedsCapacity: '⚠️ Current Occupancy cannot exceed Max Capacity',
-      
+
       // Confirmations
       deleteConfirm: 'Are you sure you want to delete storage area "{{name}}"?',
-      
+
       // Success messages
       createSuccess: 'Storage area "{{name}}" created successfully!',
       updateSuccess: 'Storage area "{{name}}" updated successfully!',
       deleteSuccess: 'Storage area "{{name}}" deleted successfully!',
-      
+
       // Totals
       totalStorageAreas: 'Total: {{count}} storage area(s)',
     },
