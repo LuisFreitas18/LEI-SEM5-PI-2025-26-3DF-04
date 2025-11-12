@@ -21,13 +21,13 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public CargoManifest CargoManifestLoading { get; set; }
         public CargoManifest CargoManifestUnloading { get; set; }
 
-        public VesselId VesselId { get; set; }
-        public DockId DockId { get; set; }
+        public Vessel Vessel { get; set; }
+        public Dock Dock { get; set; }
 
         public List<StaffMember> StaffMembers { get; set; }
         public List<Resource> Resources { get; set; }
 
-        public ShippingAgentRepresentativeId ShippingAgentRepresentativeId { get; set; }
+        public ShippingAgentRepresentative ShippingAgentRepresentative { get; set; }
 
         // Soft Delete
         public bool IsDeleted { get; set; }

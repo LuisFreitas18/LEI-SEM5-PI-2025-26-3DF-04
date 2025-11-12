@@ -34,48 +34,14 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         {
             var list = await this._repo.GetAllAsync();
 
-            List<VesselVisitDto> listDto = list.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
-            {
-                Id = v.Id.AsGuid(),
-                VisitId = v.VisitId,
-                ETA = v.ETA,
-                ETD = v.ETD,
-                VisitStatus = v.VisitStatus,
-                RejectionReason = v.RejectionReason,
-                DecisionLogs = v.DecisionLogs,
-                CargoManifestLoading = v.CargoManifestLoading,
-                CargoManifestUnloading = v.CargoManifestUnloading,
-                VesselId = v.VesselId,
-                DockId = v.DockId,
-                StaffMembers = v.StaffMembers,
-                Resources = v.Resources,
-                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
-            });
-
-            return listDto;
+            return MapToDtoList(list);
         }
 
         public async Task<List<VesselVisitDto>> GetAllIncludingDeletedAsync()
         {
             var list = await this._repo.GetAllIncludingDeletedAsync();
 
-            return list.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
-            {
-                Id = v.Id.AsGuid(),
-                VisitId = v.VisitId,
-                ETA = v.ETA,
-                ETD = v.ETD,
-                VisitStatus = v.VisitStatus,
-                RejectionReason = v.RejectionReason,
-                DecisionLogs = v.DecisionLogs,
-                CargoManifestLoading = v.CargoManifestLoading,
-                CargoManifestUnloading = v.CargoManifestUnloading,
-                VesselId = v.VesselId,
-                DockId = v.DockId,
-                StaffMembers = v.StaffMembers,
-                Resources = v.Resources,
-                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
-            });
+            return MapToDtoList(list);
         }
 
         public async Task<VesselVisitDto> GetByIdAsync(VesselVisitId id)
@@ -85,23 +51,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             if (v == null)
                 return null;
 
-            return new VesselVisitDto
-            {
-                Id = v.Id.AsGuid(),
-                VisitId = v.VisitId,
-                ETA = v.ETA,
-                ETD = v.ETD,
-                VisitStatus = v.VisitStatus,
-                RejectionReason = v.RejectionReason,
-                DecisionLogs = v.DecisionLogs,
-                CargoManifestLoading = v.CargoManifestLoading,
-                CargoManifestUnloading = v.CargoManifestUnloading,
-                VesselId = v.VesselId,
-                DockId = v.DockId,
-                StaffMembers = v.StaffMembers,
-                Resources = v.Resources,
-                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
-            };
+            return MapToDto(v);
         }
 
         public async Task<VesselVisitDto> AddAsync(CreatingVesselVisitDto dto)
@@ -138,23 +88,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> UpdateAsync(Guid id, UpdateVesselVisitDto dto)
@@ -181,23 +115,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> ApproveVisitAsync(Guid id, ApproveVesselVisitDto dto)
@@ -224,23 +142,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> RejectVisitAsync(Guid id, RejectVesselVisitDto dto)
@@ -260,23 +162,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> HardDeleteAsync(VesselVisitId id)
@@ -290,23 +176,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> SoftDeleteAsync(VesselVisitId id)
@@ -321,23 +191,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<VesselVisitDto> RestoreAsync(VesselVisitId id)
@@ -352,23 +206,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
             await this._unitOfWork.CommitAsync();
 
-            return new VesselVisitDto
-            {
-                Id = vesselVisit.Id.AsGuid(),
-                VisitId = vesselVisit.VisitId,
-                ETA = vesselVisit.ETA,
-                ETD = vesselVisit.ETD,
-                VisitStatus = vesselVisit.VisitStatus,
-                RejectionReason = vesselVisit.RejectionReason,
-                DecisionLogs = vesselVisit.DecisionLogs,
-                CargoManifestLoading = vesselVisit.CargoManifestLoading,
-                CargoManifestUnloading = vesselVisit.CargoManifestUnloading,
-                VesselId = vesselVisit.VesselId,
-                DockId = vesselVisit.DockId,
-                StaffMembers = vesselVisit.StaffMembers,
-                Resources = vesselVisit.Resources,
-                ShippingAgentRepresentativeId = vesselVisit.ShippingAgentRepresentativeId
-            };
+            return MapToDto(vesselVisit);
         }
 
         public async Task<List<VesselVisitDto>> SearchAsync(bool includeDeleted, string vesselId, string status, string shippingAgentRepresentativeId, DateTime? eta, DateTime? etd)
@@ -392,23 +230,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             if (etd.HasValue)
                 filtered = filtered.FindAll(v => v.ETD.Date == etd.Value.Date);
 
-            return filtered.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
-            {
-                Id = v.Id.AsGuid(),
-                VisitId = v.VisitId,
-                ETA = v.ETA,
-                ETD = v.ETD,
-                VisitStatus = v.VisitStatus,
-                RejectionReason = v.RejectionReason,
-                DecisionLogs = v.DecisionLogs,
-                CargoManifestLoading = v.CargoManifestLoading,
-                CargoManifestUnloading = v.CargoManifestUnloading,
-                VesselId = v.VesselId,
-                DockId = v.DockId,
-                StaffMembers = v.StaffMembers,
-                Resources = v.Resources,
-                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
-            });
+            return MapToDtoList(filtered);
         }
 
         public async Task<List<VesselVisitDto>> GetAllFromMyShippingAgentOrganizationAsync(ShippingAgentRepresentativeId shippingAgentId)
@@ -433,7 +255,12 @@ namespace PortManagement.Domain.Vessels.VesselVisits
                 shippingAgentsFromSameOrganization.Exists(sa => sa.Id.Equals(vv.ShippingAgentRepresentativeId))
             );
 
-            return filtered.ConvertAll<VesselVisitDto>(v => new VesselVisitDto
+            return MapToDtoList(filtered);
+        }
+
+        private VesselVisitDto MapToDto(VesselVisit v)
+        {
+            return new VesselVisitDto
             {
                 Id = v.Id.AsGuid(),
                 VisitId = v.VisitId,
@@ -444,12 +271,17 @@ namespace PortManagement.Domain.Vessels.VesselVisits
                 DecisionLogs = v.DecisionLogs,
                 CargoManifestLoading = v.CargoManifestLoading,
                 CargoManifestUnloading = v.CargoManifestUnloading,
-                VesselId = v.VesselId,
-                DockId = v.DockId,
+                Vessel = v.Vessel,
+                Dock = v.Dock,
                 StaffMembers = v.StaffMembers,
                 Resources = v.Resources,
-                ShippingAgentRepresentativeId = v.ShippingAgentRepresentativeId
-            });
+                ShippingAgentRepresentative = v.ShippingAgentRepresentative
+            };
+        }
+
+        private List<VesselVisitDto> MapToDtoList(List<VesselVisit> visits)
+        {
+            return visits.ConvertAll(MapToDto);
         }
     }
 }

@@ -1,8 +1,9 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
 import HomePage from '@/pages/HomePage';
-import VesselsPage from '@/pages/VesselsPage';
 import VesselTypesPage from '@/pages/VesselTypesPage';
+import VesselsPage from '@/pages/VesselsPage';
+import VesselVisitsPage from '@/pages/VesselVisitsPage';  
 import DocksPage from '@/pages/DocksPage';
 import StorageAreasPage from '@/pages/StorageAreasPage';
 import QualificationsPage from '@/pages/QualificationsPage';
@@ -51,7 +52,17 @@ const AppRoutes = () => {
             </RoleProtectedRoute>
           } 
         />
-        
+
+        {/* US 2.2.7/8/9/10 - Vessel Visits Management (Shipping Agent Representative, Port Authority Officer. Different roles have different permissions to change attributes) */}
+        <Route 
+          path="vessel-visits" 
+          element={
+            <RoleProtectedRoute requiredRoles={['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator']}>
+              <VesselVisitsPage />
+            </RoleProtectedRoute>
+          } 
+        />
+
         {/* US 2.2.3 - Docks Management (Port Authority Officer only) */}
         <Route 
           path="docks" 

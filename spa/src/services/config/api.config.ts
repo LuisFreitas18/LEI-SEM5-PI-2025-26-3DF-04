@@ -31,6 +31,12 @@ export const API_CONFIG = {
     
     // Vessel Visit Management
     VESSEL_VISITS: '/api/vesselvisits',
+
+    // Shipping Agent Representatives
+    SHIPPING_AGENT_REPRESENTATIVES: '/api/shippingagentrepresentatives',
+
+    // Shipping Agent Organizations
+    SHIPPING_AGENT_ORGANIZATIONS: '/api/shippingagentorganizations',
   }
 } as const;
 

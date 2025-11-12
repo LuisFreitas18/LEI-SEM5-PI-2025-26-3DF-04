@@ -307,7 +307,7 @@ namespace PortManagement.Controllers.Vessels
 
         // DELETE: api/VesselVisits/5/soft
         [HttpDelete("{id}/soft")]
-        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")]
         public async Task<ActionResult<VesselVisitDto>> SoftDelete(Guid id)
         {
             try
@@ -335,32 +335,32 @@ namespace PortManagement.Controllers.Vessels
             }
         }
 
-        [HttpPut("{id}/restore")]
+        [HttpPatch("{id}/restore")]
         [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<VesselVisitDto>> Restore(Guid id)
         {
             try
             {
-                var result = await _service.RestoreAsync(new VesselVisitId(id));
+            var result = await _service.RestoreAsync(new VesselVisitId(id));
 
-                if (result == null)
+            if (result == null)
+            {
+                return NotFound(new
                 {
-                    return NotFound(new
-                    {
-                        error = "VesselVisit not found",
-                        message = $"No vessel visit found with ID: {id}"
-                    });
-                }
-
-                return Ok(new
-                {
-                    message = "Vessel visit restored successfully",
-                    data = result
+                error = "VesselVisit not found",
+                message = $"No vessel visit found with ID: {id}"
                 });
+            }
+
+            return Ok(new
+            {
+                message = "Vessel visit restored successfully",
+                data = result
+            });
             }
             catch (BusinessRuleValidationException ex)
             {
-                return BadRequest(new { Message = ex.Message });
+            return BadRequest(new { Message = ex.Message });
             }
         }
     }

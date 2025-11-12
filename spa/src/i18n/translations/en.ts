@@ -1,5 +1,3 @@
-import { doesNotMatch } from "assert";
-
 export const en = {
   translation: {
     // Navigation
@@ -43,7 +41,11 @@ export const en = {
         },
         vessels: {
           title: 'Vessel Management',
-          description: 'Track and manage vessels, vessel types, and visits efficiently.',
+          description: 'Track and manage vessels and respective vessel types.',
+        },
+        vesselVisits: {
+          title: 'Vessel Visits Management',
+          description: 'Track and manage vessel visits, see dates, statuses, and other details.',
         },
         docks: {
           title: 'Dock Management',

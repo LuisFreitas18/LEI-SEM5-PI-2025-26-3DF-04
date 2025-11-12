@@ -41,11 +41,11 @@ export const pt = {
         },
         vessels: {
           title: 'Gestão de Navios',
-          description: 'Rastreie e gira navios, tipos de navios e visitas de forma eficiente.',
+          description: 'Rastreie e gira navios e respetivos tipos de navios.',
         },
-        docks: {
-          title: 'Gestão de Docas',
-          description: 'Organize e monitorize alocações e disponibilidade de docas.',
+        vesselVisits: {
+          title: 'Gestão de Visitas de Navios',
+          description: 'Rastreie e gira visitas de navios, veja datas, estados e outros detalhes.',
         },
         storage: {
           title: 'Áreas de Armazenamento',
