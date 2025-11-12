@@ -10,6 +10,7 @@ export const en = {
       qualifications: 'Qualifications',
       staff: 'Staff Members',
       resources: 'Resources',
+      scheduling: 'Scheduling',
       login: 'Login',
       logout: 'Logout',
     },

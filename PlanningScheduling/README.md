@@ -195,12 +195,12 @@ GET /api/scheduling/compare
 
 ### **Implementation Checklist**
 
+- [x] US 3.4.1 - REST API (C# Controller + PrologBridge)
 - [x] US 3.4.2 - Optimal algorithm
 - [x] US 3.4.3 - Complexity study
 - [x] US 3.4.4 - Heuristics (6 algorithms)
-- [ ] US 3.4.1 - REST API (C# Controller + PrologBridge)
+- [x] Frontend (SPA) - Scheduling Page
 - [ ] US 3.4.5 - Multi-crane scheduling
-- [ ] Frontend (SPA) - Scheduling Page
 - [ ] Technical Report (PDF)
 
 ---

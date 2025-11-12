@@ -9,6 +9,7 @@ import StorageAreasPage from '@/pages/StorageAreasPage';
 import QualificationsPage from '@/pages/QualificationsPage';
 import StaffMembersPage from '@/pages/StaffMembersPage';
 import ResourcesPage from '@/pages/ResourcesPage';
+import SchedulingPage from '@/pages/SchedulingPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -110,6 +111,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
               <ResourcesPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 3.4.1 - Vessel Scheduling (Port Authority Officer only) */}
+        <Route 
+          path="scheduling" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <SchedulingPage />
             </RoleProtectedRoute>
           } 
         />

@@ -1,0 +1,79 @@
+/**
+ * Scheduling Types
+ * US 3.4.1 - Frontend Integration
+ */
+
+export interface VesselSchedulingDto {
+  vesselRef: string;
+  arrivalTime: number;
+  departureTime: number;
+  unloadingTime: number;
+  loadingTime: number;
+}
+
+export interface ScheduleTriplet {
+  vesselRef: string;
+  startUnloadingTime: number;
+  endLoadingTime: number;
+  delay: number;
+}
+
+export interface OptimalSchedulingRequest {
+  vessels: VesselSchedulingDto[];
+}
+
+export interface HeuristicSchedulingRequest {
+  vessels: VesselSchedulingDto[];
+  heuristic: string;
+}
+
+export interface SchedulingResult {
+  algorithm: string;
+  schedule: ScheduleTriplet[];
+  totalDelay: number;
+  computationTime: number;
+  success: boolean;
+  errorMessage?: string;
+}
+
+export interface HeuristicResult {
+  name: string;
+  delay: number;
+  time: number;
+  schedule: ScheduleTriplet[];
+}
+
+export interface HeuristicsComparisonResult {
+  results: HeuristicResult[];
+  bestHeuristic: string;
+  bestDelay: number;
+}
+
+export type HeuristicName = 'eat' | 'edt' | 'spt' | 'mst' | 'spt_improved' | 'custom';
+
+export const HEURISTIC_INFO: Record<HeuristicName, { name: string; description: string }> = {
+  eat: {
+    name: 'EAT - Early Arrival Time',
+    description: 'Schedule vessels by earliest arrival time'
+  },
+  edt: {
+    name: 'EDT - Early Departure Time',
+    description: 'Schedule vessels by earliest departure time'
+  },
+  spt: {
+    name: 'SPT - Shortest Processing Time',
+    description: 'Schedule vessels with shortest unloading/loading time first'
+  },
+  mst: {
+    name: 'MST - Minimum Slack Time',
+    description: 'Schedule vessels with minimum slack time between arrival and departure'
+  },
+  spt_improved: {
+    name: 'SPT Improved',
+    description: 'Dynamic SPT with availability consideration'
+  },
+  custom: {
+    name: 'Custom Weighted',
+    description: 'Weighted combination (70% EDT + 30% SPT)'
+  }
+};

@@ -1,0 +1,171 @@
+{
+  "info": {
+    "name": "Vessel Scheduling API - US 3.4.1",
+    "_postman_id": "scheduling-api-3df04",
+    "description": "REST API for vessel scheduling algorithms (Optimal + Heuristics)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "health"]
+        }
+      }
+    },
+    {
+      "name": "Get Sample Data",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/sample-data",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "sample-data"]
+        }
+      }
+    },
+    {
+      "name": "Optimal Scheduling (5 vessels)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    { \"vesselRef\": \"va\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16 },\n    { \"vesselRef\": \"vb\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7 },\n    { \"vesselRef\": \"vc\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12 },\n    { \"vesselRef\": \"vd\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8 },\n    { \"vesselRef\": \"ve\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/optimal",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "optimal"]
+        }
+      }
+    },
+    {
+      "name": "Heuristic - EAT (Early Arrival)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    { \"vesselRef\": \"va\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16 },\n    { \"vesselRef\": \"vb\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7 },\n    { \"vesselRef\": \"vc\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12 },\n    { \"vesselRef\": \"vd\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8 },\n    { \"vesselRef\": \"ve\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/heuristic/eat",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "heuristic", "eat"]
+        }
+      }
+    },
+    {
+      "name": "Heuristic - EDT (Early Departure)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    { \"vesselRef\": \"va\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16 },\n    { \"vesselRef\": \"vb\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7 },\n    { \"vesselRef\": \"vc\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12 },\n    { \"vesselRef\": \"vd\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8 },\n    { \"vesselRef\": \"ve\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/heuristic/edt",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "heuristic", "edt"]
+        }
+      }
+    },
+    {
+      "name": "Heuristic - SPT (Shortest Processing)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    { \"vesselRef\": \"va\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16 },\n    { \"vesselRef\": \"vb\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7 },\n    { \"vesselRef\": \"vc\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12 },\n    { \"vesselRef\": \"vd\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8 },\n    { \"vesselRef\": \"ve\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/heuristic/spt",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "heuristic", "spt"]
+        }
+      }
+    },
+    {
+      "name": "Compare All Heuristics",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    { \"vesselRef\": \"va\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16 },\n    { \"vesselRef\": \"vb\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7 },\n    { \"vesselRef\": \"vc\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12 },\n    { \"vesselRef\": \"vd\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8 },\n    { \"vesselRef\": \"ve\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0 }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/scheduling/compare",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "scheduling", "compare"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "YOUR_JWT_TOKEN_HERE",
+      "type": "string"
+    }
+  ]
+}

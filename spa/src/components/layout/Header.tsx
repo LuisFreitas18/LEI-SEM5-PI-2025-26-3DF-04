@@ -49,6 +49,7 @@ const Header = () => {
                 <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
                 <li><Link to="/docks">{t('nav.docks')}</Link></li>
                 <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
+                <li><Link to="/scheduling">🚢 {t('nav.scheduling', 'Scheduling')}</Link></li>
               </>
             )}
             

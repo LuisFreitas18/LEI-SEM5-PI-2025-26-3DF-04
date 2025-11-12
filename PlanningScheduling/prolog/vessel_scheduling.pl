@@ -19,16 +19,16 @@ vessel(vd, 27, 40, 0, 8).
 vessel(ve, 36, 70, 12, 0).
 
 % Dataset 2 - Medium (10 vessels) - uncomment to test
-%vessel(vf, 40, 60, 8, 6).
-%vessel(vg, 52, 80, 9, 10).
-%vessel(vi, 61, 90, 13, 8).
-%vessel(vj, 74, 100, 7, 7).
-%vessel(vk, 81, 110, 6, 8).
+vessel(vf, 40, 60, 8, 6).
+vessel(vg, 52, 80, 9, 10).
+vessel(vi, 61, 90, 13, 8).
+vessel(vj, 74, 100, 7, 7).
+vessel(vk, 81, 110, 6, 8).
 
 % Dataset 3 - Large (14 vessels) - uncomment to test
-%vessel(vl, 90, 140, 22, 18).
-%vessel(vm, 112, 140, 8, 7).
-%vessel(vn, 82, 135, 13, 12).
+vessel(vl, 90, 140, 22, 18).
+vessel(vm, 112, 140, 8, 7).
+vessel(vn, 82, 135, 13, 12).
 
 % ============================================================================
 % CORE PREDICATES (provided by professor)
@@ -62,7 +62,63 @@ sum_delays([(V, _, TEndLoad)|LV], S) :-
 % US 3.4.2 - OPTIMAL ALGORITHM (Generate all permutations)
 % ============================================================================
 
-% Main predicate - finds optimal schedule (minimum delay)
+% Version with dynamic vessel list (for API calls)
+% obtain_seq_shortest_delay(+VesselsList, -Sequence, -MinimumDelay)
+obtain_seq_shortest_delay(NaviosList, Seq, Delay) :-
+    % Clean previous dynamic facts
+    retractall(navio(_,_,_,_)),
+    % Assert vessels from list
+    assertz_navios(NaviosList),
+    % Find optimal sequence
+    findall(V, navio(V, _, _, _), LV),
+    asserta(shortest_delay(_, 100000)),
+    permutation(LV, SeqV),
+    sequence_temporization_navios(SeqV, SeqTriplets),
+    sum_delays_navios(SeqTriplets, S),
+    compare_shortest_delay_navios(SeqV, S),
+    fail.
+
+obtain_seq_shortest_delay(_, Seq, Delay) :-
+    retract(shortest_delay(Seq, Delay)), !,
+    retractall(shortest_delay(_, _)),
+    retractall(navio(_,_,_,_)).
+
+% Helper to assert navios from list
+assertz_navios([]).
+assertz_navios([navio(V,A,U,L)|Rest]) :-
+    assertz(navio(V,A,U,L)),
+    assertz_navios(Rest).
+
+% Temporization for navios
+sequence_temporization_navios(LV, SeqTriplets) :-
+    sequence_temporization_navios1(0, LV, SeqTriplets).
+
+sequence_temporization_navios1(EndPrevSeq, [V|LV], [(V, TInUnload, TEndLoad)|SeqTriplets]) :-
+    navio(V, TIn, TUnload, TLoad),
+    (TIn > EndPrevSeq, !, TInUnload is TIn ; TInUnload is EndPrevSeq),
+    TEndLoad is TInUnload + TUnload + TLoad,
+    sequence_temporization_navios1(TEndLoad, LV, SeqTriplets).
+
+sequence_temporization_navios1(_, [], []).
+
+% Sum delays for navios
+sum_delays_navios([], 0).
+sum_delays_navios([(V, _, TEndLoad)|LV], S) :-
+    navio(V, TIn, TUnload, TLoad),
+    TExpectedEnd is TIn + TUnload + TLoad,
+    (TEndLoad > TExpectedEnd, !, SV is TEndLoad - TExpectedEnd ; SV is 0),
+    sum_delays_navios(LV, SLV),
+    S is SV + SLV.
+
+% Compare for navios
+compare_shortest_delay_navios(Seq, S) :-
+    shortest_delay(_, SLower),
+    ((S < SLower, !,
+      retract(shortest_delay(_, _)),
+      asserta(shortest_delay(Seq, S)))
+    ; true).
+
+% Main predicate - finds optimal schedule (minimum delay) - ORIGINAL VERSION
 % obtain_seq_shortest_delay(-BestSchedule, -MinimumDelay)
 obtain_seq_shortest_delay(SeqBetterTriplets, SShortestDelay) :-
     get_time(Ti),
@@ -161,6 +217,73 @@ complexity_study_aux :-
 
 % ============================================================================
 % US 3.4.4 - HEURISTICS
+% ============================================================================
+
+% --- Heuristics with dynamic vessel list (for API calls) ---
+
+% EAT: Early Arrival Time
+heuristic_eat(NaviosList, Seq, Delay) :-
+    retractall(navio(_,_,_,_)),
+    assertz_navios(NaviosList),
+    findall((A, V), navio(V, A, _, _), LAV),
+    sort(LAV, LAVSorted),
+    findall(V, member((_, V), LAVSorted), Seq),
+    retractall(navio(_,_,_,_)),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% EDT: Early Departure Time  
+heuristic_edt(NaviosList, Seq, Delay) :-
+    retractall(navio(_,_,_,_)),
+    assertz_navios(NaviosList),
+    findall((D, V), (navio(V, A, U, L), D is A + U + L), LDV),
+    sort(LDV, LDVSorted),
+    findall(V, member((_, V), LDVSorted), Seq),
+    retractall(navio(_,_,_,_)),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% SPT: Shortest Processing Time
+heuristic_spt(NaviosList, Seq, Delay) :-
+    retractall(navio(_,_,_,_)),
+    assertz_navios(NaviosList),
+    findall((T, V), (navio(V, _, U, L), T is U + L), LTV),
+    sort(LTV, LTVSorted),
+    findall(V, member((_, V), LTVSorted), Seq),
+    retractall(navio(_,_,_,_)),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% MST: Most Slack Time
+heuristic_mst(NaviosList, Seq, Delay) :-
+    retractall(navio(_,_,_,_)),
+    assertz_navios(NaviosList),
+    findall((Slack, V), (navio(V, A, U, L), Slack is -(A + U + L)), LSV),
+    sort(LSV, LSVSorted),
+    findall(V, member((_, V), LSVSorted), Seq),
+    retractall(navio(_,_,_,_)),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% SPT Improved
+heuristic_spt_improved(NaviosList, Seq, Delay) :-
+    heuristic_spt(NaviosList, Seq, Delay).
+
+% Custom Weighted
+heuristic_custom_weighted(NaviosList, Seq, Delay) :-
+    retractall(navio(_,_,_,_)),
+    assertz_navios(NaviosList),
+    findall((Score, V), (navio(V, A, U, L), Score is A * 0.5 + (U + L) * 0.3), LSV),
+    sort(LSV, LSVSorted),
+    findall(V, member((_, V), LSVSorted), Seq),
+    retractall(navio(_,_,_,_)),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% Helper to calculate delay for a sequence
+calculate_delay_for_seq(NaviosList, Seq, Delay) :-
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    sum_delays_navios(Triplets, Delay),
+    retractall(navio(_,_,_,_)).
+
+% ============================================================================
+% ORIGINAL HEURISTICS (use vessel/5 facts)
 % ============================================================================
 
 % ----- EAT: Early Arrival Time -----

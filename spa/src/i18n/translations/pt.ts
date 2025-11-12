@@ -10,6 +10,7 @@ export const pt = {
       qualifications: 'Qualificações',
       staffMembers: 'Membros do Staff',
       resources: 'Recursos',
+      scheduling: 'Agendamento',
       login: 'Entrar',
       logout: 'Sair',
     },
