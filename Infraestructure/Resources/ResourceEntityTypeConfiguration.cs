@@ -98,24 +98,16 @@ namespace PortManagement.Infrastructure.Resources
                 .IsRequired()
                 .HasConversion<string>();
 
-            builder.HasMany<Qualification>()
-            .WithMany()
-            .UsingEntity<Dictionary<string, object>>(
-                "ResourceQualifications",
-                j => j.HasOne<Qualification>()
-                    .WithMany()
-                    .HasForeignKey("QualificationCode")
-                    .OnDelete(DeleteBehavior.Cascade),
-                j => j.HasOne<Resource>()
-                    .WithMany()
-                    .HasForeignKey("ResourceId")
-                    .OnDelete(DeleteBehavior.Cascade),
-                j =>
-                {
-                    j.HasKey("ResourceId", "QualificationCode");
-                    j.ToTable("ResourceQualifications");
-                }
-            );
+            // Shadow property: store required qualification codes as a simple string (comma-separated)
+            // This avoids changing the DbContext and works with InMemory provider.
+            builder.Property<string>("_requiredQualificationsCodes")
+                .HasColumnName("RequiredQualificationsCodes")
+                .IsRequired(false);
+
+            // Required Qualifications - stored as shadow property with JSON conversion
+            // This works with InMemory DB by storing the collection as a serialized string
+            builder.Property<string>("_requiredQualificationsCodes")
+                .HasColumnName("RequiredQualificationsCodes");
 
             // Relationship : Resource MANY-TO-MANY VesselVisits
             builder.HasMany(r => r.VesselVisits)

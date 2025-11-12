@@ -249,6 +249,73 @@ export const pt = {
       // Optional labels
       optional: '(Opcional)',
     },
+    // Resources Page
+    resources: {
+      title: 'Gestão de Recursos',
+      subtitle: 'Gira recursos físicos (guindastes, camiões) e suas atribuições',
+      addNew: 'Adicionar Novo Recurso',
+      newResource: 'Novo Recurso',
+      editResource: 'Editar Recurso',
+      searchPlaceholder: 'Pesquisar por código ou descrição...',
+      allKinds: 'Todos os Tipos',
+      allStatus: 'Todos os Estados',
+      kind: 'Tipo',
+      cranes: 'Guindastes',
+      trucks: 'Camiões',
+      status: 'Estado',
+      active: 'Ativo',
+      inactive: 'Inativo',
+      maintenance: 'Manutenção',
+      applyFilters: 'Aplicar Filtros',
+      reset: 'Limpar',
+      noResourcesFound: 'Nenhum Recurso Encontrado',
+      tryDifferentFilters: 'Tente filtros ou termos de pesquisa diferentes.',
+      addFirstResource: 'Adicione o seu primeiro recurso para começar!',
+      
+      // Fields
+      code: 'Código',
+      description: 'Descrição',
+      resourceType: 'Tipo de Recurso',
+      static: 'Estático',
+      movable: 'Móvel',
+      movableType: 'Tipo Móvel',
+      capacity: 'Capacidade',
+      craneCapacity: 'Capacidade do Guindaste (contentores/hora)',
+      craneCapacityHint: 'Número de contentores que o guindaste pode manusear por hora',
+      truckCapacity: 'Capacidade do Camião (contentores/viagem)',
+      truckSpeed: 'Velocidade Média (km/h)',
+      truckSpeedHint: 'Velocidade operacional média',
+      setupTime: 'Tempo de Preparação',
+      setupTimeHint: 'Tempo em segundos (ex: 1800 = 30 minutos)',
+      assignedDock: 'Doca Atribuída',
+      assignedDockHint: 'Selecione uma doca para recursos estáticos (opcional)',
+      noDock: 'Nenhuma doca atribuída',
+      requiredQualifications: 'Qualificações Necessárias',
+      noQualifications: 'Nenhuma',
+      noQualificationsAvailable: 'Nenhuma qualificação disponível',
+      
+      // Hints
+      codeHint: 'Apenas alfanumérico, máx. 20 caracteres (ex: STS_CRANE_01)',
+      
+      // Actions
+      edit: 'Editar',
+      delete: 'Eliminar',
+      activate: 'Ativar',
+      deactivate: 'Desativar',
+      setMaintenance: 'Colocar em Manutenção',
+      
+      // Messages
+      deleteConfirm: 'Tem a certeza que deseja eliminar o recurso "{{code}}"?',
+      createSuccess: 'Recurso "{{code}}" criado com sucesso!',
+      updateSuccess: 'Recurso "{{code}}" atualizado com sucesso!',
+      deleteSuccess: 'Recurso "{{code}}" eliminado com sucesso!',
+      statusChangeSuccess: 'Estado do recurso "{{code}}" alterado para {{status}}!',
+      createError: 'Falha ao criar recurso.',
+      updateError: 'Falha ao atualizar recurso.',
+      deleteError: 'Falha ao eliminar recurso.',
+      statusChangeError: 'Falha ao alterar estado do recurso.',
+      loadError: 'Falha ao carregar recursos. Por favor tente novamente.',
+    },
     // Storage Areas Page
     storageAreas: {
       title: 'Gestão de Áreas de Armazenamento',

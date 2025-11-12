@@ -56,8 +56,8 @@ const Header = () => {
             {(hasRole('LogisticsOperator') || hasRole('Administrator')) && (
               <>
                 <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
-                <li><Link to="/resources">{t('nav.resources', 'Resources')}</Link></li>
-                <li><Link to="/staff-members">{t('nav.staff', 'Staff Members')}</Link></li>
+                <li><Link to="/resources" onClick={() => console.log('🔗 Resources link clicked!')}>{t('nav.resources')}</Link></li>
+                <li><Link to="/staff-members">{t('nav.staff')}</Link></li>
               </>
             )}
             

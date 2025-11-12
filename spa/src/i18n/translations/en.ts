@@ -253,6 +253,73 @@ export const en = {
       // Optional labels
       optional: '(Optional)',
     },
+    // Resources Page
+    resources: {
+      title: 'Resources Management',
+      subtitle: 'Manage physical resources (cranes, trucks) and their assignments',
+      addNew: 'Add New Resource',
+      newResource: 'New Resource',
+      editResource: 'Edit Resource',
+      searchPlaceholder: 'Search by code or description...',
+      allKinds: 'All Types',
+      allStatus: 'All Status',
+      kind: 'Type',
+      cranes: 'Cranes',
+      trucks: 'Trucks',
+      status: 'Status',
+      active: 'Active',
+      inactive: 'Inactive',
+      maintenance: 'Maintenance',
+      applyFilters: 'Apply Filters',
+      reset: 'Reset',
+      noResourcesFound: 'No Resources Found',
+      tryDifferentFilters: 'Try different filters or search terms.',
+      addFirstResource: 'Add your first resource to get started!',
+      
+      // Fields
+      code: 'Code',
+      description: 'Description',
+      resourceType: 'Resource Type',
+      static: 'Static',
+      movable: 'Movable',
+      movableType: 'Movable Type',
+      capacity: 'Capacity',
+      craneCapacity: 'Crane Capacity (containers/hour)',
+      craneCapacityHint: 'Number of containers the crane can handle per hour',
+      truckCapacity: 'Truck Capacity (containers/trip)',
+      truckSpeed: 'Average Speed (km/h)',
+      truckSpeedHint: 'Average operational speed',
+      setupTime: 'Setup Time',
+      setupTimeHint: 'Time in seconds (e.g., 1800 = 30 minutes)',
+      assignedDock: 'Assigned Dock',
+      assignedDockHint: 'Select a dock for static resources (optional)',
+      noDock: 'No dock assigned',
+      requiredQualifications: 'Required Qualifications',
+      noQualifications: 'None',
+      noQualificationsAvailable: 'No qualifications available',
+      
+      // Hints
+      codeHint: 'Alphanumeric only, max 20 characters (e.g., STS_CRANE_01)',
+      
+      // Actions
+      edit: 'Edit',
+      delete: 'Delete',
+      activate: 'Activate',
+      deactivate: 'Deactivate',
+      setMaintenance: 'Set Maintenance',
+      
+      // Messages
+      deleteConfirm: 'Are you sure you want to delete resource "{{code}}"?',
+      createSuccess: 'Resource "{{code}}" created successfully!',
+      updateSuccess: 'Resource "{{code}}" updated successfully!',
+      deleteSuccess: 'Resource "{{code}}" deleted successfully!',
+      statusChangeSuccess: 'Resource "{{code}}" status changed to {{status}}!',
+      createError: 'Failed to create resource.',
+      updateError: 'Failed to update resource.',
+      deleteError: 'Failed to delete resource.',
+      statusChangeError: 'Failed to change resource status.',
+      loadError: 'Failed to load resources. Please try again later.',
+    },
     // Storage Areas Page
     storageAreas: {
       title: 'Storage Areas Management',

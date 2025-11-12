@@ -109,6 +109,14 @@ namespace PortManagement.Infrastructure
                 catch (Exception ex)
                 {
                     _logger.LogWarning($"VesselType {vesselType.VesselTypeName} might already exist: {ex.Message}");
+                    // Try to get the existing VesselType ID
+                    var existingTypes = await service.GetAllAsync();
+                    var existing = existingTypes.FirstOrDefault(vt => vt.VesselTypeName == vesselType.VesselTypeName);
+                    if (existing != null)
+                    {
+                        createdVesselTypeIds.Add(existing.Id);
+                        _logger.LogInformation($"Retrieved existing VesselType ID: {existing.Id}");
+                    }
                 }
             }
         }
