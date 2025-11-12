@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth as useOidcAuth } from 'react-oidc-context';
+import { useAuth } from '@/contexts/AuthContext';
 import './HomePage.css';
 
 /**
@@ -9,72 +9,117 @@ import './HomePage.css';
  */
 const HomePage = () => {
   const { t } = useTranslation();
+  const { isAuthenticated, hasRole } = useAuth();
 
-  // DEBUG: Check if authenticated
-  const auth = useOidcAuth();
+  const features = [
+    {
+      icon: '🚢',
+      titleKey: 'home.features.vesselTypes.title',
+      descriptionKey: 'home.features.vesselTypes.description',
+      path: '/vessel-types',
+      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
+    },
+    {
+      icon: '⚓',
+      titleKey: 'home.features.vessels.title',
+      descriptionKey: 'home.features.vessels.description',
+      path: '/vessels',
+      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
+    },
+    {
+      icon: '🏗️',
+      titleKey: 'home.features.docks.title',
+      descriptionKey: 'home.features.docks.description',
+      path: '/docks',
+      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
+    },
+    {
+      icon: '📦',
+      titleKey: 'home.features.storage.title',
+      descriptionKey: 'home.features.storage.description',
+      path: '/storage-areas',
+      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
+    },
+    {
+      icon: '🎓',
+      titleKey: 'home.features.qualifications.title',
+      descriptionKey: 'home.features.qualifications.description',
+      path: '/qualifications',
+      requiredRoles: ['LogisticsOperator', 'Administrator']
+    },
+    {
+      icon: '🔧',
+      titleKey: 'home.features.resources.title',
+      descriptionKey: 'home.features.resources.description',
+      path: '/resources',
+      requiredRoles: ['LogisticsOperator', 'Administrator']
+    },
+    {
+      icon: '👷',
+      titleKey: 'home.features.staff.title',
+      descriptionKey: 'home.features.staff.description',
+      path: '/staff-members',
+      requiredRoles: ['LogisticsOperator', 'Administrator']
+    },
+    {
+      icon: '🛳️',
+      titleKey: 'home.features.vesselVisits.title',
+      descriptionKey: 'home.features.vesselVisits.description',
+      path: '/vessel-visits',
+      requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator']
+    }
+  ];
 
-  if (auth.isAuthenticated) {
-    console.log('User is authenticated');
-  } else {
-    console.log('User is not authenticated');
-  }
+  // Verifys if user has at least one of the required roles
+  const hasPermission = (requiredRoles: string[]) => {
+    if (!isAuthenticated) return false;
+    return requiredRoles.some(role => hasRole(role));
+  };
 
   return (
     <div className="home-page">
-      <h1>{t('home.title')}</h1>
+      <h1>{t('home.title', 'Welcome to Port Management System')}</h1>
       <p className="subtitle">
-        {t('home.subtitle')}
+        {t('home.subtitle', 'Comprehensive solution for managing port operations, vessels, staff, and resources')}
       </p>
 
       <div className="features">
-
-        <Link to="/vessel-types" className="feature-card">
-          <div className="feature-icon">🚢</div>
-          <h2>{t('home.features.vesselTypes.title')}</h2>
-          <p>{t('home.features.vesselTypes.description')}</p>
-        </Link>
-
-        <Link to="/vessels" className="feature-card">
-          <div className="feature-icon">⚓</div>
-          <h2>{t('home.features.vessels.title')}</h2>
-          <p>{t('home.features.vessels.description')}</p>
-        </Link>
-
-        <Link to="/vessel-visits" className="feature-card">
-          <div className="feature-icon">📅</div>
-          <h2>{t('home.features.vesselVisits.title')}</h2>
-          <p>{t('home.features.vesselVisits.description')}</p>
-        </Link>
-
-        <Link to="/docks" className="feature-card">
-          <div className="feature-icon">🏗️</div>
-          <h2>{t('home.features.docks.title')}</h2>
-          <p>{t('home.features.docks.description')}</p>
-        </Link>
-
-        <Link to="/storage-areas" className="feature-card">
-          <div className="feature-icon">📦</div>
-          <h2>{t('home.features.storage.title')}</h2>
-          <p>{t('home.features.storage.description')}</p>
-        </Link>
-
-        <Link to="/qualifications" className="feature-card">
-          <div className="feature-icon">🎓</div>
-          <h2>{t('home.features.qualifications.title')}</h2>
-          <p>{t('home.features.qualifications.description')}</p>
-        </Link>
-
-        <Link to="/staff-members" className="feature-card">
-          <div className="feature-icon">👷</div>
-          <h2>{t('home.features.staffMembers.title')}</h2>
-          <p>{t('home.features.staffMembers.description')}</p>
-        </Link>
-
-        <Link to="/resources" className="feature-card">
-          <div className="feature-icon">🔧</div>
-          <h2>{t('home.features.resources.title')}</h2>
-          <p>{t('home.features.resources.description')}</p>
-        </Link>
+        {features.map((feature, index) => {
+          const hasAccess = hasPermission(feature.requiredRoles);
+          
+          return hasAccess ? (
+            // link accessible
+            <Link
+              key={index}
+              to={feature.path}
+              className="feature-card"
+            >
+              <div className="feature-icon">{feature.icon}</div>
+              <h2>{t(feature.titleKey)}</h2>
+              <p>{t(feature.descriptionKey)}</p>
+            </Link>
+          ) : (
+            // link not accessible
+            <div
+              key={index}
+              className="feature-card feature-card-disabled"
+              title={t('home.noPermission', 'You do not have permission to access this feature')}
+            >
+              <div className="feature-icon-disabled">
+                <span className="feature-icon">{feature.icon}</span>
+                <span className="forbidden-icon">🚫</span>
+              </div>
+              <h2>{t(feature.titleKey)}</h2>
+              <p>{t(feature.descriptionKey)}</p>
+              <div className="permission-overlay">
+                <span className="lock-icon">🔒</span>
+                <span className="permission-text">
+                  {t('home.permissionRequired', 'Permission Required')}
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
