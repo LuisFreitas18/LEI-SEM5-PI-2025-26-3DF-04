@@ -10,7 +10,6 @@ namespace PortManagement.Controllers.StaffMembers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "LogisticsOperator,Administrator")] // 🔐 PROTEÇÃO POR ROLE
     public class StaffMembersController : ControllerBase
     {
         private readonly StaffMemberService _service;
@@ -21,6 +20,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpGet]
+        [Authorize(Roles = "LogisticsOperator,ShippingAgentRepresentative,PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<IEnumerable<StaffMemberDto>>> GetAll(
             [FromQuery] string id = null,
             [FromQuery] string name = null,
@@ -57,6 +57,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> GetById(string id)
         {
             var staff = await _service.GetByIdAsync(new StaffId(id));
@@ -67,6 +68,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpPost]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> Create(CreatingStaffMemberDto dto)
         {
             try
@@ -81,6 +83,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> Update(string id, EditingStaffMemberDto dto)
         {
             if (id != dto.Id)
@@ -101,6 +104,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpPatch("{id}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> Patch(string id, PatchingStaffMemberDto dto)
         {
             if (!string.IsNullOrWhiteSpace(dto.Id) && dto.Id != id)
@@ -121,6 +125,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpPost("{id}/qualifications/{qualificationCode}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> AddQualification(string id, string qualificationCode)
         {
             try
@@ -135,6 +140,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpDelete("{id}/qualifications/{qualificationCode}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult<StaffMemberDto>> RemoveQualification(string id, string qualificationCode)
         {
             try
@@ -149,6 +155,7 @@ namespace PortManagement.Controllers.StaffMembers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")] 
         public async Task<ActionResult> Delete(string id)
         {
             var deleted = await _service.DeleteAsync(new StaffId(id));

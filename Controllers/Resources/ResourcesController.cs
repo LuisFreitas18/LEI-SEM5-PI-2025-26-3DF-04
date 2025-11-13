@@ -9,7 +9,6 @@ namespace PortManagement.Controllers.Resources
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "LogisticsOperator,Administrator")]// Require authentication for all endpoints
     public class ResourcesController : ControllerBase
     {
         private readonly ResourceService _service;
@@ -22,6 +21,7 @@ namespace PortManagement.Controllers.Resources
         // GET: api/resources
         // Supports filtering by: ?search=text&kind=crane|truck&status=Active|Inactive|Maintenance
         [HttpGet]
+        [Authorize(Roles = "LogisticsOperator,ShippingAgentRepresentative,PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<IEnumerable<ResourceDto>>> GetAll(
             [FromQuery] string search = null,
             [FromQuery] string kind = null,
@@ -33,6 +33,7 @@ namespace PortManagement.Controllers.Resources
 
         // GET: api/resources/STS_CRANE_01
         [HttpGet("{code}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult<ResourceDto>> GetByCode(string code)
         {
             var resource = await _service.GetByCodeAsync(code);
@@ -47,6 +48,7 @@ namespace PortManagement.Controllers.Resources
 
         // POST: api/resources
         [HttpPost]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult<ResourceDto>> Create(CreatingResourceDto dto)
         {
             try
@@ -62,6 +64,7 @@ namespace PortManagement.Controllers.Resources
 
         // PUT: api/resources/STS_CRANE_01
         [HttpPut("{code}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult<ResourceDto>> Update(string code, CreatingResourceDto dto)
         {
             if (code != dto.Code)
@@ -89,6 +92,7 @@ namespace PortManagement.Controllers.Resources
 
         // PATCH: api/resources/STS_CRANE_01/deactivate
         [HttpPatch("{code}/deactivate")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult<ResourceDto>> Deactivate(string code)
         {
             try
@@ -110,6 +114,7 @@ namespace PortManagement.Controllers.Resources
 
         // PATCH: api/resources/STS_CRANE_01/activate
         [HttpPatch("{code}/activate")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult<ResourceDto>> Activate(string code)
         {
             try
@@ -131,6 +136,7 @@ namespace PortManagement.Controllers.Resources
 
         // DELETE: api/resources/STS_CRANE_01
         [HttpDelete("{code}")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
         public async Task<ActionResult> Delete(string code)
         {
             try

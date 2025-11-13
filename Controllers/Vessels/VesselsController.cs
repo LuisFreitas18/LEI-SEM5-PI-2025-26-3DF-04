@@ -15,7 +15,6 @@ namespace PortManagement.Controllers.Vessels
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
     public class VesselsController : ControllerBase
     {
         private readonly VesselService _service;
@@ -28,6 +27,7 @@ namespace PortManagement.Controllers.Vessels
         // GET: api/Vessels
         // Suporta filtros opcionais via query string (ex: ?imoNumber=vesselIMOnumber&name=vesselName&owner=vesselOwner)
         [HttpGet]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
         public async Task<ActionResult<IEnumerable<VesselDto>>> GetAll(
             [FromQuery] string imoNumber = null,
             [FromQuery] string name = null,
@@ -45,6 +45,7 @@ namespace PortManagement.Controllers.Vessels
 
         // GET: api/Vessels/5
         [HttpGet("{id}")]
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")]
         public async Task<ActionResult<VesselDto>> GetGetById(Guid id)
         {
             var cat = await _service.GetByIdAsync(new VesselId(id));
@@ -62,6 +63,7 @@ namespace PortManagement.Controllers.Vessels
 
         // POST: api/Vessels
         [HttpPost]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<VesselDto>> Create(CreatingVesselDto dto)
         {
             try
@@ -100,6 +102,7 @@ namespace PortManagement.Controllers.Vessels
 
         // PUT: api/Vessels/5
         [HttpPut("{id}")]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<VesselDto>> Update(Guid id, CreatingVesselDto dto)
         {
             try
@@ -137,6 +140,7 @@ namespace PortManagement.Controllers.Vessels
 
         // DELETE: api/Vessels/5
         [HttpDelete("{id}")]
+        [Authorize(Roles = "PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<VesselDto>> Delete(Guid id)
         {
             try

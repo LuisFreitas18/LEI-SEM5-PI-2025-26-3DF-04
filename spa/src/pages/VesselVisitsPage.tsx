@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { vesselVisitService } from '@/services';
-import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, VisitStatusEnum, Vessel, Dock, StaffMember, Resource } from '@/types/vesselVisit.types';
+import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, VisitStatusEnum, Vessel, Dock, StaffMember, Resource, CargoTypeEnum } from '@/types/vesselVisit.types';
 import { useAuth } from '@/contexts/AuthContext';
 import './VesselVisitsPage.css';
 
@@ -22,7 +22,7 @@ const VesselVisitsPage = () => {
   const isAdmin = hasRole('Administrator');
 
   const canCreate = isShippingAgent || isAdmin;
-  const canEdit = isShippingAgent || isAdmin;
+  const canEdit = isPortOfficer || isShippingAgent || isAdmin;
   const canApprove = isPortOfficer || isAdmin;
   const canReject = isPortOfficer || isAdmin;
   const canDelete = isPortOfficer || isAdmin;
@@ -44,6 +44,8 @@ const VesselVisitsPage = () => {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showStaffModal, setShowStaffModal] = useState(false);
   const [showResourcesModal, setShowResourcesModal] = useState(false);
+  const [showCargoLoadingModal, setShowCargoLoadingModal] = useState(false);
+  const [showCargoUnloadingModal, setShowCargoUnloadingModal] = useState(false);
   const [selectedVisit, setSelectedVisit] = useState<VesselVisit | null>(null);
   const [selectedDock, setSelectedDock] = useState<string>('');
   const [rejectionReason, setRejectionReason] = useState<string>('');
@@ -57,6 +59,15 @@ const VesselVisitsPage = () => {
     onlyDeleted: false,
     viewOrganizationVisits: false,
   });
+
+  // Cargo manifest state for modals
+  const [cargoManifestForm, setCargoManifestForm] = useState({
+    numberOfContainers: 0,
+    isDangerousCargo: false,
+    cargoType: CargoTypeEnum.General,
+    containerISO: [] as string[]
+  });
+  const [tempContainerISO, setTempContainerISO] = useState('');
 
   const [formData, setFormData] = useState<CreatingVesselVisitDto>({
     visitId: '',
@@ -87,25 +98,44 @@ const VesselVisitsPage = () => {
   });
 
   useEffect(() => {
-    const initializeRepresentative = async () => {
-      await loadShippingAgentRepresentatives();
-      await loadShippingAgentOrganizations();
-      const rep = await getShippingAgentRepresentativeFromSession();
-      if (rep?.id) {
-        setFormData(prev => ({
-          ...prev,
-          shippingAgentRepresentativeId: rep.id
-        }));
+    const initializeData = async () => {
+      try {
+        // ✅ Load dependencies first (in parallel)
+        await Promise.all([
+          loadVessels(),
+          loadDocks(),
+          loadStaffMembers(),
+          loadResources(),
+          loadShippingAgentRepresentatives(),
+          loadShippingAgentOrganizations()
+        ]);
+
+        await loadVesselVisits();
+      } catch (err) {
+        console.error('❌ Error loading initial data:', err);
+        setError('Failed to load initial data');
       }
     };
     
-    loadVesselVisits();
-    loadVessels();
-    loadDocks();
-    loadStaffMembers();
-    loadResources();
-    initializeRepresentative();
+    initializeData();
   }, []);
+
+  // Separate effect to initialize representative after data is loaded
+  useEffect(() => {
+    const initializeRepresentative = async () => {
+      if (shippingAgentRepresentatives.length > 0 && user?.profile?.email) {
+        const rep = await getShippingAgentRepresentativeFromSession();
+        if (rep?.id) {
+          setFormData(prev => ({
+            ...prev,
+            shippingAgentRepresentativeId: rep.id
+          }));
+        }
+      }
+    };
+
+    initializeRepresentative();
+  }, [shippingAgentRepresentatives, user?.profile?.email]);
 
   const loadVesselVisits = async (filters?: any) => {
     try {
@@ -190,22 +220,30 @@ const VesselVisitsPage = () => {
         return null;
       }
 
-      // Search for existing representative
-      const representative = shippingAgentRepresentatives.find(
-        (rep: any) => {
-          const repId = typeof rep.id === 'object' && rep.id?.value ? rep.id.value : rep.id;
-          const repEmail = typeof rep.email === 'object' && rep.email?.value ? rep.email.value : rep.email;
-          return repId === user.profile.email || repEmail === user.profile.email;
-        }
-      );
-
-      if (representative) {
-        console.log('✅ Shipping agent representative found:', representative);
-        return representative;
+      // Check if representatives are loaded
+      if (!shippingAgentRepresentatives || shippingAgentRepresentatives.length === 0) {
+        console.warn('⚠️ Representatives not loaded yet, skipping search');
+        return null;
       }
 
-      // Representative not found - attempt to create
-      setError('You are not registered as a Representative within a Organization.');
+      // Search for existing representative
+      let repIdGotFromEmail = null;
+
+      for (const rep of shippingAgentRepresentatives) {
+        if (rep.email === user.profile.email) {
+          repIdGotFromEmail = rep.id;
+          break;
+        }
+      }
+
+      if (repIdGotFromEmail) {
+        console.log('✅ Shipping agent representative found:', repIdGotFromEmail, user.profile.email);
+        return repIdGotFromEmail;
+      }
+
+      // Representative not found
+      console.warn('⚠️ Representative not found for email:', user.profile.email);
+      setError('You are not registered as a Representative within an Organization.');
       
       /*
       console.warn('⚠️ No shipping agent representative found for user:', user.profile.email);
@@ -241,6 +279,12 @@ const VesselVisitsPage = () => {
     try {
       if (!shippingAgentRepresentativeId || shippingAgentRepresentativeId.trim() === '') {
         console.warn('⚠️ Invalid representative ID provided');
+        return null;
+      }
+
+      // ✅ Check if organizations are loaded
+      if (!shippingAgentOrganizations || shippingAgentOrganizations.length === 0) {
+        console.warn('⚠️ Organizations not loaded yet, skipping search');
         return null;
       }
 
@@ -699,6 +743,180 @@ const VesselVisitsPage = () => {
     }
   };
 
+  // Cargo Manifest Handlers
+  const openCargoLoadingModal = () => {
+    const currentData = editingVisit ? updateFormData : formData;
+    const cargoData = currentData.cargoManifestLoading;
+    
+    // Handle both array format [cargo] and object format cargo
+    let existingCargo = null;
+    if (Array.isArray(cargoData) && cargoData.length > 0) {
+      existingCargo = cargoData[0];
+    } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
+      existingCargo = cargoData;
+    }
+    
+    if (existingCargo && typeof existingCargo === 'object') {
+      const cargo = existingCargo as any;
+      console.log('📦 Loading existing cargo into modal:', cargo);
+      setCargoManifestForm({
+        numberOfContainers: cargo.numberOfContainers || 0,
+        isDangerousCargo: cargo.isDangerousCargo || false,
+        cargoType: cargo.cargoType || CargoTypeEnum.General,
+        containerISO: cargo.containerISO || []
+      });
+    } else {
+      console.log('📦 No existing cargo found, using defaults');
+      setCargoManifestForm({
+        numberOfContainers: 0,
+        isDangerousCargo: false,
+        cargoType: CargoTypeEnum.General,
+        containerISO: []
+      });
+    }
+    setTempContainerISO('');
+    setShowCargoLoadingModal(true);
+  };
+
+  const openCargoUnloadingModal = () => {
+    const currentData = editingVisit ? updateFormData : formData;
+    const cargoData = currentData.cargoManifestUnloading;
+    
+    // Handle both array format [cargo] and object format cargo
+    let existingCargo = null;
+    if (Array.isArray(cargoData) && cargoData.length > 0) {
+      existingCargo = cargoData[0];
+    } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
+      existingCargo = cargoData;
+    }
+    
+    if (existingCargo && typeof existingCargo === 'object') {
+      const cargo = existingCargo as any;
+      console.log('📤 Loading existing cargo into modal:', cargo);
+      setCargoManifestForm({
+        numberOfContainers: cargo.numberOfContainers || 0,
+        isDangerousCargo: cargo.isDangerousCargo || false,
+        cargoType: cargo.cargoType || CargoTypeEnum.General,
+        containerISO: cargo.containerISO || []
+      });
+    } else {
+      console.log('📤 No existing cargo found, using defaults');
+      setCargoManifestForm({
+        numberOfContainers: 0,
+        isDangerousCargo: false,
+        cargoType: CargoTypeEnum.General,
+        containerISO: []
+      });
+    }
+    setTempContainerISO('');
+    setShowCargoUnloadingModal(true);
+  };
+
+  const handleAddContainerISO = () => {
+    if (tempContainerISO.trim()) {
+      setCargoManifestForm(prev => ({
+        ...prev,
+        containerISO: [...prev.containerISO, tempContainerISO.trim()]
+      }));
+      setTempContainerISO('');
+    }
+  };
+
+  const handleRemoveContainerISO = (index: number) => {
+    setCargoManifestForm(prev => ({
+      ...prev,
+      containerISO: prev.containerISO.filter((_, idx) => idx !== index)
+    }));
+  };
+
+  const handleSaveCargoLoading = () => {
+    if (cargoManifestForm.numberOfContainers <= 0) {
+      setError('Number of containers must be greater than 0');
+      return;
+    }
+    if (cargoManifestForm.containerISO.length === 0) {
+      setError('At least one container ISO code is required');
+      return;
+    }
+    if (cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) {
+      setError(`Number of containers (${cargoManifestForm.numberOfContainers}) must be equal or greater than container ISO codes added (${cargoManifestForm.containerISO.length})`);
+      return;
+    }
+
+    const cargoData = [cargoManifestForm as any];
+    
+    if (editingVisit) {
+      setUpdateFormData(prev => ({
+        ...prev,
+        cargoManifestLoading: cargoData
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        cargoManifestLoading: cargoData
+      }));
+    }
+    
+    setShowCargoLoadingModal(false);
+    setSuccessMessage('Cargo loading manifest saved successfully');
+  };
+
+  const handleSaveCargoUnloading = () => {
+    if (cargoManifestForm.numberOfContainers <= 0) {
+      setError('Number of containers must be greater than 0');
+      return;
+    }
+    if (cargoManifestForm.containerISO.length === 0) {
+      setError('At least one container ISO code is required');
+      return;
+    }
+    if (cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) {
+      setError(`Number of containers (${cargoManifestForm.numberOfContainers}) must be equal or greater than container ISO codes added (${cargoManifestForm.containerISO.length})`);
+      return;
+    }
+
+    const cargoData = [cargoManifestForm as any];
+    
+    if (editingVisit) {
+      setUpdateFormData(prev => ({
+        ...prev,
+        cargoManifestUnloading: cargoData
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        cargoManifestUnloading: cargoData
+      }));
+    }
+    
+    setShowCargoUnloadingModal(false);
+    setSuccessMessage('Cargo unloading manifest saved successfully');
+  };
+
+  const handleClearCargoLoading = () => {
+    // Reset form to initial state without closing modal
+    setCargoManifestForm({
+      numberOfContainers: 0,
+      isDangerousCargo: false,
+      cargoType: CargoTypeEnum.General,
+      containerISO: []
+    });
+    setTempContainerISO('');
+    setSuccessMessage('Cargo loading manifest fields cleared');
+  };
+
+  const handleClearCargoUnloading = () => {
+    // Reset form to initial state without closing modal
+    setCargoManifestForm({
+      numberOfContainers: 0,
+      isDangerousCargo: false,
+      cargoType: CargoTypeEnum.General,
+      containerISO: []
+    });
+    setTempContainerISO('');
+    setSuccessMessage('Cargo unloading manifest fields cleared');
+  };
+
   if (loading) {
     return <div className="loading">Loading vessel visits...</div>;
   }
@@ -994,6 +1212,97 @@ const VesselVisitsPage = () => {
                   </button>
                 </div>
                 <small className="field-hint">Assign resources to this visit</small>
+              </div>
+            </div>
+
+            {/* Cargo Manifests Row */}
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="cargoLoading">Cargo Loading (Optional)</label>
+                <div className="list-input-container">
+                  <div className="list-display">
+                    <span className={
+                      editingVisit
+                        ? ((!updateFormData.cargoManifestLoading || (Array.isArray(updateFormData.cargoManifestLoading) && updateFormData.cargoManifestLoading.length === 0)) ? 'placeholder-text' : 'count-text')
+                        : ((!formData.cargoManifestLoading || (Array.isArray(formData.cargoManifestLoading) && formData.cargoManifestLoading.length === 0)) ? 'placeholder-text' : 'count-text')
+                    }>
+                      {(() => {
+                        const currentData = editingVisit ? updateFormData : formData;
+                        const cargoData = currentData.cargoManifestLoading;
+                        
+                        // Handle both array format [cargo] and object format cargo
+                        let cargo = null;
+                        if (Array.isArray(cargoData) && cargoData.length > 0) {
+                          cargo = cargoData[0];
+                        } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
+                          cargo = cargoData;
+                        }
+                        
+                        if (cargo && typeof cargo === 'object') {
+                          const c = cargo as any;
+                          const containers = c.numberOfContainers || 0;
+                          const type = c.cargoType || 'Unknown';
+                          const isDangerous = c.isDangerousCargo ? '⚠️' : '';
+                          const isoCount = c.containerISO?.length || 0;
+                          return `📦 ${containers} containers • ${type} ${isDangerous} • ${isoCount} ISO codes`;
+                        }
+                        return 'No cargo to load';
+                      })()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-small"
+                    onClick={openCargoLoadingModal}
+                  >
+                    Configure Loading
+                  </button>
+                </div>
+                <small className="field-hint">Configure cargo manifest for loading operations</small>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="cargoUnloading">Cargo Unloading (Optional)</label>
+                <div className="list-input-container">
+                  <div className="list-display">
+                    <span className={
+                      editingVisit
+                        ? ((!updateFormData.cargoManifestUnloading || (Array.isArray(updateFormData.cargoManifestUnloading) && updateFormData.cargoManifestUnloading.length === 0)) ? 'placeholder-text' : 'count-text')
+                        : ((!formData.cargoManifestUnloading || (Array.isArray(formData.cargoManifestUnloading) && formData.cargoManifestUnloading.length === 0)) ? 'placeholder-text' : 'count-text')
+                    }>
+                      {(() => {
+                        const currentData = editingVisit ? updateFormData : formData;
+                        const cargoData = currentData.cargoManifestUnloading;
+                        
+                        // Handle both array format [cargo] and object format cargo
+                        let cargo = null;
+                        if (Array.isArray(cargoData) && cargoData.length > 0) {
+                          cargo = cargoData[0];
+                        } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
+                          cargo = cargoData;
+                        }
+                        
+                        if (cargo && typeof cargo === 'object') {
+                          const c = cargo as any;
+                          const containers = c.numberOfContainers || 0;
+                          const type = c.cargoType || 'Unknown';
+                          const isDangerous = c.isDangerousCargo ? '⚠️' : '';
+                          const isoCount = c.containerISO?.length || 0;
+                          return `📤 ${containers} containers • ${type} ${isDangerous} • ${isoCount} ISO codes`;
+                        }
+                        return 'No cargo to unload';
+                      })()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-small"
+                    onClick={openCargoUnloadingModal}
+                  >
+                    Configure Unloading
+                  </button>
+                </div>
+                <small className="field-hint">Configure cargo manifest for unloading operations</small>
               </div>
             </div>
 
@@ -1562,6 +1871,294 @@ const VesselVisitsPage = () => {
                 Confirm Rejection
               </button>
               <button className="btn-secondary" onClick={() => setShowRejectModal(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cargo Loading Modal */}
+      {showCargoLoadingModal && (
+        <div className="modal-overlay" onClick={() => setShowCargoLoadingModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <h3>📦 Configure Cargo Loading Manifest</h3>
+
+            <div className="form-group">
+              <label htmlFor="numberOfContainers">Number of Containers *</label>
+              <input
+                type="number"
+                id="numberOfContainers"
+                min="1"
+                value={cargoManifestForm.numberOfContainers || ''}
+                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, numberOfContainers: parseInt(e.target.value) || 0 }))}
+                placeholder="e.g., 50"
+                required
+                style={{
+                  borderColor: cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length 
+                    ? '#f44336' 
+                    : undefined
+                }}
+              />
+              {cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length && (
+                <small style={{ color: '#f44336', fontWeight: 'bold', marginTop: '0.5rem', display: 'block' }}>
+                  ⚠️ Number of containers ({cargoManifestForm.numberOfContainers}) must be ≥ container ISO codes added ({cargoManifestForm.containerISO.length})
+                </small>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="cargoType">Cargo Type *</label>
+              <select
+                id="cargoType"
+                value={cargoManifestForm.cargoType}
+                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, cargoType: e.target.value as CargoTypeEnum }))}
+                required
+              >
+                <option value={CargoTypeEnum.General}>General</option>
+                <option value={CargoTypeEnum.Refrigerated}>Refrigerated</option>
+                <option value={CargoTypeEnum.Hazardous}>Hazardous</option>
+                <option value={CargoTypeEnum.Oversized}>Oversized</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>
+                <input
+                  style={{ margin: '1rem 0rem 1rem 0.5rem' }}
+                  type="checkbox"
+                  checked={cargoManifestForm.isDangerousCargo}
+                  onChange={(e) => setCargoManifestForm(prev => ({ ...prev, isDangerousCargo: e.target.checked }))}
+                />
+                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ Dangerous Cargo</span>
+              </label>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="containerISO">Container ISO Codes *</label>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                <input
+                  type="text"
+                  id="containerISO"
+                  value={tempContainerISO}
+                  onChange={(e) => setTempContainerISO(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddContainerISO())}
+                  placeholder="e.g., MSCU1234567"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="btn-small"
+                  onClick={handleAddContainerISO}
+                >
+                  Add
+                </button>
+              </div>
+              
+              {cargoManifestForm.containerISO.length > 0 && (
+                <div style={{ 
+                  maxHeight: '200px', 
+                  overflowY: 'auto', 
+                  border: '2px solid var(--input-border)', 
+                  borderRadius: '8px', 
+                  padding: '0.5rem',
+                  background: 'var(--input-bg)'
+                }}>
+                  {cargoManifestForm.containerISO.map((iso, idx) => (
+                    <div 
+                      key={idx} 
+                      style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        padding: '0.5rem',
+                        marginBottom: '0.25rem',
+                        background: 'rgba(66, 153, 225, 0.1)',
+                        borderRadius: '6px'
+                      }}
+                    >
+                      <span>#{idx + 1}: {iso}</span>
+                      <button
+                        type="button"
+                        className="btn-small btn-danger"
+                        onClick={() => handleRemoveContainerISO(idx)}
+                        style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem' }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <small className="field-hint">
+                Total containers added: {cargoManifestForm.containerISO.length} / {cargoManifestForm.numberOfContainers}
+              </small>
+            </div>
+
+            <div className="modal-actions">
+              <button 
+                className="btn-primary" 
+                onClick={handleSaveCargoLoading}
+                disabled={
+                  cargoManifestForm.numberOfContainers <= 0 || 
+                  cargoManifestForm.containerISO.length === 0 || 
+                  cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length
+                }
+                style={{
+                  opacity: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 0.5 : 1,
+                  cursor: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Save Loading Manifest
+              </button>
+              <button className="btn-danger" onClick={handleClearCargoLoading}>
+                Clear Manifest
+              </button>
+              <button className="btn-secondary" onClick={() => setShowCargoLoadingModal(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cargo Unloading Modal */}
+      {showCargoUnloadingModal && (
+        <div className="modal-overlay" onClick={() => setShowCargoUnloadingModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <h3>📤 Configure Cargo Unloading Manifest</h3>
+
+            <div className="form-group">
+              <label htmlFor="numberOfContainersUnload">Number of Containers *</label>
+              <input
+                type="number"
+                id="numberOfContainersUnload"
+                min="1"
+                value={cargoManifestForm.numberOfContainers || ''}
+                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, numberOfContainers: parseInt(e.target.value) || 0 }))}
+                placeholder="e.g., 30"
+                required
+                style={{
+                  borderColor: cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length 
+                    ? '#f44336' 
+                    : undefined
+                }}
+              />
+              {cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length && (
+                <small style={{ color: '#f44336', fontWeight: 'bold', marginTop: '0.5rem', display: 'block' }}>
+                  ⚠️ Number of containers ({cargoManifestForm.numberOfContainers}) must be ≥ container ISO codes added ({cargoManifestForm.containerISO.length})
+                </small>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="cargoTypeUnload">Cargo Type *</label>
+              <select
+                id="cargoTypeUnload"
+                value={cargoManifestForm.cargoType}
+                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, cargoType: e.target.value as CargoTypeEnum }))}
+                required
+              >
+                <option value={CargoTypeEnum.General}>General</option>
+                <option value={CargoTypeEnum.Refrigerated}>Refrigerated</option>
+                <option value={CargoTypeEnum.Hazardous}>Hazardous</option>
+                <option value={CargoTypeEnum.Oversized}>Oversized</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>
+                <input
+                  style={{ margin: '1rem 0rem 1rem 0.5rem' }}
+                  type="checkbox"
+                  checked={cargoManifestForm.isDangerousCargo}
+                  onChange={(e) => setCargoManifestForm(prev => ({ ...prev, isDangerousCargo: e.target.checked }))}
+                />
+                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ Dangerous Cargo</span>
+              </label>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="containerISOUnload">Container ISO Codes *</label>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+                <input
+                  type="text"
+                  id="containerISOUnload"
+                  value={tempContainerISO}
+                  onChange={(e) => setTempContainerISO(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddContainerISO())}
+                  placeholder="e.g., MSCU9876543"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="btn-small"
+                  onClick={handleAddContainerISO}
+                >
+                  Add
+                </button>
+              </div>
+              
+              {cargoManifestForm.containerISO.length > 0 && (
+                <div style={{ 
+                  maxHeight: '200px', 
+                  overflowY: 'auto', 
+                  border: '2px solid var(--input-border)', 
+                  borderRadius: '8px', 
+                  padding: '0.5rem',
+                  background: 'var(--input-bg)'
+                }}>
+                  {cargoManifestForm.containerISO.map((iso, idx) => (
+                    <div 
+                      key={idx} 
+                      style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        padding: '0.5rem',
+                        marginBottom: '0.25rem',
+                        background: 'rgba(66, 153, 225, 0.1)',
+                        borderRadius: '6px'
+                      }}
+                    >
+                      <span>#{idx + 1}: {iso}</span>
+                      <button
+                        type="button"
+                        className="btn-small btn-danger"
+                        onClick={() => handleRemoveContainerISO(idx)}
+                        style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem' }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <small className="field-hint">
+                Total containers added: {cargoManifestForm.containerISO.length} / {cargoManifestForm.numberOfContainers}
+              </small>
+            </div>
+
+            <div className="modal-actions">
+              <button 
+                className="btn-primary" 
+                onClick={handleSaveCargoUnloading}
+                disabled={
+                  cargoManifestForm.numberOfContainers <= 0 || 
+                  cargoManifestForm.containerISO.length === 0 || 
+                  cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length
+                }
+                style={{
+                  opacity: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 0.5 : 1,
+                  cursor: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Save Unloading Manifest
+              </button>
+              <button className="btn-danger" onClick={handleClearCargoUnloading}>
+                Clear Manifest
+              </button>
+              <button className="btn-secondary" onClick={() => setShowCargoUnloadingModal(false)}>
                 Cancel
               </button>
             </div>
