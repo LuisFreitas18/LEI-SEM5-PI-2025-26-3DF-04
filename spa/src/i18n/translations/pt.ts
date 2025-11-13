@@ -11,6 +11,7 @@ export const pt = {
       staffMembers: 'Membros do Staff',
       resources: 'Recursos',
       scheduling: 'Agendamento',
+      port3DView: '🌊 Vista 3D',
       login: 'Entrar',
       logout: 'Sair',
     },

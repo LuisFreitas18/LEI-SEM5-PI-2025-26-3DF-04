@@ -11,6 +11,7 @@ export const en = {
       staff: 'Staff Members',
       resources: 'Resources',
       scheduling: 'Scheduling',
+      port3DView: '🌊 3D View',
       login: 'Login',
       logout: 'Logout',
     },
