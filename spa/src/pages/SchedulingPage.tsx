@@ -137,7 +137,7 @@ const SchedulingPage = () => {
   return (
     <div className="scheduling-page">
       <div className="page-header">
-        <h1>🚢 Vessel Scheduling</h1>
+        <h1>⌚ Vessel Scheduling</h1>
         <p>Optimize vessel unloading/loading operations using AI algorithms</p>
       </div>
 

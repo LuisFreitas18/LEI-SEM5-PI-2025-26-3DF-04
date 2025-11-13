@@ -216,7 +216,12 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             var filtered = allVesselVisits;
 
             if (!string.IsNullOrWhiteSpace(vesselId))
-                filtered = filtered.FindAll(v => v.VesselId != null);
+            {
+                if (Guid.TryParse(vesselId, out Guid vesselGuid))
+                {
+                    filtered = filtered.FindAll(v => v.VesselId != null && v.VesselId.AsGuid() == vesselGuid);
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(status))
                 filtered = filtered.FindAll(v => v.VisitStatus.ToString().Equals(status, StringComparison.OrdinalIgnoreCase));
@@ -233,9 +238,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             return MapToDtoList(filtered);
         }
 
-        public async Task<List<VesselVisitDto>> GetAllFromMyShippingAgentOrganizationAsync(ShippingAgentRepresentativeId shippingAgentId)
+        public async Task<List<VesselVisitDto>> GetAllFromMyShippingAgentOrganizationAsync(ShippingAgentRepresentativeId shippingAgentId, bool includeDeleted, string vesselId, string status, string shippingAgentRepresentativeId, DateTime? eta, DateTime? etd)
         {
-            var allVesselVisits = await this._repo.GetAllAsync();
+            var allVesselVisits = includeDeleted ? await this._repo.GetAllIncludingDeletedAsync() : await this._repo.GetAllAsync();
 
             var shippingAgentOrganization = await this._shippingAgentOrganizationRepo.GetByRepresentativeIdAsync(shippingAgentId);
 
@@ -254,6 +259,27 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             var filtered = allVesselVisits.FindAll(vv =>
                 shippingAgentsFromSameOrganization.Exists(sa => sa.Id.Equals(vv.ShippingAgentRepresentativeId))
             );
+
+            // Apply filters
+            if (!string.IsNullOrWhiteSpace(vesselId))
+            {
+                if (Guid.TryParse(vesselId, out Guid vesselGuid))
+                {
+                    filtered = filtered.FindAll(v => v.VesselId != null && v.VesselId.AsGuid() == vesselGuid);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+                filtered = filtered.FindAll(v => v.VisitStatus.ToString().Equals(status, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(shippingAgentRepresentativeId))
+                filtered = filtered.FindAll(v => v.ShippingAgentRepresentativeId != null && v.ShippingAgentRepresentativeId.AsGuid().ToString() == shippingAgentRepresentativeId);
+
+            if (eta.HasValue)
+                filtered = filtered.FindAll(v => v.ETA.Date == eta.Value.Date);
+
+            if (etd.HasValue)
+                filtered = filtered.FindAll(v => v.ETD.Date == etd.Value.Date);
 
             return MapToDtoList(filtered);
         }
@@ -275,7 +301,9 @@ namespace PortManagement.Domain.Vessels.VesselVisits
                 Dock = v.Dock,
                 StaffMembers = v.StaffMembers,
                 Resources = v.Resources,
-                ShippingAgentRepresentative = v.ShippingAgentRepresentative
+                ShippingAgentRepresentative = v.ShippingAgentRepresentative,
+                IsDeleted = v.IsDeleted,
+                DeletedAt = v.DeletedAt
             };
         }
 

@@ -32,43 +32,47 @@ export const en = {
       done: 'Done',
     },
     // Home Page
-    "home": {
-      "title": "Welcome to Port Management System",
-      "subtitle": "Comprehensive solution for managing port operations, vessels, staff, and resources",
-      "noPermission": "You do not have permission to access this feature",
-      "permissionRequired": "Permission Required",
-      "features": {
-        "vesselTypes": {
-          "title": "Vessel Types",
-          "description": "Manage different types of vessels and their specifications"
+    home: {
+      title: "Welcome to Port Management System",
+      subtitle: "Comprehensive solution for managing port operations, vessels, staff, and resources",
+      noPermission: "You do not have permission to access this feature",
+      permissionRequired: "Permission Required",
+      features: {
+        vesselTypes: {
+          title: "Vessel Types",
+          description: "Manage different types of vessels and their specifications"
         },
-        "vessels": {
-          "title": "Vessels",
-          "description": "Register and manage vessel information"
+        vessels: {
+          title: "Vessels",
+          description: "Register and manage vessel information"
         },
-        "docks": {
-          "title": "Docks",
-          "description": "Manage port docks and berths"
+        docks: {
+          title: "Docks",
+          description: "Manage port docks and berths"
         },
-        "storage": {
-          "title": "Storage Areas",
-          "description": "Manage cargo storage areas and capacity"
+        storage: {
+          title: "Storage Areas",
+          description: "Manage cargo storage areas and capacity"
         },
-        "qualifications": {
-          "title": "Qualifications",
-          "description": "Manage staff qualifications and certifications"
+        qualifications: {
+          title: "Qualifications",
+          description: "Manage staff qualifications and certifications"
         },
-        "resources": {
-          "title": "Resources",
-          "description": "Manage port equipment and resources"
+        resources: {
+          title: "Resources",
+          description: "Manage port equipment and resources"
         },
-        "staff": {
-          "title": "Staff Members",
-          "description": "Manage port staff and their assignments"
+        staff: {
+          title: "Staff Members",
+          description: "Manage port staff and their assignments"
         },
-        "vesselVisits": {
-          "title": "Vessel Visits",
-          "description": "Manage vessel visits and schedules"
+        vesselVisits: {
+          title: "Vessel Visits",
+          description: "Manage vessel visits and schedules"
+        },
+        scheduling: {
+          title: "Scheduling",
+          description: "Optimize vessel loading/unloading operations using AI algorithms"
         }
       }
     },

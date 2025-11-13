@@ -27,6 +27,13 @@ const HomePage = () => {
       requiredRoles: ['PortAuthorityOfficer', 'Administrator']
     },
     {
+      icon: '📅',
+      titleKey: 'home.features.vesselVisits.title',
+      descriptionKey: 'home.features.vesselVisits.description',
+      path: '/vessel-visits',
+      requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator']
+    },
+    {
       icon: '🏗️',
       titleKey: 'home.features.docks.title',
       descriptionKey: 'home.features.docks.description',
@@ -62,11 +69,11 @@ const HomePage = () => {
       requiredRoles: ['LogisticsOperator', 'Administrator']
     },
     {
-      icon: '🛳️',
-      titleKey: 'home.features.vesselVisits.title',
-      descriptionKey: 'home.features.vesselVisits.description',
-      path: '/vessel-visits',
-      requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator']
+      icon: '⌚',
+      titleKey: 'home.features.scheduling.title',
+      descriptionKey: 'home.features.scheduling.description',
+      path: '/scheduling',
+      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
     }
   ];
 

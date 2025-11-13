@@ -32,43 +32,47 @@ export const pt = {
       done: 'Concluído',
     },
     // Home Page
-    "home": {
-      "title": "Bem-vindo ao Sistema de Gestão Portuária",
-      "subtitle": "Solução abrangente para gerir operações portuárias, embarcações, pessoal e recursos",
-      "noPermission": "Não tem permissão para aceder a esta funcionalidade",
-      "permissionRequired": "Permissão Necessária",
-      "features": {
-        "vesselTypes": {
-          "title": "Tipos de Embarcações",
-          "description": "Gerir diferentes tipos de embarcações e suas especificações"
+    home: {
+      title: "Bem-vindo ao Sistema de Gestão Portuária",
+      subtitle: "Solução abrangente para gerir operações portuárias, embarcações, pessoal e recursos",
+      noPermission: "Não tem permissão para aceder a esta funcionalidade",
+      permissionRequired: "Permissão Necessária",
+      features: {
+        vesselTypes: {
+          title: "Tipos de Embarcações",
+          description: "Gerir diferentes tipos de embarcações e suas especificações"
         },
-        "vessels": {
-          "title": "Embarcações",
-          "description": "Registar e gerir informações de embarcações"
+        vessels: {
+          title: "Embarcações",
+          description: "Registar e gerir informações de embarcações"
         },
-        "docks": {
-          "title": "Docas",
-          "description": "Gerir docas e berços do porto"
+        docks: {
+          title: "Docas",
+          description: "Gerir docas e berços do porto"
         },
-        "storage": {
-          "title": "Áreas de Armazenamento",
-          "description": "Gerir áreas de armazenamento de carga e capacidade"
+        storage: {
+          title: "Áreas de Armazenamento",
+          description: "Gerir áreas de armazenamento de carga e capacidade"
         },
-        "qualifications": {
-          "title": "Qualificações",
-          "description": "Gerir qualificações e certificações do pessoal"
+        qualifications: {
+          title: "Qualificações",
+          description: "Gerir qualificações e certificações do pessoal"
         },
-        "resources": {
-          "title": "Recursos",
-          "description": "Gerir equipamentos e recursos do porto"
+        resources: {
+          title: "Recursos",
+          description: "Gerir equipamentos e recursos do porto"
         },
-        "staff": {
-          "title": "Membros da Equipa",
-          "description": "Gerir pessoal do porto e suas atribuições"
+        staff: {
+          title: "Membros da Equipa",
+          description: "Gerir pessoal do porto e suas atribuições"
         },
-        "vesselVisits": {
-          "title": "Visitas de Embarcações",
-          "description": "Gerir visitas e horários de embarcações"
+        vesselVisits: {
+          title: "Visitas de Embarcações",
+          description: "Gerir visitas e horários de embarcações"
+        },
+        scheduling: {
+          title: "Agendamento",
+          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos de IA"
         }
       }
     },

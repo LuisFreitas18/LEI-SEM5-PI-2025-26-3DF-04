@@ -1,5 +1,3 @@
-/* VesselVisitsPage.css - Based on StorageAreasPage.css with enhancements */
-
 .vessel-visits-page {
   padding: 2rem;
   background-color: var(--bg-primary);
@@ -329,6 +327,30 @@ button:disabled:hover {
   font-style: italic;
 }
 
+/* Checkbox Styles */
+.checkbox-disabled {
+  opacity: 0.4;
+  cursor: not-allowed !important;
+}
+
+.filter-group label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.filter-group input[type="checkbox"] {
+  width: auto;
+  margin-right: 0.5rem;
+  cursor: pointer;
+  transform: scale(1.2);
+}
+
+.filter-group input[type="checkbox"]:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.4;
+}
+
 .form-actions {
   display: flex;
   gap: 1rem;
@@ -367,44 +389,768 @@ button:disabled:hover {
   font-weight: 600;
 }
 
-/* Table */
-.vessel-visits-table {
+/* Vessel Visits Grid */
+.vessel-visits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.visit-card {
   background: var(--card-bg);
-  border-radius: 8px;
-  box-shadow: 0 2px 4px var(--shadow);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px var(--shadow);
   overflow: hidden;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  animation: fadeIn 0.5s ease;
 }
 
-.vessel-visits-table table {
-  width: 100%;
-  border-collapse: collapse;
+.visit-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
-.vessel-visits-table th {
-  background-color: var(--header-bg);
+.visit-card.inprogress {
+  border-color: #2196F3;
+}
+
+.visit-card.approved {
+  border-color: #4CAF50;
+}
+
+.visit-card.rejected {
+  border-color: #f44336;
+  opacity: 0.9;
+}
+
+/* Deleted/Removed Visit Styling */
+.visit-card.deleted-visit {
+  opacity: 0.5;
+  filter: grayscale(70%);
+  border-color: #757575 !important;
+  background: rgba(117, 117, 117, 0.1) !important;
+}
+
+.visit-card.deleted-visit:hover {
+  opacity: 0.65;
+  transform: translateY(-2px);
+}
+
+.visit-card.deleted-visit .card-header {
+  background: linear-gradient(135deg, #616161 0%, #424242 100%) !important;
+}
+
+.visit-card.deleted-visit .visit-avatar {
+  background: linear-gradient(135deg, #757575 0%, #616161 100%) !important;
+}
+
+.visit-card.deleted-visit .card-body {
+  background: rgba(117, 117, 117, 0.05) !important;
+}
+
+/* Card Header */
+.visit-card .card-header {
+  background: linear-gradient(135deg, var(--header-bg) 0%, #2c5282 100%);
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.visit-avatar {
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(135deg, #4299e1 0%, #2b6cb0 100%);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.visit-details {
+  padding-top: 0.5rem;
+}
+
+.visit-card .card-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
   color: var(--header-text);
-  padding: 1rem;
-  text-align: left;
+  flex: 1;
   font-weight: 600;
+}
+
+.visit-card .card-header p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.status-badge {
+  padding: 0.35rem 0.75rem;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.status-badge.inprogress {
+  background-color: #2196F3;
+  color: white;
+}
+
+.status-badge.approved {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.status-badge.rejected {
+  background-color: #f44336;
+  color: white;
+}
+
+/* Card Body */
+.visit-card .card-body {
+  padding: 1.25rem;
+  background: var(--card-bg);
+}
+
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.65rem;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.info-row:hover {
+  background: rgba(66, 153, 225, 0.08);
+  transform: translateX(4px);
+}
+
+.info-icon {
+  font-size: 1.2rem;
+  min-width: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+.info-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.info-content label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.15rem;
+}
+
+.info-content > span {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+/* Compact List for Staff & Resources */
+.compact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.compact-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  background: linear-gradient(135deg, rgba(66, 153, 225, 0.15) 0%, rgba(49, 130, 206, 0.15) 100%);
+  border: 1px solid rgba(66, 153, 225, 0.3);
+  border-radius: 12px;
+  font-size: 0.8rem;
+  color: #4299e1;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.compact-item:hover {
+  background: linear-gradient(135deg, rgba(66, 153, 225, 0.25) 0%, rgba(49, 130, 206, 0.25) 100%);
+  border-color: rgba(66, 153, 225, 0.5);
+  transform: translateY(-1px);
+}
+
+.empty-value {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.info-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.info-value {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.info-value.highlight {
+  color: #4299e1;
+  font-weight: 600;
+}
+
+.info-value.warning {
+  color: #f44336;
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* Expandable Tooltips */
+.info-row.expandable {
+  cursor: help;
+  position: relative;
+}
+
+.info-row.expandable .hover-expand {
+  font-size: 0.75rem;
+  color: #4299e1;
+  font-style: italic;
+  margin-top: 0.25rem;
+  display: block;
+}
+
+.expand-tooltip {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 1rem;
+  background: white;
+  border: 2px solid #4299e1;
+  border-radius: 12px;
+  padding: 1.25rem;
+  min-width: 320px;
+  max-width: 450px;
+  max-height: 400px;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-10px);
+  transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+  color: #2d3748;
+}
+
+.info-row.expandable:hover .expand-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(0) !important;
+  pointer-events: auto !important;
+}
+
+.expand-tooltip:hover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(0) !important;
+  pointer-events: auto !important;
+}
+
+/* Tooltip items styling */
+.expand-tooltip .tooltip-item {
+  padding: 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.expand-tooltip .tooltip-item:last-child {
+  border-bottom: none;
+}
+
+.expand-tooltip .tooltip-item strong {
+  display: block;
+  color: #2c5282;
+  margin-bottom: 0.25rem;
   font-size: 0.95rem;
 }
 
-.vessel-visits-table td {
-  padding: 1.5rem 1rem;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
-  vertical-align: middle;
+.expand-tooltip .tooltip-item small {
+  display: block;
+  color: #718096;
+  font-size: 0.85rem;
 }
 
-.vessel-visits-table tr:hover {
-  background-color: var(--bg-secondary);
+.expand-tooltip h4 {
+  margin: 0 0 1rem;
+  color: #2c5282;
+  font-size: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 0.5rem;
 }
 
-.vessel-visits-table td.actions {
+.expand-tooltip p {
+  margin: 0.5rem 0;
+  color: #2d3748;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.expand-tooltip p strong {
+  color: #2c5282;
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+
+.expand-tooltip ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.expand-tooltip li {
+  padding: 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #2d3748;
+  font-size: 0.9rem;
+  transition: background 0.2s ease;
+}
+
+.expand-tooltip li:last-child {
+  border-bottom: none;
+}
+
+.expand-tooltip li:hover {
+  background: #f7fafc;
+}
+
+.expand-tooltip li strong {
+  color: #2c5282;
+}
+
+.expand-tooltip .more-items {
+  text-align: center;
+  padding: 0.75rem;
+  background: #edf2f7;
+  border-radius: 6px;
+  margin-top: 0.75rem;
+  color: #4299e1;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* Cargo Badge & Tooltip - Similar to Storage Areas Docks */
+.cargo-badge-container {
+  position: relative;
+  display: inline-block;
+}
+
+.cargo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  background: linear-gradient(135deg, #4b3f55 0%, #8f2ab9 100%);
+  color: white;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 6px rgba(116, 41, 106, 0.822);
+  white-space: nowrap;
+}
+
+.cargo-badge:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(116, 41, 106, 0.822);
+  background: linear-gradient(135deg, #4b3f55 0%, #8f2ab9 100%);
+}
+
+.cargo-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: #1e293b;
+  border: 2px solid rgba(116, 41, 106, 0.822);
+  border-radius: 12px;
+  padding: 0;
+  min-width: 300px;
+  max-width: 380px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  z-index: 10000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  pointer-events: none;
+}
+
+.cargo-badge-container:hover .cargo-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(-12px);
+  pointer-events: auto;
+}
+
+.cargo-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: #ffffff;
+}
+
+.cargo-tooltip-header {
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, #24142b 0%, #281d2e 100%);
+  border-radius: 10px 10px 0 0;
+  color: white;
+  text-align: center;
+}
+
+.cargo-tooltip-header strong {
+  font-size: 0.95rem;
+}
+
+.cargo-tooltip-content {
+  padding: 1rem;
+}
+
+.cargo-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.cargo-info-item:last-of-type {
+  border-bottom: none;
+}
+
+.cargo-label {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cargo-value {
+  color: #f1f5f9;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.cargo-container-list {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 2px solid rgba(245, 158, 11, 0.3);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cargo-container-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cargo-container-list::-webkit-scrollbar-track {
+  background: #0f172a;
+  border-radius: 3px;
+}
+
+.cargo-container-list::-webkit-scrollbar-thumb {
+  background: #644372;
+  border-radius: 3px;
+}
+
+.cargo-container-list::-webkit-scrollbar-thumb:hover {
+  background: #644372;
+}
+
+.cargo-container-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem;
+  margin-bottom: 0.5rem;
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: 8px;
+  border-left: 3px solid #644372;
+  transition: all 0.2s ease;
+}
+
+.cargo-container-item:hover {
+  background: rgba(245, 158, 11, 0.2);
+  transform: translateX(4px);
+}
+
+.cargo-container-item:last-child {
+  margin-bottom: 0;
+}
+
+.container-number {
+  color: #f59e0b;
+  font-weight: 700;
+  font-size: 0.85rem;
+  min-width: 28px;
+}
+
+.container-iso {
+  color: #f1f5f9;
+  font-size: 0.85rem;
+  font-family: 'Courier New', monospace;
+  flex: 1;
+}
+
+.more-containers {
+  text-align: center;
+  padding: 0.65rem;
+  background: rgba(245, 158, 11, 0.15);
+  border-radius: 8px;
+  margin-top: 0.5rem;
+  color: #fbbf24;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* Card Actions */
+.visit-card .card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+}
+
+.btn-action {
+  flex: 1;
+  min-width: 85px;
+  padding: 0.55rem 0.9rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-edit {
+  background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+  color: white;
+}
+
+.btn-edit:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+}
+
+.btn-approve {
+  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+  color: white;
+}
+
+.btn-approve:hover:not(:disabled) {
+  background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+}
+
+.btn-reject {
+  background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+  color: white;
+}
+
+.btn-reject:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
+}
+
+.btn-cancel {
+  background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+  color: white;
+}
+
+.btn-cancel:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dd6b20 0%, #c05621 100%);
+}
+
+.btn-delete {
+  background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+  color: white;
+}
+
+.btn-delete:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dd6b20 0%, #c05621 100%);
+}
+
+.btn-restore {
+  background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+  color: white;
+}
+
+.btn-restore:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3182ce 0%, #2c5282 100%);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  background: var(--card-bg);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px var(--shadow);
+  margin-top: 2rem;
+}
+
+.empty-state .icon {
+  font-size: 5rem;
+  margin-bottom: 1.5rem;
+  opacity: 0.6;
+}
+
+.empty-state h3 {
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  font-size: 1.5rem;
+}
+
+.empty-state p {
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Responsive Design */
+@media (min-width: 1400px) {
+  /* For cargo manifests on right side cards */
+  .vessel-visits-grid > div:nth-child(even) .expand-tooltip {
+    left: auto;
+    right: 100%;
+    margin-left: 0;
+    margin-right: 1rem;
+  }
+}
+
+@media (max-width: 1400px) {
+  .expand-tooltip {
+    left: auto;
+    right: 100%;
+    margin-left: 0;
+    margin-right: 1rem;
+  }
+  
+  .info-row.expandable:hover .expand-tooltip {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 992px) {
+  .vessel-visits-grid {
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.25rem;
+  }
+  
+  .expand-tooltip {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) scale(0.9) !important;
+    margin: 0 !important;
+    max-width: 90%;
+    max-height: 80vh;
+    z-index: 10000;
+    pointer-events: none;
+  }
+  
+  .info-row.expandable:hover .expand-tooltip,
+  .expand-tooltip:hover {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translate(-50%, -50%) scale(1) !important;
+    pointer-events: auto !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .vessel-visits-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .visit-card .card-actions {
+    flex-direction: column;
+  }
+  
+  .btn-action {
+    width: 100%;
+    min-width: unset;
+  }
+  
+  .cargo-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Status Badges */
@@ -434,6 +1180,14 @@ button:disabled:hover {
   background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
   color: white;
   box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+}
+
+.status-removed {
+  background: linear-gradient(135deg, #757575 0%, #616161 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(117, 117, 117, 0.3);
+  text-decoration: line-through;
+  opacity: 0.85;
 }
 
 /* Modal Styles */

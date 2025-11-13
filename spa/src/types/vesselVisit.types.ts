@@ -23,6 +23,22 @@ export interface StaffMember {
     qualifications: Qualification[];
 }
 
+export interface Credentials {
+    citizenId: string;
+    email: string;
+    nationality: string;
+    phoneNumber: string;
+}
+
+export interface ShippingAgentRepresentativeFromVisit {
+    active: boolean;
+    credential: Credentials;
+    id: string;
+    name: string;
+    organizationId?: string;
+    vesselVisits?: VesselVisit[];
+}
+
 export interface ShippingAgentRepresentative {
     id: string;
     name: string;
@@ -31,6 +47,23 @@ export interface ShippingAgentRepresentative {
     email: string;
     phoneNumber: string;
     active: boolean;
+}
+
+export interface CreatingShippingAgentRepresentativeDto {
+    name: string;
+    citizenId: string;
+    nacionality: string;
+    email: string;
+    phoneNumber: string;
+}
+
+export interface ShippingAgentOrganization {
+    id: string;
+    legalName: string;
+    alternativeName?: string;
+    address: string;
+    taxNumber: string;
+    representatives: ShippingAgentRepresentative[];
 }
 
 export interface Dock {
@@ -121,9 +154,15 @@ export enum CargoTypeEnum {
 
 export interface CargoManifest {
     containerIso: string[];
-    unmberOfContainers: number;
+    numberOfContainers: number;
     isDangerousCargo: boolean;
     cargoType: CargoTypeEnum;
+}
+
+export interface DecisionLogs {
+    timestamp: Date;
+    decisionStatus: VisitStatusEnum;
+    officerId: string;
 }
 
 export interface VesselVisit {
@@ -133,14 +172,14 @@ export interface VesselVisit {
     etd: Date;
     visitStatus : VisitStatusEnum;
     rejectionReason?: string;
-    decisionLogs?: string[];
+    decisionLogs?: DecisionLogs[];
     cargoManifestLoading?: string[];
     cargoManifestUnloading?: string[];
     vessel: Vessel;
     dock?: Dock;
     staffMembers: StaffMember[];
     resources?: Resource[];
-    shippingAgentRepresentative: ShippingAgentRepresentative;
+    shippingAgentRepresentative: ShippingAgentRepresentativeFromVisit;
     isDeleted: boolean;
     deletedAt?: Date;
 }
@@ -163,14 +202,14 @@ export interface UpdateVesselVisitDto {
     etd: Date;
     visitStatus : VisitStatusEnum;
     rejectionReason?: string;
-    decisionLogs?: string[];
+    decisionLogs?: DecisionLogs[];
     cargoManifestLoading?: string[];
     cargoManifestUnloading?: string[];
     vesselId : string;
     dockId?: string;
     staffMemberIds?: string[];
     resourceIds?: string[];
-    shippingAgentRepresentative: ShippingAgentRepresentative;
+    shippingAgentRepresentativeId: string;
 }
 
 export interface ApproveVesselVisitDto {

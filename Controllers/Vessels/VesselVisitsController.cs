@@ -78,7 +78,7 @@ namespace PortManagement.Controllers.Vessels
 
         // GET: api/VesselVisits/5 (Includes Soft Deleted)
         [HttpGet("{id}")]
-        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")]
         public async Task<ActionResult<VesselVisitDto>> GetGetById(Guid id)
         {
             var cat = await _service.GetByIdAsync(new VesselVisitId(id));
@@ -96,13 +96,33 @@ namespace PortManagement.Controllers.Vessels
         }
 
         // GET: api/VesselVisits/by-representatives-organization/5
+        // Suporta filtros opcionais via query string (ex: ?vessel=vesselId&status=status&representative=shippingAgentRepresentativeId&eta=etaTime&etd=etdTime&includeDeleted=true&onlyDeleted=true)
         [HttpGet("by-representatives-organization/{representativeId}")]
         [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
-        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetByRepresentativesOrganizationId(Guid representativeId)
+        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetByRepresentativesOrganizationId(Guid representativeId,
+            [FromQuery] string vessel = null,
+            [FromQuery] string status = null,
+            [FromQuery] string representative = null,
+            [FromQuery] DateTime? eta = null,
+            [FromQuery] DateTime? etd = null,
+            [FromQuery] bool includeDeleted = false,
+            [FromQuery] bool onlyDeleted = false)
         {
             try
             {
-                var visits = await _service.GetAllFromMyShippingAgentOrganizationAsync(new ShippingAgentRepresentativeId(representativeId));
+                var visits = await _service.GetAllFromMyShippingAgentOrganizationAsync(
+                    new ShippingAgentRepresentativeId(representativeId),
+                    includeDeleted,
+                    vessel,
+                    status,
+                    representative,
+                    eta,
+                    etd);
+
+                if (onlyDeleted)
+                {
+                    visits = visits.FindAll(v => v.IsDeleted);
+                }
 
                 if (visits == null || visits.Count == 0)
                 {

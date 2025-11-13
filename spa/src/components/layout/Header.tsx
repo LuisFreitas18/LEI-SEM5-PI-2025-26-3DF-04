@@ -41,29 +41,41 @@ const Header = () => {
         </div>
         <nav className="nav">
           <ul>
-            
-            {/* US 2.2.1-2.2.7: Port Authority Officer */}
-            {(hasRole('PortAuthorityOfficer') || hasRole('Administrator')) && (
+
+            {(hasRole('Administrator')) && (
               <>
                 <li><Link to="/vessel-types">{t('nav.vesselTypes')}</Link></li>
                 <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
+                <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
                 <li><Link to="/docks">{t('nav.docks')}</Link></li>
+                <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
+                <li><Link to="/resources">{t('nav.resources')}</Link></li>
                 <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
-                <li><Link to="/scheduling">🚢 {t('nav.scheduling', 'Scheduling')}</Link></li>
+                <li><Link to="/staff-members">{t('nav.staff')}</Link></li>
+                <li><Link to="/scheduling">{t('nav.scheduling', 'Scheduling')}</Link></li>
               </>
             )}
             
-            {/* US 2.2.11-2.2.13: Logistics Operator */}
-            {(hasRole('LogisticsOperator') || hasRole('Administrator')) && (
+            {(hasRole('PortAuthorityOfficer')) && (
+              <>
+                <li><Link to="/vessel-types">{t('nav.vesselTypes')}</Link></li>
+                <li><Link to="/vessels">{t('nav.vessels')}</Link></li>
+                <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
+                <li><Link to="/docks">{t('nav.docks')}</Link></li>
+                <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
+                <li><Link to="/scheduling">{t('nav.scheduling', 'Scheduling')}</Link></li>
+              </>
+            )}
+            
+            {(hasRole('LogisticsOperator')) && (
               <>
                 <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
-                <li><Link to="/resources" onClick={() => console.log('🔗 Resources link clicked!')}>{t('nav.resources')}</Link></li>
+                <li><Link to="/resources">{t('nav.resources')}</Link></li>
                 <li><Link to="/staff-members">{t('nav.staff')}</Link></li>
               </>
             )}
             
-            {/* US 2.2.8-2.2.10: Shipping Agent Representative */}
-            {(hasRole('ShippingAgentRepresentative') || hasRole('Administrator')) && (
+            {(hasRole('ShippingAgentRepresentative')) && (
               <>
                 <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
               </>
@@ -104,7 +116,7 @@ const Header = () => {
             onClick={toggleLanguage}
             title={i18n.language === 'en' ? 'Switch to Portuguese' : 'Mudar para Inglês'}
           >
-            {i18n.language === 'en' ? '🇬🇧 English' : '🇵🇹 Português'}
+            {i18n.language === 'en' ? '🇺🇸 English' : '🇵🇹 Português'}
           </button>
           <button 
             className="control-btn theme-btn" 

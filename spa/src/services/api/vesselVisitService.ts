@@ -1,13 +1,13 @@
 import httpClient from '../http/httpClient';
 import API_CONFIG from '../config/api.config';
-import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, ApproveVesselVisitDto, RejectVesselVisitDto, Vessel, Dock, StaffMember, Resource, ShippingAgentRepresentative } from '@/types/vesselVisit.types';
+import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, ApproveVesselVisitDto, RejectVesselVisitDto, Vessel, Dock, StaffMember, Resource, ShippingAgentRepresentative, CreatingShippingAgentRepresentativeDto, ShippingAgentOrganization } from '@/types/vesselVisit.types';
 
 interface VesselVisitFilters {
     vesselId?: string;
     status?: string;
     representative?: string;
-    eta?: string;
-    etd?: string;
+    eta?: Date;
+    etd?: Date;
     includeDeleted?: boolean;
     onlyDeleted?: boolean;
 }
@@ -25,11 +25,12 @@ class VesselVisitService {
     async getAllVesselVisits(filters?: VesselVisitFilters): Promise<VesselVisit[]> {
         // Removes fields empty/undefined
         const params: any = {};
-        if (filters?.vesselId?.trim()) params.vesselId = filters.vesselId.trim();
+        if (filters?.vesselId?.trim()) params.vessel = filters.vesselId.trim();
         if (filters?.status?.trim()) params.status = filters.status.trim();
         if (filters?.representative?.trim()) params.representative = filters.representative.trim();
-        if (filters?.eta?.trim()) params.eta = filters.eta.trim();
-        if (filters?.etd?.trim()) params.etd = filters.etd.trim();
+        // Convert Date objects to ISO string format for query parameters
+        if (filters?.eta) params.eta = new Date(filters.eta).toISOString();
+        if (filters?.etd) params.etd = new Date(filters.etd).toISOString();
         if (filters?.includeDeleted !== undefined) params.includeDeleted = filters.includeDeleted;
         if (filters?.onlyDeleted !== undefined) params.onlyDeleted = filters.onlyDeleted;
 
@@ -49,8 +50,21 @@ class VesselVisitService {
     /**
      * Get vesselVisits by Representative's Organization (Shipping Agent Representative, Port Authority Officer)
      */
-    async getVesselVisitByRepresentativesOrganization(representativeId: string): Promise<VesselVisit[]> {
-        return httpClient.get<VesselVisit[]>(`${API_CONFIG.ENDPOINTS.VESSEL_VISITS}/by-representatives-organization/${representativeId}`);
+    async getVesselVisitByRepresentativesOrganization(representativeId: string, filters?: VesselVisitFilters): Promise<VesselVisit[]> {
+        // Removes fields empty/undefined
+        const params: any = {};
+        if (filters?.vesselId?.trim()) params.vessel = filters.vesselId.trim();
+        if (filters?.status?.trim()) params.status = filters.status.trim();
+        if (filters?.representative?.trim()) params.representative = filters.representative.trim();
+        // Convert Date objects to ISO string format for query parameters
+        if (filters?.eta) params.eta = new Date(filters.eta).toISOString();
+        if (filters?.etd) params.etd = new Date(filters.etd).toISOString();
+        if (filters?.includeDeleted !== undefined) params.includeDeleted = filters.includeDeleted;
+        if (filters?.onlyDeleted !== undefined) params.onlyDeleted = filters.onlyDeleted;
+
+        return httpClient.get<VesselVisit[]>(`${API_CONFIG.ENDPOINTS.VESSEL_VISITS}/by-representatives-organization/${representativeId}`, 
+            Object.keys(params).length > 0 ? params : undefined
+        );
     }
 
     /**
@@ -138,6 +152,21 @@ class VesselVisitService {
     async getAllShippingAgentRepresentatives(): Promise<ShippingAgentRepresentative[]> {
         return httpClient.get<ShippingAgentRepresentative[]>(API_CONFIG.ENDPOINTS.SHIPPING_AGENT_REPRESENTATIVES);
     }
+
+    /**
+     * Create new shipping agent representative
+     */
+    async createShippingAgentRepresentative(representative: Partial<CreatingShippingAgentRepresentativeDto>): Promise<ShippingAgentRepresentative> {
+        return httpClient.post<ShippingAgentRepresentative>(API_CONFIG.ENDPOINTS.SHIPPING_AGENT_REPRESENTATIVES, representative);
+    }
+
+    /**
+     * Get all shipping agent organizations
+     */
+    async getAllShippingAgentOrganizations(): Promise<ShippingAgentOrganization[]> {
+        return httpClient.get<ShippingAgentOrganization[]>(API_CONFIG.ENDPOINTS.SHIPPING_AGENT_ORGANIZATIONS);
+    }
+
 }
 
 export const vesselVisitService = new VesselVisitService();

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { vesselVisitService } from '@/services';
-import { VesselVisit, CreatingVesselVisitDto, VisitStatusEnum, Vessel, Dock, StaffMember, Resource } from '@/types/vesselVisit.types';
-import { useTranslation } from 'react-i18next';
+import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, VisitStatusEnum, Vessel, Dock, StaffMember, Resource } from '@/types/vesselVisit.types';
 import { useAuth } from '@/contexts/AuthContext';
 import './VesselVisitsPage.css';
 
@@ -9,16 +8,15 @@ import './VesselVisitsPage.css';
  * VesselVisits Page
  * Displays and manages vessel visits
  * Role-based permissions:
- * - ShippingAgentRepresentative: Create, Edit (InProgress only), Cancel
+ * - ShippingAgentRepresentative: Create, Edit (InProgress only), Remove
  * - PortAuthorityOfficer: Approve, Reject
  * - Administrator: Full access
  */
 
 const VesselVisitsPage = () => {
-  const { t } = useTranslation();
   const { hasRole, user } = useAuth();
 
-  // 🔥 Permissões baseadas na role
+  // Role based permissions
   const isPortOfficer = hasRole('PortAuthorityOfficer');
   const isShippingAgent = hasRole('ShippingAgentRepresentative');
   const isAdmin = hasRole('Administrator');
@@ -27,7 +25,7 @@ const VesselVisitsPage = () => {
   const canEdit = isShippingAgent || isAdmin;
   const canApprove = isPortOfficer || isAdmin;
   const canReject = isPortOfficer || isAdmin;
-  const canDelete = isShippingAgent || isAdmin;
+  const canDelete = isPortOfficer || isAdmin;
 
   // State management
   const [vesselVisits, setVesselVisits] = useState<VesselVisit[]>([]);
@@ -35,6 +33,8 @@ const VesselVisitsPage = () => {
   const [docks, setDocks] = useState<Dock[]>([]);
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
+  const [shippingAgentRepresentatives, setShippingAgentRepresentatives] = useState<any[]>([]);
+  const [shippingAgentOrganizations, setShippingAgentOrganizations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -48,9 +48,14 @@ const VesselVisitsPage = () => {
   const [selectedDock, setSelectedDock] = useState<string>('');
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [searchFilters, setSearchFilters] = useState({
-    visitId: '',
-    vessel: '',
-    status: ''
+    vesselId: '',
+    status: '',
+    representative: '',
+    eta: undefined as Date | undefined,
+    etd: undefined as Date | undefined,
+    includeDeleted: false,
+    onlyDeleted: false,
+    viewOrganizationVisits: false,
   });
 
   const [formData, setFormData] = useState<CreatingVesselVisitDto>({
@@ -62,23 +67,56 @@ const VesselVisitsPage = () => {
     vesselId: '',
     staffMemberIds: [],
     resourceIds: [],
-    shippingAgentRepresentativeId: user?.profile?.sub || ''
+    shippingAgentRepresentativeId: ''
+  });
+
+  const [updateFormData, setUpdateFormData] = useState<UpdateVesselVisitDto>({
+    visitId: '',
+    eta: new Date(),
+    etd: new Date(),
+    visitStatus: VisitStatusEnum.InProgress,
+    rejectionReason: '',
+    decisionLogs: [],
+    cargoManifestLoading: [],
+    cargoManifestUnloading: [],
+    vesselId: '',
+    dockId: '',
+    staffMemberIds: [],
+    resourceIds: [],
+    shippingAgentRepresentativeId: ''
   });
 
   useEffect(() => {
+    const initializeRepresentative = async () => {
+      await loadShippingAgentRepresentatives();
+      await loadShippingAgentOrganizations();
+      const rep = await getShippingAgentRepresentativeFromSession();
+      if (rep?.id) {
+        setFormData(prev => ({
+          ...prev,
+          shippingAgentRepresentativeId: rep.id
+        }));
+      }
+    };
+    
     loadVesselVisits();
     loadVessels();
     loadDocks();
     loadStaffMembers();
     loadResources();
+    initializeRepresentative();
   }, []);
 
-  // 🔄 Load functions
   const loadVesselVisits = async (filters?: any) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await vesselVisitService.getAllVesselVisits(filters);
+      // Default: exclude deleted visits unless explicitly requested
+      const filtersWithDefault = {
+        includeDeleted: false,
+        ...filters
+      };
+      const data = await vesselVisitService.getAllVesselVisits(filtersWithDefault);
       setVesselVisits(data);
       console.log('Loaded vessel visits:', data);
     } catch (err: any) {
@@ -125,12 +163,184 @@ const VesselVisitsPage = () => {
     }
   };
 
-  // 🔍 Search & Filter
-  const handleSearch = () => {
+  const loadShippingAgentRepresentatives = async () => {
+    try {
+      const data = await vesselVisitService.getAllShippingAgentRepresentatives();
+      setShippingAgentRepresentatives(data);
+    } catch (err) {
+      console.error('Error loading shipping agent representatives:', err);
+    }
+  };
+
+  const loadShippingAgentOrganizations = async () => {
+    try {
+      const data = await vesselVisitService.getAllShippingAgentOrganizations();
+      setShippingAgentOrganizations(data);
+    } catch (err) {
+      console.error('Error loading shipping agent organizations:', err);
+    }
+  };
+
+  const getShippingAgentRepresentativeFromSession = async (): Promise<any | null> => {
+    try {
+      // Validate user session
+      if (!user?.profile?.email) {
+        console.error('❌ No user email found in session');
+        setError('User session not found. Please login again.');
+        return null;
+      }
+
+      // Search for existing representative
+      const representative = shippingAgentRepresentatives.find(
+        (rep: any) => {
+          const repId = typeof rep.id === 'object' && rep.id?.value ? rep.id.value : rep.id;
+          const repEmail = typeof rep.email === 'object' && rep.email?.value ? rep.email.value : rep.email;
+          return repId === user.profile.email || repEmail === user.profile.email;
+        }
+      );
+
+      if (representative) {
+        console.log('✅ Shipping agent representative found:', representative);
+        return representative;
+      }
+
+      // Representative not found - attempt to create
+      setError('You are not registered as a Representative within a Organization.');
+      
+      /*
+      console.warn('⚠️ No shipping agent representative found for user:', user.profile.email);
+      console.log(`🔄 Attempting to create new representative with email ${user.profile.email}...`);
+
+      const newRepresentative = {
+        name: user.profile.name || 'New Representative',
+        citizenId: `TEMP-${Date.now()}`,
+        nacionality: 'Portugal',
+        email: user.profile.email,
+        phoneNumber: 'not-provided'
+      };
+
+      const createdRep = await vesselVisitService.createShippingAgentRepresentative(newRepresentative);
+
+      console.log('✅ Representative created successfully:', createdRep);
+      setShippingAgentRepresentatives(prev => [...prev, createdRep]);
+      setSuccessMessage('Shipping agent representative created successfully!');
+
+      return createdRep;
+      */
+
+    } catch (err: any) {
+      console.error('❌ Error in getShippingAgentRepresentativeFromSession:', err);
+      const errorMessage = err.response?.data?.Message || err.response?.data?.message ||
+        'Failed to get or create shipping agent representative';
+      setError(errorMessage);
+      return null;
+    }
+  };
+
+  const getShippingAgentOrganizationByRepresentative = (shippingAgentRepresentativeId: string): any | null => {
+    try {
+      if (!shippingAgentRepresentativeId || shippingAgentRepresentativeId.trim() === '') {
+        console.warn('⚠️ Invalid representative ID provided');
+        return null;
+      }
+
+      // Handle both string and object IDs
+      const normalizedRepId = typeof shippingAgentRepresentativeId === 'object' &&
+        (shippingAgentRepresentativeId as any)?.value
+        ? (shippingAgentRepresentativeId as any).value
+        : shippingAgentRepresentativeId;
+
+      // Search for organization
+      const organization = shippingAgentOrganizations.find(org => {
+        if (!org.representatives || !Array.isArray(org.representatives)) {
+          return false;
+        }
+
+        return org.representatives.some((rep: any) => {
+          const repId = typeof rep.id === 'object' && rep.id?.value ? rep.id.value : rep.id;
+          return repId === normalizedRepId;
+        });
+      });
+
+      if (organization) {
+//        console.log('✅ Organization found for representative:', organization);
+        return organization;
+      }
+
+      console.warn('⚠️ No organization found for representative ID:', normalizedRepId);
+      return null;
+
+    } catch (err) {
+      console.error('❌ Error in getShippingAgentOrganizationByRepresentative:', err);
+      return null;
+    }
+  };
+
+  const handleSearch = async () => {
     const filters: any = {};
-    if (searchFilters.visitId.trim()) filters.visitId = searchFilters.visitId.trim();
-    if (searchFilters.vessel.trim()) filters.vessel = searchFilters.vessel.trim();
-    if (searchFilters.status.trim()) filters.status = searchFilters.status.trim();
+    if (searchFilters.vesselId) filters.vesselId = searchFilters.vesselId;
+    if (searchFilters.status) {
+      switch (searchFilters.status) {
+        case 'InProgress':
+          filters.status = VisitStatusEnum.InProgress;
+          break;
+        case 'Submitted':
+          filters.status = VisitStatusEnum.Submitted;
+          break;
+        case 'Approved':
+          filters.status = VisitStatusEnum.Approved;
+          break;
+        case 'Rejected':
+          filters.status = VisitStatusEnum.Rejected;
+          break;
+        default:
+          break;
+      }
+    }
+    if (searchFilters.representative) filters.representative = searchFilters.representative;
+    if (searchFilters.eta) filters.eta = searchFilters.eta;
+    if (searchFilters.etd) filters.etd = searchFilters.etd;
+    if (searchFilters.includeDeleted) filters.includeDeleted = searchFilters.includeDeleted;
+    if (searchFilters.onlyDeleted) filters.onlyDeleted = searchFilters.onlyDeleted;
+
+    let vId = null
+    for (const vessel of vessels) {
+      if (vessel.vesselName === searchFilters.vesselId) {
+        vId = vessel.id;
+        break;
+      }
+    }  
+
+    if (vId) {
+//      console.log('🔍 Found vessel ID for search:', vId, 'for', searchFilters.vesselId);
+      filters.vesselId = vId;
+    }
+
+    const representativeId = shippingAgentRepresentatives.find(rep => {
+      const repName = typeof rep.email === 'object' && rep.email?.value ? rep.email.value : rep.email;
+      return repName === searchFilters.representative.trim();
+    })?.id;
+
+    if (representativeId) {
+      filters.representative = representativeId;
+    }
+
+    // Check if should search by organization visits
+    if (searchFilters.viewOrganizationVisits && representativeId) {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await vesselVisitService.getVesselVisitByRepresentativesOrganization(representativeId, filters);
+        setVesselVisits(data);
+        console.log('Loaded organization vessel visits:', data);
+      } catch (err: any) {
+        setError('Failed to load organization vessel visits');
+        console.error('Error loading organization vessel visits:', err);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (Object.keys(filters).length === 0) {
       loadVesselVisits();
@@ -140,32 +350,54 @@ const VesselVisitsPage = () => {
   };
 
   const handleClearSearch = () => {
-    setSearchFilters({ visitId: '', vessel: '', status: '' });
+    setSearchFilters({ vesselId: '', status: '', representative: '', eta: undefined, etd: undefined, includeDeleted: false, onlyDeleted: false, viewOrganizationVisits: false });
     loadVesselVisits();
   };
 
-  const handleFilterChange = (field: string, value: string) => {
-    setSearchFilters(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  const handleFilterChange = (field: string, value: string | boolean) => {
+    // Handle datetime-local inputs for ETA and ETD
+    if (field === 'eta' || field === 'etd') {
+      setSearchFilters(prev => ({
+        ...prev,
+        [field]: value ? new Date(value as string) : undefined
+      }));
+    } else {
+      setSearchFilters(prev => ({
+        ...prev,
+        [field]: value
+      }));
+    }
   };
 
-  // 📝 Form handlers
+  // Form handlers
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    if (editingVisit) {
+      setUpdateFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
   };
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    if (editingVisit) {
+      setUpdateFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -175,8 +407,13 @@ const VesselVisitsPage = () => {
 
     try {
       if (editingVisit) {
-        await vesselVisitService.updateVesselVisit(editingVisit.id, formData);
-        setSuccessMessage(`Vessel visit "${formData.visitId}" updated successfully!`);
+        // Automatically set status to InProgress when editing
+        const updateData = {
+          ...updateFormData,
+          visitStatus: VisitStatusEnum.InProgress
+        };
+        await vesselVisitService.updateVesselVisit(editingVisit.id, updateData);
+        setSuccessMessage(`Vessel visit "${updateFormData.visitId}" updated successfully!`);
       } else {
         await vesselVisitService.createVesselVisit(formData);
         setSuccessMessage(`Vessel visit "${formData.visitId}" created successfully!`);
@@ -194,16 +431,22 @@ const VesselVisitsPage = () => {
   };
 
   const handleEdit = (visit: VesselVisit) => {
-    if (!canEdit || visit.visitStatus !== VisitStatusEnum.InProgress) return;
+    if (!canEdit || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)) return;
 
     setEditingVisit(visit);
-    setFormData({
+    // Use updateFormData for editing, automatically set status to InProgress
+
+    setUpdateFormData({
       visitId: visit.visitId,
       eta: visit.eta,
       etd: visit.etd,
+      visitStatus: VisitStatusEnum.InProgress,
+      rejectionReason: visit.rejectionReason || '',
+      decisionLogs: visit.decisionLogs || [],
       cargoManifestLoading: visit.cargoManifestLoading || [],
       cargoManifestUnloading: visit.cargoManifestUnloading || [],
       vesselId: visit.vessel?.id || '',
+      dockId: visit.dock?.id || '',
       staffMemberIds: visit.staffMembers?.map(s => s.id) || [],
       resourceIds: visit.resources?.map(r => r.id) || [],
       shippingAgentRepresentativeId: visit.shippingAgentRepresentative?.id || ''
@@ -213,7 +456,7 @@ const VesselVisitsPage = () => {
   };
 
   const handleApprove = (visit: VesselVisit) => {
-    if (!canApprove || visit.visitStatus !== VisitStatusEnum.InProgress) return;
+    if (!canApprove || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)) return;
 
     setSelectedVisit(visit);
 
@@ -243,7 +486,7 @@ const VesselVisitsPage = () => {
     try {
       const approvalData = {
         dockId: selectedDock.trim(),
-        officerId: user?.profile?.sub || ''
+        officerId: user?.profile?.email || ''
       };
 
       console.log('📤 Sending approval data:', approvalData);
@@ -262,7 +505,7 @@ const VesselVisitsPage = () => {
   };
 
   const handleReject = (visit: VesselVisit) => {
-    if (!canReject || visit.visitStatus !== VisitStatusEnum.InProgress) return;
+    if (!canReject || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Approved)) return;
 
     setSelectedVisit(visit);
     setRejectionReason('');
@@ -278,7 +521,7 @@ const VesselVisitsPage = () => {
     try {
       await vesselVisitService.rejectVesselVisit(selectedVisit.id, {
         rejectionReason: rejectionReason,
-        officerId: user?.profile?.sub || ''
+        officerId: user?.profile?.email || ''
       });
       setSuccessMessage(`Vessel visit "${selectedVisit.visitId}" rejected.`);
       setShowRejectModal(false);
@@ -293,7 +536,24 @@ const VesselVisitsPage = () => {
   const handleDelete = async (visit: VesselVisit) => {
     if (!canDelete) return;
 
-    if (!window.confirm(`Are you sure you want to cancel vessel visit "${visit.visitId}"?`)) {
+    // If already deleted, restore it
+    if (visit.isDeleted) {
+      if (!window.confirm(`Are you sure you want to restore vessel visit "${visit.visitId}"?`)) {
+        return;
+      }
+
+      try {
+        await vesselVisitService.restoreVesselVisit(visit.id);
+        setSuccessMessage(`Vessel visit "${visit.visitId}" restored successfully!`);
+        await loadVesselVisits();
+      } catch (err: any) {
+        setError(err.response?.data?.Message || 'Failed to restore vessel visit');
+      }
+      return;
+    }
+
+    // Otherwise, soft delete it
+    if (!window.confirm(`Are you sure you want to remove vessel visit "${visit.visitId}"?`)) {
       return;
     }
 
@@ -302,7 +562,7 @@ const VesselVisitsPage = () => {
       setSuccessMessage(`Vessel visit "${visit.visitId}" cancelled successfully!`);
       await loadVesselVisits();
     } catch (err: any) {
-      setError(err.response?.data?.Message || 'Failed to cancel vessel visit');
+      setError(err.response?.data?.Message || 'Failed to remove vessel visit');
     }
   };
 
@@ -316,7 +576,22 @@ const VesselVisitsPage = () => {
       vesselId: '',
       staffMemberIds: [],
       resourceIds: [],
-      shippingAgentRepresentativeId: user?.profile?.sub || ''
+      shippingAgentRepresentativeId: user?.profile?.email || ''
+    });
+    setUpdateFormData({
+      visitId: '',
+      eta: new Date(),
+      etd: new Date(),
+      visitStatus: VisitStatusEnum.InProgress,
+      rejectionReason: '',
+      decisionLogs: [],
+      cargoManifestLoading: [],
+      cargoManifestUnloading: [],
+      vesselId: '',
+      dockId: '',
+      staffMemberIds: [],
+      resourceIds: [],
+      shippingAgentRepresentativeId: ''
     });
   };
 
@@ -328,7 +603,7 @@ const VesselVisitsPage = () => {
     setSuccessMessage(null);
   };
 
-  // 🎨 Helper functions
+  // Helper functions
   const formatDate = (date: Date | string) => {
     return new Date(date).toLocaleString('en-GB', {
       day: '2-digit',
@@ -349,41 +624,79 @@ const VesselVisitsPage = () => {
   };
 
   const handleStaffToggle = (staffId: string) => {
-    setFormData(prev => {
-      const currentStaffIds = prev.staffMemberIds || [];
-      const isSelected = currentStaffIds.includes(staffId);
+    if (editingVisit) {
+      setUpdateFormData(prev => {
+        const currentStaffIds = prev.staffMemberIds || [];
+        const isSelected = currentStaffIds.includes(staffId);
 
-      if (isSelected) {
-        return {
-          ...prev,
-          staffMemberIds: currentStaffIds.filter(id => id !== staffId)
-        };
-      } else {
-        return {
-          ...prev,
-          staffMemberIds: [...currentStaffIds, staffId]
-        };
-      }
-    });
+        if (isSelected) {
+          return {
+            ...prev,
+            staffMemberIds: currentStaffIds.filter(id => id !== staffId)
+          };
+        } else {
+          return {
+            ...prev,
+            staffMemberIds: [...currentStaffIds, staffId]
+          };
+        }
+      });
+    } else {
+      setFormData(prev => {
+        const currentStaffIds = prev.staffMemberIds || [];
+        const isSelected = currentStaffIds.includes(staffId);
+
+        if (isSelected) {
+          return {
+            ...prev,
+            staffMemberIds: currentStaffIds.filter(id => id !== staffId)
+          };
+        } else {
+          return {
+            ...prev,
+            staffMemberIds: [...currentStaffIds, staffId]
+          };
+        }
+      });
+    }
   };
 
   const handleResourceToggle = (resourceId: string) => {
-    setFormData(prev => {
-      const currentResourceIds = prev.resourceIds || [];
-      const isSelected = currentResourceIds.includes(resourceId);
+    if (editingVisit) {
+      setUpdateFormData(prev => {
+        const currentResourceIds = prev.resourceIds || [];
+        const isSelected = currentResourceIds.includes(resourceId);
 
-      if (isSelected) {
-        return {
-          ...prev,
-          resourceIds: currentResourceIds.filter(id => id !== resourceId)
-        };
-      } else {
-        return {
-          ...prev,
-          resourceIds: [...currentResourceIds, resourceId]
-        };
-      }
-    });
+        if (isSelected) {
+          return {
+            ...prev,
+            resourceIds: currentResourceIds.filter(id => id !== resourceId)
+          };
+        } else {
+          return {
+            ...prev,
+            resourceIds: [...currentResourceIds, resourceId]
+          };
+        }
+      });
+    } else {
+      setFormData(prev => {
+        const currentResourceIds = prev.resourceIds || [];
+        const isSelected = currentResourceIds.includes(resourceId);
+
+        if (isSelected) {
+          return {
+            ...prev,
+            resourceIds: currentResourceIds.filter(id => id !== resourceId)
+          };
+        } else {
+          return {
+            ...prev,
+            resourceIds: [...currentResourceIds, resourceId]
+          };
+        }
+      });
+    }
   };
 
   if (loading) {
@@ -399,7 +712,7 @@ const VesselVisitsPage = () => {
       {error && <div className="error-message">{error}</div>}
       {successMessage && <div className="success-message">{successMessage}</div>}
 
-      {/* 🔍 Search Section */}
+      {/* Search Section */}
       <div className="vessel-visits-header">
         <div className="search-section">
           <div className="search-section-header">
@@ -413,25 +726,13 @@ const VesselVisitsPage = () => {
 
           <div className="search-filters">
             <div className="filter-group">
-              <label htmlFor="search-visitId">Visit ID</label>
+              <label htmlFor="search-vesselId">Vessel Name</label>
               <input
                 type="text"
-                id="search-visitId"
-                placeholder="Search by Visit ID..."
-                value={searchFilters.visitId}
-                onChange={(e) => handleFilterChange('visitId', e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-              />
-            </div>
-
-            <div className="filter-group">
-              <label htmlFor="search-vessel">Vessel</label>
-              <input
-                type="text"
-                id="search-vessel"
-                placeholder="Search by vessel name..."
-                value={searchFilters.vessel}
-                onChange={(e) => handleFilterChange('vessel', e.target.value)}
+                id="search-vesselId"
+                placeholder="Search by Vessel Name..."
+                value={searchFilters.vesselId}
+                onChange={(e) => handleFilterChange('vesselId', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               />
             </div>
@@ -449,13 +750,103 @@ const VesselVisitsPage = () => {
                 <option value="Rejected">Rejected</option>
               </select>
             </div>
+
+            <div className="filter-group">
+              <label htmlFor="search-representative">Representative Email</label>
+              <input
+                type="text"
+                id="search-representative"
+                placeholder="Search by Representative..."
+                value={searchFilters.representative}
+                onChange={(e) => handleFilterChange('representative', e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              />
+            </div>
+          </div>
+
+          <div className="search-filters">
+            <div className="filter-group">
+              <label htmlFor="search-eta">ETA (Arrival)</label>
+              <input
+                type="datetime-local"
+                id="search-eta"
+                value={searchFilters.eta ? new Date(searchFilters.eta).toISOString().slice(0, 16) : ''}
+                onChange={(e) => handleFilterChange('eta', e.target.value)}
+              />
+            </div>
+
+            <div className="filter-group">
+              <label htmlFor="search-etd">ETD (Departure)</label>
+              <input
+                type="datetime-local"
+                id="search-etd"
+                value={searchFilters.etd ? new Date(searchFilters.etd).toISOString().slice(0, 16) : ''}
+                onChange={(e) => handleFilterChange('etd', e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Removed Visits Options - Only Port Authority and Admin can enable */}
+          <div className="search-filters">
+            <div className="filter-group">
+              <label htmlFor="search-includeDeleted">
+                <input
+                  type="checkbox"
+                  id="search-includeDeleted"
+                  checked={searchFilters.includeDeleted}
+                  onChange={(e) => handleFilterChange('includeDeleted', e.target.checked)}
+                  disabled={!isPortOfficer && !isAdmin}
+                  className={!isPortOfficer && !isAdmin ? 'checkbox-disabled' : ''}
+                  style={{ marginRight: '0.5rem', cursor: !isPortOfficer && !isAdmin ? 'not-allowed' : 'pointer' }}
+                />
+                Include Removed Visits
+              </label>
+              <span className="field-hint">
+                {!isPortOfficer && !isAdmin ? '🚫 Only Port Authority Officers and Administrators can view removed visits' : 'Show both active and removed visits'}
+              </span>
+            </div>
+
+            <div className="filter-group">
+              <label htmlFor="search-onlyDeleted">
+                <input
+                  type="checkbox"
+                  id="search-onlyDeleted"
+                  checked={searchFilters.onlyDeleted}
+                  onChange={(e) => handleFilterChange('onlyDeleted', e.target.checked)}
+                  disabled={!isPortOfficer && !isAdmin}
+                  className={!isPortOfficer && !isAdmin ? 'checkbox-disabled' : ''}
+                  style={{ marginRight: '0.5rem', cursor: !isPortOfficer && !isAdmin ? 'not-allowed' : 'pointer' }}
+                />
+                Only Removed Visits
+              </label>
+              <span className="field-hint">
+                {!isPortOfficer && !isAdmin ? '🚫 Only Port Authority Officers and Administrators can view removed visits' : 'Show only removed visits'}
+              </span>
+            </div>
+
+            <div className="filter-group">
+              <label htmlFor="search-viewOrganizationVisits">
+                <input
+                  type="checkbox"
+                  id="search-viewOrganizationVisits"
+                  checked={searchFilters.viewOrganizationVisits}
+                  onChange={(e) => handleFilterChange('viewOrganizationVisits', e.target.checked)}
+                  disabled={!searchFilters.representative.trim()}
+                  style={{ marginRight: '0.5rem', cursor: !searchFilters.representative.trim() ? 'not-allowed' : 'pointer' }}
+                />
+                View All Representative's Organization Visits
+              </label>
+              <span className="field-hint">
+                {!searchFilters.representative.trim() ? '⚠️ Enter a representative email first' : 'View all visits from the representative\'s organization'}
+              </span>
+            </div>
           </div>
 
           <div className="search-actions">
             <button className="btn-search" onClick={handleSearch}>
               Search
             </button>
-            {(searchFilters.visitId || searchFilters.vessel || searchFilters.status) && (
+            {(searchFilters.vesselId || searchFilters.status || searchFilters.representative || searchFilters.eta || searchFilters.etd || searchFilters.includeDeleted || searchFilters.onlyDeleted || searchFilters.viewOrganizationVisits) && (
               <button className="btn-clear" onClick={handleClearSearch}>
                 Clear All
               </button>
@@ -464,7 +855,7 @@ const VesselVisitsPage = () => {
         </div>
       </div>
 
-      {/* 📝 Form Section */}
+      {/* Form Section */}
       {showForm && (
         <div className="vessel-visit-form-container">
           <h2 style={{ color: '#00c3ff' }}>
@@ -480,7 +871,7 @@ const VesselVisitsPage = () => {
                   type="text"
                   id="visitId"
                   name="visitId"
-                  value={formData.visitId}
+                  value={editingVisit ? updateFormData.visitId : formData.visitId}
                   onChange={handleInputChange}
                   required
                   disabled={!!editingVisit}
@@ -496,7 +887,10 @@ const VesselVisitsPage = () => {
                   type="datetime-local"
                   id="eta"
                   name="eta"
-                  value={formData.eta ? new Date(formData.eta).toISOString().slice(0, 16) : ''}
+                  value={editingVisit
+                    ? (updateFormData.eta ? new Date(updateFormData.eta).toISOString().slice(0, 16) : '')
+                    : (formData.eta ? new Date(formData.eta).toISOString().slice(0, 16) : '')
+                  }
                   onChange={handleInputChange}
                   required
                 />
@@ -509,7 +903,10 @@ const VesselVisitsPage = () => {
                   type="datetime-local"
                   id="etd"
                   name="etd"
-                  value={formData.etd ? new Date(formData.etd).toISOString().slice(0, 16) : ''}
+                  value={editingVisit
+                    ? (updateFormData.etd ? new Date(updateFormData.etd).toISOString().slice(0, 16) : '')
+                    : (formData.etd ? new Date(formData.etd).toISOString().slice(0, 16) : '')
+                  }
                   onChange={handleInputChange}
                   required
                 />
@@ -524,7 +921,7 @@ const VesselVisitsPage = () => {
                 <select
                   id="vesselId"
                   name="vesselId"
-                  value={formData.vesselId}
+                  value={editingVisit ? updateFormData.vesselId : formData.vesselId}
                   onChange={handleSelectChange}
                   required
                   disabled={!!editingVisit}
@@ -543,10 +940,18 @@ const VesselVisitsPage = () => {
                 <label htmlFor="staff">Staff Members</label>
                 <div className="list-input-container">
                   <div className="list-display">
-                    <span className={!formData.staffMemberIds || formData.staffMemberIds.length === 0 ? 'placeholder-text' : 'count-text'}>
-                      {!formData.staffMemberIds || formData.staffMemberIds.length === 0
-                        ? 'No staff assigned'
-                        : `${formData.staffMemberIds.length} staff member(s) selected`
+                    <span className={
+                      editingVisit
+                        ? (!updateFormData.staffMemberIds || updateFormData.staffMemberIds.length === 0 ? 'placeholder-text' : 'count-text')
+                        : (!formData.staffMemberIds || formData.staffMemberIds.length === 0 ? 'placeholder-text' : 'count-text')
+                    }>
+                      {editingVisit
+                        ? (!updateFormData.staffMemberIds || updateFormData.staffMemberIds.length === 0
+                          ? 'No staff assigned'
+                          : `${updateFormData.staffMemberIds.length} staff member(s) selected`)
+                        : (!formData.staffMemberIds || formData.staffMemberIds.length === 0
+                          ? 'No staff assigned'
+                          : `${formData.staffMemberIds.length} staff member(s) selected`)
                       }
                     </span>
                   </div>
@@ -565,10 +970,18 @@ const VesselVisitsPage = () => {
                 <label htmlFor="resources">Resources</label>
                 <div className="list-input-container">
                   <div className="list-display">
-                    <span className={!formData.resourceIds || formData.resourceIds.length === 0 ? 'placeholder-text' : 'count-text'}>
-                      {!formData.resourceIds || formData.resourceIds.length === 0
-                        ? 'No resources assigned'
-                        : `${formData.resourceIds.length} resource(s) selected`
+                    <span className={
+                      editingVisit
+                        ? (!updateFormData.resourceIds || updateFormData.resourceIds.length === 0 ? 'placeholder-text' : 'count-text')
+                        : (!formData.resourceIds || formData.resourceIds.length === 0 ? 'placeholder-text' : 'count-text')
+                    }>
+                      {editingVisit
+                        ? (!updateFormData.resourceIds || updateFormData.resourceIds.length === 0
+                          ? 'No resources assigned'
+                          : `${updateFormData.resourceIds.length} resource(s) selected`)
+                        : (!formData.resourceIds || formData.resourceIds.length === 0
+                          ? 'No resources assigned'
+                          : `${formData.resourceIds.length} resource(s) selected`)
                       }
                     </span>
                   </div>
@@ -597,83 +1010,407 @@ const VesselVisitsPage = () => {
         </div>
       )}
 
-      {/* 📊 Table Section */}
+      {/* Grid Section */}
       {vesselVisits.length === 0 ? (
         <div className="empty-state">
-          <p>No vessel visits found. {canCreate && 'Create your first vessel visit!'}</p>
+          <div className="empty-icon">🚢</div>
+          <h3>No Vessel Visits Found</h3>
+          <p>{canCreate ? 'Create your first vessel visit to get started!' : 'No vessel visits available at the moment.'}</p>
         </div>
       ) : (
-        <div className="vessel-visits-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Visit ID</th>
-                <th>Vessel</th>
-                <th>ETA</th>
-                <th>ETD</th>
-                <th>Status</th>
-                <th>Dock</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vesselVisits.map((visit) => (
-                <tr key={visit.id}>
-                  <td><strong>{visit.visitId}</strong></td>
-                  <td>{visit.vessel?.vesselName || 'N/A'}</td>
-                  <td>{formatDate(visit.eta)}</td>
-                  <td>{formatDate(visit.etd)}</td>
-                  <td>
-                    <span className={`status-badge ${getStatusBadgeClass(visit.visitStatus)}`}>
-                      {visit.visitStatus}
+        <div className="vessel-visits-grid">
+          {vesselVisits.map((visit) => (
+            <div key={visit.id} className={`visit-card ${visit.visitStatus.toLowerCase()} ${visit.isDeleted ? 'deleted-visit' : ''}`}>
+              {/* Card Header */}
+              <div className="card-header">
+                <div className="visit-info">
+                  <div className="visit-avatar">
+                    {visit.isDeleted ? '🗑️' : '🚢'}
+                  </div>
+                  <div className="visit-details">
+                    <h3 className="visit-id">{visit.visitId}</h3>
+                    <p className="vessel-name">{visit.vessel?.vesselName || 'Unknown Vessel'}</p>
+                  </div>
+                </div>
+                {visit.isDeleted ? (
+                  <span className="status-badge status-removed">
+                    🗑️ Removed
+                  </span>
+                ) : (
+                  <span className={`status-badge ${getStatusBadgeClass(visit.visitStatus)}`}>
+                    {visit.visitStatus === VisitStatusEnum.InProgress && '🔄'}
+                    {visit.visitStatus === VisitStatusEnum.Approved && '✅'}
+                    {visit.visitStatus === VisitStatusEnum.Rejected && '❌'}
+                    {' '}
+                    {visit.visitStatus}
+                  </span>
+                )}
+              </div>
+
+              {/* Card Body */}
+              <div className="card-body">
+                {/* Deleted At - Only for removed visits */}
+                {visit.isDeleted && visit.deletedAt && (
+                  <div className="info-row" style={{ borderLeft: '3px solid #f44336', background: 'rgba(244, 67, 54, 0.1)' }}>
+                    <div className="info-icon">🗑️</div>
+                    <div className="info-content">
+                      <label>Removed At</label>
+                      <span className="datetime" style={{ color: '#f44336', fontWeight: 600 }}>
+                        {formatDate(visit.deletedAt)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* ETA & ETD */}
+                <div className="info-row">
+                  <div className="info-icon">📅</div>
+                  <div className="info-content">
+                    <label>Arrival & Departure</label>
+                    <span className="datetime">
+                      <strong>ETA:</strong> {formatDate(visit.eta)}
                     </span>
-                  </td>
-                  <td>{visit.dock?.dockName || '-'}</td>
-                  <td className="actions">
-                    {/* Edit - Shipping Agent only, InProgress only */}
-                    <button
-                      className={`btn-small ${!canEdit || visit.visitStatus !== VisitStatusEnum.InProgress ? 'btn-disabled' : ''}`}
-                      onClick={() => handleEdit(visit)}
-                      disabled={!canEdit || visit.visitStatus !== VisitStatusEnum.InProgress}
-                      title={!canEdit ? 'No permission' : visit.visitStatus !== VisitStatusEnum.InProgress ? 'Can only edit InProgress visits' : 'Edit visit'}
-                    >
-                      Edit
-                    </button>
+                    <span className="datetime">
+                      <strong>ETD:</strong> {formatDate(visit.etd)}
+                    </span>
+                  </div>
+                </div>
 
-                    {/* Approve - Port Officer only, InProgress only */}
-                    <button
-                      className={`btn-small btn-approve ${!canApprove || visit.visitStatus !== VisitStatusEnum.InProgress ? 'btn-disabled' : ''}`}
-                      onClick={() => handleApprove(visit)}
-                      disabled={!canApprove || visit.visitStatus !== VisitStatusEnum.InProgress}
-                      title={!canApprove ? 'No permission' : visit.visitStatus !== VisitStatusEnum.InProgress ? 'Can only approve InProgress visits' : 'Approve visit'}
-                    >
-                      ✅ Approve
-                    </button>
+                {/* Vessel Info */}
+                <div className="info-row">
+                  <div className="info-icon">⚓</div>
+                  <div className="info-content">
+                    <label>Vessel Details</label>
+                    <span>
+                      {visit.vessel?.vesselName
+                        ? (typeof visit.vessel.vesselName === 'object' && (visit.vessel.vesselName as any)?.value
+                          ? (visit.vessel.vesselName as any).value
+                          : visit.vessel.vesselName)
+                        : 'N/A'}
+                    </span>
+                    <small className="vessel-imo">
+                      IMO: {visit.vessel?.imoNumber
+                        ? (typeof visit.vessel.imoNumber === 'object' && (visit.vessel.imoNumber as any)?.value
+                          ? (visit.vessel.imoNumber as any).value
+                          : visit.vessel.imoNumber)
+                        : 'N/A'}
+                    </small>
+                  </div>
+                </div>
 
-                    {/* Reject - Port Officer only, InProgress only */}
-                    <button
-                      className={`btn-small btn-reject ${!canReject || visit.visitStatus !== VisitStatusEnum.InProgress ? 'btn-disabled' : ''}`}
-                      onClick={() => handleReject(visit)}
-                      disabled={!canReject || visit.visitStatus !== VisitStatusEnum.InProgress}
-                      title={!canReject ? 'No permission' : visit.visitStatus !== VisitStatusEnum.InProgress ? 'Can only reject InProgress visits' : 'Reject visit'}
-                    >
-                      ❌ Reject
-                    </button>
+                {/* Dock */}
+                <div className="info-row">
+                  <div className="info-icon">🏗️</div>
+                  <div className="info-content">
+                    <label>Assigned Dock</label>
+                    <span>
+                      {visit.dock?.dockName
+                        ? (typeof visit.dock.dockName === 'object' && (visit.dock.dockName as any)?.value
+                          ? (visit.dock.dockName as any).value
+                          : visit.dock.dockName)
+                        : 'Not assigned yet'}
+                    </span>
+                    {visit.dock && visit.dock.docklocation && (
+                      <small className="dock-location">
+                        {typeof visit.dock.docklocation === 'object' && (visit.dock.docklocation as any)?.value
+                          ? (visit.dock.docklocation as any).value
+                          : visit.dock.docklocation}
+                      </small>
+                    )}
+                  </div>
+                </div>
 
-                    {/* Delete - Shipping Agent only */}
-                    <button
-                      className={`btn-small btn-danger ${!canDelete ? 'btn-disabled' : ''}`}
-                      onClick={() => handleDelete(visit)}
-                      disabled={!canDelete}
-                      title={!canDelete ? 'No permission' : 'Cancel visit'}
-                    >
-                      Cancel
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                {/* Staff Members - Always visible */}
+                <div className="info-row">
+                  <div className="info-icon">👷</div>
+                  <div className="info-content">
+                    <label>Staff Members</label>
+                    {visit.staffMembers && visit.staffMembers.length > 0 ? (
+                      <div className="compact-list">
+                        {visit.staffMembers.map((staff, idx) => (
+                          <span key={staff.id || idx} className="compact-item">
+                            {typeof staff.shortName === 'object' && (staff.shortName as any)?.value ? (staff.shortName as any).value : staff.shortName}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="empty-value">No staff assigned</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Resources - Always visible */}
+                <div className="info-row">
+                  <div className="info-icon">🔧</div>
+                  <div className="info-content">
+                    <label>Resources</label>
+                    {visit.resources && visit.resources.length > 0 ? (
+                      <div className="compact-list">
+                        {visit.resources.map((resource, idx) => (
+                          <span key={resource.id || idx} className="compact-item">
+                            {typeof resource.code === 'object' && (resource.code as any)?.value ? (resource.code as any).value : resource.code}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="empty-value">No resources assigned</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Cargo Loading */}
+                <div className="info-row">
+                  <div className="info-icon">📦</div>
+                  <div className="info-content">
+                    <label>Cargo Loading</label>
+                    {visit.cargoManifestLoading && (visit.cargoManifestLoading as any)?.numberOfContainers > 0 ? (
+                      <div className="cargo-badge-container">
+                        <div className="cargo-badge">
+                          📦 {(visit.cargoManifestLoading as any).numberOfContainers} container{(visit.cargoManifestLoading as any).numberOfContainers > 1 ? 's' : ''} • {(visit.cargoManifestLoading as any).cargoType}
+                        </div>
+                        <div className="cargo-tooltip">
+                          <div className="cargo-tooltip-header">
+                            <strong>📦 Loading Manifest</strong>
+                          </div>
+                          <div className="cargo-tooltip-content">
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Cargo Type:</span>
+                              <span className="cargo-value">{(visit.cargoManifestLoading as any).cargoType}</span>
+                            </div>
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Containers:</span>
+                              <span className="cargo-value">{(visit.cargoManifestLoading as any).numberOfContainers}</span>
+                            </div>
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Dangerous:</span>
+                              <span className="cargo-value">{(visit.cargoManifestLoading as any).isDangerousCargo ? '⚠️ Yes' : '✅ No'}</span>
+                            </div>
+                            {(visit.cargoManifestLoading as any).containerISO && (visit.cargoManifestLoading as any).containerISO.length > 0 && (
+                              <div className="cargo-container-list">
+                                {(visit.cargoManifestLoading as any).containerISO.slice(0, 8).map((container: string, idx: number) => (
+                                  <div key={idx} className="cargo-container-item">
+                                    <span className="container-number">#{idx + 1}</span>
+                                    <span className="container-iso">{container}</span>
+                                  </div>
+                                ))}
+                                {(visit.cargoManifestLoading as any).containerISO.length > 8 && (
+                                  <div className="more-containers">+{(visit.cargoManifestLoading as any).containerISO.length - 8} more</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="empty-value">No cargo to load</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Cargo Unloading */}
+                <div className="info-row">
+                  <div className="info-icon">📤</div>
+                  <div className="info-content">
+                    <label>Cargo Unloading</label>
+                    {visit.cargoManifestUnloading && (visit.cargoManifestUnloading as any)?.numberOfContainers > 0 ? (
+                      <div className="cargo-badge-container">
+                        <div className="cargo-badge">
+                          📤 {(visit.cargoManifestUnloading as any).numberOfContainers} container{(visit.cargoManifestUnloading as any).numberOfContainers > 1 ? 's' : ''} • {(visit.cargoManifestUnloading as any).cargoType}
+                        </div>
+                        <div className="cargo-tooltip">
+                          <div className="cargo-tooltip-header">
+                            <strong>📤 Unloading Manifest</strong>
+                          </div>
+                          <div className="cargo-tooltip-content">
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Cargo Type:</span>
+                              <span className="cargo-value">{(visit.cargoManifestUnloading as any).cargoType}</span>
+                            </div>
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Containers:</span>
+                              <span className="cargo-value">{(visit.cargoManifestUnloading as any).numberOfContainers}</span>
+                            </div>
+                            <div className="cargo-info-item">
+                              <span className="cargo-label">Dangerous:</span>
+                              <span className="cargo-value">{(visit.cargoManifestUnloading as any).isDangerousCargo ? '⚠️ Yes' : '✅ No'}</span>
+                            </div>
+                            {(visit.cargoManifestUnloading as any).containerISO && (visit.cargoManifestUnloading as any).containerISO.length > 0 && (
+                              <div className="cargo-container-list">
+                                {(visit.cargoManifestUnloading as any).containerISO.slice(0, 8).map((container: string, idx: number) => (
+                                  <div key={idx} className="cargo-container-item">
+                                    <span className="container-number">#{idx + 1}</span>
+                                    <span className="container-iso">{container}</span>
+                                  </div>
+                                ))}
+                                {(visit.cargoManifestUnloading as any).containerISO.length > 8 && (
+                                  <div className="more-containers">+{(visit.cargoManifestUnloading as any).containerISO.length - 8} more</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="empty-value">No cargo to unload</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Decision Logs */}
+                <div className="info-row">
+                  <div className="info-icon">📋</div>
+                  <div className="info-content">
+                    <label>Decision Logs</label>
+                    {visit.decisionLogs && visit.decisionLogs.length > 0 ? (
+                      <div className="cargo-badge-container">
+                        <div className="cargo-badge">
+                          📋 {visit.decisionLogs.length} decision{visit.decisionLogs.length > 1 ? 's' : ''} logged
+                        </div>
+                        <div className="cargo-tooltip">
+                          <div className="cargo-tooltip-header">
+                            <strong>📋 Decision History</strong>
+                          </div>
+                          <div className="cargo-tooltip-content">
+                            {visit.decisionLogs.slice(0, 8).map((log: any, idx: number) => (
+                              <div key={idx} className="cargo-container-item" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                                  <span className="container-number">#{idx + 1}</span>
+                                  <span className={`status-badge ${log.decisionStatus === VisitStatusEnum.Approved ? 'status-approved' : log.decisionStatus === VisitStatusEnum.Rejected ? 'status-rejected' : 'status-inprogress'}`} style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem' }}>
+                                    {log.decisionStatus}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: '#999' }}>
+                                  <strong>Officer:</strong> {log.officerId}
+                                </div>
+                                <div style={{ fontSize: '0.75rem', color: '#666' }}>
+                                  {new Date(log.timestamp).toLocaleString('en-GB', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                            {visit.decisionLogs.length > 8 && (
+                              <div className="more-containers">+{visit.decisionLogs.length - 8} more</div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="empty-value">No decisions recorded</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Rejection Reason (if rejected) */}
+                {visit.visitStatus === VisitStatusEnum.Rejected && visit.rejectionReason && (
+                  <div className="info-row rejection">
+                    <div className="info-icon">⚠️</div>
+                    <div className="info-content">
+                      <label>Rejection Reason</label>
+                      <span className="rejection-text">{visit.rejectionReason}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Shipping Agent */}
+                <div className="info-row">
+                  <div className="info-icon">🏢</div>
+                  <div className="info-content">
+                    <label>Shipping Agent</label>
+                    {visit.shippingAgentRepresentative ? (
+                      <>
+                        <span>
+                          {(() => {
+                            const name = typeof visit.shippingAgentRepresentative.name === 'object' && (visit.shippingAgentRepresentative.name as any)?.value
+                              ? (visit.shippingAgentRepresentative.name as any).value
+                              : visit.shippingAgentRepresentative.name;
+
+                            let email = 'no-email';
+                            if (visit.shippingAgentRepresentative.credential?.email) {
+                              email = typeof visit.shippingAgentRepresentative.credential.email === 'object' && (visit.shippingAgentRepresentative.credential.email as any)?.value
+                                ? (visit.shippingAgentRepresentative.credential.email as any).value
+                                : visit.shippingAgentRepresentative.credential.email;
+                            } else if ((visit.shippingAgentRepresentative as any).email) {
+                              // Fallback to direct email property if credential doesn't exist
+                              email = typeof (visit.shippingAgentRepresentative as any).email === 'object' && ((visit.shippingAgentRepresentative as any).email as any)?.value
+                                ? ((visit.shippingAgentRepresentative as any).email as any).value
+                                : (visit.shippingAgentRepresentative as any).email;
+                            }
+
+                            return `${name || 'N/A'} - ${email}`;
+                          })()}
+                        </span>
+                        <small>
+                          {(() => {
+                            const repId = typeof visit.shippingAgentRepresentative.id === 'object' && (visit.shippingAgentRepresentative.id as any)?.value
+                              ? (visit.shippingAgentRepresentative.id as any).value
+                              : visit.shippingAgentRepresentative.id;
+                            const organization = getShippingAgentOrganizationByRepresentative(repId);
+                            if (organization) {
+                              const orgName = typeof organization.legalName === 'object' && (organization.legalName as any)?.value
+                                ? (organization.legalName as any).value
+                                : organization.legalName;
+                              return orgName || 'Organization not defined';
+                            }
+                            return 'Organization not defined';
+                          })()}
+                        </small>
+                      </>
+                    ) : (
+                      <span className="empty-value">No shipping agent assigned</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Actions */}
+              <div className="card-actions">
+                {/* Edit - Shipping Agent only, InProgress / Rejected */}
+                <button
+                  className={`btn-action btn-edit ${!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'btn-disabled' : ''}`}
+                  onClick={() => handleEdit(visit)}
+                  disabled={!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)}
+                  title={!canEdit ? 'No permission' : visit.isDeleted ? 'Cannot edit removed visits' : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'Can only edit InProgress or Rejected visits' : 'Edit visit'}
+                >
+                  <span>✏️</span> Edit
+                </button>
+
+                {/* Approve - Port Officer only, InProgress / Rejected */}
+                <button
+                  className={`btn-action btn-approve ${!canApprove || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'btn-disabled' : ''}`}
+                  onClick={() => handleApprove(visit)}
+                  disabled={!canApprove || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)}
+                  title={!canApprove ? 'No permission' : visit.isDeleted ? 'Cannot approve removed visits' : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'Can only approve InProgress  or Rejected visits' : 'Approve visit'}
+                >
+                  <span>✅</span> Approve
+                </button>
+
+                {/* Reject - Port Officer only, InProgress only */}
+                <button
+                  className={`btn-action btn-reject ${!canReject || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Approved) ? 'btn-disabled' : ''}`}
+                  onClick={() => handleReject(visit)}
+                  disabled={!canReject || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Approved)}
+                  title={!canReject ? 'No permission' : visit.isDeleted ? 'Cannot reject removed visits' : visit.visitStatus !== VisitStatusEnum.InProgress ? 'Can only reject InProgress visits' : 'Reject visit'}
+                >
+                  <span>❌</span> Reject
+                </button>
+
+                {/* Delete/Restore - Port Officer only */}
+                <button
+                  className={`btn-action ${visit.isDeleted ? 'btn-restore' : 'btn-delete'} ${!canDelete ? 'btn-disabled' : ''}`}
+                  onClick={() => handleDelete(visit)}
+                  disabled={!canDelete}
+                  title={!canDelete ? 'No permission' : visit.isDeleted ? 'Restore visit' : 'Remove visit'}
+                >
+                  <span>{visit.isDeleted ? '♻️' : '🗑️'}</span> {visit.isDeleted ? 'Restore' : 'Remove'}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -691,7 +1428,11 @@ const VesselVisitsPage = () => {
                   <label key={staff.id} className="checkbox-item">
                     <input
                       type="checkbox"
-                      checked={formData.staffMemberIds?.includes(staff.id) || false}
+                      checked={
+                        editingVisit
+                          ? (updateFormData.staffMemberIds?.includes(staff.id) || false)
+                          : (formData.staffMemberIds?.includes(staff.id) || false)
+                      }
                       onChange={() => handleStaffToggle(staff.id)}
                     />
                     <div className="checkbox-content">
@@ -704,7 +1445,7 @@ const VesselVisitsPage = () => {
             )}
 
             <div className="modal-summary">
-              <strong>Selected Staff: {formData.staffMemberIds?.length || 0}</strong>
+              <strong>Selected Staff: {editingVisit ? (updateFormData.staffMemberIds?.length || 0) : (formData.staffMemberIds?.length || 0)}</strong>
             </div>
 
             <div className="modal-actions">
@@ -730,7 +1471,11 @@ const VesselVisitsPage = () => {
                   <label key={resource.id} className="checkbox-item">
                     <input
                       type="checkbox"
-                      checked={formData.resourceIds?.includes(resource.id) || false}
+                      checked={
+                        editingVisit
+                          ? (updateFormData.resourceIds?.includes(resource.id) || false)
+                          : (formData.resourceIds?.includes(resource.id) || false)
+                      }
                       onChange={() => handleResourceToggle(resource.id)}
                     />
                     <div className="checkbox-content">
@@ -743,7 +1488,7 @@ const VesselVisitsPage = () => {
             )}
 
             <div className="modal-summary">
-              <strong>Selected Resources: {formData.resourceIds?.length || 0}</strong>
+              <strong>Selected Resources: {editingVisit ? (updateFormData.resourceIds?.length || 0) : (formData.resourceIds?.length || 0)}</strong>
             </div>
 
             <div className="modal-actions">
