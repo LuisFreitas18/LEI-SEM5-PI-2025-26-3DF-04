@@ -3,29 +3,25 @@ import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderP
 import { User} from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
 
+// Auth0 Configuration
+const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || 'YOUR_AUTH0_DOMAIN.auth0.com';
+const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || 'YOUR_AUTH0_CLIENT_ID';
+const AUTH0_AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE || 'https://port-management-api';
+const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI || 'http://localhost:3000';
 
-// Keycloak OIDC Configuration
+// Auth0 OIDC Configuration
 const oidcConfig: AuthProviderProps = {
-  authority: 'http://localhost:8080/realms/PortManagement',
-  client_id: 'port-management-spa',
-  redirect_uri: 'http://localhost:3000',
-  post_logout_redirect_uri: 'http://localhost:3000',
+  authority: `https://${AUTH0_DOMAIN}`,
+  client_id: AUTH0_CLIENT_ID,
+  redirect_uri: REDIRECT_URI,
+  post_logout_redirect_uri: REDIRECT_URI,
   response_type: 'code',
-  scope: 'openid profile email roles',
+  scope: 'openid profile email offline_access', // Added offline_access for refresh tokens
+  audience: AUTH0_AUDIENCE,
   
-  // PKCE (Proof Key for Code Exchange) - recommended for SPAs
+  // PKCE (Proof Key for Code Exchange) - required for SPAs
   automaticSilentRenew: true,
   loadUserInfo: true,
-  
-  // Metadata
-  metadata: {
-    issuer: 'http://localhost:8080/realms/PortManagement',
-    authorization_endpoint: 'http://localhost:8080/realms/PortManagement/protocol/openid-connect/auth',
-    token_endpoint: 'http://localhost:8080/realms/PortManagement/protocol/openid-connect/token',
-    userinfo_endpoint: 'http://localhost:8080/realms/PortManagement/protocol/openid-connect/userinfo',
-    end_session_endpoint: 'http://localhost:8080/realms/PortManagement/protocol/openid-connect/logout',
-    jwks_uri: 'http://localhost:8080/realms/PortManagement/protocol/openid-connect/certs',
-  },
 
   onSigninCallback: () => {
     // Navigate to the page the user was on before signing in
@@ -63,20 +59,33 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   }, [auth.user?.access_token]);
 
   useEffect(() => {
-    if (auth.user?.access_token) {
-//      console.log('🔑 Access Token available:', auth.user.access_token.substring(0, 50) + '...');
+    if (auth.user?.id_token) {
+      console.log('🆔 ID Token available:', auth.user.id_token.substring(0, 50) + '...');
       
-      // Decode and log roles
+      // Decode and log roles from ID token
       try {
-        const payload = auth.user.access_token.split('.')[1];
-        const decoded = JSON.parse(atob(payload));
-//        console.log('👤 User roles:', decoded.realm_access?.roles || []);
-//        console.log('👤 Token audience:', decoded.aud);
+        const tokenParts = auth.user.id_token.split('.');
+        console.log('🔍 ID Token parts:', tokenParts.length);
+        
+        if (tokenParts.length === 3) {
+          const payload = tokenParts[1];
+          const decoded = JSON.parse(atob(payload));
+          console.log('👤 Decoded ID token payload:', decoded);
+          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
+          console.log('👤 All claims:', Object.keys(decoded));
+        }
       } catch (e) {
-        console.error('Failed to decode token');
+        console.error('❌ Failed to decode ID token:', e);
       }
     }
-  }, [auth.user?.access_token]);
+    
+    if (auth.user?.access_token) {
+      const tokenParts = auth.user.access_token.split('.');
+      if (tokenParts.length === 5) {
+        console.warn('⚠️ Access token is encrypted (JWE format). Using ID token for roles instead.');
+      }
+    }
+  }, [auth.user?.id_token, auth.user?.access_token]);
 
   const value: AuthContextType = {
     user: auth.user,
@@ -86,18 +95,40 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     logout: () => auth.signoutRedirect(),
     getAccessToken: () => auth.user?.access_token,
     hasRole: (role: string) => {
-      if (!auth.user?.access_token) return false;
+      // Try ID token first (contains roles in Auth0)
+      const tokenToUse = auth.user?.id_token || auth.user?.access_token;
+      
+      if (!tokenToUse) {
+        return false;
+      }
       
       try {
-        // Decode the access token to get roles (JWT format: header.payload.signature)
-        const payload = auth.user.access_token.split('.')[1];
+        const tokenParts = tokenToUse.split('.');
+        
+        // Check if it's a valid JWT (3 parts) not JWE (5 parts)
+        if (tokenParts.length !== 3) {
+          // If access token is encrypted, roles should be in ID token
+          return false;
+        }
+        
+        const payload = tokenParts[1];
+        
+        if (!payload || payload.trim() === '') {
+          return false;
+        }
+        
         const decodedPayload = JSON.parse(atob(payload));
         
-        // Keycloak stores roles in realm_access.roles
-        const roles = decodedPayload.realm_access?.roles || [];
-        return Array.isArray(roles) && roles.includes(role);
+        // Auth0 stores roles in custom namespace claim
+        const roles = decodedPayload['https://port-management/roles'] || [];
+        
+        if (!Array.isArray(roles)) {
+          return false;
+        }
+        
+        return roles.includes(role);
       } catch (error) {
-        console.error('Error decoding access token:', error);
+        console.error('❌ Error checking role:', error);
         return false;
       }
     },

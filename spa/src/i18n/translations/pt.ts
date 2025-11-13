@@ -407,10 +407,10 @@ export const pt = {
     },
     // Login Page
     login: {
-      subtitle: 'Por favor inicie sessão para continuar',
-      button: 'Entrar com Keycloak',
+      subtitle: 'Por favor, faça login para continuar',
+      button: 'Entrar com Auth0',
       loading: 'A carregar...',
-      feature1: 'Autenticação segura com Keycloak',
+      feature1: 'Autenticação segura com Auth0',
       feature2: 'Gerir navios e operações portuárias',
       feature3: 'Sincronização de dados em tempo real',
     },

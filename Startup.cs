@@ -82,25 +82,25 @@ namespace PortManagement
 
             ConfigureMyServices(services);
 
-            // Add Authentication with JWT Bearer (Keycloak)
+            // Add Authentication with JWT Bearer (Auth0)
+            var auth0Domain = Configuration["Authentication:Auth0:Domain"];
+            var auth0Audience = Configuration["Authentication:Auth0:Audience"];
+
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
-                    var keycloakConfig = Configuration.GetSection("Authentication:Keycloak");
-
-                    options.Authority = keycloakConfig["Authority"];
-                    options.RequireHttpsMetadata = bool.Parse(keycloakConfig["RequireHttpsMetadata"] ?? "false");
-                    options.MetadataAddress = keycloakConfig["MetadataAddress"];
+                    options.Authority = $"https://{auth0Domain}/";
+                    options.Audience = auth0Audience;
+                    options.RequireHttpsMetadata = bool.Parse(Configuration["Authentication:Auth0:RequireHttpsMetadata"] ?? "true");
 
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
-                        ValidIssuer = keycloakConfig["ValidIssuer"],
                         ValidateAudience = true,
-                        ValidAudiences = new[] { "account", "port-management-api" },
                         ValidateLifetime = true,
                         ClockSkew = TimeSpan.Zero,
-                        // RoleClaimType = "realm_access.roles"
+                        NameClaimType = "name",
+                        RoleClaimType = "https://port-management/roles" // Auth0 custom namespace for roles
                     };
 
                     options.Events = new JwtBearerEvents
@@ -110,30 +110,36 @@ namespace PortManagement
                             var claimsIdentity = context.Principal.Identity as ClaimsIdentity;
                             if (claimsIdentity != null)
                             {
-                                // Extract roles from realm_access.roles as add as claims of type Role
-                                var realmAccessClaim = claimsIdentity.FindFirst("realm_access");
-                                if (realmAccessClaim != null && !string.IsNullOrEmpty(realmAccessClaim.Value))
+                                // Extract Auth0 roles from custom claim and add as standard Role claims
+                                var rolesClaim = claimsIdentity.FindFirst("https://port-management/roles");
+                                if (rolesClaim != null && !string.IsNullOrEmpty(rolesClaim.Value))
                                 {
                                     try
                                     {
-                                        var realmAccess = System.Text.Json.JsonDocument.Parse(realmAccessClaim.Value);
-                                        if (realmAccess.RootElement.TryGetProperty("roles", out var rolesElement))
+                                        var rolesArray = System.Text.Json.JsonSerializer.Deserialize<string[]>(rolesClaim.Value);
+                                        if (rolesArray != null)
                                         {
-                                            foreach (var role in rolesElement.EnumerateArray())
+                                            foreach (var role in rolesArray)
                                             {
-                                                var roleValue = role.GetString();
-                                                if (!string.IsNullOrEmpty(roleValue))
+                                                if (!string.IsNullOrEmpty(role))
                                                 {
-                                                    claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, roleValue));
-                                                    Console.WriteLine($"✅ Added role claim: {roleValue}");
+                                                    claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, role));
+                                                    Console.WriteLine($"✅ Added role claim: {role}");
                                                 }
                                             }
                                         }
                                     }
                                     catch (Exception ex)
                                     {
-                                        Console.WriteLine($"❌ Error parsing realm_access: {ex.Message}");
+                                        Console.WriteLine($"❌ Error parsing Auth0 roles: {ex.Message}");
                                     }
+                                }
+
+                                // Permissions can also be added if needed
+                                var permissionsClaim = claimsIdentity.FindFirst("permissions");
+                                if (permissionsClaim != null)
+                                {
+                                    Console.WriteLine($"🔐 Permissions: {permissionsClaim.Value}");
                                 }
 
                                 // DEBUG: Log all claims

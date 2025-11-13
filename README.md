@@ -1,5 +1,8 @@
 # Port Management System – LEI-SEM5-PI 2025/2026
 
+> 🔄 **NEW**: Authentication migrated from Keycloak to **Auth0**!  
+> 👥 **Team Setup**: See [TEAM_QUICK_START.md](./TEAM_QUICK_START.md) for quick onboarding
+
 ## Descrição Geral
 
 O **Port Management System** é uma aplicação web desenvolvida no âmbito do **Projeto Integrador do 5.º semestre da Licenciatura em Engenharia Informática do ISEP (2025/2026)**.  
@@ -147,34 +150,48 @@ setup-sqlserver-connection.bat
 - Execução de migrações
 
 ### - **URLs Importantes** -
-- **Aplicação**: `https://localhost:5001`
-(localhost ou o ip da máquina a executar `dotnet run`)
-- **Keycloak Admin Console**: `http://localhost:8080` (admin/admin)
-- **Relatório Coverage**: `TestResults/html/index.html`
+- **Backend API**: `http://localhost:5000`
+- **Frontend SPA**: `http://localhost:3000`
+- **Auth0 Dashboard**: `https://manage.auth0.com/` (Team Lead only)
+- **Test Coverage Report**: `TestResults/html/index.html`
 
 ---
 
-## 🔑 Autenticação com Keycloak
+## 🔑 Authentication with Auth0
 
-O sistema utiliza **Keycloak** para autenticação OAuth 2.0 / OIDC.
+The system uses **Auth0** for OAuth 2.0 / OIDC authentication.
 
-### Setup Inicial do Keycloak
+### 👥 Team Setup (Quick Start)
 
-```bash
-# Iniciar o Keycloak (primeira vez ou após git pull)
-docker-compose -f docker-compose.keycloak.yml down -v
-docker-compose -f docker-compose.keycloak.yml up -d
+#### **For Team Lead** (One Time Setup)
+1. Follow: [AUTH0_SETUP_GUIDE.md](./AUTH0_SETUP_GUIDE.md)
+2. Create Auth0 tenant and configure APIs/Roles
+3. Fill: [TEAM_CONFIGURATION_TEMPLATE.md](./TEAM_CONFIGURATION_TEMPLATE.md)
+4. Share credentials with team
 
-# Aguardar ~30 segundos
-# Aceder: http://localhost:8080
-# Login: admin / admin
+#### **For Team Members** (Each Developer)
+1. Receive credentials from Team Lead
+2. Follow: [TEAM_CONFIGURATION_TEMPLATE.md](./TEAM_CONFIGURATION_TEMPLATE.md)
+3. Create `spa/.env` with Auth0 credentials
+4. Run verification script: `.\check-team-setup.ps1`
+5. Start coding!
+
+### Quick Verification
+```powershell
+# Check your local setup
+.\check-team-setup.ps1
 ```
 
-⚠️ **Importante**: Use sempre `down -v` antes de `up` para garantir que o realm é reimportado com users e roles!
+**Roles Configured:**
+- ✅ Administrator (full access)
+- ✅ PortOperator (vessel management)
+- ✅ LogisticsOperator (scheduling & storage)
+- ✅ HRManager (staff & qualifications)
 
-O realm **PortManagement** é automaticamente importado com:
-- ✅ Roles pré-configuradas (Administrator, PortAuthorityOfficer, LogisticsOperator, ShippingAgentRepresentative)
-- ✅ Clients configurados (port-management-spa, port-management-api)
+📚 **Full Documentation:**
+- [TEAM_QUICK_START.md](./TEAM_QUICK_START.md) - Quick onboarding
+- [AUTH0_SETUP_GUIDE.md](./AUTH0_SETUP_GUIDE.md) - Complete setup guide
+- [MIGRATION_KEYCLOAK_TO_AUTH0.md](./MIGRATION_KEYCLOAK_TO_AUTH0.md) - What changed
 - ✅ Users de teste pré-criados (admin, agent, logistics, portauthority)
 
 **📖 Guia completo:** [KEYCLOAK_SETUP.md](./KEYCLOAK_SETUP.md)
