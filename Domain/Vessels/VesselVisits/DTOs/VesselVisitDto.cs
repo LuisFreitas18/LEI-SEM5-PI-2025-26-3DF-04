@@ -5,7 +5,6 @@ using PortManagement.Domain.Docks;
 using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
-using PortManagement.Domain.ShippingAgents.Representatives;
 
 namespace PortManagement.Domain.Vessels.VesselVisits
 {
@@ -28,6 +27,8 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public List<Resource> Resources { get; set; }
 
         public ShippingAgentRepresentative ShippingAgentRepresentative { get; set; }
+
+        public DateTime CreatedAt { get; set; }
 
         // Soft Delete
         public bool IsDeleted { get; set; }

@@ -56,7 +56,8 @@
 
 .search-filters {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin-bottom: 1.5rem;
   width: 100%;
   align-items: flex-end;
@@ -65,19 +66,21 @@
 .filter-group {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 calc(25% - 1rem);
+  min-width: 220px;
+  max-width: 100%;
 }
 
 .filter-group label {
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.65rem;
   color: var(--label-color);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .filter-group input,
 .filter-group select {
-  padding: 0.75rem;
+  padding: 0.85rem 1rem;
   border: 2px solid var(--input-border);
   border-radius: 8px;
   font-size: 1rem;
@@ -85,6 +88,8 @@
   color: var(--text-primary);
   transition: all 0.3s ease;
   width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
 }
 
 .filter-group input:focus,
@@ -96,8 +101,10 @@
 
 .search-actions {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: flex-end;
+  flex: 0 0 auto;
 }
 
 /* Buttons */
@@ -490,6 +497,13 @@ button:disabled:hover {
   color: rgba(255, 255, 255, 0.8);
 }
 
+.status-and-created {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
 .status-badge {
   padding: 0.35rem 0.75rem;
   border-radius: 16px;
@@ -515,6 +529,13 @@ button:disabled:hover {
 .status-badge.rejected {
   background-color: #f44336;
   color: white;
+}
+
+.created-at {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 /* Card Body */
@@ -1164,6 +1185,12 @@ button:disabled:hover {
   letter-spacing: 0.5px;
 }
 
+.created-at {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
 .status-inprogress {
   background: linear-gradient(135deg, #2196F3 0%, #0b7dda 100%);
   color: white;
@@ -1369,6 +1396,18 @@ button:disabled:hover {
   .form-row {
     grid-template-columns: 1fr 1fr;
   }
+
+  .filter-group {
+    flex: 1 1 calc(33.333% - 1rem);
+    min-width: 200px;
+  }
+}
+
+@media (max-width: 900px) {
+  .filter-group {
+    flex: 1 1 calc(50% - 1rem);
+    min-width: 180px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -1382,6 +1421,21 @@ button:disabled:hover {
 
   .search-filters {
     flex-direction: column;
+  }
+
+  .filter-group {
+    flex: 1 1 100%;
+    max-width: 100%;
+    min-width: unset;
+  }
+
+  .search-actions {
+    width: 100%;
+  }
+
+  .search-actions .btn-search,
+  .search-actions .btn-clear {
+    flex: 1;
   }
   
   .form-row {

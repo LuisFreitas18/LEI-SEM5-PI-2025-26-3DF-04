@@ -173,23 +173,24 @@ export interface VesselVisit {
     visitStatus : VisitStatusEnum;
     rejectionReason?: string;
     decisionLogs?: DecisionLogs[];
-    cargoManifestLoading?: string[];
-    cargoManifestUnloading?: string[];
+    cargoManifestLoading?: CargoManifest;
+    cargoManifestUnloading?: CargoManifest;
     vessel: Vessel;
     dock?: Dock;
     staffMembers: StaffMember[];
     resources?: Resource[];
     shippingAgentRepresentative: ShippingAgentRepresentativeFromVisit;
+    createdAt: Date;
     isDeleted: boolean;
     deletedAt?: Date;
 }
 
 export interface CreatingVesselVisitDto {
     visitId: string;
-    eta: Date;
-    etd: Date;
-    cargoManifestLoading?: string[];
-    cargoManifestUnloading?: string[];
+    eta: string | Date;
+    etd: string | Date;
+    cargoManifestLoading?: CargoManifest | null;
+    cargoManifestUnloading?: CargoManifest | null;
     vesselId : string;
     staffMemberIds?: string[];
     resourceIds?: string[];
@@ -198,13 +199,13 @@ export interface CreatingVesselVisitDto {
 
 export interface UpdateVesselVisitDto {
     visitId: string;
-    eta: Date;
-    etd: Date;
+    eta: string | Date;
+    etd: string | Date;
     visitStatus : VisitStatusEnum;
     rejectionReason?: string;
     decisionLogs?: DecisionLogs[];
-    cargoManifestLoading?: string[];
-    cargoManifestUnloading?: string[];
+    cargoManifestLoading?: CargoManifest | null;
+    cargoManifestUnloading?: CargoManifest | null;
     vesselId : string;
     dockId?: string;
     staffMemberIds?: string[];

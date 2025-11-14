@@ -161,33 +161,63 @@ namespace PortManagement.Controllers.Vessels
         {
             try
             {
+                Console.WriteLine("=== DEBUG CREATE VESSEL VISIT ===");
+                Console.WriteLine($"VisitId: {dto.VisitId}");
+                Console.WriteLine($"ETA: {dto.ETA}");
+                Console.WriteLine($"ETD: {dto.ETD}");
+                Console.WriteLine($"VesselId: {dto.VesselId}");
+                Console.WriteLine($"ShippingAgentRepresentativeId: {dto.ShippingAgentRepresentativeId}");
+                Console.WriteLine($"CargoManifestLoading: {(dto.CargoManifestLoading == null ? "NULL" : "NOT NULL")}");
+                if (dto.CargoManifestLoading != null)
+                {
+                    Console.WriteLine($"  - ContainerISO count: {dto.CargoManifestLoading.ContainerISO?.Count ?? 0}");
+                    Console.WriteLine($"  - NumberOfContainers: {dto.CargoManifestLoading.NumberOfContainers}");
+                    Console.WriteLine($"  - CargoType: {dto.CargoManifestLoading.CargoType}");
+                }
+                Console.WriteLine($"CargoManifestUnloading: {(dto.CargoManifestUnloading == null ? "NULL" : "NOT NULL")}");
+                Console.WriteLine($"StaffMembers: {dto.StaffMembers?.Count ?? 0}");
+                Console.WriteLine($"Resources: {dto.Resources?.Count ?? 0}");
+                Console.WriteLine("=================================");
+                
                 var cat = await _service.AddAsync(dto);
                 return CreatedAtAction(nameof(GetGetById), new { id = cat.Id }, cat);
             }
             catch (BusinessRuleValidationException ex)
             {
+                Console.WriteLine($"❌ BusinessRuleValidationException: {ex.Message}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
                 return BadRequest(new
                 {
                     error = "Validation Error",
                     message = ex.Message,
-                    details = "BusinessRule violation occurred."
+                    details = "BusinessRule violation occurred.",
+                    stackTrace = ex.StackTrace
                 });
             }
             catch (ArgumentException ex)
             {
+                Console.WriteLine($"❌ ArgumentException: {ex.Message}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
                 return BadRequest(new
                 {
                     error = "Invalid Data",
-                    message = ex.Message
+                    message = ex.Message,
+                    stackTrace = ex.StackTrace
                 });
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"❌ EXCEPTION: {ex.Message}");
+                Console.WriteLine($"Type: {ex.GetType().Name}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+                Console.WriteLine($"InnerException: {ex.InnerException?.Message}");
                 return StatusCode(500, new
                 {
                     error = "Server Error",
-                    message = "An unexpected error occurred.",
-                    details = ex.Message
+                    message = ex.Message,
+                    type = ex.GetType().Name,
+                    stackTrace = ex.StackTrace,
+                    innerException = ex.InnerException?.Message
                 });
             }
         }
@@ -195,7 +225,7 @@ namespace PortManagement.Controllers.Vessels
 
         // PUT: api/VesselVisits/5
         [HttpPut("{id}")]
-        [Authorize(Roles = "ShippingAgentRepresentative,Administrator")] 
+        [Authorize(Roles = "ShippingAgentRepresentative,PortAuthorityOfficer,Administrator")] 
         public async Task<ActionResult<VesselVisitDto>> Update(Guid id, UpdateVesselVisitDto dto)
         {
             try

@@ -22,7 +22,7 @@ const VesselVisitsPage = () => {
   const isAdmin = hasRole('Administrator');
 
   const canCreate = isShippingAgent || isAdmin;
-  const canEdit = isPortOfficer || isShippingAgent || isAdmin;
+  const canEdit = isShippingAgent || isAdmin;
   const canApprove = isPortOfficer || isAdmin;
   const canReject = isPortOfficer || isAdmin;
   const canDelete = isPortOfficer || isAdmin;
@@ -71,10 +71,10 @@ const VesselVisitsPage = () => {
 
   const [formData, setFormData] = useState<CreatingVesselVisitDto>({
     visitId: '',
-    eta: new Date(),
-    etd: new Date(),
-    cargoManifestLoading: [],
-    cargoManifestUnloading: [],
+    eta: '',
+    etd: '',
+    cargoManifestLoading: null,
+    cargoManifestUnloading: null,
     vesselId: '',
     staffMemberIds: [],
     resourceIds: [],
@@ -83,13 +83,13 @@ const VesselVisitsPage = () => {
 
   const [updateFormData, setUpdateFormData] = useState<UpdateVesselVisitDto>({
     visitId: '',
-    eta: new Date(),
-    etd: new Date(),
+    eta: '',
+    etd: '',
     visitStatus: VisitStatusEnum.InProgress,
     rejectionReason: '',
     decisionLogs: [],
-    cargoManifestLoading: [],
-    cargoManifestUnloading: [],
+    cargoManifestLoading: null,
+    cargoManifestUnloading: undefined,
     vesselId: '',
     dockId: '',
     staffMemberIds: [],
@@ -116,7 +116,7 @@ const VesselVisitsPage = () => {
         setError('Failed to load initial data');
       }
     };
-    
+
     initializeData();
   }, []);
 
@@ -242,9 +242,14 @@ const VesselVisitsPage = () => {
       }
 
       // Representative not found
-      console.warn('⚠️ Representative not found for email:', user.profile.email);
-      setError('You are not registered as a Representative within an Organization.');
-      
+      if (isShippingAgent) {
+        console.warn('⚠️ Representative not found for email:', user.profile.email);
+        setError('You are not registered as a Representative within an Organization. Please contact a port authority for assistance.');
+      }
+
+      return null;
+
+
       /*
       console.warn('⚠️ No shipping agent representative found for user:', user.profile.email);
       console.log(`🔄 Attempting to create new representative with email ${user.profile.email}...`);
@@ -282,7 +287,6 @@ const VesselVisitsPage = () => {
         return null;
       }
 
-      // ✅ Check if organizations are loaded
       if (!shippingAgentOrganizations || shippingAgentOrganizations.length === 0) {
         console.warn('⚠️ Organizations not loaded yet, skipping search');
         return null;
@@ -307,7 +311,7 @@ const VesselVisitsPage = () => {
       });
 
       if (organization) {
-//        console.log('✅ Organization found for representative:', organization);
+        //        console.log('✅ Organization found for representative:', organization);
         return organization;
       }
 
@@ -353,10 +357,10 @@ const VesselVisitsPage = () => {
         vId = vessel.id;
         break;
       }
-    }  
+    }
 
     if (vId) {
-//      console.log('🔍 Found vessel ID for search:', vId, 'for', searchFilters.vesselId);
+      //      console.log('🔍 Found vessel ID for search:', vId, 'for', searchFilters.vesselId);
       filters.vesselId = vId;
     }
 
@@ -452,13 +456,42 @@ const VesselVisitsPage = () => {
     try {
       if (editingVisit) {
         // Automatically set status to InProgress when editing
+        const normalizedVesselId = typeof updateFormData.vesselId === 'object' && (updateFormData.vesselId as any)?.value
+          ? (updateFormData.vesselId as any).value
+          : updateFormData.vesselId;
+        
+        const normalizedRepId = typeof updateFormData.shippingAgentRepresentativeId === 'object' && (updateFormData.shippingAgentRepresentativeId as any)?.value
+          ? (updateFormData.shippingAgentRepresentativeId as any).value
+          : updateFormData.shippingAgentRepresentativeId;
+        
+        // Handle dockId: convert empty string to null
+        const normalizedDockId = updateFormData.dockId && updateFormData.dockId.trim() !== '' 
+          ? updateFormData.dockId 
+          : null;
+        
         const updateData = {
           ...updateFormData,
-          visitStatus: VisitStatusEnum.InProgress
+          visitStatus: VisitStatusEnum.InProgress,
+          vesselId: normalizedVesselId,
+          dockId: normalizedDockId,
+          shippingAgentRepresentativeId: normalizedRepId
         };
+
+        console.log('📤 Updating vessel visit with data:', updateData);
         await vesselVisitService.updateVesselVisit(editingVisit.id, updateData);
         setSuccessMessage(`Vessel visit "${updateFormData.visitId}" updated successfully!`);
       } else {
+
+        const repId = await getShippingAgentRepresentativeFromSession();
+        formData.shippingAgentRepresentativeId = repId || '';
+
+        // Validate shippingAgentRepresentativeId for non-admin users
+        if (!formData.shippingAgentRepresentativeId) {
+          setError('To create a vessel visit you must be registered as a Shipping Agent Representative and within an Organization.');
+          return;
+        }
+
+//        console.log('📤 Creating vessel visit with data:', formData);
         await vesselVisitService.createVesselVisit(formData);
         setSuccessMessage(`Vessel visit "${formData.visitId}" created successfully!`);
       }
@@ -480,6 +513,12 @@ const VesselVisitsPage = () => {
     setEditingVisit(visit);
     // Use updateFormData for editing, automatically set status to InProgress
 
+    // Normalize IDs to strings (handle both string and object with value property)
+    const normalizeId = (id: any): string => {
+      if (!id) return '';
+      return typeof id === 'object' && id?.value ? id.value : id;
+    };
+
     setUpdateFormData({
       visitId: visit.visitId,
       eta: visit.eta,
@@ -487,13 +526,13 @@ const VesselVisitsPage = () => {
       visitStatus: VisitStatusEnum.InProgress,
       rejectionReason: visit.rejectionReason || '',
       decisionLogs: visit.decisionLogs || [],
-      cargoManifestLoading: visit.cargoManifestLoading || [],
-      cargoManifestUnloading: visit.cargoManifestUnloading || [],
-      vesselId: visit.vessel?.id || '',
-      dockId: visit.dock?.id || '',
-      staffMemberIds: visit.staffMembers?.map(s => s.id) || [],
-      resourceIds: visit.resources?.map(r => r.id) || [],
-      shippingAgentRepresentativeId: visit.shippingAgentRepresentative?.id || ''
+      cargoManifestLoading: visit.cargoManifestLoading,
+      cargoManifestUnloading: visit.cargoManifestUnloading,
+      vesselId: normalizeId(visit.vessel?.id),
+      dockId: normalizeId(visit.dock?.id),
+      staffMemberIds: visit.staffMembers?.map(s => normalizeId(s.id)) || [],
+      resourceIds: visit.resources?.map(r => normalizeId(r.id)) || [],
+      shippingAgentRepresentativeId: normalizeId(visit.shippingAgentRepresentative?.id)
     });
     setShowForm(true);
     setError(null);
@@ -610,27 +649,29 @@ const VesselVisitsPage = () => {
     }
   };
 
-  const resetForm = () => {
+  const resetForm = async () => {
+    var repId = await getShippingAgentRepresentativeFromSession();
+
     setFormData({
       visitId: '',
-      eta: new Date(),
-      etd: new Date(),
-      cargoManifestLoading: [],
-      cargoManifestUnloading: [],
+      eta: '',
+      etd: '',
+      cargoManifestLoading: undefined,
+      cargoManifestUnloading: undefined,
       vesselId: '',
       staffMemberIds: [],
       resourceIds: [],
-      shippingAgentRepresentativeId: user?.profile?.email || ''
+      shippingAgentRepresentativeId: repId || ''
     });
     setUpdateFormData({
       visitId: '',
-      eta: new Date(),
-      etd: new Date(),
+      eta: '',
+      etd: '',
       visitStatus: VisitStatusEnum.InProgress,
       rejectionReason: '',
       decisionLogs: [],
-      cargoManifestLoading: [],
-      cargoManifestUnloading: [],
+      cargoManifestLoading: undefined,
+      cargoManifestUnloading: undefined,
       vesselId: '',
       dockId: '',
       staffMemberIds: [],
@@ -747,23 +788,16 @@ const VesselVisitsPage = () => {
   const openCargoLoadingModal = () => {
     const currentData = editingVisit ? updateFormData : formData;
     const cargoData = currentData.cargoManifestLoading;
-    
-    // Handle both array format [cargo] and object format cargo
-    let existingCargo = null;
-    if (Array.isArray(cargoData) && cargoData.length > 0) {
-      existingCargo = cargoData[0];
-    } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
-      existingCargo = cargoData;
-    }
-    
-    if (existingCargo && typeof existingCargo === 'object') {
-      const cargo = existingCargo as any;
-      console.log('📦 Loading existing cargo into modal:', cargo);
+
+    if (cargoData && typeof cargoData === 'object') {
+      const cargo = cargoData as any;
+//      console.log('📦 Loading existing cargo into modal:', cargo);
+      const containerISO = cargo.containerISO || [];
       setCargoManifestForm({
-        numberOfContainers: cargo.numberOfContainers || 0,
+        numberOfContainers: containerISO.length,
         isDangerousCargo: cargo.isDangerousCargo || false,
         cargoType: cargo.cargoType || CargoTypeEnum.General,
-        containerISO: cargo.containerISO || []
+        containerISO: containerISO
       });
     } else {
       console.log('📦 No existing cargo found, using defaults');
@@ -781,23 +815,16 @@ const VesselVisitsPage = () => {
   const openCargoUnloadingModal = () => {
     const currentData = editingVisit ? updateFormData : formData;
     const cargoData = currentData.cargoManifestUnloading;
-    
-    // Handle both array format [cargo] and object format cargo
-    let existingCargo = null;
-    if (Array.isArray(cargoData) && cargoData.length > 0) {
-      existingCargo = cargoData[0];
-    } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
-      existingCargo = cargoData;
-    }
-    
-    if (existingCargo && typeof existingCargo === 'object') {
-      const cargo = existingCargo as any;
-      console.log('📤 Loading existing cargo into modal:', cargo);
+
+    if (cargoData && typeof cargoData === 'object') {
+      const cargo = cargoData as any;
+//      console.log('📤 Loading existing cargo into modal:', cargo);
+      const containerISO = cargo.containerISO || [];
       setCargoManifestForm({
-        numberOfContainers: cargo.numberOfContainers || 0,
+        numberOfContainers: containerISO.length,
         isDangerousCargo: cargo.isDangerousCargo || false,
         cargoType: cargo.cargoType || CargoTypeEnum.General,
-        containerISO: cargo.containerISO || []
+        containerISO: containerISO
       });
     } else {
       console.log('📤 No existing cargo found, using defaults');
@@ -814,37 +841,35 @@ const VesselVisitsPage = () => {
 
   const handleAddContainerISO = () => {
     if (tempContainerISO.trim()) {
-      setCargoManifestForm(prev => ({
-        ...prev,
-        containerISO: [...prev.containerISO, tempContainerISO.trim()]
-      }));
+      setCargoManifestForm(prev => {
+        const newContainerISO = [...prev.containerISO, tempContainerISO.trim()];
+        return {
+          ...prev,
+          containerISO: newContainerISO,
+          numberOfContainers: newContainerISO.length
+        };
+      });
       setTempContainerISO('');
     }
   };
 
   const handleRemoveContainerISO = (index: number) => {
-    setCargoManifestForm(prev => ({
-      ...prev,
-      containerISO: prev.containerISO.filter((_, idx) => idx !== index)
-    }));
+    setCargoManifestForm(prev => {
+      const newContainerISO = prev.containerISO.filter((_, idx) => idx !== index);
+      return {
+        ...prev,
+        containerISO: newContainerISO,
+        numberOfContainers: newContainerISO.length
+      };
+    });
   };
 
   const handleSaveCargoLoading = () => {
-    if (cargoManifestForm.numberOfContainers <= 0) {
-      setError('Number of containers must be greater than 0');
-      return;
-    }
-    if (cargoManifestForm.containerISO.length === 0) {
-      setError('At least one container ISO code is required');
-      return;
-    }
-    if (cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) {
-      setError(`Number of containers (${cargoManifestForm.numberOfContainers}) must be equal or greater than container ISO codes added (${cargoManifestForm.containerISO.length})`);
-      return;
-    }
+    // Allow saving empty cargo manifest (clearing all containers)
+    const cargoData = cargoManifestForm.containerISO.length === 0 
+      ? null 
+      : cargoManifestForm as any;
 
-    const cargoData = [cargoManifestForm as any];
-    
     if (editingVisit) {
       setUpdateFormData(prev => ({
         ...prev,
@@ -856,27 +881,17 @@ const VesselVisitsPage = () => {
         cargoManifestLoading: cargoData
       }));
     }
-    
+
     setShowCargoLoadingModal(false);
-    setSuccessMessage('Cargo loading manifest saved successfully');
+    setSuccessMessage(cargoData ? 'Cargo loading manifest saved successfully' : 'Cargo loading manifest cleared');
   };
 
   const handleSaveCargoUnloading = () => {
-    if (cargoManifestForm.numberOfContainers <= 0) {
-      setError('Number of containers must be greater than 0');
-      return;
-    }
-    if (cargoManifestForm.containerISO.length === 0) {
-      setError('At least one container ISO code is required');
-      return;
-    }
-    if (cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) {
-      setError(`Number of containers (${cargoManifestForm.numberOfContainers}) must be equal or greater than container ISO codes added (${cargoManifestForm.containerISO.length})`);
-      return;
-    }
+    // Allow saving empty cargo manifest (clearing all containers)
+    const cargoData = cargoManifestForm.containerISO.length === 0 
+      ? null 
+      : cargoManifestForm as any;
 
-    const cargoData = [cargoManifestForm as any];
-    
     if (editingVisit) {
       setUpdateFormData(prev => ({
         ...prev,
@@ -888,9 +903,9 @@ const VesselVisitsPage = () => {
         cargoManifestUnloading: cargoData
       }));
     }
-    
+
     setShowCargoUnloadingModal(false);
-    setSuccessMessage('Cargo unloading manifest saved successfully');
+    setSuccessMessage(cargoData ? 'Cargo unloading manifest saved successfully' : 'Cargo unloading manifest cleared');
   };
 
   const handleClearCargoLoading = () => {
@@ -1142,14 +1157,18 @@ const VesselVisitsPage = () => {
                   value={editingVisit ? updateFormData.vesselId : formData.vesselId}
                   onChange={handleSelectChange}
                   required
-                  disabled={!!editingVisit}
                 >
                   <option value="">Select Vessel</option>
-                  {vessels.map(v => (
-                    <option key={v.id} value={v.id}>
-                      {v.vesselName} ({v.imoNumber})
-                    </option>
-                  ))}
+                  {vessels.map(v => {
+                    const vesselId = typeof v.id === 'object' && (v.id as any)?.value 
+                      ? (v.id as any).value 
+                      : v.id;
+                    return (
+                      <option key={vesselId} value={vesselId}>
+                        {v.vesselName} ({v.imoNumber})
+                      </option>
+                    );
+                  })}
                 </select>
                 <small className="field-hint">Select the vessel for this visit</small>
               </div>
@@ -1229,7 +1248,7 @@ const VesselVisitsPage = () => {
                       {(() => {
                         const currentData = editingVisit ? updateFormData : formData;
                         const cargoData = currentData.cargoManifestLoading;
-                        
+
                         // Handle both array format [cargo] and object format cargo
                         let cargo = null;
                         if (Array.isArray(cargoData) && cargoData.length > 0) {
@@ -1237,7 +1256,7 @@ const VesselVisitsPage = () => {
                         } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
                           cargo = cargoData;
                         }
-                        
+
                         if (cargo && typeof cargo === 'object') {
                           const c = cargo as any;
                           const containers = c.numberOfContainers || 0;
@@ -1273,7 +1292,7 @@ const VesselVisitsPage = () => {
                       {(() => {
                         const currentData = editingVisit ? updateFormData : formData;
                         const cargoData = currentData.cargoManifestUnloading;
-                        
+
                         // Handle both array format [cargo] and object format cargo
                         let cargo = null;
                         if (Array.isArray(cargoData) && cargoData.length > 0) {
@@ -1281,7 +1300,7 @@ const VesselVisitsPage = () => {
                         } else if (cargoData && typeof cargoData === 'object' && !Array.isArray(cargoData)) {
                           cargo = cargoData;
                         }
-                        
+
                         if (cargo && typeof cargo === 'object') {
                           const c = cargo as any;
                           const containers = c.numberOfContainers || 0;
@@ -1328,10 +1347,16 @@ const VesselVisitsPage = () => {
         </div>
       ) : (
         <div className="vessel-visits-grid">
-          {vesselVisits.map((visit) => (
-            <div key={visit.id} className={`visit-card ${visit.visitStatus.toLowerCase()} ${visit.isDeleted ? 'deleted-visit' : ''}`}>
-              {/* Card Header */}
-              <div className="card-header">
+          {vesselVisits.map((visit) => {
+            // Normalize ID to string to avoid duplicate object keys
+            const visitKey = typeof visit.id === 'object' && (visit.id as any)?.value 
+              ? (visit.id as any).value 
+              : visit.id;
+            
+            return (
+              <div key={visitKey} className={`visit-card ${visit.visitStatus.toLowerCase()} ${visit.isDeleted ? 'deleted-visit' : ''}`}>
+                {/* Card Header */}
+                <div className="card-header">
                 <div className="visit-info">
                   <div className="visit-avatar">
                     {visit.isDeleted ? '🗑️' : '🚢'}
@@ -1341,19 +1366,26 @@ const VesselVisitsPage = () => {
                     <p className="vessel-name">{visit.vessel?.vesselName || 'Unknown Vessel'}</p>
                   </div>
                 </div>
-                {visit.isDeleted ? (
-                  <span className="status-badge status-removed">
-                    🗑️ Removed
+
+                <div className="status-and-created">
+                  {visit.isDeleted ? (
+                    <span className="status-badge status-removed">
+                      🗑️ Removed
+                    </span>
+                  ) : (
+                    <span className={`status-badge ${getStatusBadgeClass(visit.visitStatus)}`}>
+                      {visit.visitStatus === VisitStatusEnum.InProgress && '🔄'}
+                      {visit.visitStatus === VisitStatusEnum.Approved && '✅'}
+                      {visit.visitStatus === VisitStatusEnum.Rejected && '❌'}
+                      {' '}
+                      {visit.visitStatus}
+                    </span>
+                  )}
+
+                  <span className="created-at">
+                    Created: {formatDate(visit.createdAt)}
                   </span>
-                ) : (
-                  <span className={`status-badge ${getStatusBadgeClass(visit.visitStatus)}`}>
-                    {visit.visitStatus === VisitStatusEnum.InProgress && '🔄'}
-                    {visit.visitStatus === VisitStatusEnum.Approved && '✅'}
-                    {visit.visitStatus === VisitStatusEnum.Rejected && '❌'}
-                    {' '}
-                    {visit.visitStatus}
-                  </span>
-                )}
+                </div>
               </div>
 
               {/* Card Body */}
@@ -1436,11 +1468,16 @@ const VesselVisitsPage = () => {
                     <label>Staff Members</label>
                     {visit.staffMembers && visit.staffMembers.length > 0 ? (
                       <div className="compact-list">
-                        {visit.staffMembers.map((staff, idx) => (
-                          <span key={staff.id || idx} className="compact-item">
-                            {typeof staff.shortName === 'object' && (staff.shortName as any)?.value ? (staff.shortName as any).value : staff.shortName}
-                          </span>
-                        ))}
+                        {visit.staffMembers.map((staff, idx) => {
+                          const staffKey = typeof staff.id === 'object' && (staff.id as any)?.value 
+                            ? (staff.id as any).value 
+                            : staff.id || idx;
+                          return (
+                            <span key={staffKey} className="compact-item">
+                              {typeof staff.shortName === 'object' && (staff.shortName as any)?.value ? (staff.shortName as any).value : staff.shortName}
+                            </span>
+                          );
+                        })}
                       </div>
                     ) : (
                       <span className="empty-value">No staff assigned</span>
@@ -1455,11 +1492,16 @@ const VesselVisitsPage = () => {
                     <label>Resources</label>
                     {visit.resources && visit.resources.length > 0 ? (
                       <div className="compact-list">
-                        {visit.resources.map((resource, idx) => (
-                          <span key={resource.id || idx} className="compact-item">
-                            {typeof resource.code === 'object' && (resource.code as any)?.value ? (resource.code as any).value : resource.code}
-                          </span>
-                        ))}
+                        {visit.resources.map((resource, idx) => {
+                          const resourceKey = typeof resource.id === 'object' && (resource.id as any)?.value 
+                            ? (resource.id as any).value 
+                            : resource.id || idx;
+                          return (
+                            <span key={resourceKey} className="compact-item">
+                              {typeof resource.code === 'object' && (resource.code as any)?.value ? (resource.code as any).value : resource.code}
+                            </span>
+                          );
+                        })}
                       </div>
                     ) : (
                       <span className="empty-value">No resources assigned</span>
@@ -1719,7 +1761,8 @@ const VesselVisitsPage = () => {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -1733,23 +1776,31 @@ const VesselVisitsPage = () => {
               <p className="empty-list">No staff members available</p>
             ) : (
               <div className="checkbox-list">
-                {staffMembers.map((staff) => (
-                  <label key={staff.id} className="checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={
-                        editingVisit
-                          ? (updateFormData.staffMemberIds?.includes(staff.id) || false)
-                          : (formData.staffMemberIds?.includes(staff.id) || false)
-                      }
-                      onChange={() => handleStaffToggle(staff.id)}
-                    />
+                {staffMembers.map((staff) => {
+                  const staffKey = typeof staff.id === 'object' && (staff.id as any)?.value 
+                    ? (staff.id as any).value 
+                    : staff.id;
+                  const staffIdNormalized = typeof staff.id === 'object' && (staff.id as any)?.value 
+                    ? (staff.id as any).value 
+                    : staff.id;
+                  return (
+                    <label key={staffKey} className="checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={
+                          editingVisit
+                            ? (updateFormData.staffMemberIds?.includes(staffIdNormalized) || false)
+                            : (formData.staffMemberIds?.includes(staffIdNormalized) || false)
+                        }
+                        onChange={() => handleStaffToggle(staffIdNormalized)}
+                      />
                     <div className="checkbox-content">
                       <strong>👷 {staff.shortName}</strong>
                       <p>{staff.email} • {staff.phone}</p>
                     </div>
                   </label>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1776,15 +1827,22 @@ const VesselVisitsPage = () => {
               <p className="empty-list">No resources available</p>
             ) : (
               <div className="checkbox-list">
-                {resources.map((resource) => (
-                  <label key={resource.id} className="checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={
-                        editingVisit
-                          ? (updateFormData.resourceIds?.includes(resource.id) || false)
-                          : (formData.resourceIds?.includes(resource.id) || false)
-                      }
+                {resources.map((resource) => {
+                  const resourceKey = typeof resource.id === 'object' && (resource.id as any)?.value 
+                    ? (resource.id as any).value 
+                    : resource.id;
+                  const resourceIdNormalized = typeof resource.id === 'object' && (resource.id as any)?.value 
+                    ? (resource.id as any).value 
+                    : resource.id;
+                  return (
+                    <label key={resourceKey} className="checkbox-item">
+                      <input
+                        type="checkbox"
+                        checked={
+                          editingVisit
+                            ? (updateFormData.resourceIds?.includes(resourceIdNormalized) || false)
+                            : (formData.resourceIds?.includes(resourceIdNormalized) || false)
+                        }
                       onChange={() => handleResourceToggle(resource.id)}
                     />
                     <div className="checkbox-content">
@@ -1792,7 +1850,8 @@ const VesselVisitsPage = () => {
                       <p>{resource.description} • Status: {resource.status}</p>
                     </div>
                   </label>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1885,26 +1944,21 @@ const VesselVisitsPage = () => {
             <h3>📦 Configure Cargo Loading Manifest</h3>
 
             <div className="form-group">
-              <label htmlFor="numberOfContainers">Number of Containers *</label>
+              <label htmlFor="numberOfContainers">Number of Containers (Auto-calculated)</label>
               <input
                 type="number"
                 id="numberOfContainers"
-                min="1"
-                value={cargoManifestForm.numberOfContainers || ''}
-                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, numberOfContainers: parseInt(e.target.value) || 0 }))}
-                placeholder="e.g., 50"
-                required
+                value={cargoManifestForm.numberOfContainers}
+                readOnly
+                disabled
                 style={{
-                  borderColor: cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length 
-                    ? '#f44336' 
-                    : undefined
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  cursor: 'not-allowed',
+                  color: '#4CAF50',
+                  fontWeight: 'bold'
                 }}
               />
-              {cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length && (
-                <small style={{ color: '#f44336', fontWeight: 'bold', marginTop: '0.5rem', display: 'block' }}>
-                  ⚠️ Number of containers ({cargoManifestForm.numberOfContainers}) must be ≥ container ISO codes added ({cargoManifestForm.containerISO.length})
-                </small>
-              )}
+              <small className="field-hint">Automatically set based on the number of Container ISOs added</small>
             </div>
 
             <div className="form-group">
@@ -1954,22 +2008,22 @@ const VesselVisitsPage = () => {
                   Add
                 </button>
               </div>
-              
+
               {cargoManifestForm.containerISO.length > 0 && (
-                <div style={{ 
-                  maxHeight: '200px', 
-                  overflowY: 'auto', 
-                  border: '2px solid var(--input-border)', 
-                  borderRadius: '8px', 
+                <div style={{
+                  maxHeight: '200px',
+                  overflowY: 'auto',
+                  border: '2px solid var(--input-border)',
+                  borderRadius: '8px',
                   padding: '0.5rem',
                   background: 'var(--input-bg)'
                 }}>
                   {cargoManifestForm.containerISO.map((iso, idx) => (
-                    <div 
-                      key={idx} 
-                      style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
                         padding: '0.5rem',
                         marginBottom: '0.25rem',
@@ -1996,18 +2050,9 @@ const VesselVisitsPage = () => {
             </div>
 
             <div className="modal-actions">
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 onClick={handleSaveCargoLoading}
-                disabled={
-                  cargoManifestForm.numberOfContainers <= 0 || 
-                  cargoManifestForm.containerISO.length === 0 || 
-                  cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length
-                }
-                style={{
-                  opacity: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 0.5 : 1,
-                  cursor: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 'not-allowed' : 'pointer'
-                }}
               >
                 Save Loading Manifest
               </button>
@@ -2029,26 +2074,21 @@ const VesselVisitsPage = () => {
             <h3>📤 Configure Cargo Unloading Manifest</h3>
 
             <div className="form-group">
-              <label htmlFor="numberOfContainersUnload">Number of Containers *</label>
+              <label htmlFor="numberOfContainersUnload">Number of Containers (Auto-calculated)</label>
               <input
                 type="number"
                 id="numberOfContainersUnload"
-                min="1"
-                value={cargoManifestForm.numberOfContainers || ''}
-                onChange={(e) => setCargoManifestForm(prev => ({ ...prev, numberOfContainers: parseInt(e.target.value) || 0 }))}
-                placeholder="e.g., 30"
-                required
+                value={cargoManifestForm.numberOfContainers}
+                readOnly
+                disabled
                 style={{
-                  borderColor: cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length 
-                    ? '#f44336' 
-                    : undefined
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  cursor: 'not-allowed',
+                  color: '#4CAF50',
+                  fontWeight: 'bold'
                 }}
               />
-              {cargoManifestForm.numberOfContainers > 0 && cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length && (
-                <small style={{ color: '#f44336', fontWeight: 'bold', marginTop: '0.5rem', display: 'block' }}>
-                  ⚠️ Number of containers ({cargoManifestForm.numberOfContainers}) must be ≥ container ISO codes added ({cargoManifestForm.containerISO.length})
-                </small>
-              )}
+              <small className="field-hint">Automatically set based on the number of Container ISOs added</small>
             </div>
 
             <div className="form-group">
@@ -2098,22 +2138,22 @@ const VesselVisitsPage = () => {
                   Add
                 </button>
               </div>
-              
+
               {cargoManifestForm.containerISO.length > 0 && (
-                <div style={{ 
-                  maxHeight: '200px', 
-                  overflowY: 'auto', 
-                  border: '2px solid var(--input-border)', 
-                  borderRadius: '8px', 
+                <div style={{
+                  maxHeight: '200px',
+                  overflowY: 'auto',
+                  border: '2px solid var(--input-border)',
+                  borderRadius: '8px',
                   padding: '0.5rem',
                   background: 'var(--input-bg)'
                 }}>
                   {cargoManifestForm.containerISO.map((iso, idx) => (
-                    <div 
-                      key={idx} 
-                      style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between', 
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
                         padding: '0.5rem',
                         marginBottom: '0.25rem',
@@ -2140,18 +2180,9 @@ const VesselVisitsPage = () => {
             </div>
 
             <div className="modal-actions">
-              <button 
-                className="btn-primary" 
+              <button
+                className="btn-primary"
                 onClick={handleSaveCargoUnloading}
-                disabled={
-                  cargoManifestForm.numberOfContainers <= 0 || 
-                  cargoManifestForm.containerISO.length === 0 || 
-                  cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length
-                }
-                style={{
-                  opacity: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 0.5 : 1,
-                  cursor: (cargoManifestForm.numberOfContainers <= 0 || cargoManifestForm.containerISO.length === 0 || cargoManifestForm.numberOfContainers < cargoManifestForm.containerISO.length) ? 'not-allowed' : 'pointer'
-                }}
               >
                 Save Unloading Manifest
               </button>

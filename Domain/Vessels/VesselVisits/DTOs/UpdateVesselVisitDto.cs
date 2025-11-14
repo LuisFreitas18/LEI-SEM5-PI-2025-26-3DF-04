@@ -1,11 +1,7 @@
 using System;
 using System.Collections.Generic;
-using PortManagement.Domain.Vessels.VesselRecords;
-using PortManagement.Domain.Docks;
-using PortManagement.Domain.StaffMembers;
-using PortManagement.Domain.Resources;
+using Newtonsoft.Json;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
-using PortManagement.Domain.ShippingAgents.Representatives;
 
 namespace PortManagement.Domain.Vessels.VesselVisits
 {
@@ -20,20 +16,23 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         public CargoManifest CargoManifestLoading { get; set; }
         public CargoManifest CargoManifestUnloading { get; set; }
 
-        public VesselId VesselId { get; set; }
-        public DockId DockId { get; set; }
+        public Guid VesselId { get; set; }
+        public Guid? DockId { get; set; }
 
-        public List<StaffMember> StaffMembers { get; set; }
-        public List<Resource> Resources { get; set; }
+        [JsonProperty("staffMemberIds")]
+        public List<Guid> StaffMembers { get; set; }
+        
+        [JsonProperty("resourceIds")]
+        public List<Guid> Resources { get; set; }
 
-        public ShippingAgentRepresentativeId ShippingAgentRepresentativeId { get; set; }
+        public Guid ShippingAgentRepresentativeId { get; set; }
 
         public UpdateVesselVisitDto(string visitId, DateTime eta, DateTime etd, VisitStatusEnum visitStatus,
                                     string rejectionReason, List<DecisionLog> decisionLogs,
                                     CargoManifest cargoManifestLoading, CargoManifest cargoManifestUnloading,
-                                    VesselId vesselId, DockId dockId,
-                                    List<StaffMember> staffMembers, List<Resource> resources,
-                                    ShippingAgentRepresentativeId shippingAgentRepresentativeId)
+                                    Guid vesselId, Guid? dockId,
+                                    List<Guid> staffMembers, List<Guid> resources,
+                                    Guid shippingAgentRepresentativeId)
         {
             this.VisitId = visitId;
             this.ETA = eta;

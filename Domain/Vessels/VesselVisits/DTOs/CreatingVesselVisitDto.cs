@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
 
 namespace PortManagement.Domain.Vessels.VesselVisits
@@ -14,7 +15,10 @@ namespace PortManagement.Domain.Vessels.VesselVisits
 
         public Guid VesselId { get; set; }
 
+        [JsonProperty("staffMemberIds")]
         public List<Guid> StaffMembers { get; set; }
+        
+        [JsonProperty("resourceIds")]
         public List<Guid> Resources { get; set; }
 
         public string ShippingAgentRepresentativeId { get; set; }

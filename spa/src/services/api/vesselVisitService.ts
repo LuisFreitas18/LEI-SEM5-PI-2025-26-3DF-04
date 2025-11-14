@@ -71,14 +71,38 @@ class VesselVisitService {
      * Create new vesselVisit (Shipping Agent Representative)
      */
     async createVesselVisit(vesselVisit: Partial<CreatingVesselVisitDto>): Promise<VesselVisit> {
-        return httpClient.post<VesselVisit>(API_CONFIG.ENDPOINTS.VESSEL_VISITS, vesselVisit);
+        // Clean up undefined values - backend expects null or valid objects
+        const cleanedData = {
+            ...vesselVisit,
+            // Convert Date objects or datetime-local strings to ISO strings
+            eta: vesselVisit.eta instanceof Date ? vesselVisit.eta.toISOString() : (vesselVisit.eta ? new Date(vesselVisit.eta).toISOString() : vesselVisit.eta),
+            etd: vesselVisit.etd instanceof Date ? vesselVisit.etd.toISOString() : (vesselVisit.etd ? new Date(vesselVisit.etd).toISOString() : vesselVisit.etd),
+            cargoManifestLoading: vesselVisit.cargoManifestLoading || null,
+            cargoManifestUnloading: vesselVisit.cargoManifestUnloading || null,
+            staffMemberIds: vesselVisit.staffMemberIds || [],
+            resourceIds: vesselVisit.resourceIds || []
+        };
+//        console.log('🔍 Service sending data:', cleanedData);
+        return httpClient.post<VesselVisit>(API_CONFIG.ENDPOINTS.VESSEL_VISITS, cleanedData);
     }
 
     /**
      * Update vesselVisit (Shipping Agent Representative)
      */
     async updateVesselVisit(id: string, vesselVisit: Partial<UpdateVesselVisitDto>): Promise<VesselVisit> {
-        return httpClient.put<VesselVisit>(`${API_CONFIG.ENDPOINTS.VESSEL_VISITS}/${id}`, vesselVisit);
+        // Clean up undefined values - backend expects null or valid objects
+        const cleanedData = {
+            ...vesselVisit,
+            // Convert Date objects or datetime-local strings to ISO strings
+            eta: vesselVisit.eta instanceof Date ? vesselVisit.eta.toISOString() : (vesselVisit.eta ? new Date(vesselVisit.eta).toISOString() : vesselVisit.eta),
+            etd: vesselVisit.etd instanceof Date ? vesselVisit.etd.toISOString() : (vesselVisit.etd ? new Date(vesselVisit.etd).toISOString() : vesselVisit.etd),
+            cargoManifestLoading: vesselVisit.cargoManifestLoading || null,
+            cargoManifestUnloading: vesselVisit.cargoManifestUnloading || null,
+            dockId: vesselVisit.dockId || null,
+            staffMemberIds: vesselVisit.staffMemberIds || [],
+            resourceIds: vesselVisit.resourceIds || []
+        };
+        return httpClient.put<VesselVisit>(`${API_CONFIG.ENDPOINTS.VESSEL_VISITS}/${id}`, cleanedData);
     }
 
     /**

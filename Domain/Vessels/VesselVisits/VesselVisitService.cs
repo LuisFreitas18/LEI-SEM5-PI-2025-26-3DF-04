@@ -15,16 +15,21 @@ namespace PortManagement.Domain.Vessels.VesselVisits
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IVesselVisitRepository _repo;
+
+        private readonly IVesselRepository _vesselRepo;
         private readonly IDockRepository _dockRepo;
+        private readonly IShippingAgentRepresentativeRepository _shippingAgentRepresentativeRepo;
         private readonly IShippingAgentOrganizationRepository _shippingAgentOrganizationRepo;
         private readonly IStaffMemberRepository _staffMemberRepo;
         private readonly IResourceRepository _resourceRepo;
 
-        public VesselVisitService(IUnitOfWork unitOfWork, IVesselVisitRepository repo, IDockRepository dockRepo, IShippingAgentOrganizationRepository shippingAgentOrganizationRepo, IStaffMemberRepository staffMemberRepo, IResourceRepository resourceRepo)
+        public VesselVisitService(IUnitOfWork unitOfWork, IVesselVisitRepository repo, IVesselRepository vesselRepo, IDockRepository dockRepo, IShippingAgentRepresentativeRepository shippingAgentRepresentativeRepo, IShippingAgentOrganizationRepository shippingAgentOrganizationRepo, IStaffMemberRepository staffMemberRepo, IResourceRepository resourceRepo)
         {
             this._unitOfWork = unitOfWork;
             this._repo = repo;
+            this._vesselRepo = vesselRepo;
             this._dockRepo = dockRepo;
+            this._shippingAgentRepresentativeRepo = shippingAgentRepresentativeRepo;
             this._shippingAgentOrganizationRepo = shippingAgentOrganizationRepo;
             this._staffMemberRepo = staffMemberRepo;
             this._resourceRepo = resourceRepo;
@@ -65,23 +70,51 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             var vesselVisit = new VesselVisit(dto.VisitId, dto.ETA, dto.ETD, VisitStatusEnum.InProgress, dto.CargoManifestLoading, dto.CargoManifestUnloading, new VesselId(dto.VesselId), null, new ShippingAgentRepresentativeId(dto.ShippingAgentRepresentativeId), null);
 
             // assign staff members
-            foreach (var staffMemberId in dto.StaffMembers)
+            if (dto.StaffMembers != null)
             {
-                var staffMember = await this._staffMemberRepo.GetByIdAsync(new StaffId(staffMemberId));
-                if (staffMember != null)
+                Console.WriteLine($"📋 Processing {dto.StaffMembers.Count} staff member IDs...");
+                foreach (var staffMemberId in dto.StaffMembers)
                 {
-                    vesselVisit.AddStaffMember(staffMember);
+                    Console.WriteLine($"  🔍 Looking for staff member: {staffMemberId}");
+                    var staffMember = await this._staffMemberRepo.GetByIdAsync(new StaffId(staffMemberId));
+                    if (staffMember != null)
+                    {
+                        Console.WriteLine($"  ✅ Found and added staff member: {staffMember.Id.AsGuid()}");
+                        vesselVisit.AddStaffMember(staffMember);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"  ❌ Staff member NOT FOUND: {staffMemberId}");
+                    }
                 }
+            }
+            else
+            {
+                Console.WriteLine("⚠️ dto.StaffMembers is NULL");
             }
 
             // assign resources
-            foreach (var resourceId in dto.Resources)
+            if (dto.Resources != null)
             {
-                var resource = await this._resourceRepo.GetByIdAsync(new ResourceId(resourceId));
-                if (resource != null)
+                Console.WriteLine($"🔧 Processing {dto.Resources.Count} resource IDs...");
+                foreach (var resourceId in dto.Resources)
                 {
-                    vesselVisit.AddResource(resource);
+                    Console.WriteLine($"  🔍 Looking for resource: {resourceId}");
+                    var resource = await this._resourceRepo.GetByIdAsync(new ResourceId(resourceId));
+                    if (resource != null)
+                    {
+                        Console.WriteLine($"  ✅ Found and added resource: {resource.Id.AsGuid()}");
+                        vesselVisit.AddResource(resource);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"  ❌ Resource NOT FOUND: {resourceId}");
+                    }
                 }
+            }
+            else
+            {
+                Console.WriteLine("⚠️ dto.Resources is NULL");
             }
 
             await this._repo.AddAsync(vesselVisit);
@@ -110,8 +143,54 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             vesselVisit.ChangeDecisionLogs(dto.DecisionLogs);
             vesselVisit.ChangeCargoManifestLoading(dto.CargoManifestLoading);
             vesselVisit.ChangeCargoManifestUnloading(dto.CargoManifestUnloading);
-            vesselVisit.ChangeStaffMembers(dto.StaffMembers);
-            vesselVisit.ChangeResources(dto.Resources);
+
+            if (dto.VesselId != Guid.Empty)
+            {
+                var vessel = await this._vesselRepo.GetByIdAsync(new VesselId(dto.VesselId));
+                if (vessel != null)
+                {
+                    vesselVisit.AssignVessel(vessel);
+                }
+            }
+            if (dto.DockId.HasValue && dto.DockId.Value != Guid.Empty)
+            {
+                var dock = await this._dockRepo.GetByIdAsync(new DockId(dto.DockId.Value));
+                if (dock != null)
+                {
+                    vesselVisit.AssignDock(dock);
+                }
+            }
+
+            if (dto.StaffMembers != null) {
+                foreach (var staffMemberId in dto.StaffMembers)
+                {
+                    var staffMember = await this._staffMemberRepo.GetByIdAsync(new StaffId(staffMemberId));
+                    if (staffMember != null)
+                    {
+                        vesselVisit.AddStaffMember(staffMember);
+                    }
+                }
+            }
+
+            if (dto.Resources != null) {
+                foreach (var resourceId in dto.Resources)
+                {
+                    var resource = await this._resourceRepo.GetByIdAsync(new ResourceId(resourceId));
+                    if (resource != null)
+                    {
+                        vesselVisit.AddResource(resource);
+                    }
+                }
+            }  
+
+            if (dto.ShippingAgentRepresentativeId != Guid.Empty)
+            {
+                var shippingAgentRep = await this._shippingAgentRepresentativeRepo.GetByIdAsync(new ShippingAgentRepresentativeId(dto.ShippingAgentRepresentativeId));
+                if (shippingAgentRep != null)
+                {
+                    vesselVisit.AssignShippingAgentRepresentative(shippingAgentRep);
+                }
+            }
 
             await this._unitOfWork.CommitAsync();
 
@@ -302,6 +381,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
                 StaffMembers = v.StaffMembers,
                 Resources = v.Resources,
                 ShippingAgentRepresentative = v.ShippingAgentRepresentative,
+                CreatedAt = v.CreatedAt,
                 IsDeleted = v.IsDeleted,
                 DeletedAt = v.DeletedAt
             };

@@ -7,7 +7,6 @@ using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
-using System.Linq;
 
 namespace PortManagement.Domain.Vessels.VesselVisits
 {
@@ -42,6 +41,8 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         // Navigation : VesselVisits MANY-TO-MANY Resources
         public List<Resource> Resources { get; private set; }
 
+        public DateTime CreatedAt { get; private set; }
+
         // SOFT DELETE  
         public bool IsDeleted { get; private set; }
         public DateTime? DeletedAt { get; private set; }
@@ -52,6 +53,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             DecisionLogs = new List<DecisionLog>();
             StaffMembers = new List<StaffMember>();
             Resources = new List<Resource>();
+            CreatedAt = DateTime.UtcNow;
             IsDeleted = false;
         }
 
@@ -92,6 +94,7 @@ namespace PortManagement.Domain.Vessels.VesselVisits
             this.DecisionLogs = new List<DecisionLog>();
             this.StaffMembers = new List<StaffMember>();
             this.Resources = new List<Resource>();
+            this.CreatedAt = DateTime.UtcNow;
             this.IsDeleted = false;
         }
 
