@@ -26,7 +26,7 @@ interface PortEnvironment3DProps {
  * PortEnvironment3D - Main component for visualizing the port environment in 3D
  */
 const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
-  showGrid = true,
+  showGrid = false, // Grid desativada por padrão
   showAxes = false,
   className = '',
 }) => {
@@ -36,77 +36,26 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     console.log('🌊 Setting up port environment...');
     
     try {
-      // Port dimensions
-      const portWidth = 200;
-      const portDepth = 200;
-      const waterLevel = 0;
-
-      // Adjust camera for optimal view - further back and higher up
-      camera.position.set(120, 80, 120);
+      // Adjust camera for optimal view of ocean and ship
+      camera.position.set(20, 10, 20);
       camera.lookAt(0, 0, 0);
       console.log('📸 Camera positioned at:', camera.position);
 
-      // Create water
-      const water = createWaterPlane(portWidth, portDepth, waterLevel);
-      scene.add(water);
-      console.log('✅ Water added at position:', water.position);
-
-      // Create ground
-      const ground = createGroundPlane(portWidth, portDepth);
-      scene.add(ground);
-      console.log('✅ Ground added at position:', ground.position);
-
-      // Create docks
-      const dock1 = createDockStructure(-40, -60, 30, 10, 2);
-      scene.add(dock1);
-      console.log('✅ Dock 1 added at:', dock1.position);
-
-      const dock2 = createDockStructure(-40, -30, 30, 10, 2);
-      scene.add(dock2);
-      console.log('✅ Dock 2 added at:', dock2.position);
-
-      const dock3 = createDockStructure(-40, 0, 30, 10, 2);
-      scene.add(dock3);
-      console.log('✅ Dock 3 added at:', dock3.position);
-
-      // Create sample vessels
-      const vessel1 = createVesselModel(20, 8, 5, 0x4169e1);
-      vessel1.position.set(-30, 0.5, -60);
-      vessel1.rotation.y = Math.PI / 2;
-      scene.add(vessel1);
-
-      const vessel2 = createVesselModel(25, 10, 6, 0x8b4513);
-      vessel2.position.set(-30, 0.5, -30);
-      vessel2.rotation.y = Math.PI / 2;
-      scene.add(vessel2);
-
-      // Create storage areas
-      const storage1 = createStorageArea(20, -60, 25, 20);
-      scene.add(storage1);
-
-      const storage2 = createStorageArea(20, -30, 25, 20);
-      scene.add(storage2);
-
-      const storage3 = createStorageArea(20, 0, 25, 20);
-      scene.add(storage3);
-
-      // Add grid helper
+      // Add grid helper if needed
       if (showGrid) {
         const gridHelper = createGridHelper(200, 40);
         gridHelper.position.y = 0.1;
         scene.add(gridHelper);
       }
 
-      // Add axes helper
+      // Add axes helper if needed
       if (showAxes) {
         const axesHelper = createAxesHelper(50);
         scene.add(axesHelper);
       }
 
-      console.log('✅ Port environment setup complete!');
-      setSceneInfo(
-        `Port Environment Loaded: ${3} Docks, ${2} Vessels, ${3} Storage Areas`
-      );
+      console.log('✅ Port environment setup complete! Ocean and ship will be loaded from GLB models.');
+      setSceneInfo('Port Environment: Ocean and Cargo Ship Models Loading...');
     } catch (error) {
       console.error('❌ Error setting up port environment:', error);
       setSceneInfo('Error loading port environment');

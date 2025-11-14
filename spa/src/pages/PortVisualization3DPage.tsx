@@ -11,7 +11,7 @@ import './PortVisualization3DPage.css';
 
 const PortVisualization3DPage: React.FC = () => {
   const navigate = useNavigate();
-  const [showGrid, setShowGrid] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
   const [showAxes, setShowAxes] = useState(false);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
 
