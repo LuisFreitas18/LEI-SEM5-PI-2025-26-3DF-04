@@ -405,6 +405,171 @@ export const en = {
       // Totals
       totalStorageAreas: 'Total: {{count}} storage area(s)',
     },
+    // Vessel Visits Page
+    vesselVisits: {
+      title: 'Vessel Visits Management',
+      subtitle: 'Manage vessel visits and schedules',
+      addNew: 'New Vessel Visit',
+      newVisit: 'New Vessel Visit',
+      editVisit: 'Edit Vessel Visit',
+      searchPlaceholder: 'Search Vessel Visits',
+      
+      // Search filters
+      searchByVessel: 'Search by Vessel Name...',
+      allStatus: 'All Status',
+      inProgress: 'In Progress',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      representativeEmail: 'Representative Email',
+      searchByRepresentative: 'Search by Representative...',
+      eta: 'ETA (Arrival)',
+      etd: 'ETD (Departure)',
+      includeRemoved: 'Include Removed Visits',
+      onlyRemoved: 'Only Removed Visits',
+      viewOrganizationVisits: 'View All Representative\'s Organization Visits',
+      clearAll: 'Clear All',
+      
+      // Form fields
+      visitId: 'Visit ID',
+      visitIdHint: 'Unique identifier for the vessel visit',
+      etaLabel: 'Estimated Time of Arrival (ETA)',
+      etaHint: 'Expected arrival date and time',
+      etdLabel: 'Estimated Time of Departure (ETD)',
+      etdHint: 'Expected departure date and time',
+      vessel: 'Vessel',
+      selectVessel: 'Select Vessel',
+      vesselHint: 'Select the vessel for this visit',
+      staffMembers: 'Staff Members',
+      noStaffAssigned: 'No staff assigned',
+      staffSelected: '{{count}} staff member(s) selected',
+      selectStaff: 'Select Staff',
+      staffHint: 'Assign staff members to this visit',
+      resources: 'Resources',
+      noResourcesAssigned: 'No resources assigned',
+      resourcesSelected: '{{count}} resource(s) selected',
+      selectResources: 'Select Resources',
+      resourcesHint: 'Assign resources to this visit',
+      
+      // Cargo manifests
+      cargoLoading: 'Cargo Loading (Optional)',
+      cargoUnloading: 'Cargo Unloading (Optional)',
+      noCargoToLoad: 'No cargo to load',
+      noCargoToUnload: 'No cargo to unload',
+      configureLoading: 'Configure Loading',
+      configureUnloading: 'Configure Unloading',
+      cargoLoadingHint: 'Configure cargo manifest for loading operations',
+      cargoUnloadingHint: 'Configure cargo manifest for unloading operations',
+      
+      // Visit details
+      arrivalDeparture: 'Arrival & Departure',
+      vesselDetails: 'Vessel Details',
+      assignedDock: 'Assigned Dock',
+      notAssignedYet: 'Not assigned yet',
+      decisionLogs: 'Decision Logs',
+      noDecisionsRecorded: 'No decisions recorded',
+      decisionsLogged: '{{count}} decision(s) logged',
+      decisionHistory: 'Decision History',
+      rejectionReason: 'Rejection Reason',
+      shippingAgent: 'Shipping Agent',
+      noShippingAgent: 'No shipping agent assigned',
+      organizationNotDefined: 'Organization not defined',
+      
+      // Status badges
+      removed: 'Removed',
+      removedAt: 'Removed At',
+      
+      // Actions
+      edit: 'Edit',
+      approve: 'Approve',
+      reject: 'Reject',
+      remove: 'Remove',
+      restore: 'Restore',
+      
+      // Action tooltips
+      noPermission: 'No permission',
+      cannotEditRemoved: 'Cannot edit removed visits',
+      canOnlyEditInProgress: 'Can only edit InProgress or Rejected visits',
+      editVisitTooltip: 'Edit visit',
+      cannotApproveRemoved: 'Cannot approve removed visits',
+      canOnlyApprove: 'Can only approve InProgress or Rejected visits',
+      approveVisit: 'Approve visit',
+      cannotRejectRemoved: 'Cannot reject removed visits',
+      canOnlyRejectInProgress: 'Can only reject InProgress visits',
+      rejectVisit: 'Reject visit',
+      restoreVisit: 'Restore visit',
+      removeVisit: 'Remove visit',
+      
+      // Modals
+      selectStaffMembers: 'Select Staff Members',
+      noStaffAvailable: 'No staff members available',
+      selectedStaff: 'Selected Staff: {{count}}',
+      selectResourcesTitle: 'Select Resources',
+      noResourcesAvailable: 'No resources available',
+      selectedResources: 'Selected Resources: {{count}}',
+      
+      // Approval modal
+      approveVisitTitle: 'Approve Vessel Visit',
+      assignDock: 'Assign Dock',
+      selectDock: 'Select a dock',
+      confirmApproval: 'Confirm Approval',
+      
+      // Rejection modal
+      rejectVisitTitle: 'Reject Vessel Visit',
+      rejectionReasonRequired: 'Rejection Reason',
+      rejectionPlaceholder: 'Explain why this visit is being rejected...',
+      confirmRejection: 'Confirm Rejection',
+      
+      // Cargo manifest modals
+      configureCargoLoading: 'Configure Cargo Loading Manifest',
+      configureCargoUnloading: 'Configure Cargo Unloading Manifest',
+      numberOfContainers: 'Number of Containers (Auto-calculated)',
+      autoCalculatedHint: 'Automatically set based on the number of Container ISOs added',
+      cargoType: 'Cargo Type',
+      dangerousCargo: 'Dangerous Cargo',
+      containerISO: 'Container ISO Codes',
+      containerISOPlaceholder: 'e.g., MSCU1234567',
+      add: 'Add',
+      totalContainers: 'Total containers added: {{count}} / {{total}}',
+      saveLoadingManifest: 'Save Loading Manifest',
+      saveUnloadingManifest: 'Save Unloading Manifest',
+      clearManifest: 'Clear Manifest',
+      
+      // Cargo types
+      general: 'General',
+      refrigerated: 'Refrigerated',
+      hazardous: 'Hazardous',
+      oversized: 'Oversized',
+      
+      // Empty states
+      noVisitsFound: 'No Vessel Visits Found',
+      createFirstVisit: 'Create your first vessel visit to get started!',
+      noVisitsAvailable: 'No vessel visits available at the moment.',
+      
+      // Summary
+      totalVisits: 'Total Vessel Visits: {{count}}',
+      
+      // Messages
+      visitCreated: 'Vessel visit created successfully!',
+      visitUpdated: 'Vessel visit updated successfully!',
+      visitApproved: 'Vessel visit approved successfully!',
+      visitRejected: 'Vessel visit rejected successfully!',
+      visitRemoved: 'Vessel visit removed successfully!',
+      visitRestored: 'Vessel visit restored successfully!',
+      cargoLoadingSaved: 'Cargo loading manifest saved successfully',
+      cargoLoadingCleared: 'Cargo loading manifest cleared',
+      cargoUnloadingSaved: 'Cargo unloading manifest saved successfully',
+      cargoUnloadingCleared: 'Cargo unloading manifest cleared',
+      cargoLoadingFieldsCleared: 'Cargo loading manifest fields cleared',
+      cargoUnloadingFieldsCleared: 'Cargo unloading manifest fields cleared',
+      
+      // Confirmation
+      confirmRemove: 'Are you sure you want to remove vessel visit "{{visitId}}"?',
+      
+      // Permissions
+      onlyPortAuthority: 'Only Port Authority Officers and Administrators can view removed visits',
+      enterRepresentativeFirst: 'Enter a representative email first',
+      representativeOrganization: 'View all visits from the representative\'s organization'
+    },
     // Login Page
     login: {
       subtitle: 'Please sign in to continue',

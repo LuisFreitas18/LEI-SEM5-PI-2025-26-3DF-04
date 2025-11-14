@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { vesselVisitService } from '@/services';
 import { VesselVisit, CreatingVesselVisitDto, UpdateVesselVisitDto, VisitStatusEnum, Vessel, Dock, StaffMember, Resource, CargoTypeEnum } from '@/types/vesselVisit.types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,6 +16,7 @@ import './VesselVisitsPage.css';
 
 const VesselVisitsPage = () => {
   const { hasRole, user } = useAuth();
+  const { t } = useTranslation();
 
   // Role based permissions
   const isPortOfficer = hasRole('PortAuthorityOfficer');
@@ -464,10 +466,10 @@ const VesselVisitsPage = () => {
           ? (updateFormData.shippingAgentRepresentativeId as any).value
           : updateFormData.shippingAgentRepresentativeId;
         
-        // Handle dockId: convert empty string to null
+        // Handle dockId: convert empty string to undefined
         const normalizedDockId = updateFormData.dockId && updateFormData.dockId.trim() !== '' 
           ? updateFormData.dockId 
-          : null;
+          : undefined;
         
         const updateData = {
           ...updateFormData,
@@ -636,7 +638,7 @@ const VesselVisitsPage = () => {
     }
 
     // Otherwise, soft delete it
-    if (!window.confirm(`Are you sure you want to remove vessel visit "${visit.visitId}"?`)) {
+    if (!window.confirm(t('vesselVisits.confirmRemove', { visitId: visit.visitId }))) {
       return;
     }
 
@@ -933,13 +935,13 @@ const VesselVisitsPage = () => {
   };
 
   if (loading) {
-    return <div className="loading">Loading vessel visits...</div>;
+    return <div className="loading">{t('common.loading')}</div>;
   }
 
   return (
     <div className="vessel-visits-page">
       <div className="page-header">
-        <h1>📅 Vessel Visits Management</h1>
+        <h1>📅 {t('vesselVisits.title')}</h1>
       </div>
 
       {error && <div className="error-message">{error}</div>}
@@ -949,21 +951,21 @@ const VesselVisitsPage = () => {
       <div className="vessel-visits-header">
         <div className="search-section">
           <div className="search-section-header">
-            <h3>Search Vessel Visits</h3>
+            <h3>{t('vesselVisits.searchPlaceholder')}</h3>
             {canCreate && !showForm && (
               <button className="btn-primary" onClick={() => setShowForm(true)}>
-                + New Vessel Visit
+                + {t('vesselVisits.newVisit')}
               </button>
             )}
           </div>
 
           <div className="search-filters">
             <div className="filter-group">
-              <label htmlFor="search-vesselId">Vessel Name</label>
+              <label htmlFor="search-vesselId">{t('vessels.name')}</label>
               <input
                 type="text"
                 id="search-vesselId"
-                placeholder="Search by Vessel Name..."
+                placeholder={t('vesselVisits.searchByVessel')}
                 value={searchFilters.vesselId}
                 onChange={(e) => handleFilterChange('vesselId', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -971,25 +973,25 @@ const VesselVisitsPage = () => {
             </div>
 
             <div className="filter-group">
-              <label htmlFor="search-status">Status</label>
+              <label htmlFor="search-status">{t('staffMembers.status')}</label>
               <select
                 id="search-status"
                 value={searchFilters.status}
                 onChange={(e) => handleFilterChange('status', e.target.value)}
               >
-                <option value="">All Status</option>
-                <option value="InProgress">In Progress</option>
-                <option value="Approved">Approved</option>
-                <option value="Rejected">Rejected</option>
+                <option value="">{t('vesselVisits.allStatus')}</option>
+                <option value="InProgress">{t('vesselVisits.inProgress')}</option>
+                <option value="Approved">{t('vesselVisits.approved')}</option>
+                <option value="Rejected">{t('vesselVisits.rejected')}</option>
               </select>
             </div>
 
             <div className="filter-group">
-              <label htmlFor="search-representative">Representative Email</label>
+              <label htmlFor="search-representative">{t('vesselVisits.representativeEmail')}</label>
               <input
                 type="text"
                 id="search-representative"
-                placeholder="Search by Representative..."
+                placeholder={t('vesselVisits.searchByRepresentative')}
                 value={searchFilters.representative}
                 onChange={(e) => handleFilterChange('representative', e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -999,7 +1001,7 @@ const VesselVisitsPage = () => {
 
           <div className="search-filters">
             <div className="filter-group">
-              <label htmlFor="search-eta">ETA (Arrival)</label>
+              <label htmlFor="search-eta">{t('vesselVisits.eta')}</label>
               <input
                 type="datetime-local"
                 id="search-eta"
@@ -1009,7 +1011,7 @@ const VesselVisitsPage = () => {
             </div>
 
             <div className="filter-group">
-              <label htmlFor="search-etd">ETD (Departure)</label>
+              <label htmlFor="search-etd">{t('vesselVisits.etd')}</label>
               <input
                 type="datetime-local"
                 id="search-etd"
@@ -1032,10 +1034,10 @@ const VesselVisitsPage = () => {
                   className={!isPortOfficer && !isAdmin ? 'checkbox-disabled' : ''}
                   style={{ marginRight: '0.5rem', cursor: !isPortOfficer && !isAdmin ? 'not-allowed' : 'pointer' }}
                 />
-                Include Removed Visits
+                {t('vesselVisits.includeRemoved')}
               </label>
               <span className="field-hint">
-                {!isPortOfficer && !isAdmin ? '🚫 Only Port Authority Officers and Administrators can view removed visits' : 'Show both active and removed visits'}
+                {!isPortOfficer && !isAdmin ? `🚫 ${t('vesselVisits.onlyPortAuthority')}` : t('vesselVisits.includeRemoved')}
               </span>
             </div>
 
@@ -1050,10 +1052,10 @@ const VesselVisitsPage = () => {
                   className={!isPortOfficer && !isAdmin ? 'checkbox-disabled' : ''}
                   style={{ marginRight: '0.5rem', cursor: !isPortOfficer && !isAdmin ? 'not-allowed' : 'pointer' }}
                 />
-                Only Removed Visits
+                {t('vesselVisits.onlyRemoved')}
               </label>
               <span className="field-hint">
-                {!isPortOfficer && !isAdmin ? '🚫 Only Port Authority Officers and Administrators can view removed visits' : 'Show only removed visits'}
+                {!isPortOfficer && !isAdmin ? `🚫 ${t('vesselVisits.onlyPortAuthority')}` : t('vesselVisits.onlyRemoved')}
               </span>
             </div>
 
@@ -1067,21 +1069,21 @@ const VesselVisitsPage = () => {
                   disabled={!searchFilters.representative.trim()}
                   style={{ marginRight: '0.5rem', cursor: !searchFilters.representative.trim() ? 'not-allowed' : 'pointer' }}
                 />
-                View All Representative's Organization Visits
+                {t('vesselVisits.viewOrganizationVisits')}
               </label>
               <span className="field-hint">
-                {!searchFilters.representative.trim() ? '⚠️ Enter a representative email first' : 'View all visits from the representative\'s organization'}
+                {!searchFilters.representative.trim() ? `⚠️ ${t('vesselVisits.enterRepresentativeFirst')}` : t('vesselVisits.representativeOrganization')}
               </span>
             </div>
           </div>
 
           <div className="search-actions">
             <button className="btn-search" onClick={handleSearch}>
-              Search
+              {t('common.search')}
             </button>
             {(searchFilters.vesselId || searchFilters.status || searchFilters.representative || searchFilters.eta || searchFilters.etd || searchFilters.includeDeleted || searchFilters.onlyDeleted || searchFilters.viewOrganizationVisits) && (
               <button className="btn-clear" onClick={handleClearSearch}>
-                Clear All
+                {t('vesselVisits.clearAll')}
               </button>
             )}
           </div>
@@ -1092,14 +1094,14 @@ const VesselVisitsPage = () => {
       {showForm && (
         <div className="vessel-visit-form-container">
           <h2 style={{ color: '#00c3ff' }}>
-            {editingVisit ? 'Edit Vessel Visit' : 'New Vessel Visit'}
+            {editingVisit ? t('vesselVisits.editVisit') : t('vesselVisits.newVisit')}
           </h2>
           <form onSubmit={handleSubmit} className="vessel-visit-form">
 
             {/* Top Row: Visit ID, ETA, ETD */}
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="visitId">Visit ID *</label>
+                <label htmlFor="visitId">{t('vesselVisits.visitId')} *</label>
                 <input
                   type="text"
                   id="visitId"
@@ -1111,11 +1113,11 @@ const VesselVisitsPage = () => {
                   placeholder="e.g., VV-2024-001"
                   maxLength={50}
                 />
-                <small className="field-hint">Unique identifier for the vessel visit</small>
+                <small className="field-hint">{t('vesselVisits.visitIdHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="eta">Estimated Time of Arrival (ETA) *</label>
+                <label htmlFor="eta">{t('vesselVisits.etaLabel')} *</label>
                 <input
                   type="datetime-local"
                   id="eta"
@@ -1127,11 +1129,11 @@ const VesselVisitsPage = () => {
                   onChange={handleInputChange}
                   required
                 />
-                <small className="field-hint">Expected arrival date and time</small>
+                <small className="field-hint">{t('vesselVisits.etaHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="etd">Estimated Time of Departure (ETD) *</label>
+                <label htmlFor="etd">{t('vesselVisits.etdLabel')} *</label>
                 <input
                   type="datetime-local"
                   id="etd"
@@ -1143,14 +1145,14 @@ const VesselVisitsPage = () => {
                   onChange={handleInputChange}
                   required
                 />
-                <small className="field-hint">Expected departure date and time</small>
+                <small className="field-hint">{t('vesselVisits.etdHint')}</small>
               </div>
             </div>
 
             {/* Middle Row: Vessel, Staff, Resources */}
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="vesselId">Vessel *</label>
+                <label htmlFor="vesselId">{t('vesselVisits.vessel')} *</label>
                 <select
                   id="vesselId"
                   name="vesselId"
@@ -1158,7 +1160,7 @@ const VesselVisitsPage = () => {
                   onChange={handleSelectChange}
                   required
                 >
-                  <option value="">Select Vessel</option>
+                  <option value="">{t('vesselVisits.selectVessel')}</option>
                   {vessels.map(v => {
                     const vesselId = typeof v.id === 'object' && (v.id as any)?.value 
                       ? (v.id as any).value 
@@ -1170,11 +1172,11 @@ const VesselVisitsPage = () => {
                     );
                   })}
                 </select>
-                <small className="field-hint">Select the vessel for this visit</small>
+                <small className="field-hint">{t('vesselVisits.vesselHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="staff">Staff Members</label>
+                <label htmlFor="staff">{t('vesselVisits.staffMembers')}</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={
@@ -1184,11 +1186,11 @@ const VesselVisitsPage = () => {
                     }>
                       {editingVisit
                         ? (!updateFormData.staffMemberIds || updateFormData.staffMemberIds.length === 0
-                          ? 'No staff assigned'
-                          : `${updateFormData.staffMemberIds.length} staff member(s) selected`)
+                          ? t('vesselVisits.noStaffAssigned')
+                          : t('vesselVisits.staffSelected', { count: updateFormData.staffMemberIds.length }))
                         : (!formData.staffMemberIds || formData.staffMemberIds.length === 0
-                          ? 'No staff assigned'
-                          : `${formData.staffMemberIds.length} staff member(s) selected`)
+                          ? t('vesselVisits.noStaffAssigned')
+                          : t('vesselVisits.staffSelected', { count: formData.staffMemberIds.length }))
                       }
                     </span>
                   </div>
@@ -1197,14 +1199,14 @@ const VesselVisitsPage = () => {
                     className="btn-small"
                     onClick={() => setShowStaffModal(true)}
                   >
-                    Select Staff
+                    {t('vesselVisits.selectStaff')}
                   </button>
                 </div>
-                <small className="field-hint">Assign staff members to this visit</small>
+                <small className="field-hint">{t('vesselVisits.staffHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="resources">Resources</label>
+                <label htmlFor="resources">{t('vesselVisits.resources')}</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={
@@ -1214,11 +1216,11 @@ const VesselVisitsPage = () => {
                     }>
                       {editingVisit
                         ? (!updateFormData.resourceIds || updateFormData.resourceIds.length === 0
-                          ? 'No resources assigned'
-                          : `${updateFormData.resourceIds.length} resource(s) selected`)
+                          ? t('vesselVisits.noResourcesAssigned')
+                          : t('vesselVisits.resourcesSelected', { count: updateFormData.resourceIds.length }))
                         : (!formData.resourceIds || formData.resourceIds.length === 0
-                          ? 'No resources assigned'
-                          : `${formData.resourceIds.length} resource(s) selected`)
+                          ? t('vesselVisits.noResourcesAssigned')
+                          : t('vesselVisits.resourcesSelected', { count: formData.resourceIds.length }))
                       }
                     </span>
                   </div>
@@ -1227,17 +1229,17 @@ const VesselVisitsPage = () => {
                     className="btn-small"
                     onClick={() => setShowResourcesModal(true)}
                   >
-                    Select Resources
+                    {t('vesselVisits.selectResources')}
                   </button>
                 </div>
-                <small className="field-hint">Assign resources to this visit</small>
+                <small className="field-hint">{t('vesselVisits.resourcesHint')}</small>
               </div>
             </div>
 
             {/* Cargo Manifests Row */}
             <div className="form-row">
               <div className="form-group">
-                <label htmlFor="cargoLoading">Cargo Loading (Optional)</label>
+                <label htmlFor="cargoLoading">{t('vesselVisits.cargoLoading')}</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={
@@ -1265,7 +1267,7 @@ const VesselVisitsPage = () => {
                           const isoCount = c.containerISO?.length || 0;
                           return `📦 ${containers} containers • ${type} ${isDangerous} • ${isoCount} ISO codes`;
                         }
-                        return 'No cargo to load';
+                        return t('vesselVisits.noCargoToLoad');
                       })()}
                     </span>
                   </div>
@@ -1274,14 +1276,14 @@ const VesselVisitsPage = () => {
                     className="btn-small"
                     onClick={openCargoLoadingModal}
                   >
-                    Configure Loading
+                    {t('vesselVisits.configureLoading')}
                   </button>
                 </div>
-                <small className="field-hint">Configure cargo manifest for loading operations</small>
+                <small className="field-hint">{t('vesselVisits.cargoLoadingHint')}</small>
               </div>
 
               <div className="form-group">
-                <label htmlFor="cargoUnloading">Cargo Unloading (Optional)</label>
+                <label htmlFor="cargoUnloading">{t('vesselVisits.cargoUnloading')}</label>
                 <div className="list-input-container">
                   <div className="list-display">
                     <span className={
@@ -1309,7 +1311,7 @@ const VesselVisitsPage = () => {
                           const isoCount = c.containerISO?.length || 0;
                           return `📤 ${containers} containers • ${type} ${isDangerous} • ${isoCount} ISO codes`;
                         }
-                        return 'No cargo to unload';
+                        return t('vesselVisits.noCargoToUnload');
                       })()}
                     </span>
                   </div>
@@ -1318,20 +1320,20 @@ const VesselVisitsPage = () => {
                     className="btn-small"
                     onClick={openCargoUnloadingModal}
                   >
-                    Configure Unloading
+                    {t('vesselVisits.configureUnloading')}
                   </button>
                 </div>
-                <small className="field-hint">Configure cargo manifest for unloading operations</small>
+                <small className="field-hint">{t('vesselVisits.cargoUnloadingHint')}</small>
               </div>
             </div>
 
             {/* Form Actions */}
             <div className="form-actions">
               <button type="submit" className="btn-primary">
-                {editingVisit ? 'Update' : 'Create'} Vessel Visit
+                {editingVisit ? t('common.update') : t('common.create')} {t('home.features.vesselVisits.title').replace('Visits', 'Visit')}
               </button>
               <button type="button" className="btn-secondary" onClick={handleCancel}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </form>
@@ -1342,8 +1344,8 @@ const VesselVisitsPage = () => {
       {vesselVisits.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">🚢</div>
-          <h3>No Vessel Visits Found</h3>
-          <p>{canCreate ? 'Create your first vessel visit to get started!' : 'No vessel visits available at the moment.'}</p>
+          <h3>{t('vesselVisits.noVisitsFound')}</h3>
+          <p>{canCreate ? t('vesselVisits.createFirstVisit') : t('vesselVisits.noVisitsAvailable')}</p>
         </div>
       ) : (
         <div className="vessel-visits-grid">
@@ -1370,7 +1372,7 @@ const VesselVisitsPage = () => {
                 <div className="status-and-created">
                   {visit.isDeleted ? (
                     <span className="status-badge status-removed">
-                      🗑️ Removed
+                      🗑️ {t('vesselVisits.removed')}
                     </span>
                   ) : (
                     <span className={`status-badge ${getStatusBadgeClass(visit.visitStatus)}`}>
@@ -1378,7 +1380,9 @@ const VesselVisitsPage = () => {
                       {visit.visitStatus === VisitStatusEnum.Approved && '✅'}
                       {visit.visitStatus === VisitStatusEnum.Rejected && '❌'}
                       {' '}
-                      {visit.visitStatus}
+                      {visit.visitStatus === VisitStatusEnum.InProgress ? t('vesselVisits.inProgress') : 
+                       visit.visitStatus === VisitStatusEnum.Approved ? t('vesselVisits.approved') :
+                       visit.visitStatus === VisitStatusEnum.Rejected ? t('vesselVisits.rejected') : visit.visitStatus}
                     </span>
                   )}
 
@@ -1395,7 +1399,7 @@ const VesselVisitsPage = () => {
                   <div className="info-row" style={{ borderLeft: '3px solid #f44336', background: 'rgba(244, 67, 54, 0.1)' }}>
                     <div className="info-icon">🗑️</div>
                     <div className="info-content">
-                      <label>Removed At</label>
+                      <label>{t('vesselVisits.removedAt')}</label>
                       <span className="datetime" style={{ color: '#f44336', fontWeight: 600 }}>
                         {formatDate(visit.deletedAt)}
                       </span>
@@ -1407,7 +1411,7 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">📅</div>
                   <div className="info-content">
-                    <label>Arrival & Departure</label>
+                    <label>{t('vesselVisits.arrivalDeparture')}</label>
                     <span className="datetime">
                       <strong>ETA:</strong> {formatDate(visit.eta)}
                     </span>
@@ -1421,7 +1425,7 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">⚓</div>
                   <div className="info-content">
-                    <label>Vessel Details</label>
+                    <label>{t('vesselVisits.vesselDetails')}</label>
                     <span>
                       {visit.vessel?.vesselName
                         ? (typeof visit.vessel.vesselName === 'object' && (visit.vessel.vesselName as any)?.value
@@ -1513,7 +1517,7 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">📦</div>
                   <div className="info-content">
-                    <label>Cargo Loading</label>
+                    <label>{t('vesselVisits.cargoLoading').replace(' (Optional)', '')}</label>
                     {visit.cargoManifestLoading && (visit.cargoManifestLoading as any)?.numberOfContainers > 0 ? (
                       <div className="cargo-badge-container">
                         <div className="cargo-badge">
@@ -1553,7 +1557,7 @@ const VesselVisitsPage = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className="empty-value">No cargo to load</span>
+                      <span className="empty-value">{t('vesselVisits.noCargoToLoad')}</span>
                     )}
                   </div>
                 </div>
@@ -1562,7 +1566,7 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">📤</div>
                   <div className="info-content">
-                    <label>Cargo Unloading</label>
+                    <label>{t('vesselVisits.cargoUnloading').replace(' (Optional)', '')}</label>
                     {visit.cargoManifestUnloading && (visit.cargoManifestUnloading as any)?.numberOfContainers > 0 ? (
                       <div className="cargo-badge-container">
                         <div className="cargo-badge">
@@ -1602,7 +1606,7 @@ const VesselVisitsPage = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className="empty-value">No cargo to unload</span>
+                      <span className="empty-value">{t('vesselVisits.noCargoToUnload')}</span>
                     )}
                   </div>
                 </div>
@@ -1611,15 +1615,15 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">📋</div>
                   <div className="info-content">
-                    <label>Decision Logs</label>
+                    <label>{t('vesselVisits.decisionLogs')}</label>
                     {visit.decisionLogs && visit.decisionLogs.length > 0 ? (
                       <div className="cargo-badge-container">
                         <div className="cargo-badge">
-                          📋 {visit.decisionLogs.length} decision{visit.decisionLogs.length > 1 ? 's' : ''} logged
+                          📋 {t('vesselVisits.decisionsLogged', { count: visit.decisionLogs.length })}
                         </div>
                         <div className="cargo-tooltip">
                           <div className="cargo-tooltip-header">
-                            <strong>📋 Decision History</strong>
+                            <strong>📋 {t('vesselVisits.decisionHistory')}</strong>
                           </div>
                           <div className="cargo-tooltip-content">
                             {visit.decisionLogs.slice(0, 8).map((log: any, idx: number) => (
@@ -1651,7 +1655,7 @@ const VesselVisitsPage = () => {
                         </div>
                       </div>
                     ) : (
-                      <span className="empty-value">No decisions recorded</span>
+                      <span className="empty-value">{t('vesselVisits.noDecisionsRecorded')}</span>
                     )}
                   </div>
                 </div>
@@ -1661,7 +1665,7 @@ const VesselVisitsPage = () => {
                   <div className="info-row rejection">
                     <div className="info-icon">⚠️</div>
                     <div className="info-content">
-                      <label>Rejection Reason</label>
+                      <label>{t('vesselVisits.rejectionReason')}</label>
                       <span className="rejection-text">{visit.rejectionReason}</span>
                     </div>
                   </div>
@@ -1671,7 +1675,7 @@ const VesselVisitsPage = () => {
                 <div className="info-row">
                   <div className="info-icon">🏢</div>
                   <div className="info-content">
-                    <label>Shipping Agent</label>
+                    <label>{t('vesselVisits.shippingAgent')}</label>
                     {visit.shippingAgentRepresentative ? (
                       <>
                         <span>
@@ -1707,12 +1711,12 @@ const VesselVisitsPage = () => {
                                 : organization.legalName;
                               return orgName || 'Organization not defined';
                             }
-                            return 'Organization not defined';
+                            return t('vesselVisits.organizationNotDefined');
                           })()}
                         </small>
                       </>
                     ) : (
-                      <span className="empty-value">No shipping agent assigned</span>
+                      <span className="empty-value">{t('vesselVisits.noShippingAgent')}</span>
                     )}
                   </div>
                 </div>
@@ -1725,9 +1729,9 @@ const VesselVisitsPage = () => {
                   className={`btn-action btn-edit ${!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'btn-disabled' : ''}`}
                   onClick={() => handleEdit(visit)}
                   disabled={!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)}
-                  title={!canEdit ? 'No permission' : visit.isDeleted ? 'Cannot edit removed visits' : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'Can only edit InProgress or Rejected visits' : 'Edit visit'}
+                  title={!canEdit ? t('vesselVisits.noPermission') : visit.isDeleted ? t('vesselVisits.cannotEditRemoved') : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? t('vesselVisits.canOnlyEditInProgress') : t('vesselVisits.editVisitTooltip')}
                 >
-                  <span>✏️</span> Edit
+                  <span>✏️</span> {t('vesselVisits.edit')}
                 </button>
 
                 {/* Approve - Port Officer only, InProgress / Rejected */}
@@ -1735,9 +1739,9 @@ const VesselVisitsPage = () => {
                   className={`btn-action btn-approve ${!canApprove || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'btn-disabled' : ''}`}
                   onClick={() => handleApprove(visit)}
                   disabled={!canApprove || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)}
-                  title={!canApprove ? 'No permission' : visit.isDeleted ? 'Cannot approve removed visits' : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'Can only approve InProgress  or Rejected visits' : 'Approve visit'}
+                  title={!canApprove ? t('vesselVisits.noPermission') : visit.isDeleted ? t('vesselVisits.cannotApproveRemoved') : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? t('vesselVisits.canOnlyApprove') : t('vesselVisits.approveVisit')}
                 >
-                  <span>✅</span> Approve
+                  <span>✅</span> {t('vesselVisits.approve')}
                 </button>
 
                 {/* Reject - Port Officer only, InProgress only */}
@@ -1745,9 +1749,9 @@ const VesselVisitsPage = () => {
                   className={`btn-action btn-reject ${!canReject || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Approved) ? 'btn-disabled' : ''}`}
                   onClick={() => handleReject(visit)}
                   disabled={!canReject || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Approved)}
-                  title={!canReject ? 'No permission' : visit.isDeleted ? 'Cannot reject removed visits' : visit.visitStatus !== VisitStatusEnum.InProgress ? 'Can only reject InProgress visits' : 'Reject visit'}
+                  title={!canReject ? t('vesselVisits.noPermission') : visit.isDeleted ? t('vesselVisits.cannotRejectRemoved') : visit.visitStatus !== VisitStatusEnum.InProgress ? t('vesselVisits.canOnlyRejectInProgress') : t('vesselVisits.rejectVisit')}
                 >
-                  <span>❌</span> Reject
+                  <span>❌</span> {t('vesselVisits.reject')}
                 </button>
 
                 {/* Delete/Restore - Port Officer only */}
@@ -1755,9 +1759,9 @@ const VesselVisitsPage = () => {
                   className={`btn-action ${visit.isDeleted ? 'btn-restore' : 'btn-delete'} ${!canDelete ? 'btn-disabled' : ''}`}
                   onClick={() => handleDelete(visit)}
                   disabled={!canDelete}
-                  title={!canDelete ? 'No permission' : visit.isDeleted ? 'Restore visit' : 'Remove visit'}
+                  title={!canDelete ? t('vesselVisits.noPermission') : visit.isDeleted ? t('vesselVisits.restoreVisit') : t('vesselVisits.removeVisit')}
                 >
-                  <span>{visit.isDeleted ? '♻️' : '🗑️'}</span> {visit.isDeleted ? 'Restore' : 'Remove'}
+                  <span>{visit.isDeleted ? '♻️' : '🗑️'}</span> {visit.isDeleted ? t('vesselVisits.restore') : t('vesselVisits.remove')}
                 </button>
               </div>
             </div>
@@ -1770,10 +1774,10 @@ const VesselVisitsPage = () => {
       {showStaffModal && (
         <div className="modal-overlay" onClick={() => setShowStaffModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Select Staff Members</h3>
+            <h3>{t('vesselVisits.selectStaffMembers')}</h3>
 
             {staffMembers.length === 0 ? (
-              <p className="empty-list">No staff members available</p>
+              <p className="empty-list">{t('vesselVisits.noStaffAvailable')}</p>
             ) : (
               <div className="checkbox-list">
                 {staffMembers.map((staff) => {
@@ -1805,12 +1809,12 @@ const VesselVisitsPage = () => {
             )}
 
             <div className="modal-summary">
-              <strong>Selected Staff: {editingVisit ? (updateFormData.staffMemberIds?.length || 0) : (formData.staffMemberIds?.length || 0)}</strong>
+              <strong>{t('vesselVisits.selectedStaff', { count: editingVisit ? (updateFormData.staffMemberIds?.length || 0) : (formData.staffMemberIds?.length || 0) })}</strong>
             </div>
 
             <div className="modal-actions">
               <button className="btn-primary" onClick={() => setShowStaffModal(false)}>
-                Done
+                {t('common.done')}
               </button>
             </div>
           </div>
@@ -1821,10 +1825,10 @@ const VesselVisitsPage = () => {
       {showResourcesModal && (
         <div className="modal-overlay" onClick={() => setShowResourcesModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Select Resources</h3>
+            <h3>{t('vesselVisits.selectResourcesTitle')}</h3>
 
             {resources.length === 0 ? (
-              <p className="empty-list">No resources available</p>
+              <p className="empty-list">{t('vesselVisits.noResourcesAvailable')}</p>
             ) : (
               <div className="checkbox-list">
                 {resources.map((resource) => {
@@ -1847,7 +1851,7 @@ const VesselVisitsPage = () => {
                     />
                     <div className="checkbox-content">
                       <strong>🔧 {resource.code}</strong>
-                      <p>{resource.description} • Status: {resource.status}</p>
+                      <p>{resource.description} • {t('staffMembers.status')}: {resource.status}</p>
                     </div>
                   </label>
                   );
@@ -1856,12 +1860,12 @@ const VesselVisitsPage = () => {
             )}
 
             <div className="modal-summary">
-              <strong>Selected Resources: {editingVisit ? (updateFormData.resourceIds?.length || 0) : (formData.resourceIds?.length || 0)}</strong>
+              <strong>{t('vesselVisits.selectedResources', { count: editingVisit ? (updateFormData.resourceIds?.length || 0) : (formData.resourceIds?.length || 0) })}</strong>
             </div>
 
             <div className="modal-actions">
               <button className="btn-primary" onClick={() => setShowResourcesModal(false)}>
-                Done
+                {t('common.done')}
               </button>
             </div>
           </div>
@@ -1872,19 +1876,19 @@ const VesselVisitsPage = () => {
       {showApproveModal && (
         <div className="modal-overlay" onClick={() => setShowApproveModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>✅ Approve Vessel Visit</h3>
-            <p><strong>Visit ID:</strong> {selectedVisit?.visitId}</p>
-            <p><strong>Vessel:</strong> {selectedVisit?.vessel?.vesselName}</p>
+            <h3>✅ {t('vesselVisits.approveVisitTitle')}</h3>
+            <p><strong>{t('vesselVisits.visitId')}:</strong> {selectedVisit?.visitId}</p>
+            <p><strong>{t('vesselVisits.vessel')}:</strong> {selectedVisit?.vessel?.vesselName}</p>
 
             <div className="form-group">
-              <label htmlFor="approvalDock">Assign Dock *</label>
+              <label htmlFor="approvalDock">{t('vesselVisits.assignDock')} *</label>
               <select
                 id="approvalDock"
                 value={selectedDock}
                 onChange={(e) => setSelectedDock(e.target.value)}
                 required
               >
-                <option value="">Select a dock</option>
+                <option value="">{t('vesselVisits.selectDock')}</option>
                 {docks.map(dock => (
                   <option key={dock.id} value={dock.id}>
                     {dock.dockName} - {dock.docklocation} ({dock.length}m × {dock.depth}m)
@@ -1895,10 +1899,10 @@ const VesselVisitsPage = () => {
 
             <div className="modal-actions">
               <button className="btn-primary" onClick={confirmApprove}>
-                Confirm Approval
+                {t('vesselVisits.confirmApproval')}
               </button>
               <button className="btn-secondary" onClick={() => setShowApproveModal(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -1909,17 +1913,17 @@ const VesselVisitsPage = () => {
       {showRejectModal && (
         <div className="modal-overlay" onClick={() => setShowRejectModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>❌ Reject Vessel Visit</h3>
-            <p><strong>Visit ID:</strong> {selectedVisit?.visitId}</p>
-            <p><strong>Vessel:</strong> {selectedVisit?.vessel?.vesselName}</p>
+            <h3>❌ {t('vesselVisits.rejectVisitTitle')}</h3>
+            <p><strong>{t('vesselVisits.visitId')}:</strong> {selectedVisit?.visitId}</p>
+            <p><strong>{t('vesselVisits.vessel')}:</strong> {selectedVisit?.vessel?.vesselName}</p>
 
             <div className="form-group">
-              <label htmlFor="rejectionReason">Rejection Reason *</label>
+              <label htmlFor="rejectionReason">{t('vesselVisits.rejectionReasonRequired')} *</label>
               <textarea
                 id="rejectionReason"
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Explain why this visit is being rejected..."
+                placeholder={t('vesselVisits.rejectionPlaceholder')}
                 rows={5}
                 required
               />
@@ -1927,10 +1931,10 @@ const VesselVisitsPage = () => {
 
             <div className="modal-actions">
               <button className="btn-danger" onClick={confirmReject}>
-                Confirm Rejection
+                {t('vesselVisits.confirmRejection')}
               </button>
               <button className="btn-secondary" onClick={() => setShowRejectModal(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -1941,10 +1945,10 @@ const VesselVisitsPage = () => {
       {showCargoLoadingModal && (
         <div className="modal-overlay" onClick={() => setShowCargoLoadingModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <h3>📦 Configure Cargo Loading Manifest</h3>
+            <h3>📦 {t('vesselVisits.configureCargoLoading')}</h3>
 
             <div className="form-group">
-              <label htmlFor="numberOfContainers">Number of Containers (Auto-calculated)</label>
+              <label htmlFor="numberOfContainers">{t('vesselVisits.numberOfContainers')}</label>
               <input
                 type="number"
                 id="numberOfContainers"
@@ -1958,21 +1962,21 @@ const VesselVisitsPage = () => {
                   fontWeight: 'bold'
                 }}
               />
-              <small className="field-hint">Automatically set based on the number of Container ISOs added</small>
+              <small className="field-hint">{t('vesselVisits.autoCalculatedHint')}</small>
             </div>
 
             <div className="form-group">
-              <label htmlFor="cargoType">Cargo Type *</label>
+              <label htmlFor="cargoType">{t('vesselVisits.cargoType')} *</label>
               <select
                 id="cargoType"
                 value={cargoManifestForm.cargoType}
                 onChange={(e) => setCargoManifestForm(prev => ({ ...prev, cargoType: e.target.value as CargoTypeEnum }))}
                 required
               >
-                <option value={CargoTypeEnum.General}>General</option>
-                <option value={CargoTypeEnum.Refrigerated}>Refrigerated</option>
-                <option value={CargoTypeEnum.Hazardous}>Hazardous</option>
-                <option value={CargoTypeEnum.Oversized}>Oversized</option>
+                <option value={CargoTypeEnum.General}>{t('vesselVisits.general')}</option>
+                <option value={CargoTypeEnum.Refrigerated}>{t('vesselVisits.refrigerated')}</option>
+                <option value={CargoTypeEnum.Hazardous}>{t('vesselVisits.hazardous')}</option>
+                <option value={CargoTypeEnum.Oversized}>{t('vesselVisits.oversized')}</option>
               </select>
             </div>
 
@@ -1984,12 +1988,12 @@ const VesselVisitsPage = () => {
                   checked={cargoManifestForm.isDangerousCargo}
                   onChange={(e) => setCargoManifestForm(prev => ({ ...prev, isDangerousCargo: e.target.checked }))}
                 />
-                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ Dangerous Cargo</span>
+                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ {t('vesselVisits.dangerousCargo')}</span>
               </label>
             </div>
 
             <div className="form-group">
-              <label htmlFor="containerISO">Container ISO Codes *</label>
+              <label htmlFor="containerISO">{t('vesselVisits.containerISO')} *</label>
               <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
                 <input
                   type="text"
@@ -1997,7 +2001,7 @@ const VesselVisitsPage = () => {
                   value={tempContainerISO}
                   onChange={(e) => setTempContainerISO(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddContainerISO())}
-                  placeholder="e.g., MSCU1234567"
+                  placeholder={t('vesselVisits.containerISOPlaceholder')}
                   style={{ flex: 1 }}
                 />
                 <button
@@ -2005,7 +2009,7 @@ const VesselVisitsPage = () => {
                   className="btn-small"
                   onClick={handleAddContainerISO}
                 >
-                  Add
+                  {t('vesselVisits.add')}
                 </button>
               </div>
 
@@ -2045,7 +2049,7 @@ const VesselVisitsPage = () => {
                 </div>
               )}
               <small className="field-hint">
-                Total containers added: {cargoManifestForm.containerISO.length} / {cargoManifestForm.numberOfContainers}
+                {t('vesselVisits.totalContainers', { count: cargoManifestForm.containerISO.length, total: cargoManifestForm.numberOfContainers })}
               </small>
             </div>
 
@@ -2054,13 +2058,13 @@ const VesselVisitsPage = () => {
                 className="btn-primary"
                 onClick={handleSaveCargoLoading}
               >
-                Save Loading Manifest
+                {t('vesselVisits.saveLoadingManifest')}
               </button>
               <button className="btn-danger" onClick={handleClearCargoLoading}>
-                Clear Manifest
+                {t('vesselVisits.clearManifest')}
               </button>
               <button className="btn-secondary" onClick={() => setShowCargoLoadingModal(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -2071,10 +2075,10 @@ const VesselVisitsPage = () => {
       {showCargoUnloadingModal && (
         <div className="modal-overlay" onClick={() => setShowCargoUnloadingModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <h3>📤 Configure Cargo Unloading Manifest</h3>
+            <h3>📤 {t('vesselVisits.configureCargoUnloading')}</h3>
 
             <div className="form-group">
-              <label htmlFor="numberOfContainersUnload">Number of Containers (Auto-calculated)</label>
+              <label htmlFor="numberOfContainersUnload">{t('vesselVisits.numberOfContainers')}</label>
               <input
                 type="number"
                 id="numberOfContainersUnload"
@@ -2088,21 +2092,21 @@ const VesselVisitsPage = () => {
                   fontWeight: 'bold'
                 }}
               />
-              <small className="field-hint">Automatically set based on the number of Container ISOs added</small>
+              <small className="field-hint">{t('vesselVisits.autoCalculatedHint')}</small>
             </div>
 
             <div className="form-group">
-              <label htmlFor="cargoTypeUnload">Cargo Type *</label>
+              <label htmlFor="cargoTypeUnload">{t('vesselVisits.cargoType')} *</label>
               <select
                 id="cargoTypeUnload"
                 value={cargoManifestForm.cargoType}
                 onChange={(e) => setCargoManifestForm(prev => ({ ...prev, cargoType: e.target.value as CargoTypeEnum }))}
                 required
               >
-                <option value={CargoTypeEnum.General}>General</option>
-                <option value={CargoTypeEnum.Refrigerated}>Refrigerated</option>
-                <option value={CargoTypeEnum.Hazardous}>Hazardous</option>
-                <option value={CargoTypeEnum.Oversized}>Oversized</option>
+                <option value={CargoTypeEnum.General}>{t('vesselVisits.general')}</option>
+                <option value={CargoTypeEnum.Refrigerated}>{t('vesselVisits.refrigerated')}</option>
+                <option value={CargoTypeEnum.Hazardous}>{t('vesselVisits.hazardous')}</option>
+                <option value={CargoTypeEnum.Oversized}>{t('vesselVisits.oversized')}</option>
               </select>
             </div>
 
@@ -2114,12 +2118,12 @@ const VesselVisitsPage = () => {
                   checked={cargoManifestForm.isDangerousCargo}
                   onChange={(e) => setCargoManifestForm(prev => ({ ...prev, isDangerousCargo: e.target.checked }))}
                 />
-                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ Dangerous Cargo</span>
+                <span style={{ margin: '1rem 0rem 1rem 0.5rem' }}>⚠️ {t('vesselVisits.dangerousCargo')}</span>
               </label>
             </div>
 
             <div className="form-group">
-              <label htmlFor="containerISOUnload">Container ISO Codes *</label>
+              <label htmlFor="containerISOUnload">{t('vesselVisits.containerISO')} *</label>
               <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
                 <input
                   type="text"
@@ -2127,7 +2131,7 @@ const VesselVisitsPage = () => {
                   value={tempContainerISO}
                   onChange={(e) => setTempContainerISO(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddContainerISO())}
-                  placeholder="e.g., MSCU9876543"
+                  placeholder={t('vesselVisits.containerISOPlaceholder')}
                   style={{ flex: 1 }}
                 />
                 <button
@@ -2135,7 +2139,7 @@ const VesselVisitsPage = () => {
                   className="btn-small"
                   onClick={handleAddContainerISO}
                 >
-                  Add
+                  {t('vesselVisits.add')}
                 </button>
               </div>
 
@@ -2184,13 +2188,13 @@ const VesselVisitsPage = () => {
                 className="btn-primary"
                 onClick={handleSaveCargoUnloading}
               >
-                Save Unloading Manifest
+                {t('vesselVisits.saveUnloadingManifest')}
               </button>
               <button className="btn-danger" onClick={handleClearCargoUnloading}>
-                Clear Manifest
+                {t('vesselVisits.clearManifest')}
               </button>
               <button className="btn-secondary" onClick={() => setShowCargoUnloadingModal(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -2198,7 +2202,7 @@ const VesselVisitsPage = () => {
       )}
 
       <div className="summary">
-        Total Vessel Visits: {vesselVisits.length}
+        {t('vesselVisits.totalVisits', { count: vesselVisits.length })}
       </div>
     </div>
   );

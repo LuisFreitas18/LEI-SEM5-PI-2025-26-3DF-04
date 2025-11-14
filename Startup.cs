@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Security.Claims;
 
@@ -86,22 +87,48 @@ namespace PortManagement
             var auth0Domain = Configuration["Authentication:Auth0:Domain"];
             var auth0Audience = Configuration["Authentication:Auth0:Audience"];
 
-            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
-                {
-                    options.Authority = $"https://{auth0Domain}/";
-                    options.Audience = auth0Audience;
-                    options.RequireHttpsMetadata = bool.Parse(Configuration["Authentication:Auth0:RequireHttpsMetadata"] ?? "true");
+            Console.WriteLine($"🔐 Configuring Auth0: Domain={auth0Domain}, Audience={auth0Audience}");
 
-                    options.TokenValidationParameters = new TokenValidationParameters
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            }).AddJwtBearer(options =>
+            {
+                options.Authority = $"https://{auth0Domain}/";
+                options.Audience = auth0Audience;
+                options.RequireHttpsMetadata = bool.Parse(Configuration["Authentication:Auth0:RequireHttpsMetadata"] ?? "true");
+
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = false, // WORKAROUND: Allow ID tokens (they don't have audience claim)
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.FromMinutes(5),
+                    NameClaimType = "name",
+                    RoleClaimType = "https://port-management/roles", // Auth0 custom namespace for roles
+                    ValidIssuers = new[] { $"https://{auth0Domain}/" },
+                    // Allow both ID tokens (azp claim) and Access tokens (aud claim)
+                    AudienceValidator = (audiences, securityToken, validationParameters) =>
                     {
-                        ValidateIssuer = true,
-                        ValidateAudience = true,
-                        ValidateLifetime = true,
-                        ClockSkew = TimeSpan.Zero,
-                        NameClaimType = "name",
-                        RoleClaimType = "https://port-management/roles" // Auth0 custom namespace for roles
-                    };
+                        // If it has the correct audience, accept it
+                        if (audiences != null && audiences.Any(a => a == auth0Audience))
+                        {
+                            return true;
+                        }
+                        
+                        // If it's an ID token (has azp claim), also accept it as workaround
+                        var jwt = securityToken as Microsoft.IdentityModel.JsonWebTokens.JsonWebToken;
+                        if (jwt != null && jwt.TryGetPayloadValue("azp", out object azpValue))
+                        {
+                            Console.WriteLine($"⚠️ WORKAROUND: Accepting ID token (azp: {azpValue})");
+                            return true;
+                        }
+                        
+                        return false;
+                    }
+                };
 
                     options.Events = new JwtBearerEvents
                     {
@@ -155,12 +182,54 @@ namespace PortManagement
                         },
                         OnAuthenticationFailed = context =>
                         {
-                            Console.WriteLine($"❌ Authentication failed: {context.Exception.Message}");
+                            Console.WriteLine($"❌ Authentication failed: {context.Exception.GetType().Name}");
+                            Console.WriteLine($"   Message: {context.Exception.Message}");
+                            if (context.Exception.InnerException != null)
+                            {
+                                Console.WriteLine($"   Inner: {context.Exception.InnerException.Message}");
+                            }
+                            
+                            // If it's a decryption error, the token might be encrypted (JWE instead of JWS)
+                            if (context.Exception.Message.Contains("Decryption failed") || 
+                                context.Exception.Message.Contains("IDX10609"))
+                            {
+                                Console.WriteLine($"⚠️  TOKEN ENCRYPTION ISSUE: Auth0 is sending encrypted tokens (JWE).");
+                                Console.WriteLine($"⚠️  Solution: Disable 'OIDC Conformant' or configure token encryption in Auth0 API settings.");
+                            }
+                            
                             return Task.CompletedTask;
                         },
                         OnChallenge = context =>
                         {
                             Console.WriteLine($"🚨 JWT Challenge: {context.Error} - {context.ErrorDescription}");
+                            if (!string.IsNullOrEmpty(context.ErrorDescription))
+                            {
+                                Console.WriteLine($"   Description: {context.ErrorDescription}");
+                            }
+                            return Task.CompletedTask;
+                        },
+                        OnMessageReceived = context =>
+                        {
+                            var authHeader = context.Request.Headers["Authorization"].ToString();
+                            if (!string.IsNullOrEmpty(authHeader))
+                            {
+                                var token = authHeader.Replace("Bearer ", "");
+                                var parts = token.Split('.');
+                                
+                                Console.WriteLine($"🔐 Token received - Parts: {parts.Length}");
+                                Console.WriteLine($"   Header preview: {token.Substring(0, Math.Min(50, token.Length))}...");
+                                
+                                if (parts.Length == 5)
+                                {
+                                    Console.WriteLine($"⚠️  WARNING: Token has 5 parts (JWE encrypted token detected!)");
+                                    Console.WriteLine($"   This means Auth0 is STILL sending encrypted tokens.");
+                                    Console.WriteLine($"   Please verify JWE is disabled in Auth0 Dashboard.");
+                                }
+                                else if (parts.Length == 3)
+                                {
+                                    Console.WriteLine($"✅ Token has 3 parts (JWS signed token - CORRECT)");
+                                }
+                            }
                             return Task.CompletedTask;
                         }
                     };

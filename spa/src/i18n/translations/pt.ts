@@ -405,6 +405,171 @@ export const pt = {
       // Totals
       totalStorageAreas: 'Total: {{count}} área(s) de armazenamento',
     },
+    // Vessel Visits Page
+    vesselVisits: {
+      title: 'Gestão de Visitas de Navios',
+      subtitle: 'Gerir visitas e horários de navios',
+      addNew: 'Nova Visita de Navio',
+      newVisit: 'Nova Visita de Navio',
+      editVisit: 'Editar Visita de Navio',
+      searchPlaceholder: 'Pesquisar Visitas de Navios',
+      
+      // Search filters
+      searchByVessel: 'Pesquisar por Nome do Navio...',
+      allStatus: 'Todos os Estados',
+      inProgress: 'Em Progresso',
+      approved: 'Aprovado',
+      rejected: 'Rejeitado',
+      representativeEmail: 'Email do Representante',
+      searchByRepresentative: 'Pesquisar por Representante...',
+      eta: 'ETA (Chegada)',
+      etd: 'ETD (Partida)',
+      includeRemoved: 'Incluir Visitas Removidas',
+      onlyRemoved: 'Apenas Visitas Removidas',
+      viewOrganizationVisits: 'Ver Todas as Visitas da Organização do Representante',
+      clearAll: 'Limpar Tudo',
+      
+      // Form fields
+      visitId: 'ID da Visita',
+      visitIdHint: 'Identificador único para a visita do navio',
+      etaLabel: 'Hora Estimada de Chegada (ETA)',
+      etaHint: 'Data e hora esperada de chegada',
+      etdLabel: 'Hora Estimada de Partida (ETD)',
+      etdHint: 'Data e hora esperada de partida',
+      vessel: 'Navio',
+      selectVessel: 'Selecionar Navio',
+      vesselHint: 'Selecione o navio para esta visita',
+      staffMembers: 'Membros da Equipa',
+      noStaffAssigned: 'Sem equipa atribuída',
+      staffSelected: '{{count}} membro(s) da equipa selecionado(s)',
+      selectStaff: 'Selecionar Equipa',
+      staffHint: 'Atribuir membros da equipa a esta visita',
+      resources: 'Recursos',
+      noResourcesAssigned: 'Sem recursos atribuídos',
+      resourcesSelected: '{{count}} recurso(s) selecionado(s)',
+      selectResources: 'Selecionar Recursos',
+      resourcesHint: 'Atribuir recursos a esta visita',
+      
+      // Cargo manifests
+      cargoLoading: 'Carregamento de Carga (Opcional)',
+      cargoUnloading: 'Descarregamento de Carga (Opcional)',
+      noCargoToLoad: 'Sem carga para carregar',
+      noCargoToUnload: 'Sem carga para descarregar',
+      configureLoading: 'Configurar Carregamento',
+      configureUnloading: 'Configurar Descarregamento',
+      cargoLoadingHint: 'Configurar manifesto de carga para operações de carregamento',
+      cargoUnloadingHint: 'Configurar manifesto de carga para operações de descarregamento',
+      
+      // Visit details
+      arrivalDeparture: 'Chegada e Partida',
+      vesselDetails: 'Detalhes do Navio',
+      assignedDock: 'Doca Atribuída',
+      notAssignedYet: 'Ainda não atribuída',
+      decisionLogs: 'Registos de Decisões',
+      noDecisionsRecorded: 'Sem decisões registadas',
+      decisionsLogged: '{{count}} decisão(ões) registada(s)',
+      decisionHistory: 'Histórico de Decisões',
+      rejectionReason: 'Motivo da Rejeição',
+      shippingAgent: 'Agente de Navegação',
+      noShippingAgent: 'Sem agente de navegação atribuído',
+      organizationNotDefined: 'Organização não definida',
+      
+      // Status badges
+      removed: 'Removido',
+      removedAt: 'Removido Em',
+      
+      // Actions
+      edit: 'Editar',
+      approve: 'Aprovar',
+      reject: 'Rejeitar',
+      remove: 'Remover',
+      restore: 'Restaurar',
+      
+      // Action tooltips
+      noPermission: 'Sem permissão',
+      cannotEditRemoved: 'Não é possível editar visitas removidas',
+      canOnlyEditInProgress: 'Só é possível editar visitas Em Progresso ou Rejeitadas',
+      editVisitTooltip: 'Editar visita',
+      cannotApproveRemoved: 'Não é possível aprovar visitas removidas',
+      canOnlyApprove: 'Só é possível aprovar visitas Em Progresso ou Rejeitadas',
+      approveVisit: 'Aprovar visita',
+      cannotRejectRemoved: 'Não é possível rejeitar visitas removidas',
+      canOnlyRejectInProgress: 'Só é possível rejeitar visitas Em Progresso',
+      rejectVisit: 'Rejeitar visita',
+      restoreVisit: 'Restaurar visita',
+      removeVisit: 'Remover visita',
+      
+      // Modals
+      selectStaffMembers: 'Selecionar Membros da Equipa',
+      noStaffAvailable: 'Sem membros da equipa disponíveis',
+      selectedStaff: 'Equipa Selecionada: {{count}}',
+      selectResourcesTitle: 'Selecionar Recursos',
+      noResourcesAvailable: 'Sem recursos disponíveis',
+      selectedResources: 'Recursos Selecionados: {{count}}',
+      
+      // Approval modal
+      approveVisitTitle: 'Aprovar Visita de Navio',
+      assignDock: 'Atribuir Doca',
+      selectDock: 'Selecionar uma doca',
+      confirmApproval: 'Confirmar Aprovação',
+      
+      // Rejection modal
+      rejectVisitTitle: 'Rejeitar Visita de Navio',
+      rejectionReasonRequired: 'Motivo da Rejeição',
+      rejectionPlaceholder: 'Explique porque esta visita está a ser rejeitada...',
+      confirmRejection: 'Confirmar Rejeição',
+      
+      // Cargo manifest modals
+      configureCargoLoading: 'Configurar Manifesto de Carregamento de Carga',
+      configureCargoUnloading: 'Configurar Manifesto de Descarregamento de Carga',
+      numberOfContainers: 'Número de Contentores (Auto-calculado)',
+      autoCalculatedHint: 'Definido automaticamente com base no número de Códigos ISO de Contentores adicionados',
+      cargoType: 'Tipo de Carga',
+      dangerousCargo: 'Carga Perigosa',
+      containerISO: 'Códigos ISO de Contentores',
+      containerISOPlaceholder: 'ex., MSCU1234567',
+      add: 'Adicionar',
+      totalContainers: 'Total de contentores adicionados: {{count}} / {{total}}',
+      saveLoadingManifest: 'Guardar Manifesto de Carregamento',
+      saveUnloadingManifest: 'Guardar Manifesto de Descarregamento',
+      clearManifest: 'Limpar Manifesto',
+      
+      // Cargo types
+      general: 'Geral',
+      refrigerated: 'Refrigerado',
+      hazardous: 'Perigoso',
+      oversized: 'Sobredimensionado',
+      
+      // Empty states
+      noVisitsFound: 'Nenhuma Visita de Navio Encontrada',
+      createFirstVisit: 'Crie a sua primeira visita de navio para começar!',
+      noVisitsAvailable: 'Nenhuma visita de navio disponível no momento.',
+      
+      // Summary
+      totalVisits: 'Total de Visitas de Navios: {{count}}',
+      
+      // Messages
+      visitCreated: 'Visita de navio criada com sucesso!',
+      visitUpdated: 'Visita de navio atualizada com sucesso!',
+      visitApproved: 'Visita de navio aprovada com sucesso!',
+      visitRejected: 'Visita de navio rejeitada com sucesso!',
+      visitRemoved: 'Visita de navio removida com sucesso!',
+      visitRestored: 'Visita de navio restaurada com sucesso!',
+      cargoLoadingSaved: 'Manifesto de carregamento de carga guardado com sucesso',
+      cargoLoadingCleared: 'Manifesto de carregamento de carga limpo',
+      cargoUnloadingSaved: 'Manifesto de descarregamento de carga guardado com sucesso',
+      cargoUnloadingCleared: 'Manifesto de descarregamento de carga limpo',
+      cargoLoadingFieldsCleared: 'Campos do manifesto de carregamento de carga limpos',
+      cargoUnloadingFieldsCleared: 'Campos do manifesto de descarregamento de carga limpos',
+      
+      // Confirmation
+      confirmRemove: 'Tem a certeza que deseja remover a visita de navio "{{visitId}}"?',
+      
+      // Permissions
+      onlyPortAuthority: 'Apenas Oficiais da Autoridade Portuária e Administradores podem ver visitas removidas',
+      enterRepresentativeFirst: 'Digite primeiro um email de representante',
+      representativeOrganization: 'Ver todas as visitas da organização do representante'
+    },
     // Login Page
     login: {
       subtitle: 'Por favor, faça login para continuar',

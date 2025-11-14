@@ -45,7 +45,7 @@ class HttpClient {
         
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
-          console.log('🔑 Token added to request:', token.substring(0, 50) + '...');
+//          console.log('🔑 Token added to request:', token.substring(0, 50) + '...');
         } else {
           console.warn('⚠️ No token available for request to:', config.url);
         }

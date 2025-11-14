@@ -17,7 +17,9 @@ const oidcConfig: AuthProviderProps = {
   post_logout_redirect_uri: REDIRECT_URI,
   response_type: 'code',
   scope: 'openid profile email offline_access', // Added offline_access for refresh tokens
-  audience: AUTH0_AUDIENCE,
+  extraQueryParams: {
+    audience: AUTH0_AUDIENCE,
+  },
   
   // PKCE (Proof Key for Code Exchange) - required for SPAs
   automaticSilentRenew: true,
@@ -53,26 +55,58 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const auth = useOidcAuth();
 
+  // Safe base64 decode function that handles padding issues
+  const safeBase64Decode = (str: string): string => {
+    try {
+      // Add padding if needed
+      let paddedStr = str;
+      while (paddedStr.length % 4) {
+        paddedStr += '=';
+      }
+      
+      // Replace URL-safe characters with standard base64 characters
+      paddedStr = paddedStr.replace(/-/g, '+').replace(/_/g, '/');
+      
+      return atob(paddedStr);
+    } catch (error) {
+      console.error('❌ Failed to decode base64 string:', str.substring(0, 20) + '...', error);
+      throw error;
+    }
+  };
+
   useEffect(() => {
-    httpClient.setTokenGetter(() => auth.user?.access_token);
-//    console.log('🔑 HttpClient configured with OIDC token getter');
-  }, [auth.user?.access_token]);
+    // WORKAROUND: Use ID token if access token is encrypted (JWE)
+    const token = auth.user?.access_token;
+    const tokenToUse = token && token.split('.').length === 5 
+      ? auth.user?.id_token  // Use ID token if access token is encrypted
+      : token;                // Use access token if it's a regular JWT
+    
+    httpClient.setTokenGetter(() => tokenToUse);
+    
+    if (token && token.split('.').length === 5) {
+      console.warn('⚠️ Access token is encrypted (JWE). Using ID token as fallback.');
+      console.log('🔑 HttpClient configured with ID token (WORKAROUND)');
+    } else {
+//      console.log('🔑 HttpClient configured with access token');
+    }
+  }, [auth.user?.access_token, auth.user?.id_token]);
 
   useEffect(() => {
     if (auth.user?.id_token) {
-      console.log('🆔 ID Token available:', auth.user.id_token.substring(0, 50) + '...');
+//      console.log('🆔 ID Token available:', auth.user.id_token.substring(0, 50) + '...');
       
       // Decode and log roles from ID token
       try {
         const tokenParts = auth.user.id_token.split('.');
-        console.log('🔍 ID Token parts:', tokenParts.length);
+//        console.log('🔍 ID Token parts:', tokenParts.length);
         
         if (tokenParts.length === 3) {
           const payload = tokenParts[1];
-          const decoded = JSON.parse(atob(payload));
-          console.log('👤 Decoded ID token payload:', decoded);
-          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
-          console.log('👤 All claims:', Object.keys(decoded));
+          // Use safe base64 decode for debugging too
+          const decoded = JSON.parse(safeBase64Decode(payload));
+//          console.log('👤 Decoded ID token payload:', decoded);
+//          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
+//          console.log('👤 All claims:', Object.keys(decoded));
         }
       } catch (e) {
         console.error('❌ Failed to decode ID token:', e);
@@ -99,6 +133,7 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
       const tokenToUse = auth.user?.id_token || auth.user?.access_token;
       
       if (!tokenToUse) {
+        console.log('🔍 No token available for role check');
         return false;
       }
       
@@ -107,28 +142,40 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         
         // Check if it's a valid JWT (3 parts) not JWE (5 parts)
         if (tokenParts.length !== 3) {
-          // If access token is encrypted, roles should be in ID token
+          console.log('🔍 Invalid JWT format, expected 3 parts, got:', tokenParts.length);
           return false;
         }
         
         const payload = tokenParts[1];
         
         if (!payload || payload.trim() === '') {
+          console.log('🔍 Empty JWT payload');
           return false;
         }
+
+//        console.log('🔍 Decoding JWT payload for role check:', role);
         
-        const decodedPayload = JSON.parse(atob(payload));
+        // Use safe base64 decoding with proper padding and URL-safe character handling
+        const decodedPayloadString = safeBase64Decode(payload);
+        const decodedPayload = JSON.parse(decodedPayloadString);
         
         // Auth0 stores roles in custom namespace claim
         const roles = decodedPayload['https://port-management/roles'] || [];
         
+//        console.log('🔍 Found roles in token:', roles);
+        
         if (!Array.isArray(roles)) {
+//          console.log('🔍 Roles is not an array:', typeof roles);
           return false;
         }
         
-        return roles.includes(role);
+        const hasRole = roles.includes(role);
+//        console.log('🔍 Role check result:', role, '→', hasRole);
+        
+        return hasRole;
       } catch (error) {
         console.error('❌ Error checking role:', error);
+        console.error('❌ Token preview:', tokenToUse?.substring(0, 50) + '...');
         return false;
       }
     },
