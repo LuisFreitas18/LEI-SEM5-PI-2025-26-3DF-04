@@ -408,9 +408,9 @@ export const en = {
     // Login Page
     login: {
       subtitle: 'Please sign in to continue',
-      button: 'Sign in with Keycloak',
+      button: 'Sign in with Auth0',
       loading: 'Loading...',
-      feature1: 'Secure authentication with Keycloak',
+      feature1: 'Secure authentication with Auth0',
       feature2: 'Manage vessels and port operations',
       feature3: 'Real-time data synchronization',
     },
