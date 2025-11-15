@@ -1,104 +1,138 @@
 /**
- * Utility functions for 3D visualization
+ * Utility functions for 3D objects in the port scene
  */
 
 import * as THREE from 'three';
+import { loadGlbObject, MODELS } from '../utils/ModelLoader';
 
 /**
- * Create a water plane for the port environment
+ * Create a Ocean for the port environment
  */
-export const createWaterPlane = (width: number, depth: number, level: number): THREE.Mesh => {
-  const geometry = new THREE.PlaneGeometry(width, depth);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x006994,
-    transparent: true,
-    opacity: 0.7,
-    side: THREE.DoubleSide,
+export async function createOcean(
+  scene: THREE.Scene,
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+) {
+  loadGlbObject(MODELS.WATER.OCEAN).then((ocean) => {
+    if (ocean) {
+      ocean.position.set(pos.x, pos.y, pos.z);
+      ocean.scale.set(scale.x, scale.y, scale.z);
+
+      // Apply realistic water material
+      const waterMaterial = new THREE.MeshStandardMaterial({
+        color: 0x1e90ff, // Ocean blue
+        roughness: 0.1,
+        metalness: 0.9,
+        transparent: true,
+        opacity: 0.85,
+      });
+
+      ocean.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.material = waterMaterial;
+          child.receiveShadow = true;
+          child.castShadow = false;
+        }
+      });
+
+      scene.add(ocean);
+      console.log('🌊 Ocean model loaded with realistic water material!');
+    } else {
+      console.log('⚠️ Ocean model not found, scene will use default objects');
+    }
+  }).catch((error) => {
+    console.warn('⚠️ Failed to load ocean model:', error);
   });
-  
-  const water = new THREE.Mesh(geometry, material);
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = level;
-  water.receiveShadow = true;
-  
-  return water;
-};
+}
 
 /**
- * Create a ground plane for the port environment
+ * Create a Vessel (Without Cargo) for the port environment
  */
-export const createGroundPlane = (width: number, depth: number): THREE.Mesh => {
-  const geometry = new THREE.PlaneGeometry(width, depth);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x8b7355,
-    side: THREE.DoubleSide,
+export async function createVessel(
+  scene: THREE.Scene,
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+) {
+  loadGlbObject(MODELS.VESSELS.CARGO_SHIP).then((vessel) => {
+    if (vessel) {
+      console.log('✅ Vessel loaded! Original bounding box:', vessel);
+
+      // Calculate bounding box to understand model size
+      const box = new THREE.Box3().setFromObject(vessel);
+      const size = box.getSize(new THREE.Vector3());
+      console.log('📦 Vessel dimensions:', size);
+      console.log('📍 Vessel center:', box.getCenter(new THREE.Vector3()));
+
+      vessel.position.set(pos.x, pos.y, pos.z); // Flutuando na água
+      vessel.scale.set(scale.x, scale.y, scale.z); // Escala MUITO reduzida (modelo é gigante: 4200 unidades!)
+      vessel.rotation.set(rotation.x, rotation.y, rotation.z);
+
+      // Usar materiais do Blender (já incluem texturas)
+      vessel.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          console.log('🎨 Vessel mesh:', child.name, 'material:', child.material);
+        }
+      });
+
+      scene.add(vessel);
+      console.log('🚢 Cargo vessel added to scene at position:', vessel.position);
+      console.log('📏 Vessel scale:', vessel.scale);
+    } else {
+      console.error('❌ Vessel is null!');
+    }
+  }).catch((error) => {
+    console.error('❌ Failed to load cargo vessel:', error);
   });
-  
-  const ground = new THREE.Mesh(geometry, material);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.1;
-  ground.receiveShadow = true;
-  
-  return ground;
-};
+}
 
 /**
- * Create a simple dock structure
+ * Create a Container for the port environment
  */
-export const createDockStructure = (
-  x: number,
-  z: number,
-  width: number,
-  depth: number,
-  height: number
-): THREE.Group => {
-  const dockGroup = new THREE.Group();
-  
-  // Dock platform
-  const platformGeometry = new THREE.BoxGeometry(width, height, depth);
-  const platformMaterial = new THREE.MeshStandardMaterial({ color: 0x808080 });
-  const platform = new THREE.Mesh(platformGeometry, platformMaterial);
-  platform.position.set(0, height / 2, 0);
-  platform.castShadow = true;
-  platform.receiveShadow = true;
-  
-  dockGroup.add(platform);
-  dockGroup.position.set(x, 0, z);
-  
-  return dockGroup;
-};
+export async function createContainer(
+  scene: THREE.Scene,
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+  color: number,
+) {
+  loadGlbObject(MODELS.CONTAINERS.ISO_CONTAINER).then((container) => {
+    if (container) {
+      // Check container size
+      const box = new THREE.Box3().setFromObject(container);
+      const size = box.getSize(new THREE.Vector3());
+      console.log(`📦 Container dimensions:`, size);
 
-/**
- * Create a simple vessel representation
- */
-export const createVesselModel = (
-  length: number,
-  width: number,
-  height: number,
-  color: number = 0x4169e1
-): THREE.Group => {
-  const vesselGroup = new THREE.Group();
-  
-  // Hull
-  const hullGeometry = new THREE.BoxGeometry(length, height, width);
-  const hullMaterial = new THREE.MeshStandardMaterial({ color });
-  const hull = new THREE.Mesh(hullGeometry, hullMaterial);
-  hull.position.y = height / 2;
-  hull.castShadow = true;
-  
-  vesselGroup.add(hull);
-  
-  // Cabin
-  const cabinHeight = height * 0.6;
-  const cabinGeometry = new THREE.BoxGeometry(length * 0.3, cabinHeight, width * 0.8);
-  const cabin = new THREE.Mesh(cabinGeometry, hullMaterial);
-  cabin.position.set(-length * 0.25, height + cabinHeight / 2, 0);
-  cabin.castShadow = true;
-  
-  vesselGroup.add(cabin);
-  
-  return vesselGroup;
-};
+      container.position.set(pos.x, pos.y, pos.z);
+      container.scale.set(scale.x, scale.y, scale.z);
+      container.rotation.set(rotation.x, rotation.y, rotation.z);
+
+      // Apply custom color material to container
+      const containerMaterial = new THREE.MeshStandardMaterial({
+        color: color,
+        roughness: 0.7,
+        metalness: 0.3,
+        emissive: color,
+        emissiveIntensity: 0.05, // Slight glow effect
+      });
+
+      container.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.material = containerMaterial; // Override original material with colored one
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      scene.add(container);
+
+    }
+  }).catch((error) => {
+    console.warn(`⚠️ Failed to load container, error:`, error);
+  });
+}
 
 /**
  * Create a grid helper for reference
@@ -112,46 +146,4 @@ export const createGridHelper = (size: number, divisions: number): THREE.GridHel
  */
 export const createAxesHelper = (size: number): THREE.AxesHelper => {
   return new THREE.AxesHelper(size);
-};
-
-/**
- * Create a simple storage area visualization
- */
-export const createStorageArea = (
-  x: number,
-  z: number,
-  width: number,
-  depth: number
-): THREE.Group => {
-  const storageGroup = new THREE.Group();
-  
-  // Storage floor
-  const floorGeometry = new THREE.PlaneGeometry(width, depth);
-  const floorMaterial = new THREE.MeshStandardMaterial({ 
-    color: 0xcccccc,
-    side: THREE.DoubleSide 
-  });
-  const floor = new THREE.Mesh(floorGeometry, floorMaterial);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.05;
-  floor.receiveShadow = true;
-  
-  storageGroup.add(floor);
-  
-  // Storage boundary
-  const boundaryMaterial = new THREE.LineBasicMaterial({ color: 0xff0000 });
-  const points = [
-    new THREE.Vector3(-width / 2, 0.1, -depth / 2),
-    new THREE.Vector3(width / 2, 0.1, -depth / 2),
-    new THREE.Vector3(width / 2, 0.1, depth / 2),
-    new THREE.Vector3(-width / 2, 0.1, depth / 2),
-    new THREE.Vector3(-width / 2, 0.1, -depth / 2),
-  ];
-  const boundaryGeometry = new THREE.BufferGeometry().setFromPoints(points);
-  const boundary = new THREE.Line(boundaryGeometry, boundaryMaterial);
-  
-  storageGroup.add(boundary);
-  storageGroup.position.set(x, 0, z);
-  
-  return storageGroup;
 };

@@ -7,11 +7,6 @@ import { useState } from 'react';
 import * as THREE from 'three';
 import ThreeScene from './ThreeScene';
 import {
-  createWaterPlane,
-  createGroundPlane,
-  createDockStructure,
-  createVesselModel,
-  createStorageArea,
   createGridHelper,
   createAxesHelper,
 } from '../utils/sceneHelpers';

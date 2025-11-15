@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadOceanModel, loadCargoShip, loadContainer } from '../utils/ModelLoader';
+import { createContainer, createOcean, createVessel } from '../utils/sceneHelpers';
 
 interface ThreeSceneProps {
   children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => void;
@@ -116,107 +116,28 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     
     console.log('💡 Lights added: ambient + directional + hemisphere');
 
+
+
+    
     // Load ocean model asynchronously
-    loadOceanModel().then((ocean) => {
-      if (ocean) {
-        ocean.position.set(0, -2, 0);
-        ocean.scale.set(500, 1, 500);
-        
-        // Aplicar material de água realista
-        const waterMaterial = new THREE.MeshStandardMaterial({
-          color: 0x1e90ff, // Azul oceano
-          roughness: 0.1,
-          metalness: 0.9,
-          transparent: true,
-          opacity: 0.85,
-        });
-        
-        ocean.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.material = waterMaterial;
-            child.receiveShadow = true;
-            child.castShadow = false;
-          }
-        });
-        
-        scene.add(ocean);
-        console.log('🌊 Ocean model loaded with realistic water material!');
-      } else {
-        console.log('⚠️ Ocean model not found, scene will use default objects');
-      }
-    }).catch((error) => {
-      console.warn('⚠️ Failed to load ocean model:', error);
-    });
+    createOcean(scene, { x: 0, y: -2, z: 0 }, { x: 500, y: 1, z: 500 });
+
 
     // Load cargo ship model
     console.log('🔍 Attempting to load cargo ship from: /textures/vessels/low_poly_cargo_ship.glb');
-    loadCargoShip().then((ship) => {
-      if (ship) {
-        console.log('✅ Ship loaded! Original bounding box:', ship);
-        
-        // Calculate bounding box to understand model size
-        const box = new THREE.Box3().setFromObject(ship);
-        const size = box.getSize(new THREE.Vector3());
-        console.log('📦 Ship dimensions:', size);
-        console.log('📍 Ship center:', box.getCenter(new THREE.Vector3()));
-        
-        ship.position.set(0, 3, 0); // Flutuando na água
-        ship.scale.set(0.01, 0.01, 0.01); // Escala MUITO reduzida (modelo é gigante: 4200 unidades!)
-        
-        // Usar materiais do Blender (já incluem texturas)
-        ship.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            console.log('🎨 Ship mesh:', child.name, 'material:', child.material);
-          }
-        });
-        
-        scene.add(ship);
-        console.log('🚢 Cargo ship added to scene at position:', ship.position);
-        console.log('📏 Ship scale:', ship.scale);
-      } else {
-        console.error('❌ Ship is null!');
-      }
-    }).catch((error) => {
-      console.error('❌ Failed to load cargo ship:', error);
-    });
+    
+    createVessel(scene, { x: 0, y: 3, z: 0 }, { x: 0.01, y: 0.01, z: 0.01 }, { x: 0, y: 0, z: 0 });
 
-    // Load containers - place several on the ship deck
-    const containerPositions = [
-      { x: -10, y: 2, z: 0 },
-      { x: -10, y: 2, z: 5 },
-      { x: -10, y: 2, z: -5 },
-      { x: 0, y: 2, z: 0 },
-      { x: 0, y: 2, z: 5 },
-      { x: 0, y: 2, z: -5 },
-    ];
+    // Load containers - place loading/unloading on the ship deck
 
-    containerPositions.forEach((pos, index) => {
-      loadContainer().then((container) => {
-        if (container) {
-          // Check container size
-          const box = new THREE.Box3().setFromObject(container);
-          const size = box.getSize(new THREE.Vector3());
-          console.log(`📦 Container ${index + 1} dimensions:`, size);
-          
-          container.position.set(pos.x, pos.y, pos.z);
-          container.scale.set(0.01, 0.01, 0.01); // Same scale as ship
-          
-          container.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
-          
-          scene.add(container);
-          console.log(`📦 Container ${index + 1} added at:`, pos);
-        }
-      }).catch((error) => {
-        console.warn(`⚠️ Failed to load container ${index + 1}:`, error);
-      });
-    });
+    createContainer(scene, { x: 0, y: 0.5, z: -2 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x00ff00); // Green container
+    createContainer(scene, { x: 0, y: 0.5, z: 9 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x800080); // Purple container
+
+
+
+
+
+
 
     // Call children callback to add custom objects
     if (children) {
