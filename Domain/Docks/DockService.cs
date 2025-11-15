@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Linq;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.StorageAreas;
 using PortManagement.Domain.Vessels.VesselTypes;
@@ -229,6 +230,177 @@ namespace PortManagement.Domain.Docks
                 StorageAreas = d.StorageAreas.ConvertAll(sa => sa.Id.AsGuid()),
                 VesselTypes = d.VesselTypes.ConvertAll(vt => vt.Id.AsGuid()),
                 VesselVisits = d.VesselVisits.ConvertAll(vv => vv.Id.AsGuid())
+            });
+        }
+
+        public async Task<DockPortViewDto> GetDockPortViewAsync(DockId id)
+        {
+            var dock = await this._repo.GetByIdAsync(id);
+
+            if (dock == null)
+                return null;
+
+            return new DockPortViewDto
+            {
+                Id = dock.Id.AsGuid(),
+                DockName = dock.DockName,
+                DockLocation = dock.DockLocation,
+                Length = dock.Length,
+                Depth = dock.Depth,
+                MaxDraft = dock.MaxDraft,
+                
+                StorageAreas = dock.StorageAreas?.ConvertAll(sa => new StorageAreaDto
+                {
+                    Id = sa.Id.AsGuid(),
+                    AreaId = sa.AreaId,
+                    MaxCapacityTEU = sa.MaxCapacityTEU,
+                    CurrentOccupancyTEU = sa.CurrentOccupancyTEU,
+                    Location = sa.Location,
+                    StorageType = sa.StorageType,
+                    Docks = null 
+                }) ?? new List<StorageAreaDto>(),
+                
+                VesselTypes = dock.VesselTypes?.ConvertAll(vt => new VesselTypeDto
+                {
+                    Id = vt.Id.AsGuid(),
+                    VesselTypeName = vt.VesselTypeName,
+                    VesselTypeDescription = vt.VesselTypeDescription,
+                    VesselCapacityTEU = vt.VesselCapacityTEU,
+                    OperationalConstraints = vt.OperationalConstraints,
+                    Vessels = null, 
+                    Docks = null    
+                }) ?? new List<VesselTypeDto>(),
+                
+                FixedResources = dock.FixedResources?.ConvertAll(r => new Resources.ResourceDto
+                {
+                    Id = r.Id.AsString(),
+                    Code = r.Code.AsString(),
+                    Description = r.Description.ToString(),
+                    TypeName = r.Type?.GetTypeName() ?? "Unknown",
+                    IsMovable = r.Type.IsMovable,
+                    
+                    CraneContainersPerHour = r.Type.IsMovable == false && r.Type.StaticType?.ToString().Contains("Crane") == true
+                        ? r.Capacity.CraneContainersPerHour 
+                        : null,
+                    TruckContainersPerTrip = r.Type.IsMovable && r.Type.MovableType?.ToString().Contains("Truck") == true
+                        ? r.Capacity.TruckContainersPerTrip 
+                        : null,
+                    TruckAverageSpeedPerHour = r.Type.IsMovable && r.Type.MovableType?.ToString().Contains("Truck") == true
+                        ? r.Capacity.TruckAverageSpeedPerHour 
+                        : null,
+                    
+                    Status = r.Status,
+                    SetupTimeSeconds = r.SetupTime.Seconds,
+                    FormattedSetupTime = r.SetupTime.GetFormattedTime(),
+                    RequiredQualifications = r.RequiredQualifications.ToList().ConvertAll(q => q.AsString()),
+                    AssignedDockId = r.AssignedDock?.Id.AsString(),
+                    AssignedDockDisplay = r.AssignedDock?.DockName,
+                    VesselVisitIds = null 
+                }) ?? new List<Resources.ResourceDto>(),
+                
+                VesselVisits = dock.VesselVisits?.ConvertAll(vv => new Vessels.VesselVisits.VesselVisitDto
+                {
+                    Id = vv.Id.AsGuid(),
+                    VisitId = vv.VisitId,
+                    ETA = vv.ETA,
+                    ETD = vv.ETD,
+                    VisitStatus = vv.VisitStatus,
+                    RejectionReason = vv.RejectionReason,
+                    DecisionLogs = vv.DecisionLogs,
+                    CargoManifestLoading = vv.CargoManifestLoading,
+                    CargoManifestUnloading = vv.CargoManifestUnloading,
+                    Vessel = vv.Vessel,
+                    Dock = null, 
+                    StaffMembers = null, 
+                    Resources = null, 
+                    ShippingAgentRepresentative = vv.ShippingAgentRepresentative,
+                    CreatedAt = vv.CreatedAt,
+                    IsDeleted = vv.IsDeleted,
+                    DeletedAt = vv.DeletedAt
+                }) ?? new List<Vessels.VesselVisits.VesselVisitDto>()
+            };
+        }
+
+        public async Task<List<DockPortViewDto>> GetAllDocksPortViewAsync()
+        {
+            var docks = await this._repo.GetAllAsync();
+
+            return docks.ConvertAll(dock => new DockPortViewDto
+            {
+                Id = dock.Id.AsGuid(),
+                DockName = dock.DockName,
+                DockLocation = dock.DockLocation,
+                Length = dock.Length,
+                Depth = dock.Depth,
+                MaxDraft = dock.MaxDraft,
+                
+                StorageAreas = dock.StorageAreas?.ConvertAll(sa => new StorageAreas.StorageAreaDto
+                {
+                    Id = sa.Id.AsGuid(),
+                    AreaId = sa.AreaId,
+                    MaxCapacityTEU = sa.MaxCapacityTEU,
+                    CurrentOccupancyTEU = sa.CurrentOccupancyTEU,
+                    Location = sa.Location,
+                    StorageType = sa.StorageType,
+                    Docks = null
+                }) ?? new List<StorageAreaDto>(),
+                
+                VesselTypes = dock.VesselTypes?.ConvertAll(vt => new VesselTypeDto
+                {
+                    Id = vt.Id.AsGuid(),
+                    VesselTypeName = vt.VesselTypeName,
+                    VesselTypeDescription = vt.VesselTypeDescription,
+                    VesselCapacityTEU = vt.VesselCapacityTEU,
+                    OperationalConstraints = vt.OperationalConstraints,
+                    Vessels = null,
+                    Docks = null
+                }) ?? new List<VesselTypeDto>(),
+                
+                FixedResources = dock.FixedResources?.ConvertAll(r => new Resources.ResourceDto
+                {
+                    Id = r.Id.AsString(),
+                    Code = r.Code.AsString(),
+                    Description = r.Description.ToString(),
+                    TypeName = r.Type?.GetTypeName() ?? "Unknown",
+                    IsMovable = r.Type.IsMovable,
+                    CraneContainersPerHour = r.Type.IsMovable == false && r.Type.StaticType?.ToString().Contains("Crane") == true
+                        ? r.Capacity.CraneContainersPerHour 
+                        : null,
+                    TruckContainersPerTrip = r.Type.IsMovable && r.Type.MovableType?.ToString().Contains("Truck") == true
+                        ? r.Capacity.TruckContainersPerTrip 
+                        : null,
+                    TruckAverageSpeedPerHour = r.Type.IsMovable && r.Type.MovableType?.ToString().Contains("Truck") == true
+                        ? r.Capacity.TruckAverageSpeedPerHour 
+                        : null,
+                    Status = r.Status,
+                    SetupTimeSeconds = r.SetupTime.Seconds,
+                    FormattedSetupTime = r.SetupTime.GetFormattedTime(),
+                    RequiredQualifications = r.RequiredQualifications.ToList().ConvertAll(q => q.AsString()),
+                    AssignedDockId = r.AssignedDock?.Id.AsString(),
+                    AssignedDockDisplay = r.AssignedDock?.DockName,
+                    VesselVisitIds = null
+                }) ?? new List<Resources.ResourceDto>(),
+                
+                VesselVisits = dock.VesselVisits?.ConvertAll(vv => new Vessels.VesselVisits.VesselVisitDto
+                {
+                    Id = vv.Id.AsGuid(),
+                    VisitId = vv.VisitId,
+                    ETA = vv.ETA,
+                    ETD = vv.ETD,
+                    VisitStatus = vv.VisitStatus,
+                    RejectionReason = vv.RejectionReason,
+                    DecisionLogs = vv.DecisionLogs,
+                    CargoManifestLoading = vv.CargoManifestLoading,
+                    CargoManifestUnloading = vv.CargoManifestUnloading,
+                    Vessel = vv.Vessel,
+                    Dock = null,
+                    StaffMembers = null,
+                    Resources = null,
+                    ShippingAgentRepresentative = vv.ShippingAgentRepresentative,
+                    CreatedAt = vv.CreatedAt,
+                    IsDeleted = vv.IsDeleted,
+                    DeletedAt = vv.DeletedAt
+                }) ?? new List<Vessels.VesselVisits.VesselVisitDto>()
             });
         }
     }

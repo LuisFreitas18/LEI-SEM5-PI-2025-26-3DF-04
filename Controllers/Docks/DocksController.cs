@@ -160,5 +160,51 @@ namespace PortManagement.Controllers.Docks
                 return BadRequest(new { Message = ex.Message });
             }
         }
+
+        [HttpGet("{id}/port-view")]
+        public async Task<ActionResult<DockPortViewDto>> GetDockPortView(Guid id)
+        {
+            try
+            {
+                var dockPortView = await _service.GetDockPortViewAsync(new DockId(id));
+                
+                if (dockPortView == null)
+                {
+                    return NotFound(new
+                    {
+                        error = "Dock not found",
+                        message = $"No dock found with ID: {id}"
+                    });
+                }
+                
+                return Ok(dockPortView);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Internal Server Error",
+                    message = ex.Message
+                });
+            }
+        }
+
+        [HttpGet("port-view")]
+        public async Task<ActionResult<List<DockPortViewDto>>> GetAllDocksPortView()
+        {
+            try
+            {
+                var dockPortViews = await _service.GetAllDocksPortViewAsync();
+                return Ok(dockPortViews);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Internal Server Error",
+                    message = ex.Message
+                });
+            }
+        }
     }
 }
