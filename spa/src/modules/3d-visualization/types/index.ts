@@ -32,6 +32,7 @@ export enum PortElementType {
   VESSEL = 'VESSEL',
   STORAGE_AREA = 'STORAGE_AREA',
   RESOURCE = 'RESOURCE',
+  CARGO = 'CARGO',
   WATER = 'WATER',
   GROUND = 'GROUND',
 }

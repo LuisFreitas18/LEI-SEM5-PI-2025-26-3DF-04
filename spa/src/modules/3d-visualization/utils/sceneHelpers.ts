@@ -12,15 +12,16 @@ export async function createOcean(
   scene: THREE.Scene,
   pos: { x: number, y: number, z: number },
   scale: { x: number, y: number, z: number },
-) {
-  loadGlbObject(MODELS.WATER.OCEAN).then((ocean) => {
+): Promise<THREE.Group | null> {
+  try {
+    const ocean = await loadGlbObject(MODELS.WATER.OCEAN);
     if (ocean) {
       ocean.position.set(pos.x, pos.y, pos.z);
       ocean.scale.set(scale.x, scale.y, scale.z);
 
       // Apply realistic water material
       const waterMaterial = new THREE.MeshStandardMaterial({
-        color: 0x1e90ff, // Ocean blue
+        color: 0x1e90ff,
         roughness: 0.1,
         metalness: 0.9,
         transparent: true,
@@ -35,14 +36,15 @@ export async function createOcean(
         }
       });
 
-      scene.add(ocean);
+      // DON'T add to scene here - let ObjectManager handle it
       console.log('🌊 Ocean model loaded with realistic water material!');
-    } else {
-      console.log('⚠️ Ocean model not found, scene will use default objects');
+      return ocean;
     }
-  }).catch((error) => {
+    return null;
+  } catch (error) {
     console.warn('⚠️ Failed to load ocean model:', error);
-  });
+    return null;
+  }
 }
 
 /**
@@ -53,39 +55,29 @@ export async function createVessel(
   pos: { x: number, y: number, z: number },
   scale: { x: number, y: number, z: number },
   rotation: { x: number, y: number, z: number },
-) {
-  loadGlbObject(MODELS.VESSELS.CARGO_SHIP).then((vessel) => {
+): Promise<THREE.Group | null> {
+  try {
+    const vessel = await loadGlbObject(MODELS.VESSELS.CARGO_SHIP);
     if (vessel) {
-      console.log('✅ Vessel loaded! Original bounding box:', vessel);
-
-      // Calculate bounding box to understand model size
-      const box = new THREE.Box3().setFromObject(vessel);
-      const size = box.getSize(new THREE.Vector3());
-      console.log('📦 Vessel dimensions:', size);
-      console.log('📍 Vessel center:', box.getCenter(new THREE.Vector3()));
-
-      vessel.position.set(pos.x, pos.y, pos.z); // Flutuando na água
-      vessel.scale.set(scale.x, scale.y, scale.z); // Escala MUITO reduzida (modelo é gigante: 4200 unidades!)
+      vessel.position.set(pos.x, pos.y, pos.z);
+      vessel.scale.set(scale.x, scale.y, scale.z);
       vessel.rotation.set(rotation.x, rotation.y, rotation.z);
 
-      // Usar materiais do Blender (já incluem texturas)
       vessel.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           child.castShadow = true;
           child.receiveShadow = true;
-          console.log('🎨 Vessel mesh:', child.name, 'material:', child.material);
         }
       });
 
-      scene.add(vessel);
-      console.log('🚢 Cargo vessel added to scene at position:', vessel.position);
-      console.log('📏 Vessel scale:', vessel.scale);
-    } else {
-      console.error('❌ Vessel is null!');
+      console.log('🚢 Cargo vessel created successfully');
+      return vessel;
     }
-  }).catch((error) => {
+    return null;
+  } catch (error) {
     console.error('❌ Failed to load cargo vessel:', error);
-  });
+    return null;
+  }
 }
 
 /**
@@ -97,14 +89,10 @@ export async function createContainer(
   scale: { x: number, y: number, z: number },
   rotation: { x: number, y: number, z: number },
   color: number,
-) {
-  loadGlbObject(MODELS.CONTAINERS.ISO_CONTAINER).then((container) => {
+): Promise<THREE.Group | null> {
+  try {
+    const container = await loadGlbObject(MODELS.CONTAINERS.ISO_CONTAINER);
     if (container) {
-      // Check container size
-      const box = new THREE.Box3().setFromObject(container);
-      const size = box.getSize(new THREE.Vector3());
-      console.log(`📦 Container dimensions:`, size);
-
       container.position.set(pos.x, pos.y, pos.z);
       container.scale.set(scale.x, scale.y, scale.z);
       container.rotation.set(rotation.x, rotation.y, rotation.z);
@@ -115,23 +103,25 @@ export async function createContainer(
         roughness: 0.7,
         metalness: 0.3,
         emissive: color,
-        emissiveIntensity: 0.05, // Slight glow effect
+        emissiveIntensity: 0.05,
       });
 
       container.traverse((child) => {
         if (child instanceof THREE.Mesh) {
-          child.material = containerMaterial; // Override original material with colored one
+          child.material = containerMaterial;
           child.castShadow = true;
           child.receiveShadow = true;
         }
       });
 
-      scene.add(container);
-
+      console.log(`📦 Container created with color: 0x${color.toString(16)}`);
+      return container;
     }
-  }).catch((error) => {
-    console.warn(`⚠️ Failed to load container, error:`, error);
-  });
+    return null;
+  } catch (error) {
+    console.warn(`⚠️ Failed to load container:`, error);
+    return null;
+  }
 }
 
 /**

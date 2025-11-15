@@ -7,17 +7,147 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createContainer, createOcean, createVessel } from '../utils/sceneHelpers';
+import { Port3DObject, PortElementType } from '../types';
 
 interface ThreeSceneProps {
-  children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => void;
-  onSceneReady?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer) => void;
+  children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, objectManager: ObjectManager) => void;
+  onSceneReady?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, objectManager: ObjectManager) => void;
   enableControls?: boolean;
   backgroundColor?: number;
   className?: string;
 }
 
 /**
- * ThreeScene - Renders a Three.js scene with camera controls
+ * Object Manager - Gestão centralizada de objetos 3D
+ */
+export class ObjectManager {
+  private objects: Map<string, Port3DObject> = new Map();
+  private scene: THREE.Scene;
+
+  constructor(scene: THREE.Scene) {
+    this.scene = scene;
+  }
+
+  /**
+   * Adiciona um objeto à cena e ao manager
+   */
+  addObject(object: Port3DObject): void {
+    this.objects.set(object.id, object);
+    this.scene.add(object.mesh);
+    console.log(`✅ Object added: ${object.id} (${object.type})`);
+  }
+
+  /**
+   * Remove um objeto da cena e do manager
+   */
+  removeObject(id: string): boolean {
+    const object = this.objects.get(id);
+    if (object) {
+      this.scene.remove(object.mesh);
+      
+      // Cleanup da memória
+      if (object.mesh instanceof THREE.Mesh) {
+        object.mesh.geometry?.dispose();
+        if (Array.isArray(object.mesh.material)) {
+          object.mesh.material.forEach(mat => mat.dispose());
+        } else {
+          object.mesh.material?.dispose();
+        }
+      }
+      
+      this.objects.delete(id);
+      console.log(`🗑️ Object removed: ${id}`);
+      return true;
+    }
+    console.warn(`⚠️ Object not found: ${id}`);
+    return false;
+  }
+
+  /**
+   * Encontra um objeto pelo ID
+   */
+  getObject(id: string): Port3DObject | undefined {
+    return this.objects.get(id);
+  }
+
+  /**
+   * Lista todos os objetos de um tipo específico
+   */
+  getObjectsByType(type: PortElementType): Port3DObject[] {
+    return Array.from(this.objects.values()).filter(obj => obj.type === type);
+  }
+
+  /**
+   * Lista todos os objetos
+   */
+  getAllObjects(): Port3DObject[] {
+    return Array.from(this.objects.values());
+  }
+
+  /**
+   * Atualiza a posição de um objeto
+   */
+  updateObjectPosition(id: string, position: { x: number, y: number, z: number }): boolean {
+    const object = this.objects.get(id);
+    if (object) {
+      object.mesh.position.set(position.x, position.y, position.z);
+      console.log(`📍 Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Atualiza a escala de um objeto
+   */
+  updateObjectScale(id: string, scale: { x: number, y: number, z: number }): boolean {
+    const object = this.objects.get(id);
+    if (object) {
+      object.mesh.scale.set(scale.x, scale.y, scale.z);
+      console.log(`📏 Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Atualiza a cor de um container
+   */
+  updateContainerColor(id: string, color: number): boolean {
+    const object = this.objects.get(id);
+    if (object && object.type === PortElementType.CARGO) {
+      object.mesh.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          const newMaterial = new THREE.MeshStandardMaterial({
+            color: color,
+            roughness: 0.7,
+            metalness: 0.3,
+            emissive: color,
+            emissiveIntensity: 0.05,
+          });
+          child.material = newMaterial;
+        }
+      });
+      console.log(`🎨 Color updated for ${id}: 0x${color.toString(16)}`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Cleanup de todos os objetos
+   */
+  dispose(): void {
+    this.objects.forEach((object) => {
+      this.scene.remove(object.mesh);
+    });
+    this.objects.clear();
+    console.log('🧹 All objects disposed');
+  }
+}
+
+/**
+ * ThreeScene - Renders a Three.js scene with camera controls and object management
  */
 const ThreeScene: React.FC<ThreeSceneProps> = ({
   children,
@@ -31,6 +161,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const objectManagerRef = useRef<ObjectManager | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -42,6 +173,10 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(backgroundColor);
     sceneRef.current = scene;
+
+    // Initialize object manager
+    const objectManager = new ObjectManager(scene);
+    objectManagerRef.current = objectManager;
 
     // Initialize camera
     const camera = new THREE.PerspectiveCamera(
@@ -64,20 +199,12 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       premultipliedAlpha: false
     });
     renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
-    // Use native device pixel ratio for automatic resolution adaptation
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     containerRef.current.appendChild(renderer.domElement);
     rendererRef.current = renderer;
-
-    console.log('✅ Renderer initialized');
-    console.log('📐 Canvas size:', containerRef.current.clientWidth, 'x', containerRef.current.clientHeight);
-    console.log('🎨 Renderer size:', renderer.domElement.width, 'x', renderer.domElement.height);
-    console.log('📱 Pixel ratio:', renderer.getPixelRatio(), '(device:', window.devicePixelRatio, ')');
-    console.log('🖥️ Screen resolution:', window.screen.width, 'x', window.screen.height);
-    console.log('🌐 Viewport size:', window.innerWidth, 'x', window.innerHeight);
 
     // Initialize controls
     if (enableControls) {
@@ -109,44 +236,65 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     directionalLight.shadow.mapSize.height = 2048;
     scene.add(directionalLight);
 
-    // Add additional light for better visibility
     const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
     hemisphereLight.position.set(0, 50, 0);
     scene.add(hemisphereLight);
-    
-    console.log('💡 Lights added: ambient + directional + hemisphere');
 
+    // CREATE OCEAN
+    createOcean(scene, { x: 0, y: -2, z: 0 }, { x: 500, y: 1, z: 500 }).then((oceanMesh) => {
+      if (oceanMesh) {
+        objectManager.addObject({
+          id: 'ocean-main',
+          type: PortElementType.WATER,
+          mesh: oceanMesh,
+          metadata: { isOcean: true }
+        });
+      }
+    });
 
+    // CREATE VESSEL
+    createVessel(scene, { x: 0, y: 3, z: 0 }, { x: 0.01, y: 0.01, z: 0.01 }, { x: 0, y: 0, z: 0 }).then((vesselMesh) => {
+      if (vesselMesh) {
+        objectManager.addObject({
+          id: 'cargo-ship-main',
+          type: PortElementType.VESSEL,
+          mesh: vesselMesh,
+          metadata: { vesselType: 'cargo', capacity: '1000TEU' }
+        });
+      }
+    });
 
-    
-    // Load ocean model asynchronously
-    createOcean(scene, { x: 0, y: -2, z: 0 }, { x: 500, y: 1, z: 500 });
+    // CREATE CONTAINERS
+    createContainer(scene, { x: 0, y: 0.5, z: -2 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x00ff00).then((containerMesh) => {
+      if (containerMesh) {
+        objectManager.addObject({
+          id: 'container-green-1',
+          type: PortElementType.CARGO,
+          mesh: containerMesh,
+          metadata: { color: 0x00ff00, isoCode: 'ISO-6346', contents: 'Electronics' }
+        });
+      }
+    });
 
+    createContainer(scene, { x: 0, y: 0.5, z: 9 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x800080).then((containerMesh) => {
+      if (containerMesh) {
+        objectManager.addObject({
+          id: 'container-purple-1',
+          type: PortElementType.CARGO,
+          mesh: containerMesh,
+          metadata: { color: 0x800080, isoCode: 'ISO-6346', contents: 'Machinery' }
+        });
+      }
+    });
 
-    // Load cargo ship model
-    console.log('🔍 Attempting to load cargo ship from: /textures/vessels/low_poly_cargo_ship.glb');
-    
-    createVessel(scene, { x: 0, y: 3, z: 0 }, { x: 0.01, y: 0.01, z: 0.01 }, { x: 0, y: 0, z: 0 });
-
-    // Load containers - place loading/unloading on the ship deck
-
-    createContainer(scene, { x: 0, y: 0.5, z: -2 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x00ff00); // Green container
-    createContainer(scene, { x: 0, y: 0.5, z: 9 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x800080); // Purple container
-
-
-
-
-
-
-
-    // Call children callback to add custom objects
+    // Call children callback
     if (children) {
-      children(scene, camera);
+      children(scene, camera, objectManager);
     }
 
     // Call onSceneReady callback
     if (onSceneReady) {
-      onSceneReady(scene, camera, renderer);
+      onSceneReady(scene, camera, renderer, objectManager);
     }
 
     // Animation loop
@@ -172,8 +320,6 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
       renderer.setPixelRatio(window.devicePixelRatio);
-      
-      console.log('🔄 Resize:', width, 'x', height, '| Pixel ratio:', window.devicePixelRatio);
     };
 
     window.addEventListener('resize', handleResize);
@@ -190,13 +336,16 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
         controlsRef.current.dispose();
       }
 
+      if (objectManagerRef.current) {
+        objectManagerRef.current.dispose();
+      }
+
       if (containerRef.current && renderer.domElement) {
         containerRef.current.removeChild(renderer.domElement);
       }
 
       renderer.dispose();
 
-      // Dispose of all geometries and materials
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry?.dispose();
