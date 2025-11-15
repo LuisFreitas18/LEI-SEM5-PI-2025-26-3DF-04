@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * Model Loader for 3D Assets (GLTF/GLB)
@@ -74,14 +74,14 @@ export const modelLoader = new ModelLoader();
  */
 export const MODELS = {
   WATER: {
-    OCEAN: '/textures/water/ocean.glb', // ← Ocean model location
+    OCEAN: '/models/water/ocean.glb', // ← Ocean model location
   },
   VESSELS: {
-    CARGO_SHIP: '/textures/vessels/low_poly_cargo_ship.glb', // ← Low poly cargo ship
+    CARGO_SHIP: '/models/vessels/low_poly_cargo_ship.glb', // ← Low poly cargo ship
     CONTAINER_SHIP: '/models/vessels/container-ship.glb',
   },
   CONTAINERS: {
-    ISO_CONTAINER: '/textures/containers/iso-container.glb', // ← ISO shipping container
+    ISO_CONTAINER: '/models/containers/iso-container.glb', // ← ISO shipping container
   },
   DOCKS: {
     PIER: '/models/docks/pier.glb',

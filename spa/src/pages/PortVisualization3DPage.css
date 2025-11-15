@@ -39,7 +39,8 @@
 
 .floating-controls {
   position: absolute;
-  top: 160px; /* Below the legend */
+  top: 160px;
+  /* Below the legend */
   right: 10px;
   display: flex;
   flex-direction: column;
@@ -168,6 +169,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -203,6 +205,7 @@
 .info-section ul li strong {
   color: #333;
 }
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .floating-controls {
@@ -218,28 +221,30 @@
   }
 
   .info-panel {
-  .info-panel {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    padding: 1rem;
-    max-height: 50vh;
-  }
-}
-@media (max-width: 480px) {
-  .floating-controls {
-    gap: 6px;
+    .info-panel {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      padding: 1rem;
+      max-height: 50vh;
+    }
   }
 
-  .home-button,
-  .control-item {
-    font-size: 0.8rem;
-    padding: 0.45rem 0.8rem;
-  }
+  @media (max-width: 480px) {
+    .floating-controls {
+      gap: 6px;
+    }
 
-  .info-panel-toggle {
-  .info-panel-toggle {
-    font-size: 0.85rem;
-    padding: 8px 18px;
+    .home-button,
+    .control-item {
+      font-size: 0.8rem;
+      padding: 0.45rem 0.8rem;
+    }
+
+    .info-panel-toggle {
+      .info-panel-toggle {
+        font-size: 0.85rem;
+        padding: 8px 18px;
+      }
+    }
   }
-}
 }

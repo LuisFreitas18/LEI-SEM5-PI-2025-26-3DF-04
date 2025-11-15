@@ -127,30 +127,3 @@ jobs:
           name: webapp-artifacts
           path: ./publish/
           retention-days: 1
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
-
-    steps:
-      - name: Download Build Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: webapp-artifacts
-          path: ./publish
-
-      - name: Check Deployment Conditions
-        run: echo "Deployment is not possible due to Azure account limitations."
-
-#      - name: Login to Azure
-#        uses: azure/login@v1
-#        with:
-#          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-#      - name: Deploy to Azure WebApp
-#        uses: azure/webapps-deploy@v3
-#        with:
-#          app-name: ${{ env.AZURE_WEBAPP_NAME }}
-#          package: ./publish
