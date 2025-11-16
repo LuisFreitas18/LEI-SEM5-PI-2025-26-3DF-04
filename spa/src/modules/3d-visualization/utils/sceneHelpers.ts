@@ -9,7 +9,6 @@ import { loadGlbObject, MODELS } from '../utils/ModelLoader';
  * Create a Ocean for the port environment
  */
 export async function createOcean(
-  scene: THREE.Scene,
   pos: { x: number, y: number, z: number },
   scale: { x: number, y: number, z: number },
 ): Promise<THREE.Group | null> {
@@ -51,7 +50,6 @@ export async function createOcean(
  * Create a Vessel (Without Cargo) for the port environment
  */
 export async function createVessel(
-  scene: THREE.Scene,
   pos: { x: number, y: number, z: number },
   scale: { x: number, y: number, z: number },
   rotation: { x: number, y: number, z: number },
@@ -84,7 +82,6 @@ export async function createVessel(
  * Create a Container for the port environment
  */
 export async function createContainer(
-  scene: THREE.Scene,
   pos: { x: number, y: number, z: number },
   scale: { x: number, y: number, z: number },
   rotation: { x: number, y: number, z: number },

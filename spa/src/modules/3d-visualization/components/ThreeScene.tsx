@@ -3,11 +3,14 @@
  * Core component that manages the Three.js rendering loop and basic scene setup
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createContainer, createOcean, createVessel } from '../utils/sceneHelpers';
-import { Port3DObject, PortElementType } from '../types';
+import { PortElementType } from '../types';
+import { ObjectManager } from './ObjectManager';
+import { SceneObjectFactory } from './SceneObjectFactory';
+import { getGlobalTime, subscribeToGlobalTime } from '../contexts/TimeContext';
+import { dockPortViewService } from '../services/api/dockPortViewService';
 
 interface ThreeSceneProps {
   children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, objectManager: ObjectManager) => void;
@@ -18,131 +21,28 @@ interface ThreeSceneProps {
 }
 
 /**
- * Object Manager - Gestão centralizada de objetos 3D
+ * Initialize scene objects from HTTP data or fallback to default scene
  */
-export class ObjectManager {
-  private objects: Map<string, Port3DObject> = new Map();
-  private scene: THREE.Scene;
-
-  constructor(scene: THREE.Scene) {
-    this.scene = scene;
-  }
-
-  /**
-   * Adiciona um objeto à cena e ao manager
-   */
-  addObject(object: Port3DObject): void {
-    this.objects.set(object.id, object);
-    this.scene.add(object.mesh);
-    console.log(`✅ Object added: ${object.id} (${object.type})`);
-  }
-
-  /**
-   * Remove um objeto da cena e do manager
-   */
-  removeObject(id: string): boolean {
-    const object = this.objects.get(id);
-    if (object) {
-      this.scene.remove(object.mesh);
-      
-      // Cleanup da memória
-      if (object.mesh instanceof THREE.Mesh) {
-        object.mesh.geometry?.dispose();
-        if (Array.isArray(object.mesh.material)) {
-          object.mesh.material.forEach(mat => mat.dispose());
-        } else {
-          object.mesh.material?.dispose();
-        }
-      }
-      
-      this.objects.delete(id);
-      console.log(`🗑️ Object removed: ${id}`);
-      return true;
+async function initializeSceneObjects(
+  sceneObjectFactory: SceneObjectFactory
+): Promise<void> {
+  try {
+    console.log('🚀 Initializing scene objects...');
+    
+    // Try to fetch real data from API
+    const dockPortViewData = await dockPortViewService.getAllDocks();
+    for (const dockPortView of dockPortViewData) {
+      await sceneObjectFactory.createObjectsFromData(dockPortView);
     }
-    console.warn(`⚠️ Object not found: ${id}`);
-    return false;
-  }
-
-  /**
-   * Encontra um objeto pelo ID
-   */
-  getObject(id: string): Port3DObject | undefined {
-    return this.objects.get(id);
-  }
-
-  /**
-   * Lista todos os objetos de um tipo específico
-   */
-  getObjectsByType(type: PortElementType): Port3DObject[] {
-    return Array.from(this.objects.values()).filter(obj => obj.type === type);
-  }
-
-  /**
-   * Lista todos os objetos
-   */
-  getAllObjects(): Port3DObject[] {
-    return Array.from(this.objects.values());
-  }
-
-  /**
-   * Atualiza a posição de um objeto
-   */
-  updateObjectPosition(id: string, position: { x: number, y: number, z: number }): boolean {
-    const object = this.objects.get(id);
-    if (object) {
-      object.mesh.position.set(position.x, position.y, position.z);
-      console.log(`📍 Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Atualiza a escala de um objeto
-   */
-  updateObjectScale(id: string, scale: { x: number, y: number, z: number }): boolean {
-    const object = this.objects.get(id);
-    if (object) {
-      object.mesh.scale.set(scale.x, scale.y, scale.z);
-      console.log(`📏 Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Atualiza a cor de um container
-   */
-  updateContainerColor(id: string, color: number): boolean {
-    const object = this.objects.get(id);
-    if (object && object.type === PortElementType.CARGO) {
-      object.mesh.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          const newMaterial = new THREE.MeshStandardMaterial({
-            color: color,
-            roughness: 0.7,
-            metalness: 0.3,
-            emissive: color,
-            emissiveIntensity: 0.05,
-          });
-          child.material = newMaterial;
-        }
-      });
-      console.log(`🎨 Color updated for ${id}: 0x${color.toString(16)}`);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Cleanup de todos os objetos
-   */
-  dispose(): void {
-    this.objects.forEach((object) => {
-      this.scene.remove(object.mesh);
-    });
-    this.objects.clear();
-    console.log('🧹 All objects disposed');
+    
+    console.log('✅ Scene initialized with API data');
+  } catch (error) {
+    console.warn('⚠️ Failed to fetch API data, using default scene:', error);
+    
+    // Fallback to default scene
+    await sceneObjectFactory.createDefaultScene();
+    
+    console.log('✅ Scene initialized with default data');
   }
 }
 
@@ -163,6 +63,21 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const objectManagerRef = useRef<ObjectManager | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+
+  // Global time state
+  const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
+  const currentTimeRef = useRef<Date>(getGlobalTime());
+
+  // Subscribe to global time changes
+  useEffect(() => {
+    const unsubscribe = subscribeToGlobalTime((time: Date) => {
+      setCurrentTime(time);
+      currentTimeRef.current = time;
+//      console.log('🕐 Global time updated in ThreeScene:', time.toLocaleTimeString());
+    });
+
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -190,7 +105,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     cameraRef.current = camera;
 
     // Initialize renderer
-    const renderer = new THREE.WebGLRenderer({ 
+    const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
@@ -240,52 +155,11 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     hemisphereLight.position.set(0, 50, 0);
     scene.add(hemisphereLight);
 
-    // CREATE OCEAN
-    createOcean(scene, { x: 0, y: -2, z: 0 }, { x: 500, y: 1, z: 500 }).then((oceanMesh) => {
-      if (oceanMesh) {
-        objectManager.addObject({
-          id: 'ocean-main',
-          type: PortElementType.WATER,
-          mesh: oceanMesh,
-          metadata: { isOcean: true }
-        });
-      }
-    });
+    // SCENE OBJECTS MANAGEMENT
+    const sceneObjectFactory = new SceneObjectFactory(objectManager);
 
-    // CREATE VESSEL
-    createVessel(scene, { x: 0, y: 3, z: 0 }, { x: 0.01, y: 0.01, z: 0.01 }, { x: 0, y: 0, z: 0 }).then((vesselMesh) => {
-      if (vesselMesh) {
-        objectManager.addObject({
-          id: 'cargo-ship-main',
-          type: PortElementType.VESSEL,
-          mesh: vesselMesh,
-          metadata: { vesselType: 'cargo', capacity: '1000TEU' }
-        });
-      }
-    });
-
-    // CREATE CONTAINERS
-    createContainer(scene, { x: 0, y: 0.5, z: -2 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x00ff00).then((containerMesh) => {
-      if (containerMesh) {
-        objectManager.addObject({
-          id: 'container-green-1',
-          type: PortElementType.CARGO,
-          mesh: containerMesh,
-          metadata: { color: 0x00ff00, isoCode: 'ISO-6346', contents: 'Electronics' }
-        });
-      }
-    });
-
-    createContainer(scene, { x: 0, y: 0.5, z: 9 }, { x: 0.011, y: 0.011, z: 0.011 }, { x: 0, y: Math.PI / 2, z: 0 }, 0x800080).then((containerMesh) => {
-      if (containerMesh) {
-        objectManager.addObject({
-          id: 'container-purple-1',
-          type: PortElementType.CARGO,
-          mesh: containerMesh,
-          metadata: { color: 0x800080, isoCode: 'ISO-6346', contents: 'Machinery' }
-        });
-      }
-    });
+    // Initialize scene objects
+    initializeSceneObjects(sceneObjectFactory);
 
     // Call children callback
     if (children) {
@@ -297,12 +171,37 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       onSceneReady(scene, camera, renderer, objectManager);
     }
 
-    // Animation loop
+    // Animation loop with time-based effects
     const animate = () => {
       animationFrameRef.current = requestAnimationFrame(animate);
 
       if (controlsRef.current) {
         controlsRef.current.update();
+      }
+
+      // Time-based animations
+      const time = currentTimeRef.current;
+      const timeValue = time.getTime() * 0.001; // Convert to seconds for smooth animation
+
+      // Example: Animate water waves based on current time
+      const oceanObject = objectManager.getObject('ocean-main');
+      if (oceanObject) {
+        const wave = Math.sin(timeValue * 0.5) * 0.1;
+        oceanObject.mesh.position.y = -2 + wave;
+      }
+
+      // Example: Simulate vessel movement based on time
+      const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
+      for (const vessel of vessels) {
+        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
+        vessel.mesh.position.y = 3 + bobbing;
+        vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
+      }
+      const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
+      for (const container of cargoContainers) {
+        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
+        container.mesh.position.y = bobbing;
+        container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
       }
 
       renderer.render(scene, camera);
@@ -360,8 +259,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   }, [backgroundColor, enableControls]);
 
   return (
-    <div 
-      ref={containerRef} 
+    <div
+      ref={containerRef}
       className={`three-scene-container ${className}`}
       style={{ width: '100%', height: '100%', position: 'relative' }}
     />

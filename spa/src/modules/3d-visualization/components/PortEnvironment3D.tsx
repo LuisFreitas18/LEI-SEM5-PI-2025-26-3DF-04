@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import * as THREE from 'three';
 import ThreeScene from './ThreeScene';
+import TimeSlider from './TimeSlider';
+import { TimeProvider } from '../contexts/TimeContext';
 import {
   createGridHelper,
   createAxesHelper,
@@ -14,6 +16,7 @@ import {
 interface PortEnvironment3DProps {
   showGrid?: boolean;
   showAxes?: boolean;
+  showTimeSlider?: boolean;
   className?: string;
 }
 
@@ -23,6 +26,7 @@ interface PortEnvironment3DProps {
 const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   showGrid = false, // Grid desativada por padrão
   showAxes = false,
+  showTimeSlider = true,
   className = '',
 }) => {
   const [sceneInfo, setSceneInfo] = useState<string>('Initializing 3D environment...');
@@ -58,64 +62,80 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   };
 
   return (
-    <div className={`port-environment-3d ${className}`} style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <ThreeScene onSceneReady={handleSceneSetup} />
-      
-      {/* Info overlay */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '10px',
-          left: '10px',
-          background: 'rgba(0, 0, 0, 0.7)',
-          color: 'white',
-          padding: '10px 15px',
-          borderRadius: '5px',
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          pointerEvents: 'none',
-        }}
-      >
-        <div>🚢 {sceneInfo}</div>
-        <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
-          Use mouse to rotate • Scroll to zoom • Right-click to pan
+    <TimeProvider initialTime={new Date()}>
+      <div className={`port-environment-3d ${className}`} style={{ width: '100%', height: '100%', position: 'relative' }}>
+        <ThreeScene onSceneReady={handleSceneSetup} />
+        
+        {/* Time Slider */}
+        {showTimeSlider && (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '20px',
+              right: '20px',
+              zIndex: 1000,
+            }}
+          >
+            <TimeSlider />
+          </div>
+        )}
+        
+        {/* Info overlay */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '10px',
+            left: '10px',
+            background: 'rgba(0, 0, 0, 0.7)',
+            color: 'white',
+            padding: '10px 15px',
+            borderRadius: '5px',
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            pointerEvents: 'none',
+          }}
+        >
+          <div>🚢 {sceneInfo}</div>
+          <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
+            Use mouse to rotate • Scroll to zoom • Right-click to pan
+          </div>
         </div>
-      </div>
 
-      {/* Legend */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '10px',
-          right: '10px',
-          background: 'rgba(0, 0, 0, 0.7)',
-          color: 'white',
-          padding: '10px 15px',
-          borderRadius: '5px',
-          fontFamily: 'sans-serif',
-          fontSize: '12px',
-          pointerEvents: 'none',
-        }}
-      >
-        <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Legend</div>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-          <div style={{ width: '15px', height: '15px', background: '#808080', marginRight: '8px' }}></div>
-          Docks
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-          <div style={{ width: '15px', height: '15px', background: '#4169e1', marginRight: '8px' }}></div>
-          Vessels
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-          <div style={{ width: '15px', height: '15px', background: '#cccccc', border: '1px solid #ff0000', marginRight: '8px' }}></div>
-          Storage Areas
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-          <div style={{ width: '15px', height: '15px', background: '#006994', opacity: 0.7, marginRight: '8px' }}></div>
-          Water
+        {/* Legend */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '10px',
+            right: '10px',
+            background: 'rgba(0, 0, 0, 0.7)',
+            color: 'white',
+            padding: '10px 15px',
+            borderRadius: '5px',
+            fontFamily: 'sans-serif',
+            fontSize: '12px',
+            pointerEvents: 'none',
+          }}
+        >
+          <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Legend</div>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+            <div style={{ width: '15px', height: '15px', background: '#808080', marginRight: '8px' }}></div>
+            Docks
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+            <div style={{ width: '15px', height: '15px', background: '#4169e1', marginRight: '8px' }}></div>
+            Vessels
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+            <div style={{ width: '15px', height: '15px', background: '#cccccc', border: '1px solid #ff0000', marginRight: '8px' }}></div>
+            Storage Areas
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+            <div style={{ width: '15px', height: '15px', background: '#006994', opacity: 0.7, marginRight: '8px' }}></div>
+            Water
+          </div>
         </div>
       </div>
-    </div>
+    </TimeProvider>
   );
 };
 
