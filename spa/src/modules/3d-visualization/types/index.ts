@@ -46,14 +46,3 @@ export interface Port3DObject {
   mesh: THREE.Mesh | THREE.Group;
   metadata?: Record<string, unknown>;
 }
-
-/**
- * Configuration for port environment rendering
- */
-export interface PortEnvironmentConfig {
-  waterLevel: number;
-  portWidth: number;
-  portDepth: number;
-  showGrid: boolean;
-  showAxes: boolean;
-}

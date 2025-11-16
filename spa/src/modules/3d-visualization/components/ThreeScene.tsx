@@ -22,20 +22,17 @@ interface ThreeSceneProps {
 
 /**
  * Initialize scene objects from HTTP data or fallback to default scene
+ * Enhanced with vessel data caching for optimal performance
  */
-async function initializeSceneObjects(
-  sceneObjectFactory: SceneObjectFactory
-): Promise<void> {
+async function initializeSceneObjects(sceneObjectFactory: SceneObjectFactory, initialTime: Date): Promise<void> {
   try {
-    console.log('🚀 Initializing scene objects...');
+    console.log('🚀 Initializing scene objects with vessel data caching...');
     
     // Try to fetch real data from API
     const dockPortViewData = await dockPortViewService.getAllDocks();
-    for (const dockPortView of dockPortViewData) {
-      await sceneObjectFactory.createObjectsFromData(dockPortView);
-    }
+    await sceneObjectFactory.createDockObjectsFromData(dockPortViewData, initialTime);
     
-    console.log('✅ Scene initialized with API data');
+    console.log('✅ Scene initialized with API data and vessel cache');
   } catch (error) {
     console.warn('⚠️ Failed to fetch API data, using default scene:', error);
     
@@ -45,6 +42,27 @@ async function initializeSceneObjects(
     console.log('✅ Scene initialized with default data');
   }
 }
+
+/**
+ * Update vessels based on current time - OPTIMIZED VERSION
+ * Uses cached data and only updates visibility without HTTP calls
+ */
+async function updateVesselsForCurrentTime(sceneObjectFactory: SceneObjectFactory, currentTime: Date): Promise<void> {
+  try {
+    console.log('🔄 Updating vessel visibility for time:', currentTime.toLocaleString());
+    
+    // Use optimized visibility update (no HTTP calls)
+    await sceneObjectFactory.updateVesselVisibility(currentTime);
+    
+    console.log('✅ Vessel visibility updated for current time');
+  } catch (error) {
+    console.warn('⚠️ Failed to update vessel visibility:', error);
+  }
+}
+
+
+
+
 
 /**
  * ThreeScene - Renders a Three.js scene with camera controls and object management
@@ -67,6 +85,10 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
   const currentTimeRef = useRef<Date>(getGlobalTime());
+  
+  // Scene initialization state
+  const [isSceneInitialized, setIsSceneInitialized] = useState(false);
+  const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
 
   // Subscribe to global time changes
   useEffect(() => {
@@ -78,6 +100,16 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
     return unsubscribe;
   }, []);
+
+  // Dynamic vessels management based on currentTime
+  useEffect(() => {
+    if (!isSceneInitialized || !sceneObjectFactoryRef.current) {
+      return;
+    }
+
+    console.log('🔄 Updating vessels for time:', currentTime.toLocaleString());
+    updateVesselsForCurrentTime(sceneObjectFactoryRef.current, currentTime);
+  }, [currentTime, isSceneInitialized]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -157,9 +189,21 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
     // SCENE OBJECTS MANAGEMENT
     const sceneObjectFactory = new SceneObjectFactory(objectManager);
+    sceneObjectFactoryRef.current = sceneObjectFactory;
 
-    // Initialize scene objects
-    initializeSceneObjects(sceneObjectFactory);
+    // Store factory reference in scene userData for external access
+    scene.userData.sceneObjectFactory = sceneObjectFactory;
+    
+    // Store reference for external refresh access
+    scene.userData.performCompleteRefresh = async () => {
+      await sceneObjectFactory.performCompleteRefresh(getGlobalTime());
+    };
+
+    // Initialize static scene objects (only once)
+    initializeSceneObjects(sceneObjectFactory, currentTimeRef.current).then(() => {
+      setIsSceneInitialized(true);
+      console.log('✅ Static scene objects initialized');
+    });
 
     // Call children callback
     if (children) {

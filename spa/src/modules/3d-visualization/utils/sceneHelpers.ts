@@ -122,6 +122,37 @@ export async function createContainer(
 }
 
 /**
+ * Create a Ground for the port environment
+ */
+export async function createGround(
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+): Promise<THREE.Group | null> {
+  try {
+    const ground = await loadGlbObject(MODELS.GROUNDS.CONCRETE);
+    if (ground) {
+      ground.position.set(pos.x, pos.y, pos.z);
+      ground.scale.set(scale.x, scale.y, scale.z);
+      ground.rotation.set(rotation.x, rotation.y, rotation.z);
+      ground.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      console.log('� Ground created successfully');
+      return ground;
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Failed to load ground:', error);
+    return null;
+  }
+}
+
+/**
  * Create a grid helper for reference
  */
 export const createGridHelper = (size: number, divisions: number): THREE.GridHelper => {
