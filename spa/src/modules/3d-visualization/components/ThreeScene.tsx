@@ -3,21 +3,69 @@
  * Core component that manages the Three.js rendering loop and basic scene setup
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadOceanModel, loadCargoShip, loadContainer } from '../utils/ModelLoader';
+import { PortElementType } from '../types';
+import { ObjectManager } from './ObjectManager';
+import { SceneObjectFactory } from './SceneObjectFactory';
+import { getGlobalTime, subscribeToGlobalTime } from '../contexts/TimeContext';
+import { dockPortViewService } from '../services/api/dockPortViewService';
 
 interface ThreeSceneProps {
-  children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => void;
-  onSceneReady?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer) => void;
+  children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, objectManager: ObjectManager) => void;
+  onSceneReady?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, objectManager: ObjectManager) => void;
   enableControls?: boolean;
   backgroundColor?: number;
   className?: string;
 }
 
 /**
- * ThreeScene - Renders a Three.js scene with camera controls
+ * Initialize scene objects from HTTP data or fallback to default scene
+ * Enhanced with vessel data caching for optimal performance
+ */
+async function initializeSceneObjects(sceneObjectFactory: SceneObjectFactory, initialTime: Date): Promise<void> {
+  try {
+    console.log('🚀 Initializing scene objects with vessel data caching...');
+    
+    // Try to fetch real data from API
+    const dockPortViewData = await dockPortViewService.getAllDocks();
+    await sceneObjectFactory.createDockObjectsFromData(dockPortViewData, initialTime);
+    
+    console.log('✅ Scene initialized with API data and vessel cache');
+  } catch (error) {
+    console.warn('⚠️ Failed to fetch API data, using default scene:', error);
+    
+    // Fallback to default scene
+    await sceneObjectFactory.createDefaultScene();
+    
+    console.log('✅ Scene initialized with default data');
+  }
+}
+
+/**
+ * Update vessels based on current time - OPTIMIZED VERSION
+ * Uses cached data and only updates visibility without HTTP calls
+ */
+async function updateVesselsForCurrentTime(sceneObjectFactory: SceneObjectFactory, currentTime: Date): Promise<void> {
+  try {
+    console.log('🔄 Updating vessel visibility for time:', currentTime.toLocaleString());
+    
+    // Use optimized visibility update (no HTTP calls)
+    await sceneObjectFactory.updateVesselVisibility(currentTime);
+    
+    console.log('✅ Vessel visibility updated for current time');
+  } catch (error) {
+    console.warn('⚠️ Failed to update vessel visibility:', error);
+  }
+}
+
+
+
+
+
+/**
+ * ThreeScene - Renders a Three.js scene with camera controls and object management
  */
 const ThreeScene: React.FC<ThreeSceneProps> = ({
   children,
@@ -31,7 +79,37 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const objectManagerRef = useRef<ObjectManager | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+
+  // Global time state
+  const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
+  const currentTimeRef = useRef<Date>(getGlobalTime());
+  
+  // Scene initialization state
+  const [isSceneInitialized, setIsSceneInitialized] = useState(false);
+  const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
+
+  // Subscribe to global time changes
+  useEffect(() => {
+    const unsubscribe = subscribeToGlobalTime((time: Date) => {
+      setCurrentTime(time);
+      currentTimeRef.current = time;
+//      console.log('🕐 Global time updated in ThreeScene:', time.toLocaleTimeString());
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Dynamic vessels management based on currentTime
+  useEffect(() => {
+    if (!isSceneInitialized || !sceneObjectFactoryRef.current) {
+      return;
+    }
+
+    console.log('🔄 Updating vessels for time:', currentTime.toLocaleString());
+    updateVesselsForCurrentTime(sceneObjectFactoryRef.current, currentTime);
+  }, [currentTime, isSceneInitialized]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -42,6 +120,10 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(backgroundColor);
     sceneRef.current = scene;
+
+    // Initialize object manager
+    const objectManager = new ObjectManager(scene);
+    objectManagerRef.current = objectManager;
 
     // Initialize camera
     const camera = new THREE.PerspectiveCamera(
@@ -55,7 +137,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     cameraRef.current = camera;
 
     // Initialize renderer
-    const renderer = new THREE.WebGLRenderer({ 
+    const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
@@ -64,20 +146,12 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       premultipliedAlpha: false
     });
     renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
-    // Use native device pixel ratio for automatic resolution adaptation
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     containerRef.current.appendChild(renderer.domElement);
     rendererRef.current = renderer;
-
-    console.log('✅ Renderer initialized');
-    console.log('📐 Canvas size:', containerRef.current.clientWidth, 'x', containerRef.current.clientHeight);
-    console.log('🎨 Renderer size:', renderer.domElement.width, 'x', renderer.domElement.height);
-    console.log('📱 Pixel ratio:', renderer.getPixelRatio(), '(device:', window.devicePixelRatio, ')');
-    console.log('🖥️ Screen resolution:', window.screen.width, 'x', window.screen.height);
-    console.log('🌐 Viewport size:', window.innerWidth, 'x', window.innerHeight);
 
     // Initialize controls
     if (enableControls) {
@@ -109,131 +183,69 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     directionalLight.shadow.mapSize.height = 2048;
     scene.add(directionalLight);
 
-    // Add additional light for better visibility
     const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
     hemisphereLight.position.set(0, 50, 0);
     scene.add(hemisphereLight);
+
+    // SCENE OBJECTS MANAGEMENT
+    const sceneObjectFactory = new SceneObjectFactory(objectManager);
+    sceneObjectFactoryRef.current = sceneObjectFactory;
+
+    // Store factory reference in scene userData for external access
+    scene.userData.sceneObjectFactory = sceneObjectFactory;
     
-    console.log('💡 Lights added: ambient + directional + hemisphere');
+    // Store reference for external refresh access
+    scene.userData.performCompleteRefresh = async () => {
+      await sceneObjectFactory.performCompleteRefresh(getGlobalTime());
+    };
 
-    // Load ocean model asynchronously
-    loadOceanModel().then((ocean) => {
-      if (ocean) {
-        ocean.position.set(0, -2, 0);
-        ocean.scale.set(500, 1, 500);
-        
-        // Aplicar material de água realista
-        const waterMaterial = new THREE.MeshStandardMaterial({
-          color: 0x1e90ff, // Azul oceano
-          roughness: 0.1,
-          metalness: 0.9,
-          transparent: true,
-          opacity: 0.85,
-        });
-        
-        ocean.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.material = waterMaterial;
-            child.receiveShadow = true;
-            child.castShadow = false;
-          }
-        });
-        
-        scene.add(ocean);
-        console.log('🌊 Ocean model loaded with realistic water material!');
-      } else {
-        console.log('⚠️ Ocean model not found, scene will use default objects');
-      }
-    }).catch((error) => {
-      console.warn('⚠️ Failed to load ocean model:', error);
+    // Initialize static scene objects (only once)
+    initializeSceneObjects(sceneObjectFactory, currentTimeRef.current).then(() => {
+      setIsSceneInitialized(true);
+      console.log('✅ Static scene objects initialized');
     });
 
-    // Load cargo ship model
-    console.log('🔍 Attempting to load cargo ship from: /textures/vessels/low_poly_cargo_ship.glb');
-    loadCargoShip().then((ship) => {
-      if (ship) {
-        console.log('✅ Ship loaded! Original bounding box:', ship);
-        
-        // Calculate bounding box to understand model size
-        const box = new THREE.Box3().setFromObject(ship);
-        const size = box.getSize(new THREE.Vector3());
-        console.log('📦 Ship dimensions:', size);
-        console.log('📍 Ship center:', box.getCenter(new THREE.Vector3()));
-        
-        ship.position.set(0, 3, 0); // Flutuando na água
-        ship.scale.set(0.01, 0.01, 0.01); // Escala MUITO reduzida (modelo é gigante: 4200 unidades!)
-        
-        // Usar materiais do Blender (já incluem texturas)
-        ship.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            console.log('🎨 Ship mesh:', child.name, 'material:', child.material);
-          }
-        });
-        
-        scene.add(ship);
-        console.log('🚢 Cargo ship added to scene at position:', ship.position);
-        console.log('📏 Ship scale:', ship.scale);
-      } else {
-        console.error('❌ Ship is null!');
-      }
-    }).catch((error) => {
-      console.error('❌ Failed to load cargo ship:', error);
-    });
-
-    // Load containers - place several on the ship deck
-    const containerPositions = [
-      { x: -10, y: 2, z: 0 },
-      { x: -10, y: 2, z: 5 },
-      { x: -10, y: 2, z: -5 },
-      { x: 0, y: 2, z: 0 },
-      { x: 0, y: 2, z: 5 },
-      { x: 0, y: 2, z: -5 },
-    ];
-
-    containerPositions.forEach((pos, index) => {
-      loadContainer().then((container) => {
-        if (container) {
-          // Check container size
-          const box = new THREE.Box3().setFromObject(container);
-          const size = box.getSize(new THREE.Vector3());
-          console.log(`📦 Container ${index + 1} dimensions:`, size);
-          
-          container.position.set(pos.x, pos.y, pos.z);
-          container.scale.set(0.01, 0.01, 0.01); // Same scale as ship
-          
-          container.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
-          
-          scene.add(container);
-          console.log(`📦 Container ${index + 1} added at:`, pos);
-        }
-      }).catch((error) => {
-        console.warn(`⚠️ Failed to load container ${index + 1}:`, error);
-      });
-    });
-
-    // Call children callback to add custom objects
+    // Call children callback
     if (children) {
-      children(scene, camera);
+      children(scene, camera, objectManager);
     }
 
     // Call onSceneReady callback
     if (onSceneReady) {
-      onSceneReady(scene, camera, renderer);
+      onSceneReady(scene, camera, renderer, objectManager);
     }
 
-    // Animation loop
+    // Animation loop with time-based effects
     const animate = () => {
       animationFrameRef.current = requestAnimationFrame(animate);
 
       if (controlsRef.current) {
         controlsRef.current.update();
+      }
+
+      // Time-based animations
+      const time = currentTimeRef.current;
+      const timeValue = time.getTime() * 0.001; // Convert to seconds for smooth animation
+
+      // Example: Animate water waves based on current time
+      const oceanObject = objectManager.getObject('ocean-main');
+      if (oceanObject) {
+        const wave = Math.sin(timeValue * 0.5) * 0.1;
+        oceanObject.mesh.position.y = -2 + wave;
+      }
+
+      // Example: Simulate vessel movement based on time
+      const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
+      for (const vessel of vessels) {
+        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
+        vessel.mesh.position.y = 3 + bobbing;
+        vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
+      }
+      const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
+      for (const container of cargoContainers) {
+        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
+        container.mesh.position.y = bobbing;
+        container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
       }
 
       renderer.render(scene, camera);
@@ -251,8 +263,6 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
       renderer.setPixelRatio(window.devicePixelRatio);
-      
-      console.log('🔄 Resize:', width, 'x', height, '| Pixel ratio:', window.devicePixelRatio);
     };
 
     window.addEventListener('resize', handleResize);
@@ -269,13 +279,16 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
         controlsRef.current.dispose();
       }
 
+      if (objectManagerRef.current) {
+        objectManagerRef.current.dispose();
+      }
+
       if (containerRef.current && renderer.domElement) {
         containerRef.current.removeChild(renderer.domElement);
       }
 
       renderer.dispose();
 
-      // Dispose of all geometries and materials
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry?.dispose();
@@ -290,8 +303,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   }, [backgroundColor, enableControls]);
 
   return (
-    <div 
-      ref={containerRef} 
+    <div
+      ref={containerRef}
       className={`three-scene-container ${className}`}
       style={{ width: '100%', height: '100%', position: 'relative' }}
     />

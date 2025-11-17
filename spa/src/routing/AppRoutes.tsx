@@ -11,7 +11,6 @@ import StaffMembersPage from '@/pages/StaffMembersPage';
 import ResourcesPage from '@/pages/ResourcesPage';
 import SchedulingPage from '@/pages/SchedulingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
-import Simple3DTest from '@/pages/Simple3DTest';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -31,9 +30,6 @@ const AppRoutes = () => {
     <Routes>
       {/* Public route - Login */}
       <Route path="/login" element={<LoginPage />} />
-      
-      {/* DEBUG: Simple 3D Test (NO AUTH REQUIRED) */}
-      <Route path="/test-3d" element={<Simple3DTest />} />
       
       {/* Protected routes with role-based access control */}
       <Route path="/" element={<Layout />}>

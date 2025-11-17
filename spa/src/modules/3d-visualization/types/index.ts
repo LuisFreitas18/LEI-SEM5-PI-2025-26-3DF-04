@@ -32,6 +32,7 @@ export enum PortElementType {
   VESSEL = 'VESSEL',
   STORAGE_AREA = 'STORAGE_AREA',
   RESOURCE = 'RESOURCE',
+  CARGO = 'CARGO',
   WATER = 'WATER',
   GROUND = 'GROUND',
 }
@@ -44,15 +45,4 @@ export interface Port3DObject {
   type: PortElementType;
   mesh: THREE.Mesh | THREE.Group;
   metadata?: Record<string, unknown>;
-}
-
-/**
- * Configuration for port environment rendering
- */
-export interface PortEnvironmentConfig {
-  waterLevel: number;
-  portWidth: number;
-  portDepth: number;
-  showGrid: boolean;
-  showAxes: boolean;
 }

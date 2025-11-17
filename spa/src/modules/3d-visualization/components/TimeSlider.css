@@ -1,0 +1,278 @@
+/* TimeSlider Component Styles */
+.time-slider-container {
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 10px;
+    padding: 15px;
+    color: white;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+    min-width: 300px;
+}
+
+/* Compact version */
+.time-slider-container.compact {
+    background: rgba(0, 0, 0, 0.4);
+    border: 2px solid #00d4ff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 400px;
+    max-width: 500px;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    z-index: 1000;
+}
+
+.time-display {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.current-time {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #00d4ff;
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+}
+
+.time-range {
+    font-size: 12px;
+    color: #cccccc;
+    opacity: 0.8;
+}
+
+/* Compact time display */
+.time-display-compact {
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.current-time-compact {
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0 0 8px rgb(69 233 255 / 50%);
+}
+
+/* Controls and slider layout */
+.controls-and-slider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.time-controls-compact {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.slider-wrapper {
+    position: relative;
+    margin: 15px 0;
+}
+
+.time-slider {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: #333;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.time-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #00d4ff, #0099cc);
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+    transition: all 0.2s ease;
+}
+
+.time-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 20px rgba(0, 212, 255, 1);
+}
+
+.slider-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #00d4ff, #00a8ff);
+    border-radius: 4px;
+    pointer-events: none;
+    transition: width 0.1s ease;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+}
+
+.time-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.control-btn {
+    background: linear-gradient(145deg, #404040, #2a2a2a);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.control-btn:hover {
+    background: linear-gradient(145deg, #505050, #3a3a3a);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.control-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.control-btn.playing {
+    background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.4);
+}
+
+.control-btn.speed {
+    background: linear-gradient(145deg, #4ecdc4, #45b7aa);
+    min-width: 40px;
+}
+
+.control-btn.reset {
+    background: linear-gradient(145deg, #ffa726, #ff9800);
+}
+
+.time-info {
+    font-size: 12px;
+    color: #cccccc;
+    opacity: 0.8;
+    margin-left: 10px;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+    .time-slider-container {
+        padding: 10px;
+        min-width: 250px;
+    }
+
+    .current-time {
+        font-size: 14px;
+    }
+
+    .time-range {
+        font-size: 10px;
+    }
+
+    .time-controls {
+        gap: 5px;
+    }
+
+    .control-btn {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+}
+
+/* Animation for smooth updates */
+.time-slider-container * {
+    transition: all 0.2s ease;
+}
+
+/* Glow effect when active */
+.time-slider-container:hover {
+    box-shadow: 0 4px 25px rgba(0, 212, 255, 0.2);
+}
+
+/* Compact button styles */
+.time-controls-compact button {
+    background: #444444;
+    border: 1px solid #666666;
+    color: white;
+    padding: 4px 8px;
+    margin: 0 2px;
+    cursor: pointer;
+    border-radius: 3px;
+    font-size: 12px;
+    min-width: 24px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.time-controls-compact button:hover {
+    background: #555555;
+    border-color: #777777;
+}
+
+.time-controls-compact button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.time-controls-compact .play-button {
+    background: #00d4ff;
+    border-color: #00a8cc;
+}
+
+.time-controls-compact .play-button:hover {
+    background: #00b8e6;
+}
+
+/* Compact slider */
+.time-slider-compact {
+    flex-grow: 1;
+    height: 6px;
+    margin: 0 8px;
+    border-radius: 3px;
+}
+
+.time-slider-compact::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #00d4ff, #0099cc);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+    transition: all 0.2s ease;
+}
+
+/* Compact slider wrapper */
+.slider-wrapper-compact {
+    position: relative;
+    flex-grow: 1;
+    margin: 0 8px;
+}
+
+.slider-progress-compact {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #00d4ff, #00a8ff);
+    border-radius: 3px;
+    pointer-events: none;
+    transition: width 0.1s ease;
+    box-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
+}

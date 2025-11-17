@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * Model Loader for 3D Assets (GLTF/GLB)
@@ -74,59 +74,48 @@ export const modelLoader = new ModelLoader();
  */
 export const MODELS = {
   WATER: {
-    OCEAN: '/textures/water/ocean.glb', // ← Ocean model location
+    OCEAN: '/models/water/ocean.glb',
   },
   VESSELS: {
-    CARGO_SHIP: '/textures/vessels/low_poly_cargo_ship.glb', // ← Low poly cargo ship
-    CONTAINER_SHIP: '/models/vessels/container-ship.glb',
+    CARGO_SHIP: '/models/vessels/cargo_ship.glb', 
+    CONTAINER_SHIP: '/models/vessels/containers_ship.glb',
   },
   CONTAINERS: {
-    ISO_CONTAINER: '/textures/containers/iso-container.glb', // ← ISO shipping container
+    ISO_CONTAINER: '/models/containers/iso-container.glb',
   },
-  DOCKS: {
-    PIER: '/models/docks/pier.glb',
-    CRANE: '/models/docks/crane.glb',
+  GROUNDS: {
+    ASPHALT: '/models/grounds/ground_asphalt.glb',
+    CONCRETE: '/models/grounds/ground_concrete.glb',
+  },
+  CRANES: {
+    MOVABLE: '/models/cranes/movable_crane.glb',
+    FIXED: '/models/cranes/fixed_crane.glb',
+  },
+  PROPS: {
+    PALLET: '/models/props/pallet.glb',
+    PALLET_TRUCK: '/models/props/pallet_truck.glb',
+    SCAFFOLD: '/models/props/scaffold.glb',
+  },
+  STORAGE_AREAS: {
+    WAREHOUSES: {
+      SMALL_WAREHOUSE: '/models/storage_areas/warehouses/small_warehouse.glb',
+      WAREHOUSES: '/models/storage_areas/warehouses/warehouses.glb',
+    },
+    YARD: '/models/storage_areas/yard.glb', // does not exist in models folder, for now
   },
 };
 
 /**
- * Load ocean model from Blender
+ * Load Glb model
  */
-export async function loadOceanModel(): Promise<THREE.Group | null> {
-  try {
-    const ocean = await modelLoader.load(MODELS.WATER.OCEAN);
-    console.log('🌊 Ocean model loaded successfully!');
-    return ocean;
-  } catch (error) {
-    console.warn('⚠️ Ocean model not found, using procedural water instead');
-    return null;
-  }
-}
 
-/**
- * Load cargo ship model
- */
-export async function loadCargoShip(): Promise<THREE.Group | null> {
+export async function loadGlbObject(objectPath: string): Promise<THREE.Group | null> {
   try {
-    const ship = await modelLoader.load(MODELS.VESSELS.CARGO_SHIP);
-    console.log('🚢 Cargo ship model loaded successfully!');
-    return ship;
+    const object = await modelLoader.load(objectPath);
+    console.log(objectPath, 'model loaded successfully!');
+    return object;
   } catch (error) {
-    console.warn('⚠️ Cargo ship model not found');
-    return null;
-  }
-}
-
-/**
- * Load ISO container model
- */
-export async function loadContainer(): Promise<THREE.Group | null> {
-  try {
-    const container = await modelLoader.load(MODELS.CONTAINERS.ISO_CONTAINER);
-    console.log('📦 Container model loaded successfully!');
-    return container;
-  } catch (error) {
-    console.warn('⚠️ Container model not found');
+    console.warn(objectPath, 'model not found');
     return null;
   }
 }

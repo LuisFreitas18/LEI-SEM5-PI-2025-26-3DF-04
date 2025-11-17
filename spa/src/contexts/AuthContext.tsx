@@ -1,26 +1,33 @@
 import { createContext, useContext, ReactNode, useEffect } from 'react';
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
-import { User} from 'oidc-client-ts';
+import { User } from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
 
 // Auth0 Configuration
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || 'YOUR_AUTH0_DOMAIN.auth0.com';
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || 'YOUR_AUTH0_CLIENT_ID';
 const AUTH0_AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE || 'https://port-management-api';
-const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI || 'http://localhost:3000';
+
+const getRedirectUri = () => {
+  const currentUrl = window.location.origin;
+  //  console.log('Auto-detected redirect URI:', currentUrl);
+  return currentUrl;
+};
+
+const AUTH0_REDIRECT_URI = getRedirectUri();
 
 // Auth0 OIDC Configuration
 const oidcConfig: AuthProviderProps = {
   authority: `https://${AUTH0_DOMAIN}`,
   client_id: AUTH0_CLIENT_ID,
-  redirect_uri: REDIRECT_URI,
-  post_logout_redirect_uri: REDIRECT_URI,
+  redirect_uri: AUTH0_REDIRECT_URI,
+  post_logout_redirect_uri: AUTH0_REDIRECT_URI,
   response_type: 'code',
   scope: 'openid profile email offline_access', // Added offline_access for refresh tokens
   extraQueryParams: {
     audience: AUTH0_AUDIENCE,
   },
-  
+
   // PKCE (Proof Key for Code Exchange) - required for SPAs
   automaticSilentRenew: true,
   loadUserInfo: true,
@@ -63,10 +70,10 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
       while (paddedStr.length % 4) {
         paddedStr += '=';
       }
-      
+
       // Replace URL-safe characters with standard base64 characters
       paddedStr = paddedStr.replace(/-/g, '+').replace(/_/g, '/');
-      
+
       return atob(paddedStr);
     } catch (error) {
       console.error('❌ Failed to decode base64 string:', str.substring(0, 20) + '...', error);
@@ -77,42 +84,42 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // WORKAROUND: Use ID token if access token is encrypted (JWE)
     const token = auth.user?.access_token;
-    const tokenToUse = token && token.split('.').length === 5 
+    const tokenToUse = token && token.split('.').length === 5
       ? auth.user?.id_token  // Use ID token if access token is encrypted
       : token;                // Use access token if it's a regular JWT
-    
+
     httpClient.setTokenGetter(() => tokenToUse);
-    
+
     if (token && token.split('.').length === 5) {
       console.warn('⚠️ Access token is encrypted (JWE). Using ID token as fallback.');
       console.log('🔑 HttpClient configured with ID token (WORKAROUND)');
     } else {
-//      console.log('🔑 HttpClient configured with access token');
+      //      console.log('🔑 HttpClient configured with access token');
     }
   }, [auth.user?.access_token, auth.user?.id_token]);
 
   useEffect(() => {
     if (auth.user?.id_token) {
-//      console.log('🆔 ID Token available:', auth.user.id_token.substring(0, 50) + '...');
-      
+      //      console.log('🆔 ID Token available:', auth.user.id_token.substring(0, 50) + '...');
+
       // Decode and log roles from ID token
       try {
         const tokenParts = auth.user.id_token.split('.');
-//        console.log('🔍 ID Token parts:', tokenParts.length);
-        
+        //        console.log('🔍 ID Token parts:', tokenParts.length);
+
         if (tokenParts.length === 3) {
           const payload = tokenParts[1];
           // Use safe base64 decode for debugging too
           const decoded = JSON.parse(safeBase64Decode(payload));
-//          console.log('👤 Decoded ID token payload:', decoded);
-//          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
-//          console.log('👤 All claims:', Object.keys(decoded));
+          //          console.log('👤 Decoded ID token payload:', decoded);
+          //          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
+          //          console.log('👤 All claims:', Object.keys(decoded));
         }
       } catch (e) {
         console.error('❌ Failed to decode ID token:', e);
       }
     }
-    
+
     if (auth.user?.access_token) {
       const tokenParts = auth.user.access_token.split('.');
       if (tokenParts.length === 5) {
@@ -131,47 +138,47 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     hasRole: (role: string) => {
       // Try ID token first (contains roles in Auth0)
       const tokenToUse = auth.user?.id_token || auth.user?.access_token;
-      
+
       if (!tokenToUse) {
         console.log('🔍 No token available for role check');
         return false;
       }
-      
+
       try {
         const tokenParts = tokenToUse.split('.');
-        
+
         // Check if it's a valid JWT (3 parts) not JWE (5 parts)
         if (tokenParts.length !== 3) {
           console.log('🔍 Invalid JWT format, expected 3 parts, got:', tokenParts.length);
           return false;
         }
-        
+
         const payload = tokenParts[1];
-        
+
         if (!payload || payload.trim() === '') {
           console.log('🔍 Empty JWT payload');
           return false;
         }
 
-//        console.log('🔍 Decoding JWT payload for role check:', role);
-        
+        //        console.log('🔍 Decoding JWT payload for role check:', role);
+
         // Use safe base64 decoding with proper padding and URL-safe character handling
         const decodedPayloadString = safeBase64Decode(payload);
         const decodedPayload = JSON.parse(decodedPayloadString);
-        
+
         // Auth0 stores roles in custom namespace claim
         const roles = decodedPayload['https://port-management/roles'] || [];
-        
-//        console.log('🔍 Found roles in token:', roles);
-        
+
+        //        console.log('🔍 Found roles in token:', roles);
+
         if (!Array.isArray(roles)) {
-//          console.log('🔍 Roles is not an array:', typeof roles);
+          //          console.log('🔍 Roles is not an array:', typeof roles);
           return false;
         }
-        
+
         const hasRole = roles.includes(role);
-//        console.log('🔍 Role check result:', role, '→', hasRole);
-        
+        //        console.log('🔍 Role check result:', role, '→', hasRole);
+
         return hasRole;
       } catch (error) {
         console.error('❌ Error checking role:', error);

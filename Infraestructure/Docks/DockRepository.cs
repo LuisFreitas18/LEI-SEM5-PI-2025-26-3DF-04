@@ -21,7 +21,16 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+
                 .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.Vessel)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.StaffMembers)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.Resources)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.ShippingAgentRepresentative)
+
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
@@ -30,7 +39,16 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+
                 .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.Vessel)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.StaffMembers)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.Resources)
+                .Include(d => d.VesselVisits)
+                .ThenInclude(vv => vv.ShippingAgentRepresentative)
+
                 .ToListAsync();
         }
 
@@ -50,7 +68,9 @@ namespace PortManagement.Infrastructure.Docks
             return await _context.Docks
                 .Include(d => d.StorageAreas)
                 .Include(d => d.VesselTypes)
+
                 .Include(d => d.VesselVisits)
+
                 .FirstOrDefaultAsync(d => d.DockName == dockName);
         }
 
