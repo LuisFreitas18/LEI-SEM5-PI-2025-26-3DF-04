@@ -83,9 +83,11 @@ export const MODELS = {
   CONTAINERS: {
     ISO_CONTAINER: '/models/containers/iso-container.glb',
   },
+  DOCKS: {
+    DOCK: '/models/docks/dock.glb',
+  },
   GROUNDS: {
-    ASPHALT: '/models/grounds/ground_asphalt.glb',
-    CONCRETE: '/models/grounds/ground_concrete.glb',
+    GROUND: '/models/grounds/ground.glb',
   },
   CRANES: {
     MOVABLE: '/models/cranes/movable_crane.glb',
@@ -97,11 +99,8 @@ export const MODELS = {
     SCAFFOLD: '/models/props/scaffold.glb',
   },
   STORAGE_AREAS: {
-    WAREHOUSES: {
-      SMALL_WAREHOUSE: '/models/storage_areas/warehouses/small_warehouse.glb',
-      WAREHOUSES: '/models/storage_areas/warehouses/warehouses.glb',
-    },
-    YARD: '/models/storage_areas/yard.glb', // does not exist in models folder, for now
+    WAREHOUSE: '/models/storage_areas/warehouse.glb',
+    YARD: '/models/storage_areas/yard.glb',
   },
 };
 

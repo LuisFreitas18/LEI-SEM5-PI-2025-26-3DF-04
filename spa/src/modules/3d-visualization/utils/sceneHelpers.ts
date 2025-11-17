@@ -122,6 +122,37 @@ export async function createContainer(
 }
 
 /**
+ * Create a Dock for the port environment
+ */
+export async function createDock(
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+): Promise<THREE.Group | null> {
+  try {
+    const dock = await loadGlbObject(MODELS.DOCKS.DOCK);
+    if (dock) {
+      dock.position.set(pos.x, pos.y, pos.z);
+      dock.scale.set(scale.x, scale.y, scale.z);
+      dock.rotation.set(rotation.x, rotation.y, rotation.z);
+      dock.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      console.log('� Dock created successfully');
+      return dock;
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Failed to load dock:', error);
+    return null;
+  }
+}
+
+/**
  * Create a Ground for the port environment
  */
 export async function createGround(
@@ -130,7 +161,7 @@ export async function createGround(
   rotation: { x: number, y: number, z: number },
 ): Promise<THREE.Group | null> {
   try {
-    const ground = await loadGlbObject(MODELS.GROUNDS.CONCRETE);
+    const ground = await loadGlbObject(MODELS.GROUNDS.GROUND);
     if (ground) {
       ground.position.set(pos.x, pos.y, pos.z);
       ground.scale.set(scale.x, scale.y, scale.z);
@@ -148,6 +179,70 @@ export async function createGround(
     return null;
   } catch (error) {
     console.error('❌ Failed to load ground:', error);
+    return null;
+  }
+}
+
+/**
+ * Create a StorageArea for the port environment
+ */
+export async function createStorageArea(
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+  storageAreaType: 'WAREHOUSE' | 'YARD',
+): Promise<THREE.Group | null> {
+  try {
+    const storageArea = await loadGlbObject(MODELS.STORAGE_AREAS[storageAreaType]);
+    if (storageArea) {
+      storageArea.position.set(pos.x, pos.y, pos.z);
+      storageArea.scale.set(scale.x, scale.y, scale.z);
+      storageArea.rotation.set(rotation.x, rotation.y, rotation.z);
+      storageArea.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      console.log('� StorageArea created successfully');
+      return storageArea;
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Failed to load storage area:', error);
+    return null;
+  }
+}
+
+/**
+ * Create a Resource for the port environment
+ */
+export async function createResource(
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+  resourceType: 'FIXED' | 'MOVABLE',
+): Promise<THREE.Group | null> {
+  try {
+    const resource = await loadGlbObject(MODELS.CRANES[resourceType]);
+    if (resource) {
+      resource.position.set(pos.x, pos.y, pos.z);
+      resource.scale.set(scale.x, scale.y, scale.z);
+      resource.rotation.set(rotation.x, rotation.y, rotation.z);
+      resource.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      console.log('� Resource created successfully');
+      return resource;
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Failed to load resource:', error);
     return null;
   }
 }

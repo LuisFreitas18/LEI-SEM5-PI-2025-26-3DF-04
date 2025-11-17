@@ -237,15 +237,15 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       // Example: Simulate vessel movement based on time
       const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
       for (const vessel of vessels) {
-        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
-        vessel.mesh.position.y = 3 + bobbing;
-        vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
+        const bobbing = Math.sin(timeValue * 0.8) * 0.07;
+        vessel.mesh.position.y = 6 + bobbing;
+        vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
       const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
       for (const container of cargoContainers) {
-        const bobbing = Math.sin(timeValue * 0.8) * 0.05;
-        container.mesh.position.y = bobbing;
-        container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.005; // Slight rolling
+        const bobbing = Math.sin(timeValue * 0.8) * 0.07;
+        container.mesh.position.y = 1.5 + bobbing;
+        container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
 
       renderer.render(scene, camera);

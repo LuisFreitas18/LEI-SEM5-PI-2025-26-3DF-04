@@ -95,6 +95,12 @@ namespace PortManagement.Domain.StorageAreas
 
             await this._repo.AddAsync(storageArea);
 
+            // Update bidirectional relationship: Add this storage area to all docks
+            foreach (var dock in allDocks)
+            {
+                dock.AddStorageArea(storageArea);
+            }
+
             await this._unitOfWork.CommitAsync();
 
             return new StorageAreaDto
@@ -133,6 +139,12 @@ namespace PortManagement.Domain.StorageAreas
             var storageArea = new StorageArea(dto.AreaId, dto.MaxCapacityTEU, dto.CurrentOccupancyTEU, dto.Location, dto.StorageType, docksToAssign);
 
             await this._repo.AddAsync(storageArea);
+
+            // Update bidirectional relationship: Add this storage area to assigned docks
+            foreach (var dock in docksToAssign)
+            {
+                dock.AddStorageArea(storageArea);
+            }
 
             await this._unitOfWork.CommitAsync();
 
@@ -181,7 +193,29 @@ namespace PortManagement.Domain.StorageAreas
                 }
             }
 
+            // Get current docks to manage the bidirectional relationship
+            var previousDocks = new List<Dock>(storageArea.Docks);
+            
+            // Update the storage area's docks
             storageArea.ChangeDocks(docksToAssign);
+
+            // Update bidirectional relationship: Remove this storage area from previous docks
+            foreach (var previousDock in previousDocks)
+            {
+                if (!docksToAssign.Contains(previousDock))
+                {
+                    previousDock.RemoveStorageArea(storageArea);
+                }
+            }
+
+            // Update bidirectional relationship: Add this storage area to new docks
+            foreach (var newDock in docksToAssign)
+            {
+                if (!previousDocks.Contains(newDock))
+                {
+                    newDock.AddStorageArea(storageArea);
+                }
+            }
 
             await this._unitOfWork.CommitAsync();
 
@@ -203,6 +237,13 @@ namespace PortManagement.Domain.StorageAreas
 
             if (storageArea == null)
                 throw new ArgumentException($"Storage area with id '{id.AsGuid()}' not found.");
+
+            // Update bidirectional relationship: Remove this storage area from all associated docks
+            var docksToUpdate = new List<Dock>(storageArea.Docks);
+            foreach (var dock in docksToUpdate)
+            {
+                dock.RemoveStorageArea(storageArea);
+            }
 
             this._repo.Remove(storageArea);
 

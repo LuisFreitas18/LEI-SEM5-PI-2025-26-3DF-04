@@ -82,7 +82,7 @@ const TimeSlider: React.FC<TimeSliderProps> = ({
 
   const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newTime = sliderValueToTime(parseFloat(event.target.value));
-    setCurrentTime(newTime); // Já sincroniza com global via contexto
+    setCurrentTime(newTime); // Synchronizes with global via context
   };
 
   const handlePlayPause = () => {
@@ -99,20 +99,20 @@ const TimeSlider: React.FC<TimeSliderProps> = ({
   const handlePreviousDay = () => {
     const previousDay = new Date(currentTime);
     previousDay.setDate(previousDay.getDate() - 1);
-    // Manter a mesma hora do dia se possível
+    // Keep the same time of day if possible
     setCurrentTime(previousDay);
   };
 
   const handleNextDay = () => {
     const nextDay = new Date(currentTime);
     nextDay.setDate(nextDay.getDate() + 1);
-    // Manter a mesma hora do dia se possível
+    // Keep the same time of day if possible
     setCurrentTime(nextDay);
   };
 
   const handleReset = () => {
     const now = new Date();
-    setCurrentTime(now); // Já sincroniza com global via contexto e atualiza range
+    setCurrentTime(now); // Synchronizes with global via context and updates range
     setIsPlaying(false);
     setIsFastForward(false);
   };
@@ -127,7 +127,7 @@ const TimeSlider: React.FC<TimeSliderProps> = ({
       const timeAdvance = 1000 * playSpeed * timeMultiplier; // milliseconds (1 second base)
       const newTime = new Date(currentTimeRef.current.getTime() + timeAdvance);
       
-      // Sem limitações - o range se ajusta automaticamente ao dia atual
+      // No limitations - the range adjusts automatically to the current day
       setCurrentTime(newTime);
     }, 100); // Update every 100ms for smooth animation
 

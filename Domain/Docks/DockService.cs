@@ -107,6 +107,12 @@ namespace PortManagement.Domain.Docks
 
             await this._repo.AddAsync(dock);
 
+            // Update bidirectional relationship: Add this dock to assigned storage areas
+            foreach (var storageArea in storageAreasToAssign)
+            {
+                storageArea.AssignDock(dock);
+            }
+
             await this._unitOfWork.CommitAsync();
 
             return new DockDto
@@ -138,6 +144,9 @@ namespace PortManagement.Domain.Docks
 
             if (dto.StorageAreas != null)
             {
+                // Get current storage areas to manage the bidirectional relationship
+                var previousStorageAreas = new List<StorageArea>(dock.StorageAreas);
+                
                 var newStorageAreas = new List<StorageArea>();
                 foreach (var saId in dto.StorageAreas)
                 {
@@ -145,7 +154,26 @@ namespace PortManagement.Domain.Docks
                     if (sa != null) newStorageAreas.Add(sa);
                     else throw new ArgumentException($"StorageArea with ID '{saId}' does not exist.");
                 }
+                
                 dock.ChangeStorageAreas(newStorageAreas);
+                
+                // Update bidirectional relationship: Remove this dock from previous storage areas
+                foreach (var previousSa in previousStorageAreas)
+                {
+                    if (!newStorageAreas.Contains(previousSa))
+                    {
+                        previousSa.RemoveDock(dock);
+                    }
+                }
+                
+                // Update bidirectional relationship: Add this dock to new storage areas
+                foreach (var newSa in newStorageAreas)
+                {
+                    if (!previousStorageAreas.Contains(newSa))
+                    {
+                        newSa.AssignDock(dock);
+                    }
+                }
             }
 
             if (dto.VesselTypes != null)
@@ -184,8 +212,14 @@ namespace PortManagement.Domain.Docks
             if (dock == null)
                 return null;
 
-            _repo.Remove(dock);
+            // Update bidirectional relationship: Remove this dock from all associated storage areas
+            var storageAreasToUpdate = new List<StorageArea>(dock.StorageAreas);
+            foreach (var storageArea in storageAreasToUpdate)
+            {
+                storageArea.RemoveDock(dock);
+            }
 
+            _repo.Remove(dock);
 
             await this._unitOfWork.CommitAsync();
 
