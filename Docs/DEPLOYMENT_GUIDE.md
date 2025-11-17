@@ -573,16 +573,6 @@ Before considering the deployment setup complete, verify:
 
 ---
 
-## 📞 Support
-
-For issues or questions:
-1. Check **Troubleshooting** section above
-2. Review GitHub Actions workflow logs
-3. Check VM logs: `journalctl -u portmanagement.service`
-4. Consult team members or course instructors
-
----
-
 ## 📖 Related Documentation
 
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
@@ -594,3 +584,4 @@ For issues or questions:
 **Last Updated**: November 2025  
 **Author**: System Administrator Team  
 **Version**: 1.0
+
