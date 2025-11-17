@@ -1,0 +1,43 @@
+[Unit]
+Description=Port Management API - .NET 8 Application
+After=network.target
+Documentation=https://github.com/Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DF-04
+
+[Service]
+# Working directory where the application is deployed
+WorkingDirectory=/var/www/portmanagement
+
+# Command to start the application
+ExecStart=/usr/bin/dotnet /var/www/portmanagement/DDDNetCore.dll
+
+# Restart policy
+Restart=always
+RestartSec=10
+
+# Kill signal
+KillSignal=SIGINT
+
+# User and group
+User=deploy
+Group=deploy
+
+# Environment variables
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
+
+# Logging
+SyslogIdentifier=portmanagement
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Resource limits (optional)
+# MemoryLimit=2G
+# CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

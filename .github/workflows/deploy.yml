@@ -1,0 +1,170 @@
+name: Automated Deployment to DEI VM
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:   # Manual trigger
+  schedule:
+    - cron: "0 2 * * *"   # Nightly at 02:00 UTC (03:00 Portuguese time)
+
+env:
+  DOTNET_VERSION: 8.0.x
+  BUILD_CONFIG: Release
+  SOLUTION_FILE: LEI-SEM5-PI-2025-26-3DF-04.sln
+  DEPLOY_PATH: /var/www/portmanagement
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET ${{ env.DOTNET_VERSION }}
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+
+    - name: Build application
+      run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
+
+    - name: Run automated tests
+      run: |
+        echo "=== Running Test Plan ==="
+        dotnet test ${{ env.SOLUTION_FILE }} \
+          --configuration ${{ env.BUILD_CONFIG }} \
+          --no-build \
+          --verbosity normal \
+          --logger "trx;LogFileName=test-results.trx" \
+          --logger "console;verbosity=detailed" \
+          --results-directory ./TestResults
+      continue-on-error: false
+
+    - name: Archive test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ github.run_number }}
+        path: |
+          ./TestResults/**/*.trx
+          ./TestResults/**/*.xml
+        retention-days: 30
+
+    - name: Publish application
+      run: |
+        echo "=== Publishing application ==="
+        dotnet publish ${{ env.SOLUTION_FILE }} \
+          --configuration ${{ env.BUILD_CONFIG }} \
+          --no-build \
+          --output ./publish
+
+    - name: Create deployment package
+      run: |
+        cd publish
+        tar -czf ../deployment-package.tar.gz .
+        cd ..
+        echo "Package size: $(du -h deployment-package.tar.gz | cut -f1)"
+
+    - name: Copy deployment package to VM
+      uses: appleboy/scp-action@v0.1.7
+      with:
+        host: ${{ secrets.VM_HOST }}
+        username: ${{ secrets.VM_USER }}
+        key: ${{ secrets.VM_KEY }}
+        port: 22
+        source: "deployment-package.tar.gz"
+        target: "/tmp/"
+        timeout: 300s
+
+    - name: Deploy and restart service on VM
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.VM_HOST }}
+        username: ${{ secrets.VM_USER }}
+        key: ${{ secrets.VM_KEY }}
+        port: 22
+        timeout: 300s
+        script: |
+          echo "=== Starting deployment process ==="
+          
+          # Create backup of current deployment
+          if [ -d "${{ env.DEPLOY_PATH }}" ]; then
+            echo "Creating backup..."
+            sudo cp -r ${{ env.DEPLOY_PATH }} ${{ env.DEPLOY_PATH }}.backup.$(date +%Y%m%d_%H%M%S)
+            # Keep only last 3 backups
+            ls -dt ${{ env.DEPLOY_PATH }}.backup.* | tail -n +4 | xargs sudo rm -rf
+          fi
+          
+          # Create deployment directory if it doesn't exist
+          sudo mkdir -p ${{ env.DEPLOY_PATH }}
+          
+          # Extract new deployment
+          echo "Extracting deployment package..."
+          sudo tar -xzf /tmp/deployment-package.tar.gz -C ${{ env.DEPLOY_PATH }}
+          
+          # Clean up temporary files
+          rm /tmp/deployment-package.tar.gz
+          
+          # Set ownership and permissions
+          sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
+          sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
+          
+          # Restart the service
+          echo "Restarting portmanagement service..."
+          sudo systemctl restart portmanagement.service
+          
+          # Wait a moment for service to start
+          sleep 3
+          
+          # Check service status
+          if sudo systemctl is-active --quiet portmanagement.service; then
+            echo "✅ Service restarted successfully"
+            sudo systemctl status portmanagement.service --no-pager
+          else
+            echo "❌ Service failed to start"
+            sudo systemctl status portmanagement.service --no-pager
+            sudo journalctl -u portmanagement.service -n 50 --no-pager
+            exit 1
+          fi
+
+    - name: Archive deployment logs
+      if: always()
+      run: |
+        mkdir -p deployment-logs
+        echo "Deployment completed at $(date)" > deployment-logs/deployment-info.txt
+        echo "Git commit: ${{ github.sha }}" >> deployment-logs/deployment-info.txt
+        echo "Build number: ${{ github.run_number }}" >> deployment-logs/deployment-info.txt
+        echo "Triggered by: ${{ github.event_name }}" >> deployment-logs/deployment-info.txt
+
+    - name: Upload deployment logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-logs-${{ github.run_number }}
+        path: deployment-logs/
+        retention-days: 90
+
+    - name: Deployment summary
+      if: always()
+      run: |
+        echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Time:** $(date)" >> $GITHUB_STEP_SUMMARY
+        echo "- **VM Host:** ${{ secrets.VM_HOST }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
