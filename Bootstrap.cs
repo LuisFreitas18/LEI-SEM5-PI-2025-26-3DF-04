@@ -245,31 +245,176 @@ namespace PortManagement.Infrastructure
             }
         }
 
-        private async Task SeedResources(IServiceScope scope)
+        private static async Task SeedResources(IServiceScope scope)
+    {
+        var resourceService = scope.ServiceProvider.GetRequiredService<ResourceService>();
+        var qualificationService = scope.ServiceProvider.GetRequiredService<QualificationService>();
+        var dockService = scope.ServiceProvider.GetRequiredService<DockService>();
+        
+        Console.WriteLine("Seeding Resources...");
+
+        // Get qualifications for assignment
+        var allQualifications = await qualificationService.GetAllAsync();
+        var qualificationsList = allQualifications.ToList();
+        
+    // Get docks for assignment to static resources
+    var allDocks = await dockService.GetAllAsync();
+    var docksList = allDocks.ToList();
+
+    // Define resources to create
+    var resourcesToCreate = new List<CreatingResourceDto>();
+
+    // STS Cranes (Static - assigned to docks)
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "STS-CRANE-01",
+        Description = "Main Container Crane - Dock Alpha",
+        IsMovable = false,
+        StaticType = StaticResourceType.STS_Crane,
+        MovableType = null,
+        CraneContainersPerHour = 30,
+        TruckContainersPerTrip = null,
+        TruckAverageSpeedPerHour = null,
+        SetupTimeSeconds = 1800, // 30 minutes
+        AssignedDockId = docksList.Count > 0 ? docksList[0].Id.ToString() : null,
+        RequiredQualificationCodes = qualificationsList.Take(2).Select(q => q.Code).ToList()
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "STS-CRANE-02",
+        Description = "Secondary Container Crane - Dock Beta",
+        IsMovable = false,
+        StaticType = StaticResourceType.STS_Crane,
+        MovableType = null,
+        CraneContainersPerHour = 28,
+        TruckContainersPerTrip = null,
+        TruckAverageSpeedPerHour = null,
+        SetupTimeSeconds = 2100, // 35 minutes
+        AssignedDockId = docksList.Count > 1 ? docksList[1].Id.ToString() : null,
+        RequiredQualificationCodes = qualificationsList.Take(2).Select(q => q.Code).ToList()
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "STS-CRANE-03",
+        Description = "Heavy-Duty Container Crane - Dock Gamma",
+        IsMovable = false,
+        StaticType = StaticResourceType.STS_Crane,
+        MovableType = null,
+        CraneContainersPerHour = 35,
+        TruckContainersPerTrip = null,
+        TruckAverageSpeedPerHour = null,
+        SetupTimeSeconds = 1500, // 25 minutes
+        AssignedDockId = docksList.Count > 2 ? docksList[2].Id.ToString() : null,
+        RequiredQualificationCodes = qualificationsList.Take(1).Select(q => q.Code).ToList()
+    });
+
+    // Yard Cranes (Mobile - no dock assignment)
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "YC-MOBILE-01",
+        Description = "Yard Crane - Container Stacking Unit A",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.YardCrane,
+        CraneContainersPerHour = 20,
+        TruckContainersPerTrip = null,
+        TruckAverageSpeedPerHour = null,
+        SetupTimeSeconds = 600, // 10 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = qualificationsList.Skip(1).Take(1).Select(q => q.Code).ToList()
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "YC-MOBILE-02",
+        Description = "Yard Crane - Container Stacking Unit B",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.YardCrane,
+        CraneContainersPerHour = 22,
+        TruckContainersPerTrip = null,
+        TruckAverageSpeedPerHour = null,
+        SetupTimeSeconds = 660, // 11 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = qualificationsList.Skip(1).Take(1).Select(q => q.Code).ToList()
+    });
+
+    // Trucks (Mobile - transport containers)
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "TRUCK-T01",
+        Description = "Heavy Transport Truck - Container Mover Alpha",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.Truck,
+        CraneContainersPerHour = null,
+        TruckContainersPerTrip = 2,
+        TruckAverageSpeedPerHour = 40,
+        SetupTimeSeconds = 300, // 5 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = qualificationsList.Skip(2).Take(1).Select(q => q.Code).ToList()
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "TRUCK-T02",
+        Description = "Standard Transport Truck - Container Mover Beta",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.Truck,
+        CraneContainersPerHour = null,
+        TruckContainersPerTrip = 1,
+        TruckAverageSpeedPerHour = 50,
+        SetupTimeSeconds = 240, // 4 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = qualificationsList.Skip(2).Take(1).Select(q => q.Code).ToList()
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "TRUCK-T03",
+        Description = "Express Transport Truck - Container Mover Gamma",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.Truck,
+        CraneContainersPerHour = null,
+        TruckContainersPerTrip = 2,
+        TruckAverageSpeedPerHour = 60,
+        SetupTimeSeconds = 180, // 3 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = new List<string>() // No qualifications required
+    });
+
+    resourcesToCreate.Add(new CreatingResourceDto
+    {
+        Code = "TRUCK-T04",
+        Description = "Multi-Purpose Transport Truck - Container Mover Delta",
+        IsMovable = true,
+        StaticType = null,
+        MovableType = MovableResourceType.Truck,
+        CraneContainersPerHour = null,
+        TruckContainersPerTrip = 3,
+        TruckAverageSpeedPerHour = 35,
+        SetupTimeSeconds = 360, // 6 minutes
+        AssignedDockId = null,
+        RequiredQualificationCodes = qualificationsList.Take(1).Select(q => q.Code).ToList()
+    });
+
+    foreach (var dto in resourcesToCreate)
+    {
+        try
         {
-            var service = scope.ServiceProvider.GetRequiredService<ResourceService>();
-
-            _logger.LogInformation("Seeding Resources...");
-
-            var resources = new List<CreatingResourceDto>
-            {
-                // TODO: Add sample resources
-            };
-
-            foreach (var resource in resources)
-            {
-                try
-                {
-                    string code = (await service.AddAsync(resource)).Code;
-                    createdResourceIds.Add(code);
-                    _logger.LogInformation($"Added Resource: {resource.Description}");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning($"Resource {resource.Description} might already exist: {ex.Message}");
-                }
-            }
+            var result = await resourceService.AddAsync(dto);
+            Console.WriteLine($"✅ Created resource: {result.Code} - {result.Description}");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"⚠️ Resource {dto.Code} already exists or error: {ex.Message}");
+        }
+    }    Console.WriteLine("✅ Resources seeding completed!");
+}
 
         private async Task SeedShippingAgentOrganizations(IServiceScope scope)
         {
