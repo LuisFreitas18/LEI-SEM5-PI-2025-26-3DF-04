@@ -14,6 +14,16 @@ Bash script to prepare a fresh Debian VM for automated deployments.
 - **Run once**: During initial VM setup
 - **Purpose**: Installs .NET Runtime, configures directories, sets up systemd service
 
+### `configure-network-security.sh`
+Bash script to configure network security (US2: DEI Network Access Restriction).
+- **Run once**: After initial setup
+- **Purpose**: Configures iptables firewall, Nginx reverse proxy, fail2ban, and logging for unauthorized access
+
+### `nginx-portmanagement.conf`
+Nginx reverse proxy configuration with IP whitelisting.
+- **Location on VM**: `/etc/nginx/sites-available/portmanagement`
+- **Purpose**: Restrict access to DEI network ranges only, log unauthorized attempts
+
 ## 🚀 Quick Start
 
 ### On your VM (uvm033):
@@ -40,7 +50,8 @@ cat ~/.ssh/github_key
 
 ## 📖 Full Documentation
 
-See [DEPLOYMENT_GUIDE.md](../Docs/DEPLOYMENT_GUIDE.md) for complete setup instructions.
+- [DEPLOYMENT_GUIDE.md](../Docs/DEPLOYMENT_GUIDE.md) - US1: Automated deployment setup
+- [NETWORK_SECURITY_GUIDE.md](../Docs/NETWORK_SECURITY_GUIDE.md) - US2: Network access restriction
 
 ## 🔄 Workflow
 
