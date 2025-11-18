@@ -119,7 +119,7 @@ DEI_NETWORK_RANGES=(
 **⚠️ IMPORTANT:** Ask your network administrator for the correct IP ranges!
 
 **Common DEI ranges:**
-- Internal: `10.9.0.0/16` or `10.8.0.0/16`
+- Internal: `10.8.0.0/16` (labs) and `10.4.0.0/16` (offices)
 - VPN: Usually starts with `10.8.x.x` or `172.16.x.x`
 
 Save and exit (Ctrl+O, Enter, Ctrl+X).
@@ -256,7 +256,10 @@ geo $allowed_network {
     default 0;
     
     # DEI Internal Network
-    10.9.0.0/16 1;
+    10.8.0.0/16 1;
+    10.4.0.0/16 1;
+    193.136.62.5 1;
+    193.136.60.24 1;
     
     # DEI VPN Network
     10.8.0.0/16 1;

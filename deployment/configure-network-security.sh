@@ -44,9 +44,11 @@ fi
 
 # DEI Network IP ranges (adjust based on your actual DEI network)
 DEI_NETWORK_RANGES=(
-    "10.9.0.0/16"        # DEI internal network range
-    "10.8.0.0/16"        # VPN network range (if applicable)
-    "193.136.227.0/24"   # DEI public IP range (example)
+    "10.8.0.0/16"        # DEI Labs Network (Rede dos Laboratórios)
+    "10.4.0.0/16"        # DEI Offices Network (Rede dos Gabinetes)
+    "193.136.62.5"       # Labs public IPv4
+    "193.136.60.24"      # Offices public IPv4
+    "193.136.62.3"       # www.dei.isep.ipp.pt
 )
 
 # Services to protect

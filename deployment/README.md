@@ -24,6 +24,26 @@ Nginx reverse proxy configuration with IP whitelisting.
 - **Location on VM**: `/etc/nginx/sites-available/portmanagement`
 - **Purpose**: Restrict access to DEI network ranges only, log unauthorized attempts
 
+### `allowed-networks.conf`
+Plain text configuration file for dynamic IP whitelist (US3).
+- **Location on VM**: `/etc/portmanagement/allowed-networks.conf`
+- **Purpose**: Centralized, editable list of allowed networks without requiring code changes
+
+### `reload-allowed-networks.sh`
+Script to validate and reload network configuration without system restart (US3).
+- **Location on VM**: `/usr/local/bin/reload-allowed-networks.sh`
+- **Purpose**: Validates network entries, updates Nginx configuration, zero downtime reload
+
+### `show-allowed-networks.sh`
+Utility to display currently active network whitelist (US3).
+- **Location on VM**: `/usr/local/bin/show-allowed-networks.sh`
+- **Purpose**: Shows networks from both config file and active Nginx configuration
+
+### `setup-dynamic-network-config.sh`
+One-time setup script for US3 dynamic network configuration infrastructure.
+- **Run once**: After US2 network security setup
+- **Purpose**: Creates directories, installs scripts, sets up log rotation and periodic validation
+
 ## 🚀 Quick Start
 
 ### On your VM (uvm033):
@@ -52,6 +72,7 @@ cat ~/.ssh/github_key
 
 - [DEPLOYMENT_GUIDE.md](../Docs/DEPLOYMENT_GUIDE.md) - US1: Automated deployment setup
 - [NETWORK_SECURITY_GUIDE.md](../Docs/NETWORK_SECURITY_GUIDE.md) - US2: Network access restriction
+- [DYNAMIC_NETWORK_CONFIG_GUIDE.md](../Docs/DYNAMIC_NETWORK_CONFIG_GUIDE.md) - US3: Configurable network whitelist
 
 ## 🔄 Workflow
 
@@ -71,4 +92,10 @@ journalctl -u portmanagement.service -f
 
 # Restart
 systemctl restart portmanagement.service
+
+# Reload network configuration (US3)
+sudo reload-allowed-networks.sh
+
+# Show active networks (US3)
+sudo show-allowed-networks.sh
 ```
