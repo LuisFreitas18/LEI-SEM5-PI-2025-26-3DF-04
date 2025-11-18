@@ -9,7 +9,7 @@ import './HomePage.css';
  */
 const HomePage = () => {
   const { t } = useTranslation();
-  const { isAuthenticated, hasRole } = useAuth();
+  const { isAuthenticated, hasRole, login } = useAuth();
 
   const features = [
     {
@@ -83,6 +83,32 @@ const HomePage = () => {
     return requiredRoles.some(role => hasRole(role));
   };
 
+  // Se não estiver autenticado, mostrar apenas o menu de login
+  if (!isAuthenticated) {
+    return (
+      <div className="home-page">
+        <div className="login-prompt-container">
+          <div className="login-prompt-card">
+            <div className="login-prompt-icon">🚢</div>
+            <h1>{t('home.title', 'Welcome to Port Management System')}</h1>
+            <p className="subtitle">
+              {t('home.subtitle', 'Comprehensive solution for managing port operations, vessels, staff, and resources')}
+            </p>
+            <p className="login-message">
+              {t('home.loginRequired', 'Please log in to access the system')}
+            </p>
+            <button 
+              onClick={() => login()} 
+              className="login-prompt-button"
+            >
+              🔐 {t('nav.login', 'Login')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="home-page">
       <h1>{t('home.title', 'Welcome to Port Management System')}</h1>
@@ -94,8 +120,12 @@ const HomePage = () => {
         {features.map((feature, index) => {
           const hasAccess = hasPermission(feature.requiredRoles);
           
-          return hasAccess ? (
-            // link accessible
+          // Apenas mostrar cards com acesso - esconder os que não tem permissão
+          if (!hasAccess) {
+            return null;
+          }
+
+          return (
             <Link
               key={index}
               to={feature.path}
@@ -105,26 +135,6 @@ const HomePage = () => {
               <h2>{t(feature.titleKey)}</h2>
               <p>{t(feature.descriptionKey)}</p>
             </Link>
-          ) : (
-            // link not accessible
-            <div
-              key={index}
-              className="feature-card feature-card-disabled"
-              title={t('home.noPermission', 'You do not have permission to access this feature')}
-            >
-              <div className="feature-icon-disabled">
-                <span className="feature-icon">{feature.icon}</span>
-                <span className="forbidden-icon">🚫</span>
-              </div>
-              <h2>{t(feature.titleKey)}</h2>
-              <p>{t(feature.descriptionKey)}</p>
-              <div className="permission-overlay">
-                <span className="lock-icon">🔒</span>
-                <span className="permission-text">
-                  {t('home.permissionRequired', 'Permission Required')}
-                </span>
-              </div>
-            </div>
           );
         })}
       </div>
