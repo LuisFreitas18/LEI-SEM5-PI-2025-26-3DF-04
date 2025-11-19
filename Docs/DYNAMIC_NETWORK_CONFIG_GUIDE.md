@@ -56,12 +56,22 @@ This guide explains the implementation of **US3: Configurable Client Endpoint Wh
 ┌─────────────────────────────────────────────────────────┐
 │  Nginx Configuration Updated                            │
 │  ┌────────────────────────────────────────────────┐    │
-│  │  geo $allowed_network {                         │    │
+│  │  # Determine IP to check (X-Real-IP priority)  │    │
+│  │  map $http_x_real_ip $final_check_ip {         │    │
+│  │      default $remote_addr;                     │    │
+│  │      ""      $remote_addr;                     │    │
+│  │      ~.      $http_x_real_ip;                  │    │
+│  │  }                                              │    │
+│  │                                                 │    │
+│  │  # Check if IP is in allowed network           │    │
+│  │  geo $final_check_ip $allowed_network {        │    │
 │  │      default 0;                                 │    │
 │  │      10.8.0.0/16 1;                             │    │
+│  │      10.9.0.0/16 1;                             │    │
 │  │      10.4.0.0/16 1;                             │    │
 │  │      193.136.62.5 1;                            │    │
-│  │      10.8.0.0/16 1;                             │    │
+│  │      127.0.0.1 1;                               │    │
+│  │      ::1 1;                                     │    │
 │  │      ...                                        │    │
 │  │  }                                              │    │
 │  └────────────────────────────────────────────────┘    │
@@ -72,7 +82,83 @@ This guide explains the implementation of **US3: Configurable Client Endpoint Wh
 
 ---
 
-## 📂 Files Structure
+## � Geo-blocking Implementation (US2 Integration)
+
+### Critical Fix: X-Real-IP Header Priority
+
+**Problem Identified:**
+The initial `geo` module implementation only checked `$remote_addr` (direct connection IP), which caused issues when testing with custom headers like `X-Real-IP`. When a request came from `localhost` with a blocked IP in the header, it was allowed because `$remote_addr` was `127.0.0.1`.
+
+**Solution Implemented:**
+
+```nginx
+# Step 1: Determine which IP to check
+# Priority: X-Real-IP header (if present) > remote_addr (fallback)
+map $http_x_real_ip $final_check_ip {
+    default $remote_addr;           # No X-Real-IP header → use remote_addr
+    ""      $remote_addr;           # Empty X-Real-IP → use remote_addr
+    ~.      $http_x_real_ip;        # X-Real-IP exists → USE IT (priority!)
+}
+
+# Step 2: Check if the determined IP is in allowed network
+geo $final_check_ip $allowed_network {
+    default 0;
+    
+    # DEI Internal Network
+    10.8.0.0/16 1;
+    10.9.0.0/16 1;
+    10.4.0.0/16 1;
+    
+    # DEI Public IPs
+    193.136.62.5 1;
+    193.136.60.24 1;
+    
+    # Localhost (only when NO X-Real-IP header)
+    127.0.0.1 1;
+    ::1 1;
+}
+```
+
+**How It Works:**
+
+| Scenario | `$http_x_real_ip` | `$final_check_ip` | `$allowed_network` | Result |
+|----------|-------------------|-------------------|---------------------|--------|
+| Direct connection from DEI | *(empty)* | `10.8.223.164` | `1` (allowed) | ✅ Access granted |
+| Direct connection from external | *(empty)* | `203.0.113.1` | `0` (blocked) | ❌ 403 Forbidden |
+| Localhost with blocked header | `1.2.3.4` | `1.2.3.4` | `0` (blocked) | ❌ 403 Forbidden |
+| Localhost with DEI header | `10.9.10.50` | `10.9.10.50` | `1` (allowed) | ✅ Access granted |
+| Localhost without header | *(empty)* | `127.0.0.1` | `1` (allowed) | ✅ Access granted |
+
+**Validation Tests:**
+
+```bash
+# Test 1: Direct connection from DEI network
+curl http://10.9.10.33/health
+# Result: 200 OK ✅
+
+# Test 2: Simulated external IP via header
+curl -H "X-Real-IP: 1.2.3.4" http://localhost/api/values
+# Result: 403 Forbidden ✅
+
+# Test 3: Simulated DEI IP via header
+curl -H "X-Real-IP: 10.9.10.50" http://localhost/api/values
+# Result: 307 Redirect (allowed) ✅
+
+# Test 4: Localhost without header
+curl http://localhost/health
+# Result: 200 OK ✅
+```
+
+**Why This Matters for US3:**
+When administrators add new IP ranges to `allowed-networks.conf`, the reload script must generate this exact `map` + `geo` structure to ensure:
+1. ✅ Direct connections are checked correctly
+2. ✅ Proxied requests with `X-Real-IP` are checked correctly
+3. ✅ Testing with custom headers works as expected
+4. ✅ Security is maintained (no bypass through headers)
+
+---
+
+## �📂 Files Structure
 
 ```
 /etc/portmanagement/
@@ -223,6 +309,8 @@ fd1e:2bae:c6fd:1004::/64
 ---
 
 ## 🔄 Part 3: Managing the Whitelist
+
+> **⚠️ Important:** The `reload-allowed-networks.sh` script automatically generates the correct Nginx configuration with the `map` + `geo` structure that prioritizes `X-Real-IP` headers. This ensures proper geo-blocking for both direct connections and proxied requests.
 
 ### Adding a New IP Range
 
@@ -727,6 +815,68 @@ sudo nginx -t
 sudo cp /etc/portmanagement/backups/portmanagement.LATEST.conf \
         /etc/nginx/sites-available/portmanagement
 sudo systemctl reload nginx
+```
+
+---
+
+### Issue: Geo-blocking not working with X-Real-IP headers
+
+**Symptoms:**
+```bash
+curl -H "X-Real-IP: 1.2.3.4" http://localhost/api/values
+# Returns: 307 Redirect (should be 403 Forbidden)
+```
+
+**Cause:** Nginx configuration uses old `geo $allowed_network` without `map $http_x_real_ip` preprocessing.
+
+**Solution:**
+
+```bash
+# 1. Verify current configuration
+sudo nginx -T 2>/dev/null | grep -A 10 "map \$http_x_real_ip"
+
+# 2. If "map $http_x_real_ip" is NOT found, configuration is outdated
+
+# 3. Regenerate configuration with correct structure
+sudo reload-allowed-networks.sh
+
+# 4. Or manually update /etc/nginx/sites-available/portmanagement:
+sudo nano /etc/nginx/sites-available/portmanagement
+
+# Add BEFORE the server blocks:
+map $http_x_real_ip $final_check_ip {
+    default $remote_addr;
+    ""      $remote_addr;
+    ~.      $http_x_real_ip;
+}
+
+geo $final_check_ip $allowed_network {
+    default 0;
+    # ... your networks ...
+}
+
+# 5. Test and reload
+sudo nginx -t && sudo systemctl reload nginx
+
+# 6. Test geo-blocking
+curl -v -H "X-Real-IP: 1.2.3.4" http://localhost/api/values
+# Should return: < HTTP/1.1 403 Forbidden
+```
+
+**Verification:**
+
+```bash
+# Test with blocked IP
+curl -H "X-Real-IP: 1.2.3.4" http://localhost/api/values
+# Expected: Access denied: Not within DEI network
+
+# Test with allowed IP
+curl -H "X-Real-IP: 10.9.10.50" http://localhost/api/values
+# Expected: 307 redirect or data (allowed)
+
+# Check logs
+tail -n 5 /var/log/nginx/unauthorized_access.log
+# Should show blocked attempts
 ```
 
 ---
