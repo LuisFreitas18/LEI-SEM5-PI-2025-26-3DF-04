@@ -20,6 +20,7 @@ namespace PortManagement.Infrastructure.Docks
         {
             return await _context.Docks
                 .Include(d => d.StorageAreas)
+                .Include(d => d.FixedResources)
                 .Include(d => d.VesselTypes)
 
                 .Include(d => d.VesselVisits)
@@ -38,6 +39,7 @@ namespace PortManagement.Infrastructure.Docks
         {
             return await _context.Docks
                 .Include(d => d.StorageAreas)
+                .Include(d => d.FixedResources)
                 .Include(d => d.VesselTypes)
 
                 .Include(d => d.VesselVisits)

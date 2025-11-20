@@ -44,6 +44,12 @@ namespace PortManagement.Infrastructure.Docks
                 .WithMany()
                 .UsingEntity("DockStorageAreas");
 
+            // Relationship : Docks ONE-TO-MANY Resources (fixed resources)
+            builder.HasMany(d => d.FixedResources)
+                .WithOne()
+                .HasForeignKey("DockId")
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Relationship : Docks MANY-TO-MANY VesselTypes
             builder.HasMany(d => d.VesselTypes)
                 .WithMany()
