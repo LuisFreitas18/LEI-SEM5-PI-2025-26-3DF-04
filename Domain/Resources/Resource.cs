@@ -10,6 +10,7 @@ namespace PortManagement.Domain.Resources
 {
     public class Resource : Entity<ResourceId>, IAggregateRoot
     {
+        // Property ignored in Entity Framework configuration to prevent automatic mapping
         public ResourceCode Code { get; private set; }
         public ResourceDescription Description { get; private set; }
         public ResourceType Type { get; private set; }

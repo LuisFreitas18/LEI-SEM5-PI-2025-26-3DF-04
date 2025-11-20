@@ -1,8 +1,10 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PortManagement.Domain.Qualifications;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.Docks;
+using PortManagement.Domain.Vessels.VesselVisits;
 using System.Collections.Generic; 
 
 namespace PortManagement.Infrastructure.Resources
@@ -14,6 +16,16 @@ namespace PortManagement.Infrastructure.Resources
             builder.ToTable("Resources", SchemaNames.PortManagement);
 
             builder.HasKey(r => r.Id);
+
+            // Configure navigation relationship to dock with proper type conversion
+            builder.HasOne(r => r.AssignedDock)
+                .WithMany(d => d.FixedResources)
+                .HasForeignKey("AssignedDockId")
+                .IsRequired(false)  
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Explicitly ignore any automatic DockId property that EF might try to create
+            builder.Ignore("DockId");
 
             // Primary Key: GUID
             builder.Property(r => r.Id)
@@ -77,14 +89,6 @@ namespace PortManagement.Infrastructure.Resources
 
             builder.Navigation(r => r.Capacity).IsRequired();
 
-            // Navigation: Resource MANY-TO-ONE Dock (0..1 relationship)
-            // A resource can be assigned to zero or one dock (only for static resources like STS cranes)
-            builder.HasOne(r => r.AssignedDock)
-                .WithMany(d => d.FixedResources)
-                .HasForeignKey("AssignedDockId")
-                .IsRequired(false)  // Optional relationship (mobile resources have no dock)
-                .OnDelete(DeleteBehavior.SetNull);
-
             // Setup Time
             builder.OwnsOne(r => r.SetupTime, setupTime =>
             {
@@ -98,21 +102,26 @@ namespace PortManagement.Infrastructure.Resources
                 .IsRequired()
                 .HasConversion<string>();
 
-            // Shadow property: store required qualification codes as a simple string (comma-separated)
-            // This avoids changing the DbContext and works with InMemory provider.
+            // Required Qualifications - stored as shadow property 
+            // This works with InMemory DB by storing the collection as a serialized string
             builder.Property<string>("_requiredQualificationsCodes")
                 .HasColumnName("RequiredQualificationsCodes")
                 .IsRequired(false);
 
-            // Required Qualifications - stored as shadow property with JSON conversion
-            // This works with InMemory DB by storing the collection as a serialized string
-            builder.Property<string>("_requiredQualificationsCodes")
-                .HasColumnName("RequiredQualificationsCodes");
-
             // Relationship : Resource MANY-TO-MANY VesselVisits
             builder.HasMany(r => r.VesselVisits)
                 .WithMany(vv => vv.Resources)
-                .UsingEntity("VesselVisitResources");
+                .UsingEntity("VesselVisitResources",
+                    j => j
+                        .HasOne(typeof(VesselVisit))
+                        .WithMany()
+                        .HasForeignKey("VesselVisitId")
+                        .HasPrincipalKey(nameof(VesselVisit.Id)),
+                    j => j
+                        .HasOne(typeof(Resource))
+                        .WithMany()
+                        .HasForeignKey("ResourceId")  
+                        .HasPrincipalKey(nameof(Resource.Id)));
         }
     }
 }
