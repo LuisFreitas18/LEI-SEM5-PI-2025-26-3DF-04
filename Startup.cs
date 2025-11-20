@@ -374,6 +374,9 @@ namespace PortManagement
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
 
+            // Register HttpClient for PrologBridge
+            services.AddHttpClient<PortManagement.PlanningScheduling.Services.PrologBridge>();
+
             services.AddTransient<Bootstrap>();
         }
     }

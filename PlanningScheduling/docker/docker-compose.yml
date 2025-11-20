@@ -1,1 +1,31 @@
-# docker-compose.yml
+version: '3.8'
+
+services:
+  prolog-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.prolog-server
+    container_name: prolog-scheduling-server
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - PROLOG_PATH=swipl
+      - PROLOG_SCRIPTS_DIR=../prolog
+      - PROLOG_TIMEOUT_MS=30000
+      - MAX_VESSELS=50
+      - CORS_ORIGINS=http://localhost:5000,http://localhost:3000,http://localhost:5173
+    networks:
+      - scheduling-network
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  scheduling-network:
+    driver: bridge
