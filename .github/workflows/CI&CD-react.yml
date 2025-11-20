@@ -1,0 +1,122 @@
+name: React SPA CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "spa/**" ]
+  pull_request:
+    branches: [ "main" ]
+    paths: [ "spa/**" ]
+
+env:
+  NODE_VERSION: 18.x
+  SPA_PATH: ./spa
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.SPA_PATH }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ${{ env.SPA_PATH }}/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Lint Code
+        run: npm run lint
+
+      - name: Build Application
+        run: npm run build
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spa-build
+          path: ${{ env.SPA_PATH }}/dist/
+          retention-days: 1
+
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    defaults:
+      run:
+        working-directory: ${{ env.SPA_PATH }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ${{ env.SPA_PATH }}/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Unit Tests
+        run: npm run test:run
+
+  e2e-test:
+    runs-on: ubuntu-latest
+    needs: build
+    defaults:
+      run:
+        working-directory: ${{ env.SPA_PATH }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ${{ env.SPA_PATH }}/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Application for E2E
+        run: npm run build
+
+      - name: Run E2E Tests
+        run: npm run e2e:headless
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: [build, test, e2e-test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    defaults:
+      run:
+        working-directory: ${{ env.SPA_PATH }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: spa-build
+          path: ${{ env.SPA_PATH }}/dist/
+
+      - name: Deploy to Production
+        run: |
+          echo "Deploying SPA to production..."
+          echo "Build artifacts are ready in dist/ folder"
+          ls -la dist/
