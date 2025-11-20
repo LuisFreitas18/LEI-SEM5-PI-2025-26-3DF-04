@@ -2,8 +2,8 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using PortManagement.Infrastructure;
 
 #nullable disable
@@ -18,17 +18,17 @@ namespace DDDNetCore.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.10")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("DockStorageAreas", b =>
                 {
                     b.Property<Guid>("DockId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("StorageAreasId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("DockId", "StorageAreasId");
 
@@ -40,10 +40,10 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("DockVesselTypes", b =>
                 {
                     b.Property<Guid>("DockId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("VesselTypesId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("DockId", "VesselTypesId");
 
@@ -55,26 +55,26 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Docks.Dock", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<double>("Depth")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("DockLocation")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("DockName")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<double>("Length")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.Property<double>("MaxDraft")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 
@@ -88,13 +88,16 @@ namespace DDDNetCore.Migrations
                 {
                     b.Property<string>("Id")
                         .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)")
+                        .HasColumnType("character varying(15)")
                         .HasColumnName("Code");
 
                     b.Property<string>("Code")
                         .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("nvarchar(max)")
-                        .HasComputedColumnSql("Code");
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("\"Code\"", true);
+
+                    b.Property<Guid>("InternalId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -111,14 +114,18 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Resources.Resource", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("AssignedDockId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text");
+
+                    b.Property<string>("_requiredQualificationsCodes")
+                        .HasColumnType("text")
+                        .HasColumnName("RequiredQualificationsCodes");
 
                     b.HasKey("Id");
 
@@ -130,41 +137,41 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations.ShippingAgentOrganization", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Address")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("AlternativeName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("LegalName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("TaxNumber")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ShippingAgentOrganizations", "PortManagement");
+                    b.ToTable("ShippingAgentOrganizations", "ddd");
                 });
 
             modelBuilder.Entity("PortManagement.Domain.StaffMembers.StaffMember", b =>
                 {
                     b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -174,26 +181,26 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.StorageAreas.StorageArea", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("AreaId")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<double>("CurrentOccupancyTEU")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text");
 
                     b.Property<double>("MaxCapacityTEU")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("StorageType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -207,25 +214,25 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Vessels.VesselRecords.Vessel", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("IMONumber")
                         .IsRequired()
                         .HasMaxLength(7)
-                        .HasColumnType("nvarchar(7)");
+                        .HasColumnType("character varying(7)");
 
                     b.Property<string>("Owner")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("VesselName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<Guid>("VesselTypeId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -241,19 +248,19 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Vessels.VesselTypes.VesselType", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<double>("VesselCapacityTEU")
-                        .HasColumnType("float");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("VesselTypeDescription")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("VesselTypeName")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
@@ -266,35 +273,46 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("PortManagement.Domain.Vessels.VesselVisits.VesselVisit", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("DockId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("ETA")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("ETD")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<Guid?>("ShippingAgentRepresentativeId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("VesselId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("VisitId")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("VisitStatus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -316,31 +334,16 @@ namespace DDDNetCore.Migrations
                     b.ToTable("VesselVisits", "ddd");
                 });
 
-            modelBuilder.Entity("ResourceQualifications", b =>
-                {
-                    b.Property<Guid>("ResourceId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("QualificationCode")
-                        .HasColumnType("nvarchar(15)");
-
-                    b.HasKey("ResourceId", "QualificationCode");
-
-                    b.HasIndex("QualificationCode");
-
-                    b.ToTable("ResourceQualifications", "ddd");
-                });
-
             modelBuilder.Entity("ShippingAgentRepresentative", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("Active")
-                        .HasColumnType("bit");
+                        .HasColumnType("boolean");
 
                     b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uniqueidentifier")
+                        .HasColumnType("uuid")
                         .HasColumnName("ShippingAgentOrganizationId");
 
                     b.HasKey("Id");
@@ -353,10 +356,10 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("StaffMemberQualifications", b =>
                 {
                     b.Property<string>("StaffMemberId")
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("text");
 
                     b.Property<string>("QualificationCode")
-                        .HasColumnType("nvarchar(15)");
+                        .HasColumnType("character varying(15)");
 
                     b.HasKey("StaffMemberId", "QualificationCode");
 
@@ -368,10 +371,10 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("StorageAreaDocks", b =>
                 {
                     b.Property<Guid>("DocksId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("StorageAreaId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("DocksId", "StorageAreaId");
 
@@ -383,10 +386,10 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("VesselTypeDocks", b =>
                 {
                     b.Property<Guid>("DocksId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("VesselTypeId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("DocksId", "VesselTypeId");
 
@@ -397,15 +400,15 @@ namespace DDDNetCore.Migrations
 
             modelBuilder.Entity("VesselVisitResources", b =>
                 {
-                    b.Property<Guid>("ResourcesId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid");
 
-                    b.Property<Guid>("VesselVisitsId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("VesselVisitId")
+                        .HasColumnType("uuid");
 
-                    b.HasKey("ResourcesId", "VesselVisitsId");
+                    b.HasKey("ResourceId", "VesselVisitId");
 
-                    b.HasIndex("VesselVisitsId");
+                    b.HasIndex("VesselVisitId");
 
                     b.ToTable("VesselVisitResources", "ddd");
                 });
@@ -413,10 +416,10 @@ namespace DDDNetCore.Migrations
             modelBuilder.Entity("VesselVisitStaffMembers", b =>
                 {
                     b.Property<string>("StaffMembersId")
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("VesselVisitsId")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("StaffMembersId", "VesselVisitsId");
 
@@ -460,12 +463,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Qualifications.QualificationName", "Name", b1 =>
                         {
                             b1.Property<string>("QualificationId")
-                                .HasColumnType("nvarchar(15)");
+                                .HasColumnType("character varying(15)");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Name");
 
                             b1.HasKey("QualificationId");
@@ -489,18 +492,18 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Resources.ResourceCapacity", "Capacity", b1 =>
                         {
                             b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<double?>("CraneContainersPerHour")
-                                .HasColumnType("float")
+                                .HasColumnType("double precision")
                                 .HasColumnName("CraneContainersPerHour");
 
                             b1.Property<double?>("TruckAverageSpeedPerHour")
-                                .HasColumnType("float")
+                                .HasColumnType("double precision")
                                 .HasColumnName("TruckAverageSpeedPerHour");
 
                             b1.Property<double?>("TruckContainersPerTrip")
-                                .HasColumnType("float")
+                                .HasColumnType("double precision")
                                 .HasColumnName("TruckContainersPerTrip");
 
                             b1.HasKey("ResourceId");
@@ -514,19 +517,18 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Resources.ResourceCode", "Code", b1 =>
                         {
                             b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(20)
-                                .HasColumnType("nvarchar(20)")
+                                .HasColumnType("character varying(20)")
                                 .HasColumnName("Code");
 
                             b1.HasKey("ResourceId");
 
                             b1.HasIndex("Value")
-                                .IsUnique()
-                                .HasFilter("[Code] IS NOT NULL");
+                                .IsUnique();
 
                             b1.ToTable("Resources", "ddd");
 
@@ -537,12 +539,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Resources.ResourceDescription", "Description", b1 =>
                         {
                             b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(500)
-                                .HasColumnType("nvarchar(500)")
+                                .HasColumnType("character varying(500)")
                                 .HasColumnName("Description");
 
                             b1.HasKey("ResourceId");
@@ -556,18 +558,18 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Resources.ResourceType", "Type", b1 =>
                         {
                             b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<bool>("IsMovable")
-                                .HasColumnType("bit")
+                                .HasColumnType("boolean")
                                 .HasColumnName("IsMovable");
 
                             b1.Property<string>("MovableType")
-                                .HasColumnType("nvarchar(max)")
+                                .HasColumnType("text")
                                 .HasColumnName("MovableType");
 
                             b1.Property<string>("StaticType")
-                                .HasColumnType("nvarchar(max)")
+                                .HasColumnType("text")
                                 .HasColumnName("StaticType");
 
                             b1.HasKey("ResourceId");
@@ -581,10 +583,10 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Resources.SetupTime", "SetupTime", b1 =>
                         {
                             b1.Property<Guid>("ResourceId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<int>("Seconds")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("SetupTimeSeconds");
 
                             b1.HasKey("ResourceId");
@@ -614,15 +616,15 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.StaffMembers.AuditRecord", "AuditRecord", b1 =>
                         {
                             b1.Property<string>("StaffMemberId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("text");
 
                             b1.Property<DateTime>("DeactivationDate")
-                                .HasColumnType("datetime2")
+                                .HasColumnType("timestamp with time zone")
                                 .HasColumnName("DeactivationDate");
 
                             b1.Property<string>("Reason")
                                 .HasMaxLength(500)
-                                .HasColumnType("nvarchar(500)")
+                                .HasColumnType("character varying(500)")
                                 .HasColumnName("DeactivationReason");
 
                             b1.HasKey("StaffMemberId");
@@ -636,22 +638,22 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.StaffMembers.OperationalWindow", "OperationalWindow", b1 =>
                         {
                             b1.Property<string>("StaffMemberId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("text");
 
                             b1.Property<int>("EndDay")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("EndDay");
 
                             b1.Property<TimeSpan>("EndHour")
-                                .HasColumnType("time")
+                                .HasColumnType("interval")
                                 .HasColumnName("EndHour");
 
                             b1.Property<int>("StartDay")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("StartDay");
 
                             b1.Property<TimeSpan>("StartHour")
-                                .HasColumnType("time")
+                                .HasColumnType("interval")
                                 .HasColumnName("StartHour");
 
                             b1.HasKey("StaffMemberId");
@@ -665,12 +667,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.StaffMembers.ShortName", "ShortName", b1 =>
                         {
                             b1.Property<string>("StaffMemberId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
+                                .HasColumnType("character varying(50)")
                                 .HasColumnName("ShortName");
 
                             b1.HasKey("StaffMemberId");
@@ -684,12 +686,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.StaffMembers.StaffEmail", "Email", b1 =>
                         {
                             b1.Property<string>("StaffMemberId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("nvarchar(200)")
+                                .HasColumnType("character varying(200)")
                                 .HasColumnName("Email");
 
                             b1.HasKey("StaffMemberId");
@@ -703,12 +705,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.StaffMembers.StaffPhone", "Phone", b1 =>
                         {
                             b1.Property<string>("StaffMemberId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(20)
-                                .HasColumnType("nvarchar(20)")
+                                .HasColumnType("character varying(20)")
                                 .HasColumnName("Phone");
 
                             b1.HasKey("StaffMemberId");
@@ -742,18 +744,18 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Vessels.VesselRecords.VesselPersonnel", "Captain", b1 =>
                         {
                             b1.Property<Guid>("VesselId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("Name")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("CaptainName");
 
                             b1.Property<string>("Role")
                                 .IsRequired()
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
+                                .HasColumnType("character varying(50)")
                                 .HasColumnName("CaptainRole");
 
                             b1.HasKey("VesselId");
@@ -768,20 +770,20 @@ namespace DDDNetCore.Migrations
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
                             b1.Property<string>("Name")
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)");
+                                .HasColumnType("character varying(100)");
 
                             b1.Property<string>("Role")
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)");
+                                .HasColumnType("character varying(50)");
 
                             b1.Property<Guid>("VesselId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.HasKey("Id");
 
@@ -797,20 +799,20 @@ namespace DDDNetCore.Migrations
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
                             b1.Property<string>("Name")
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)");
+                                .HasColumnType("character varying(100)");
 
                             b1.Property<string>("Role")
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)");
+                                .HasColumnType("character varying(50)");
 
                             b1.Property<Guid>("VesselId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.HasKey("Id");
 
@@ -837,18 +839,18 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Vessels.VesselTypes.OperationalConstraints", "OperationalConstraints", b1 =>
                         {
                             b1.Property<Guid>("VesselTypeId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<int>("MaxBays")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("MaxBays");
 
                             b1.Property<int>("MaxRows")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("MaxRows");
 
                             b1.Property<int>("MaxTiers")
-                                .HasColumnType("int")
+                                .HasColumnType("integer")
                                 .HasColumnName("MaxTiers");
 
                             b1.HasKey("VesselTypeId");
@@ -867,40 +869,43 @@ namespace DDDNetCore.Migrations
                     b.HasOne("PortManagement.Domain.Docks.Dock", "Dock")
                         .WithMany("VesselVisits")
                         .HasForeignKey("DockId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_VesselVisits_Docks");
 
                     b.HasOne("ShippingAgentRepresentative", "ShippingAgentRepresentative")
                         .WithMany("VesselVisits")
                         .HasForeignKey("ShippingAgentRepresentativeId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_VesselVisits_ShippingAgentRepresentatives");
 
                     b.HasOne("PortManagement.Domain.Vessels.VesselRecords.Vessel", "Vessel")
                         .WithMany("VesselVisits")
                         .HasForeignKey("VesselId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_VesselVisits_Vessels");
 
                     b.OwnsMany("PortManagement.Domain.Vessels.VesselVisits.DecisionLog", "DecisionLogs", b1 =>
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
                             b1.Property<string>("DecisionStatus")
                                 .IsRequired()
-                                .HasColumnType("nvarchar(max)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("OfficerId")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)");
+                                .HasColumnType("character varying(100)");
 
                             b1.Property<DateTime>("Timestamp")
-                                .HasColumnType("datetime2");
+                                .HasColumnType("timestamp with time zone");
 
                             b1.Property<Guid>("VesselVisitId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.HasKey("Id");
 
@@ -915,20 +920,20 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Vessels.VesselVisits.Cargo.CargoManifest", "CargoManifestLoading", b1 =>
                         {
                             b1.Property<Guid>("VesselVisitId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("CargoType")
                                 .IsRequired()
-                                .HasColumnType("nvarchar(max)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("ContainerISO")
-                                .HasColumnType("nvarchar(max)");
+                                .HasColumnType("text");
 
                             b1.Property<bool>("IsDangerousCargo")
-                                .HasColumnType("bit");
+                                .HasColumnType("boolean");
 
                             b1.Property<int>("NumberOfContainers")
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
                             b1.HasKey("VesselVisitId");
 
@@ -941,20 +946,20 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.Vessels.VesselVisits.Cargo.CargoManifest", "CargoManifestUnloading", b1 =>
                         {
                             b1.Property<Guid>("VesselVisitId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("CargoType")
                                 .IsRequired()
-                                .HasColumnType("nvarchar(max)");
+                                .HasColumnType("text");
 
                             b1.Property<string>("ContainerISO")
-                                .HasColumnType("nvarchar(max)");
+                                .HasColumnType("text");
 
                             b1.Property<bool>("IsDangerousCargo")
-                                .HasColumnType("bit");
+                                .HasColumnType("boolean");
 
                             b1.Property<int>("NumberOfContainers")
-                                .HasColumnType("int");
+                                .HasColumnType("integer");
 
                             b1.HasKey("VesselVisitId");
 
@@ -977,21 +982,6 @@ namespace DDDNetCore.Migrations
                     b.Navigation("Vessel");
                 });
 
-            modelBuilder.Entity("ResourceQualifications", b =>
-                {
-                    b.HasOne("PortManagement.Domain.Qualifications.Qualification", null)
-                        .WithMany()
-                        .HasForeignKey("QualificationCode")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PortManagement.Domain.Resources.Resource", null)
-                        .WithMany()
-                        .HasForeignKey("ResourceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("ShippingAgentRepresentative", b =>
                 {
                     b.HasOne("PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations.ShippingAgentOrganization", null)
@@ -1003,30 +993,30 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.ShippingAgents.Representatives.CredentialReference", "Credential", b1 =>
                         {
                             b1.Property<Guid>("ShippingAgentRepresentativeId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("CitizenId")
                                 .IsRequired()
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
+                                .HasColumnType("character varying(50)")
                                 .HasColumnName("CitizenId");
 
                             b1.Property<string>("Email")
                                 .IsRequired()
                                 .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)")
+                                .HasColumnType("character varying(100)")
                                 .HasColumnName("Email");
 
                             b1.Property<string>("Nationality")
                                 .IsRequired()
                                 .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
+                                .HasColumnType("character varying(50)")
                                 .HasColumnName("Nationality");
 
                             b1.Property<string>("PhoneNumber")
                                 .IsRequired()
                                 .HasMaxLength(20)
-                                .HasColumnType("nvarchar(20)")
+                                .HasColumnType("character varying(20)")
                                 .HasColumnName("PhoneNumber");
 
                             b1.HasKey("ShippingAgentRepresentativeId");
@@ -1040,12 +1030,12 @@ namespace DDDNetCore.Migrations
                     b.OwnsOne("PortManagement.Domain.ShippingAgents.Representatives.RepresentativeName", "Name", b1 =>
                         {
                             b1.Property<Guid>("ShippingAgentRepresentativeId")
-                                .HasColumnType("uniqueidentifier");
+                                .HasColumnType("uuid");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
                                 .HasMaxLength(200)
-                                .HasColumnType("nvarchar(200)")
+                                .HasColumnType("character varying(200)")
                                 .HasColumnName("Name");
 
                             b1.HasKey("ShippingAgentRepresentativeId");
@@ -1110,13 +1100,13 @@ namespace DDDNetCore.Migrations
                 {
                     b.HasOne("PortManagement.Domain.Resources.Resource", null)
                         .WithMany()
-                        .HasForeignKey("ResourcesId")
+                        .HasForeignKey("ResourceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("PortManagement.Domain.Vessels.VesselVisits.VesselVisit", null)
                         .WithMany()
-                        .HasForeignKey("VesselVisitsId")
+                        .HasForeignKey("VesselVisitId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -1,12 +1,13 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace DDDNetCore.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitialPostgreSQL : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,12 +23,12 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DockName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    DockLocation = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Length = table.Column<double>(type: "float", nullable: false),
-                    Depth = table.Column<double>(type: "float", nullable: false),
-                    MaxDraft = table.Column<double>(type: "float", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    DockName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    DockLocation = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Length = table.Column<double>(type: "double precision", nullable: false),
+                    Depth = table.Column<double>(type: "double precision", nullable: false),
+                    MaxDraft = table.Column<double>(type: "double precision", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -39,9 +40,10 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Code = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
-                    Code1 = table.Column<string>(type: "nvarchar(max)", nullable: true, computedColumnSql: "Code"),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true)
+                    Code = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: false),
+                    InternalId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Code1 = table.Column<string>(type: "text", nullable: true, computedColumnSql: "\"Code\"", stored: true),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -53,11 +55,11 @@ namespace DDDNetCore.Migrations
                 schema: "PortManagement",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    LegalName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    AlternativeName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Address = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    TaxNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    LegalName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    AlternativeName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    TaxNumber = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -69,17 +71,17 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ShortName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    Phone = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                    StartDay = table.Column<int>(type: "int", nullable: true),
-                    EndDay = table.Column<int>(type: "int", nullable: true),
-                    StartHour = table.Column<TimeSpan>(type: "time", nullable: true),
-                    EndHour = table.Column<TimeSpan>(type: "time", nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    DeactivationDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    DeactivationReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    ShortName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Email = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Phone = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    StartDay = table.Column<int>(type: "integer", nullable: true),
+                    EndDay = table.Column<int>(type: "integer", nullable: true),
+                    StartHour = table.Column<TimeSpan>(type: "interval", nullable: true),
+                    EndHour = table.Column<TimeSpan>(type: "interval", nullable: true),
+                    Status = table.Column<string>(type: "text", nullable: false),
+                    DeactivationDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    DeactivationReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -90,12 +92,12 @@ namespace DDDNetCore.Migrations
                 name: "StorageAreas",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    AreaId = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    MaxCapacityTEU = table.Column<double>(type: "float", nullable: false),
-                    CurrentOccupancyTEU = table.Column<double>(type: "float", nullable: false),
-                    Location = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    StorageType = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    AreaId = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    MaxCapacityTEU = table.Column<double>(type: "double precision", nullable: false),
+                    CurrentOccupancyTEU = table.Column<double>(type: "double precision", nullable: false),
+                    Location = table.Column<string>(type: "text", nullable: false),
+                    StorageType = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -107,13 +109,13 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    VesselTypeName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    VesselTypeDescription = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    VesselCapacityTEU = table.Column<double>(type: "float", nullable: false),
-                    MaxRows = table.Column<int>(type: "int", nullable: true),
-                    MaxBays = table.Column<int>(type: "int", nullable: true),
-                    MaxTiers = table.Column<int>(type: "int", nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselTypeName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    VesselTypeDescription = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    VesselCapacityTEU = table.Column<double>(type: "double precision", nullable: false),
+                    MaxRows = table.Column<int>(type: "integer", nullable: true),
+                    MaxBays = table.Column<int>(type: "integer", nullable: true),
+                    MaxTiers = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -125,22 +127,23 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Code = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    Code1 = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    IsMovable = table.Column<bool>(type: "bit", nullable: true),
-                    MovableType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    StaticType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CraneContainersPerHour = table.Column<double>(type: "float", nullable: false),
-                    TruckContainersPerTrip = table.Column<double>(type: "float", nullable: true),
-                    TruckAverageSpeedPerHour = table.Column<double>(type: "float", nullable: true),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    SetupTimeSeconds = table.Column<int>(type: "int", nullable: true),
-                    AssignedDockId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    IsMovable = table.Column<bool>(type: "boolean", nullable: true),
+                    MovableType = table.Column<string>(type: "text", nullable: true),
+                    StaticType = table.Column<string>(type: "text", nullable: true),
+                    CraneContainersPerHour = table.Column<double>(type: "double precision", nullable: true),
+                    TruckContainersPerTrip = table.Column<double>(type: "double precision", nullable: true),
+                    TruckAverageSpeedPerHour = table.Column<double>(type: "double precision", nullable: true),
+                    Status = table.Column<string>(type: "text", nullable: false),
+                    SetupTimeSeconds = table.Column<int>(type: "integer", nullable: true),
+                    AssignedDockId = table.Column<Guid>(type: "uuid", nullable: true),
+                    RequiredQualificationsCodes = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Resources", x => x.Code);
+                    table.PrimaryKey("PK_Resources", x => x.Id);
                     table.ForeignKey(
                         name: "FK_Resources_Docks_AssignedDockId",
                         column: x => x.AssignedDockId,
@@ -155,20 +158,20 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    CitizenId = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    Nationality = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
-                    ShippingAgentOrganizationId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    CitizenId = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Nationality = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    Email = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    PhoneNumber = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    ShippingAgentOrganizationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Active = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ShippingAgentRepresentatives", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_ShippingAgentRepresentatives_ShippingAgentOrganizations_ShippingAgentOrganizationId",
+                        name: "FK_ShippingAgentRepresentatives_ShippingAgentOrganizations_Shi~",
                         column: x => x.ShippingAgentOrganizationId,
                         principalSchema: "PortManagement",
                         principalTable: "ShippingAgentOrganizations",
@@ -181,8 +184,8 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    StaffMemberId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    QualificationCode = table.Column<string>(type: "nvarchar(15)", nullable: false)
+                    StaffMemberId = table.Column<string>(type: "text", nullable: false),
+                    QualificationCode = table.Column<string>(type: "character varying(15)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -207,8 +210,8 @@ namespace DDDNetCore.Migrations
                 name: "DockStorageAreas",
                 columns: table => new
                 {
-                    DockId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    StorageAreasId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    DockId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StorageAreasId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -232,8 +235,8 @@ namespace DDDNetCore.Migrations
                 name: "StorageAreaDocks",
                 columns: table => new
                 {
-                    DocksId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    StorageAreaId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    DocksId = table.Column<Guid>(type: "uuid", nullable: false),
+                    StorageAreaId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -258,8 +261,8 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    DockId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    VesselTypesId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    DockId = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselTypesId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -284,13 +287,13 @@ namespace DDDNetCore.Migrations
                 name: "Vessels",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    VesselName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    IMONumber = table.Column<string>(type: "nvarchar(7)", maxLength: 7, nullable: false),
-                    Owner = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    CaptainName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    CaptainRole = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    VesselTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    IMONumber = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: false),
+                    Owner = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    CaptainName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    CaptainRole = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    VesselTypeId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -309,8 +312,8 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    DocksId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    VesselTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    DocksId = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselTypeId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -332,41 +335,14 @@ namespace DDDNetCore.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "ResourceQualifications",
-                schema: "ddd",
-                columns: table => new
-                {
-                    ResourceCode = table.Column<string>(type: "nvarchar(20)", nullable: false),
-                    QualificationCode = table.Column<string>(type: "nvarchar(15)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ResourceQualifications", x => new { x.ResourceCode, x.QualificationCode });
-                    table.ForeignKey(
-                        name: "FK_ResourceQualifications_Qualifications_QualificationCode",
-                        column: x => x.QualificationCode,
-                        principalSchema: "ddd",
-                        principalTable: "Qualifications",
-                        principalColumn: "Code",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ResourceQualifications_Resources_ResourceCode",
-                        column: x => x.ResourceCode,
-                        principalSchema: "ddd",
-                        principalTable: "Resources",
-                        principalColumn: "Code",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "VesselCrew",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    VesselId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Role = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    VesselId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -383,11 +359,11 @@ namespace DDDNetCore.Migrations
                 name: "VesselSafetyCrew",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    VesselId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Role = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    VesselId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -405,43 +381,46 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    VisitId = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    ETA = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ETD = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    VisitStatus = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    RejectionReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    CargoManifestLoading_ContainerISO = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CargoManifestLoading_NumberOfContainers = table.Column<int>(type: "int", nullable: true),
-                    CargoManifestLoading_IsDangerousCargo = table.Column<bool>(type: "bit", nullable: true),
-                    CargoManifestLoading_CargoType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CargoManifestUnloading_ContainerISO = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CargoManifestUnloading_NumberOfContainers = table.Column<int>(type: "int", nullable: true),
-                    CargoManifestUnloading_IsDangerousCargo = table.Column<bool>(type: "bit", nullable: true),
-                    CargoManifestUnloading_CargoType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    VesselId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    DockId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ShippingAgentRepresentativeId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    VisitId = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    ETA = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    ETD = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    VisitStatus = table.Column<string>(type: "text", nullable: false),
+                    RejectionReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    CargoManifestLoading_ContainerISO = table.Column<string>(type: "text", nullable: true),
+                    CargoManifestLoading_NumberOfContainers = table.Column<int>(type: "integer", nullable: true),
+                    CargoManifestLoading_IsDangerousCargo = table.Column<bool>(type: "boolean", nullable: true),
+                    CargoManifestLoading_CargoType = table.Column<string>(type: "text", nullable: true),
+                    CargoManifestUnloading_ContainerISO = table.Column<string>(type: "text", nullable: true),
+                    CargoManifestUnloading_NumberOfContainers = table.Column<int>(type: "integer", nullable: true),
+                    CargoManifestUnloading_IsDangerousCargo = table.Column<bool>(type: "boolean", nullable: true),
+                    CargoManifestUnloading_CargoType = table.Column<string>(type: "text", nullable: true),
+                    VesselId = table.Column<Guid>(type: "uuid", nullable: true),
+                    DockId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ShippingAgentRepresentativeId = table.Column<Guid>(type: "uuid", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_VesselVisits", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_VesselVisits_Docks_DockId",
+                        name: "FK_VesselVisits_Docks",
                         column: x => x.DockId,
                         principalSchema: "ddd",
                         principalTable: "Docks",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_VesselVisits_ShippingAgentRepresentatives_ShippingAgentRepresentativeId",
+                        name: "FK_VesselVisits_ShippingAgentRepresentatives",
                         column: x => x.ShippingAgentRepresentativeId,
                         principalSchema: "ddd",
                         principalTable: "ShippingAgentRepresentatives",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_VesselVisits_Vessels_VesselId",
+                        name: "FK_VesselVisits_Vessels",
                         column: x => x.VesselId,
                         principalTable: "Vessels",
                         principalColumn: "Id",
@@ -453,12 +432,12 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Timestamp = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    DecisionStatus = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    OfficerId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    VesselVisitId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Timestamp = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DecisionStatus = table.Column<string>(type: "text", nullable: false),
+                    OfficerId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    VesselVisitId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -477,22 +456,22 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    ResourcesId = table.Column<string>(type: "nvarchar(20)", nullable: false),
-                    VesselVisitsId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    ResourceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselVisitId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_VesselVisitResources", x => new { x.ResourcesId, x.VesselVisitsId });
+                    table.PrimaryKey("PK_VesselVisitResources", x => new { x.ResourceId, x.VesselVisitId });
                     table.ForeignKey(
-                        name: "FK_VesselVisitResources_Resources_ResourcesId",
-                        column: x => x.ResourcesId,
+                        name: "FK_VesselVisitResources_Resources_ResourceId",
+                        column: x => x.ResourceId,
                         principalSchema: "ddd",
                         principalTable: "Resources",
-                        principalColumn: "Code",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_VesselVisitResources_VesselVisits_VesselVisitsId",
-                        column: x => x.VesselVisitsId,
+                        name: "FK_VesselVisitResources_VesselVisits_VesselVisitId",
+                        column: x => x.VesselVisitId,
                         principalSchema: "ddd",
                         principalTable: "VesselVisits",
                         principalColumn: "Id",
@@ -504,8 +483,8 @@ namespace DDDNetCore.Migrations
                 schema: "ddd",
                 columns: table => new
                 {
-                    StaffMembersId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    VesselVisitsId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    StaffMembersId = table.Column<string>(type: "text", nullable: false),
+                    VesselVisitsId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -550,12 +529,6 @@ namespace DDDNetCore.Migrations
                 table: "Qualifications",
                 column: "Code",
                 unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ResourceQualifications_QualificationCode",
-                schema: "ddd",
-                table: "ResourceQualifications",
-                column: "QualificationCode");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Resources_AssignedDockId",
@@ -634,10 +607,10 @@ namespace DDDNetCore.Migrations
                 column: "VesselVisitId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_VesselVisitResources_VesselVisitsId",
+                name: "IX_VesselVisitResources_VesselVisitId",
                 schema: "ddd",
                 table: "VesselVisitResources",
-                column: "VesselVisitsId");
+                column: "VesselVisitId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_VesselVisits_DockId",
@@ -697,10 +670,6 @@ namespace DDDNetCore.Migrations
 
             migrationBuilder.DropTable(
                 name: "DockVesselTypes",
-                schema: "ddd");
-
-            migrationBuilder.DropTable(
-                name: "ResourceQualifications",
                 schema: "ddd");
 
             migrationBuilder.DropTable(

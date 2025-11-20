@@ -17,16 +17,6 @@ namespace PortManagement.Infrastructure.Resources
 
             builder.HasKey(r => r.Id);
 
-            // Configure navigation relationship to dock with proper type conversion
-            builder.HasOne(r => r.AssignedDock)
-                .WithMany(d => d.FixedResources)
-                .HasForeignKey("AssignedDockId")
-                .IsRequired(false)  
-                .OnDelete(DeleteBehavior.SetNull);
-
-            // Explicitly ignore any automatic DockId property that EF might try to create
-            builder.Ignore("DockId");
-
             // Primary Key: GUID
             builder.Property(r => r.Id)
                 .HasConversion(

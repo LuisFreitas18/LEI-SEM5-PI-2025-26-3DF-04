@@ -57,7 +57,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                     .HasConversion(
                         v => v != null ? string.Join(';', v) : null,
                         v => !string.IsNullOrEmpty(v) ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : new List<string>())
-                    .HasColumnType("nvarchar(max)")
+                    .HasColumnType("text")
                     .Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
                         (c1, c2) => c1.SequenceEqual(c2),
                         c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
@@ -74,7 +74,7 @@ namespace PortManagement.Infrastructure.Vessels.VesselVisits
                 .HasConversion(
                     v => v != null ? string.Join(';', v) : null,
                     v => !string.IsNullOrEmpty(v) ? v.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList() : new List<string>())
-                .HasColumnType("nvarchar(max)")
+                .HasColumnType("text")
                 .Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
                         (c1, c2) => c1.SequenceEqual(c2),
                         c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),

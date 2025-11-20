@@ -46,9 +46,10 @@ namespace PortManagement.Infrastructure.Docks
 
             // Relationship : Docks ONE-TO-MANY Resources (fixed resources)
             builder.HasMany(d => d.FixedResources)
-                .WithOne()
-                .HasForeignKey("DockId")
-                .OnDelete(DeleteBehavior.Restrict);
+                .WithOne(r => r.AssignedDock)
+                .HasForeignKey("AssignedDockId")
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Relationship : Docks MANY-TO-MANY VesselTypes
             builder.HasMany(d => d.VesselTypes)

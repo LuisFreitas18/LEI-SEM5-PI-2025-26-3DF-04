@@ -24,7 +24,7 @@ namespace PortManagement.Infrastructure.Qualifications
 
             // Code como propriedade computed - não armazenada, calculada do ID
             builder.Property(q => q.Code)
-                .HasComputedColumnSql("Code")
+                .HasComputedColumnSql("\"Code\"", stored: true)
                 .ValueGeneratedOnAddOrUpdate();
 
             // Name como Owned Type

@@ -73,19 +73,19 @@ namespace PortManagement
             }
             else
             {
-                // SQL Server Configuration
+                // PostgreSQL Configuration
                 var connectionString = Configuration.GetConnectionString("DefaultConnection");
 
                 Console.WriteLine($"Using connection: {connectionString}");
 
                 services.AddDbContext<PortManagementDbContext>(options =>
-                    options.UseSqlServer(connectionString, sqlOptions =>
+                    options.UseNpgsql(connectionString, npgsqlOptions =>
                     {
-                        sqlOptions.EnableRetryOnFailure(
+                        npgsqlOptions.EnableRetryOnFailure(
                             maxRetryCount: 5,
                             maxRetryDelay: TimeSpan.FromSeconds(30),
-                            errorNumbersToAdd: null);
-                        sqlOptions.CommandTimeout(300); // 5 minutos
+                            errorCodesToAdd: null);
+                        npgsqlOptions.CommandTimeout(300); // 5 minutos
                     }));
             }
 
