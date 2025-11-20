@@ -3,10 +3,15 @@ name: React SPA CI/CD
 on:
   push:
     branches: [ "main" ]
-    paths: [ "spa/**" ]
+    paths: 
+      - "spa/**"
+      - ".github/workflows/CI&CD-react.yml"
   pull_request:
     branches: [ "main" ]
-    paths: [ "spa/**" ]
+    paths: 
+      - "spa/**"
+      - ".github/workflows/CI&CD-react.yml"
+  workflow_dispatch:
 
 env:
   NODE_VERSION: 18.x
