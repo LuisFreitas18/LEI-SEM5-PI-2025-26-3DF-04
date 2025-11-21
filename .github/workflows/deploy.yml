@@ -44,7 +44,23 @@ jobs:
           --verbosity normal \
           --logger "trx;LogFileName=test-results.trx" \
           --results-directory ./TestResults
+          
+    - name: Archive test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ github.run_number }}
+        path: ./TestResults/*.trx
+        retention-days: 30
 
+    - name: Apply database migrations
+      run: |
+        echo "=== Applying Database Migrations ==="
+        
+        # As migrations são aplicadas ANTES do publish
+        # porque precisamos do .csproj
+        dotnet ef database update --project DDDNetCore.csproj --verbose
+        
     - name: Publish application
       run: |
         echo "=== Publishing application ==="
@@ -80,17 +96,48 @@ jobs:
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
         echo "Restarting service..."
-        sudo systemctl restart portmanagement.service
+        sudo systemctl restart portmanagement-api.service
 
-        sleep 3
+        sleep 5
 
-        if sudo systemctl is-active --quiet portmanagement.service; then
-          echo "Service OK"
+        if sudo systemctl is-active --quiet portmanagement-api.service; then
+          echo "✅ Service started successfully"
+          sudo systemctl status portmanagement-api.service --no-pager
         else
-          echo "Service FAILED"
-          sudo journalctl -u portmanagement.service -n 50 --no-pager
+          echo "❌ Service FAILED to start"
+          sudo journalctl -u portmanagement-api.service -n 50 --no-pager
           exit 1
         fi
+
+    - name: Run smoke tests
+      run: |
+        echo "=== Running Smoke Tests ==="
+        
+        echo "Testing /api/values endpoint..."
+        if curl -f http://localhost:5000/api/values; then
+          echo "✅ /api/values OK"
+        else
+          echo "❌ /api/values FAILED"
+          exit 1
+        fi
+        
+        echo "Testing /api/docks endpoint..."
+        if curl -f http://localhost:5000/api/docks; then
+          echo "✅ /api/docks OK"
+        else
+          echo "❌ /api/docks FAILED"
+          exit 1
+        fi
+        
+        echo "Testing /api/vessels endpoint..."
+        if curl -f http://localhost:5000/api/vessels; then
+          echo "✅ /api/vessels OK"
+        else
+          echo "❌ /api/vessels FAILED"
+          exit 1
+        fi
+        
+        echo "All smoke tests passed! ✅"
 
     - name: Archive deployment logs
       if: always()
@@ -99,6 +146,22 @@ jobs:
         echo "Deployment completed at $(date)" > deployment-logs/deployment-info.txt
         echo "Commit: ${{ github.sha }}" >> deployment-logs/deployment-info.txt
         echo "Build number: ${{ github.run_number }}" >> deployment-logs/deployment-info.txt
+        echo "Branch: ${{ github.ref_name }}" >> deployment-logs/deployment-info.txt
+        echo "Triggered by: ${{ github.event_name }}" >> deployment-logs/deployment-info.txt
+        
+        # Collect systemd logs
+        sudo journalctl -u portmanagement-api.service -n 100 --no-pager > deployment-logs/systemd-logs.txt
+        
+        # Collect application status
+        sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
+        
+    - name: Upload deployment logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-logs-${{ github.run_number }}
+        path: deployment-logs/
+        retention-days: 30
 
 
     - name: Deployment summary
@@ -108,9 +171,56 @@ jobs:
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Time:** $(date)" >> $GITHUB_STEP_SUMMARY
         echo "- **Runner:** Self-hosted (VM uvm033)" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
-        echo "✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
+        
+        if [ "${{ job.status }}" == "success" ]; then
+          echo "### ✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
+          echo "**Endpoints:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs for details. Rollback may have been performed." >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Archived Artifacts:**" >> $GITHUB_STEP_SUMMARY
+        echo "- Test Results (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Migration Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Deployment Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        
+    - name: Rollback on failure
+      if: failure()
+      run: |
+        echo "⚠️ Deployment failed, attempting rollback..."
+        
+        # Find most recent backup
+        BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
+        
+        if [ -n "$BACKUP" ]; then
+          echo "Rolling back to: $BACKUP"
+          sudo systemctl stop portmanagement-api.service
+          sudo rm -rf ${{ env.DEPLOY_PATH }}
+          sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
+          sudo systemctl start portmanagement-api.service
+          
+          sleep 3
+          
+          if sudo systemctl is-active --quiet portmanagement-api.service; then
+            echo "✅ Rollback successful - service restored"
+          else
+            echo "❌ Rollback failed - manual intervention required"
+            exit 1
+          fi
+        else
+          echo "⚠️ No backup found - cannot rollback"
+        fi
 
