@@ -44,7 +44,33 @@ jobs:
           --verbosity normal \
           --logger "trx;LogFileName=test-results.trx" \
           --results-directory ./TestResults
+          
+    - name: Archive test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ github.run_number }}
+        path: ./TestResults/*.trx
+        retention-days: 30
 
+    - name: Install EF Core tools
+      run: |
+        echo "=== Installing Entity Framework Core CLI tools ==="
+        dotnet tool install --global dotnet-ef --version 8.0.11 || dotnet tool update --global dotnet-ef --version 8.0.11
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        dotnet ef --version
+        
+    - name: Apply database migrations
+      run: |
+        echo "=== Applying Database Migrations ==="
+        
+        # Ensure dotnet-ef is in PATH
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        
+        # As migrations são aplicadas ANTES do publish
+        # porque precisamos do .csproj
+        dotnet ef database update --project DDDNetCore.csproj --verbose
+        
     - name: Publish application
       run: |
         echo "=== Publishing application ==="
@@ -64,6 +90,19 @@ jobs:
       run: |
         echo "=== Starting LOCAL deployment (self-hosted) ==="
 
+        # CRITICAL: Stop service and kill ALL dotnet processes first
+        echo "Stopping service and killing all dotnet processes..."
+        sudo systemctl stop portmanagement-api.service || true
+        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+        sleep 2
+        
+        # Verify port 5000 is free
+        if sudo lsof -i :5000 > /dev/null 2>&1; then
+          echo "⚠️ Port 5000 still in use, forcing cleanup..."
+          sudo fuser -k 5000/tcp || true
+          sleep 2
+        fi
+
         # Backups
         if [ -d "${{ env.DEPLOY_PATH }}" ]; then
           echo "Creating backup..."
@@ -79,18 +118,43 @@ jobs:
         sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
-        echo "Restarting service..."
-        sudo systemctl restart portmanagement.service
+        echo "Starting service..."
+        sudo systemctl start portmanagement-api.service
 
-        sleep 3
+        sleep 8
 
-        if sudo systemctl is-active --quiet portmanagement.service; then
-          echo "Service OK"
+        if sudo systemctl is-active --quiet portmanagement-api.service; then
+          echo "✅ Service started successfully"
+          sudo systemctl status portmanagement-api.service --no-pager
         else
-          echo "Service FAILED"
-          sudo journalctl -u portmanagement.service -n 50 --no-pager
+          echo "❌ Service FAILED to start"
+          sudo journalctl -u portmanagement-api.service -n 50 --no-pager
           exit 1
         fi
+
+    - name: Run smoke tests
+      run: |
+        echo "=== Running Smoke Tests ==="
+        
+        echo "Testing /api/values endpoint..."
+        if curl -f http://localhost:5000/api/values; then
+          echo "✅ /api/values OK"
+        else
+          echo "❌ /api/values FAILED"
+          exit 1
+        fi
+        
+        echo "Testing /api/docks endpoint..."
+        if curl -f http://localhost:5000/api/docks; then
+          echo "✅ /api/docks OK"
+        else
+          echo "❌ /api/docks FAILED"
+          exit 1
+        fi
+        
+        # Note: /api/vessels requires authentication, skipping in smoke tests
+        
+        echo "All smoke tests passed! ✅"
 
     - name: Archive deployment logs
       if: always()
@@ -99,6 +163,22 @@ jobs:
         echo "Deployment completed at $(date)" > deployment-logs/deployment-info.txt
         echo "Commit: ${{ github.sha }}" >> deployment-logs/deployment-info.txt
         echo "Build number: ${{ github.run_number }}" >> deployment-logs/deployment-info.txt
+        echo "Branch: ${{ github.ref_name }}" >> deployment-logs/deployment-info.txt
+        echo "Triggered by: ${{ github.event_name }}" >> deployment-logs/deployment-info.txt
+        
+        # Collect systemd logs
+        sudo journalctl -u portmanagement-api.service -n 100 --no-pager > deployment-logs/systemd-logs.txt
+        
+        # Collect application status
+        sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
+        
+    - name: Upload deployment logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-logs-${{ github.run_number }}
+        path: deployment-logs/
+        retention-days: 30
 
 
     - name: Deployment summary
@@ -108,9 +188,61 @@ jobs:
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
         echo "- **Time:** $(date)" >> $GITHUB_STEP_SUMMARY
         echo "- **Runner:** Self-hosted (VM uvm033)" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
-        echo "✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
+        
+        if [ "${{ job.status }}" == "success" ]; then
+          echo "### ✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
+          echo "**Endpoints:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs for details. Rollback may have been performed." >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Archived Artifacts:**" >> $GITHUB_STEP_SUMMARY
+        echo "- Test Results (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Migration Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Deployment Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        
+    - name: Rollback on failure
+      if: failure()
+      run: |
+        echo "⚠️ Deployment failed, attempting rollback..."
+        
+        # Stop everything and cleanup
+        sudo systemctl stop portmanagement-api.service || true
+        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+        sleep 2
+        
+        # Find most recent backup
+        BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
+        
+        if [ -n "$BACKUP" ]; then
+          echo "Rolling back to: $BACKUP"
+          sudo rm -rf ${{ env.DEPLOY_PATH }}
+          sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
+          sudo systemctl start portmanagement-api.service
+          
+          sleep 5
+          
+          if sudo systemctl is-active --quiet portmanagement-api.service; then
+            echo "✅ Rollback successful - service restored"
+          else
+            echo "❌ Rollback failed - manual intervention required"
+            sudo journalctl -u portmanagement-api.service -n 30 --no-pager
+            exit 1
+          fi
+        else
+          echo "⚠️ No backup found - cannot rollback"
+        fi
 

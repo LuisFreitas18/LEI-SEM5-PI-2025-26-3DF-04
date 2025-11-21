@@ -10,7 +10,7 @@ namespace PortManagement.Infrastructure.ShippingAgents
     {
         public void Configure(EntityTypeBuilder<ShippingAgentOrganization> builder)
         {
-            builder.ToTable("ShippingAgentOrganizations", "PortManagement");
+            builder.ToTable("ShippingAgentOrganizations", SchemaNames.PortManagement);
 
 
             builder.HasKey(o => o.Id);

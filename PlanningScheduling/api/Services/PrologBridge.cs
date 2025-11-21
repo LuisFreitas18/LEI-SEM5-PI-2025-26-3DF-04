@@ -1,107 +1,123 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using PortManagement.Domain.Shared;
 
 namespace PortManagement.PlanningScheduling.Services
 {
     public class PrologBridge
     {
-        private readonly string _nodeExecutorPath;
-        private readonly string _prologScriptPath;
+        private readonly HttpClient _httpClient;
+        private readonly string _prologServerBaseUrl;
 
-        public PrologBridge()
+        public PrologBridge(HttpClient httpClient, IConfiguration configuration)
         {
-            var baseDir = Directory.GetCurrentDirectory();
-            _nodeExecutorPath = Path.Combine(baseDir, "PlanningScheduling", "nodejs", "prolog-executor.js");
-            _prologScriptPath = Path.Combine(baseDir, "PlanningScheduling", "prolog", "vessel_scheduling.pl");
-        }
-
-        private PrologExecutionResult ExecutePrologQuery(string query)
-        {
-            Console.WriteLine($"[PrologBridge] Executing query: {query}");
-            Console.WriteLine($"[PrologBridge] Node executor: {_nodeExecutorPath}");
-            Console.WriteLine($"[PrologBridge] Prolog script: {_prologScriptPath}");
+            _httpClient = httpClient;
+            _prologServerBaseUrl = configuration["PrologServer:BaseUrl"] ?? "http://localhost:8080";
             
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = "node",
-                Arguments = $"\"{_nodeExecutorPath}\" \"{query}\" \"{_prologScriptPath}\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            using var process = Process.Start(startInfo);
-            var output = process.StandardOutput.ReadToEnd();
-            var error = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-
-            Console.WriteLine($"[PrologBridge] Exit code: {process.ExitCode}");
-            Console.WriteLine($"[PrologBridge] Output: {output}");
-            Console.WriteLine($"[PrologBridge] Error: {error}");
-
-            if (process.ExitCode != 0)
-            {
-                throw new Exception($"Prolog execution failed: {error}");
-            }
-
-            return JsonSerializer.Deserialize<PrologExecutionResult>(output);
+            var timeoutSeconds = configuration.GetValue<int>("PrologServer:TimeoutSeconds", 60);
+            _httpClient.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+            
+            Console.WriteLine($"[PrologBridge] Initialized with base URL: {_prologServerBaseUrl}");
         }
 
-        private string FormatVessels(List<VesselSchedulingDto> vessels)
-        {
-            var terms = vessels.Select(v => $"navio({v.VesselRef},{v.ArrivalTime},{v.UnloadingTime},{v.LoadingTime})");
-            return $"[{string.Join(",", terms)}]";
-        }
-
-        private List<ScheduleTriplet> BuildSchedule(object[] sequence, List<VesselSchedulingDto> vessels)
-        {
-            var triplets = new List<ScheduleTriplet>();
-            var currentTime = 0;
-
-            foreach (var vesselIdObj in sequence)
-            {
-                // Handle both int and string vessel IDs
-                var vesselId = vesselIdObj.ToString();
-                var vessel = vessels.FirstOrDefault(v => v.VesselRef == vesselId);
-                if (vessel == null) continue;
-
-                var start = Math.Max(currentTime, vessel.ArrivalTime);
-                var end = start + vessel.UnloadingTime + vessel.LoadingTime;
-
-                triplets.Add(new ScheduleTriplet
-                {
-                    VesselRef = vesselId,
-                    StartUnloadingTime = start,
-                    EndLoadingTime = end,
-                    Delay = Math.Max(0, end - vessel.ArrivalTime - vessel.UnloadingTime - vessel.LoadingTime)
-                });
-
-                currentTime = end;
-            }
-
-            return triplets;
-        }
-
-        public SchedulingResult RunOptimalScheduling(List<VesselSchedulingDto> vessels)
+        private async Task<PrologServerResponse> CallPrologServerAsync(string endpoint, SchedulingRequestDto request)
         {
             try
             {
-                var vesselsProlog = FormatVessels(vessels);
-                var query = $"obtain_seq_shortest_delay({vesselsProlog}, Seq, Delay), format('sequence(~w)~ndelay(~w)~n', [Seq, Delay])";
-                var result = ExecutePrologQuery(query);
+                var url = $"{_prologServerBaseUrl}{endpoint}";
+                Console.WriteLine($"[PrologBridge] Calling {url}");
+                
+                // Configure JSON serialization options to respect JsonPropertyName attributes
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = null, // Don't auto-convert, use attributes
+                    WriteIndented = true // Pretty print for debugging
+                };
+                
+                // DEBUG: Log the request body
+                var jsonBody = JsonSerializer.Serialize(request, jsonOptions);
+                Console.WriteLine($"[PrologBridge] Request body: {jsonBody}");
+                
+                var response = await _httpClient.PostAsJsonAsync(url, request, jsonOptions);
+                response.EnsureSuccessStatusCode();
+                
+                var result = await response.Content.ReadFromJsonAsync<PrologServerResponse>();
+                return result;
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new Exception($"Failed to communicate with Prolog server: {ex.Message}", ex);
+            }
+            catch (TaskCanceledException ex)
+            {
+                throw new Exception("Prolog server request timeout", ex);
+            }
+            catch (JsonException ex)
+            {
+                throw new Exception($"Failed to parse Prolog server response: {ex.Message}", ex);
+            }
+        }
+
+        private SchedulingRequestDto ConvertToServerRequest(List<VesselSchedulingDto> vessels)
+        {
+            var date = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            
+            return new SchedulingRequestDto
+            {
+                Date = date,
+                Vessels = vessels.Select(v => new VesselRequestDto
+                {
+                    VesselId = v.VesselRef,
+                    ArrivalTime = ConvertHoursToISO8601(v.ArrivalTime),
+                    DesiredDepartureTime = ConvertHoursToISO8601(v.DepartureTime),
+                    OperationDurationHours = v.UnloadingTime + v.LoadingTime
+                }).ToList()
+            };
+        }
+
+        private string ConvertHoursToISO8601(int hours)
+        {
+            var today = DateTime.UtcNow.Date;
+            var time = today.AddHours(hours);
+            return time.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+        }
+
+        private List<ScheduleTriplet> ConvertServerAssignments(List<AssignmentDto> assignments)
+        {
+            return assignments.Select(a => new ScheduleTriplet
+            {
+                VesselRef = a.VesselId,
+                StartUnloadingTime = a.StartTime,
+                EndLoadingTime = a.EndTime,
+                Delay = a.Delay
+            }).ToList();
+        }
+
+        public async Task<SchedulingResult> RunOptimalSchedulingAsync(List<VesselSchedulingDto> vessels)
+        {
+            try
+            {
+                var request = ConvertToServerRequest(vessels);
+                var response = await CallPrologServerAsync("/api/scheduling/optimal", request);
+
+                if (!response.Success)
+                {
+                    throw new Exception(response.Error ?? "Unknown error from Prolog server");
+                }
 
                 return new SchedulingResult
                 {
                     Algorithm = "Optimal",
-                    Schedule = BuildSchedule(result.sequence, vessels),
-                    TotalDelay = result.delay,
-                    ComputationTime = result.executionTime / 1000.0,
+                    Schedule = ConvertServerAssignments(response.Result.Assignments),
+                    TotalDelay = response.Result.TotalDelay,
+                    ComputationTime = response.ComputationTimeMs / 1000.0,
                     Success = true
                 };
             }
@@ -114,88 +130,131 @@ namespace PortManagement.PlanningScheduling.Services
                     ErrorMessage = ex.Message
                 };
             }
+        }
+
+        public async Task<SchedulingResult> RunHeuristicSchedulingAsync(List<VesselSchedulingDto> vessels, string heuristicName = "eat")
+        {
+            try
+            {
+                var request = ConvertToServerRequest(vessels);
+                var response = await CallPrologServerAsync($"/api/scheduling/heuristic/{heuristicName}", request);
+
+                if (!response.Success)
+                {
+                    throw new Exception(response.Error ?? "Unknown error from Prolog server");
+                }
+
+                return new SchedulingResult
+                {
+                    Algorithm = "Heuristic",
+                    Schedule = ConvertServerAssignments(response.Result.Assignments),
+                    TotalDelay = response.Result.TotalDelay,
+                    ComputationTime = response.ComputationTimeMs / 1000.0,
+                    Success = true
+                };
+            }
+            catch (Exception ex)
+            {
+                return new SchedulingResult
+                {
+                    Algorithm = "Heuristic",
+                    Success = false,
+                    ErrorMessage = ex.Message
+                };
+            }
+        }
+
+        public async Task<SchedulingResult> RunMultiCraneSchedulingAsync(List<VesselSchedulingDto> vessels)
+        {
+            try
+            {
+                var request = ConvertToServerRequest(vessels);
+                var response = await CallPrologServerAsync("/api/scheduling/multi-crane", request);
+
+                if (!response.Success)
+                {
+                    throw new Exception(response.Error ?? "Unknown error from Prolog server");
+                }
+
+                return new SchedulingResult
+                {
+                    Algorithm = "Multi-Crane",
+                    Schedule = ConvertServerAssignments(response.Result.Assignments),
+                    TotalDelay = response.Result.TotalDelay,
+                    ComputationTime = response.ComputationTimeMs / 1000.0,
+                    Success = true
+                };
+            }
+            catch (Exception ex)
+            {
+                return new SchedulingResult
+                {
+                    Algorithm = "Multi-Crane",
+                    Success = false,
+                    ErrorMessage = ex.Message
+                };
+            }
+        }
+
+        // Kept for backward compatibility
+        public SchedulingResult RunOptimalScheduling(List<VesselSchedulingDto> vessels)
+        {
+            return RunOptimalSchedulingAsync(vessels).GetAwaiter().GetResult();
         }
 
         public SchedulingResult RunHeuristicScheduling(List<VesselSchedulingDto> vessels, string heuristic)
         {
-            try
-            {
-                var vesselsProlog = FormatVessels(vessels);
-                var predicate = GetHeuristicPredicate(heuristic);
-                var query = $"{predicate}({vesselsProlog}, Seq, Delay), format('sequence(~w)~ndelay(~w)~n', [Seq, Delay])";
-                var result = ExecutePrologQuery(query);
-
-                return new SchedulingResult
-                {
-                    Algorithm = heuristic.ToUpper(),
-                    Schedule = BuildSchedule(result.sequence, vessels),
-                    TotalDelay = result.delay,
-                    ComputationTime = result.executionTime / 1000.0,
-                    Success = true
-                };
-            }
-            catch (Exception ex)
-            {
-                return new SchedulingResult
-                {
-                    Algorithm = heuristic,
-                    Success = false,
-                    ErrorMessage = ex.Message
-                };
-            }
-        }
-
-        public HeuristicsComparisonResult CompareAllHeuristics(List<VesselSchedulingDto> vessels)
-        {
-            var heuristics = new[] { "eat", "edt", "spt", "mst", "spt_improved", "custom" };
-            var results = new List<HeuristicResult>();
-
-            foreach (var heuristic in heuristics)
-            {
-                var result = RunHeuristicScheduling(vessels, heuristic);
-                if (result.Success)
-                {
-                    results.Add(new HeuristicResult
-                    {
-                        Name = heuristic.ToUpper(),
-                        Delay = result.TotalDelay,
-                        Time = result.ComputationTime,
-                        Schedule = result.Schedule
-                    });
-                }
-            }
-
-            var best = results.OrderBy(r => r.Delay).FirstOrDefault();
-            return new HeuristicsComparisonResult
-            {
-                Results = results,
-                BestHeuristic = best?.Name,
-                BestDelay = best?.Delay ?? 0
-            };
-        }
-
-        private string GetHeuristicPredicate(string heuristic)
-        {
-            return heuristic.ToLower() switch
-            {
-                "eat" => "heuristic_eat",
-                "edt" => "heuristic_edt",
-                "spt" => "heuristic_spt",
-                "mst" => "heuristic_mst",
-                "spt_improved" => "heuristic_spt_improved",
-                "custom" => "heuristic_custom_weighted",
-                _ => throw new ArgumentException($"Unknown heuristic: {heuristic}")
-            };
+            return RunHeuristicSchedulingAsync(vessels).GetAwaiter().GetResult();
         }
     }
 
-    public class PrologExecutionResult
+    // DTOs for Prolog Server communication
+    public class SchedulingRequestDto
     {
-        public bool success { get; set; }
-        public object[] sequence { get; set; }  // Can be int[] or string[]
-        public int delay { get; set; }
-        public double executionTime { get; set; }
-        public string error { get; set; }
-        public string rawOutput { get; set; }
+        [JsonPropertyName("date")]
+        public string Date { get; set; }
+        
+        [JsonPropertyName("vessels")]
+        public List<VesselRequestDto> Vessels { get; set; }
+    }
+
+    public class VesselRequestDto
+    {
+        [JsonPropertyName("vesselId")]
+        public string VesselId { get; set; }
+        
+        [JsonPropertyName("arrivalTime")]
+        public string ArrivalTime { get; set; }
+        
+        [JsonPropertyName("desiredDepartureTime")]
+        public string DesiredDepartureTime { get; set; }
+        
+        [JsonPropertyName("operationDurationHours")]
+        public int OperationDurationHours { get; set; }
+    }
+
+    public class PrologServerResponse
+    {
+        public bool Success { get; set; }
+        public string Algorithm { get; set; }
+        public ResultDto Result { get; set; }
+        public long ComputationTimeMs { get; set; }
+        public string Error { get; set; }
+    }
+
+    public class ResultDto
+    {
+        public List<AssignmentDto> Assignments { get; set; }
+        public int TotalDelay { get; set; }
+        public int VesselsScheduled { get; set; }
+    }
+
+    public class AssignmentDto
+    {
+        public string VesselId { get; set; }
+        public int StartTime { get; set; }
+        public int EndTime { get; set; }
+        public int DesiredEnd { get; set; }
+        public int Delay { get; set; }
     }
 }

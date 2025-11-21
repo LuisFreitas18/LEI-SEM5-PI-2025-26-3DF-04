@@ -283,6 +283,93 @@ calculate_delay_for_seq(NaviosList, Seq, Delay) :-
     retractall(navio(_,_,_,_)).
 
 % ============================================================================
+% API HELPERS - Return assignments with detailed timing information
+% ============================================================================
+
+% Convert triplets to assignments with vessel info from NaviosList
+% triplets_to_assignments(+Triplets, +NaviosList, -Assignments)
+triplets_to_assignments([], _, []).
+triplets_to_assignments([(V, Start, End)|RestTriplets], NaviosList, [assignment(V, Start, End, DesiredEnd, Delay)|RestAss]) :-
+    member(navio(V, Arrival, Unload, Load), NaviosList),
+    DesiredEnd is Arrival + Unload + Load,
+    (End > DesiredEnd -> Delay is End - DesiredEnd ; Delay is 0),
+    triplets_to_assignments(RestTriplets, NaviosList, RestAss).
+
+% Heuristic with assignments - EAT (Earliest Arrival Time)
+heuristic_eat_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_eat(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Heuristic with assignments - EDT (Earliest Due Time / Earliest Departure Time)
+heuristic_edt_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_edt(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Heuristic with assignments - SPT (Shortest Processing Time)
+heuristic_spt_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_spt(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Heuristic with assignments - LPT (Longest Processing Time)
+heuristic_lpt_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_spt(NaviosList, SeqSPT, _),
+    reverse(SeqSPT, Seq),
+    calculate_delay_for_seq(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Heuristic with assignments - FCF (First Come First / Same as EAT)
+heuristic_fcf_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_eat_with_assignments(NaviosList, Assignments, TotalDelay).
+
+% Heuristic with assignments - EDD (Earliest Due Date / Same as EDT)
+heuristic_edd_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_edt_with_assignments(NaviosList, Assignments, TotalDelay).
+
+% Heuristic with assignments - Min Slack (Minimum Slack Time / Same as MST)
+heuristic_minslack_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_mst(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% SPT Improved with assignments (calls base heuristic_spt_improved or falls back to SPT)
+heuristic_spt_improved_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_spt_improved(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Custom Weighted with assignments (calls base heuristic_custom_weighted)
+heuristic_custom_weighted_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    heuristic_custom_weighted(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% Optimal with assignments
+optimal_with_assignments(NaviosList, Assignments, TotalDelay) :-
+    obtain_seq_shortest_delay(NaviosList, Seq, TotalDelay),
+    assertz_navios(NaviosList),
+    sequence_temporization_navios(Seq, Triplets),
+    retractall(navio(_,_,_,_)),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
+
+% ============================================================================
 % ORIGINAL HEURISTICS (use vessel/5 facts)
 % ============================================================================
 
