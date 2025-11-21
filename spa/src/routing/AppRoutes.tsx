@@ -14,6 +14,7 @@ import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
+import PublicResourcesPage from '@/pages/PublicResourcesPage';
 
 /**
  * Application Routes
@@ -134,6 +135,16 @@ const AppRoutes = () => {
               <PortVisualization3DPage />
             </RoleProtectedRoute>
           } 
+        />
+
+        {/* Public Resources - all authenticated roles (read), admins can manage */}
+        <Route
+          path="public-resources"
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']}>
+              <PublicResourcesPage />
+            </RoleProtectedRoute>
+          }
         />
         
         {/* 404 Not Found */}

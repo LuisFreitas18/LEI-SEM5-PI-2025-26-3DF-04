@@ -14,6 +14,8 @@ const Header = () => {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated, user, login, logout, hasRole } = useAuth();
+  const anyRole = ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']
+    .some(role => hasRole(role));
 
   const toggleLanguage = () => {
     const newLang = i18n.language === 'en' ? 'pt' : 'en';
@@ -41,6 +43,9 @@ const Header = () => {
         </div>
         <nav className="nav">
           <ul>
+            {anyRole && (
+              <li><Link to="/public-resources">Public Resources</Link></li>
+            )}
 
             {(hasRole('Administrator')) && (
               <>
