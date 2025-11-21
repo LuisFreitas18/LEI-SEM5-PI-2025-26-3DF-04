@@ -101,11 +101,18 @@ export enum ResourceStatusEnum {
     Empty = ''
 }
 
+export interface ResourceType {
+    isMovable: boolean;
+    movableType: string;
+    staticType: string;
+}
+
 export interface Resource {
     id: string;
     code: string;
     description: string;
     typeName: string;
+    type: ResourceType;
     isMovable: boolean;
     craneContainersPerHour?: number;
     truckContainersPerTrip?: number;

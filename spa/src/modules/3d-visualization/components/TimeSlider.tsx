@@ -4,7 +4,7 @@
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useTime, setGlobalTime } from '../contexts/TimeContext';
+import { useTime } from '../contexts/TimeContext';
 import './TimeSlider.css';
 
 interface TimeSliderProps {

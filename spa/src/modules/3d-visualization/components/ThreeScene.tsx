@@ -238,13 +238,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
       for (const vessel of vessels) {
         const bobbing = Math.sin(timeValue * 0.8) * 0.07;
-        vessel.mesh.position.y = 8.35 + bobbing;
+        vessel.mesh.position.y = 10 + bobbing;
         vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
       const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
       for (const container of cargoContainers) {
         const bobbing = Math.sin(timeValue * 0.8) * 0.07;
-        container.mesh.position.y = 1.9 + bobbing;
+        container.mesh.position.y = 2.8 + bobbing;
         container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
 

@@ -89,7 +89,7 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     <TimeProvider initialTime={new Date()}>
       <div className={`port-environment-3d ${className}`} style={{ width: '100%', height: '100%', position: 'relative' }}>
         <ThreeScene 
-          onSceneReady={(scene, camera, renderer, objectManager) => {
+          onSceneReady={(scene, camera) => {
             handleSceneSetup(scene, camera);
             // Store references
             sceneRef.current = scene;

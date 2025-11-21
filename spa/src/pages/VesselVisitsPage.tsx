@@ -476,7 +476,8 @@ const VesselVisitsPage = () => {
           visitStatus: VisitStatusEnum.InProgress,
           vesselId: normalizedVesselId,
           dockId: normalizedDockId,
-          shippingAgentRepresentativeId: normalizedRepId
+          shippingAgentRepresentativeId: normalizedRepId,
+          rejectionReason: ''
         };
 
         console.log('📤 Updating vessel visit with data:', updateData);
@@ -512,6 +513,12 @@ const VesselVisitsPage = () => {
   const handleEdit = (visit: VesselVisit) => {
     if (!canEdit || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)) return;
 
+    // Check if user can edit this specific visit
+    if (!canEditVisit(visit)) {
+      setError('You can only edit vessel visits from your organization.');
+      return;
+    }
+
     setEditingVisit(visit);
     // Use updateFormData for editing, automatically set status to InProgress
 
@@ -526,7 +533,7 @@ const VesselVisitsPage = () => {
       eta: visit.eta,
       etd: visit.etd,
       visitStatus: VisitStatusEnum.InProgress,
-      rejectionReason: visit.rejectionReason || '',
+      rejectionReason: '',
       decisionLogs: visit.decisionLogs || [],
       cargoManifestLoading: visit.cargoManifestLoading,
       cargoManifestUnloading: visit.cargoManifestUnloading,
@@ -691,6 +698,51 @@ const VesselVisitsPage = () => {
   };
 
   // Helper functions
+  const canEditVisit = (visit: VesselVisit): boolean => {
+    // Admin can edit all visits
+    if (isAdmin) return true;
+    
+    // Non-shipping agents cannot edit
+    if (!isShippingAgent) return false;
+    
+    // Get current user's representative ID
+    const currentUserRepId = shippingAgentRepresentatives.find(rep => 
+      rep.email === user?.profile?.email
+    )?.id;
+
+    if (!currentUserRepId) return false;
+
+    // Get current user's organization
+    const currentUserOrganization = getShippingAgentOrganizationByRepresentative(currentUserRepId);
+    
+    // Get visit's representative ID
+    const visitRepresentativeId = typeof visit.shippingAgentRepresentative?.id === 'object' && 
+      (visit.shippingAgentRepresentative.id as any)?.value 
+      ? (visit.shippingAgentRepresentative.id as any).value 
+      : visit.shippingAgentRepresentative?.id;
+
+    // Get visit's organization
+    const visitOrganization = getShippingAgentOrganizationByRepresentative(visitRepresentativeId);
+
+    // Can edit if same organization
+    if (currentUserOrganization && visitOrganization) {
+      const currentOrgId = typeof currentUserOrganization.id === 'object' && 
+        (currentUserOrganization.id as any)?.value 
+        ? (currentUserOrganization.id as any).value 
+        : currentUserOrganization.id;
+      
+      const visitOrgId = typeof visitOrganization.id === 'object' && 
+        (visitOrganization.id as any)?.value 
+        ? (visitOrganization.id as any).value 
+        : visitOrganization.id;
+
+      return currentOrgId === visitOrgId;
+    }
+
+    // Fallback: can edit own visits
+    return visitRepresentativeId === currentUserRepId;
+  };
+
   const formatDate = (date: Date | string) => {
     return new Date(date).toLocaleString('en-GB', {
       day: '2-digit',
@@ -1726,10 +1778,14 @@ const VesselVisitsPage = () => {
               <div className="card-actions">
                 {/* Edit - Shipping Agent only, InProgress / Rejected */}
                 <button
-                  className={`btn-action btn-edit ${!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? 'btn-disabled' : ''}`}
+                  className={`btn-action btn-edit ${!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) || !canEditVisit(visit) ? 'btn-disabled' : ''}`}
                   onClick={() => handleEdit(visit)}
-                  disabled={!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected)}
-                  title={!canEdit ? t('vesselVisits.noPermission') : visit.isDeleted ? t('vesselVisits.cannotEditRemoved') : (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? t('vesselVisits.canOnlyEditInProgress') : t('vesselVisits.editVisitTooltip')}
+                  disabled={!canEdit || visit.isDeleted || (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) || !canEditVisit(visit)}
+                  title={!canEdit ? t('vesselVisits.noPermission') : 
+                    visit.isDeleted ? t('vesselVisits.cannotEditRemoved') : 
+                    (visit.visitStatus !== VisitStatusEnum.InProgress && visit.visitStatus !== VisitStatusEnum.Rejected) ? t('vesselVisits.canOnlyEditInProgress') :
+                    !canEditVisit(visit) ? 'You can only edit vessel visits from your organization' : 
+                    t('vesselVisits.editVisitTooltip')}
                 >
                   <span>✏️</span> {t('vesselVisits.edit')}
                 </button>
