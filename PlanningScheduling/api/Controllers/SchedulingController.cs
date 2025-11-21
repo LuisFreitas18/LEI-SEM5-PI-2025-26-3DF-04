@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortManagement.Domain.Shared;
@@ -19,9 +21,9 @@ namespace PortManagement.PlanningScheduling.Controllers
     {
         private readonly PrologBridge _prologBridge;
 
-        public SchedulingController()
+        public SchedulingController(PrologBridge prologBridge)
         {
-            _prologBridge = new PrologBridge();
+            _prologBridge = prologBridge;
         }
 
         /// <summary>
@@ -102,7 +104,7 @@ namespace PortManagement.PlanningScheduling.Controllers
         /// <param name="request">Vessel data</param>
         /// <returns>Schedule using the specified heuristic</returns>
         [HttpPost("heuristic/{name}")]
-        public ActionResult<SchedulingResult> RunHeuristicScheduling(string name, [FromBody] HeuristicSchedulingRequest request)
+        public async Task<ActionResult<SchedulingResult>> RunHeuristicScheduling(string name, [FromBody] HeuristicSchedulingRequest request)
         {
             try
             {
@@ -121,7 +123,7 @@ namespace PortManagement.PlanningScheduling.Controllers
                     });
                 }
 
-                var result = _prologBridge.RunHeuristicScheduling(request.Vessels, name);
+                var result = await _prologBridge.RunHeuristicSchedulingAsync(request.Vessels, name);
 
                 if (!result.Success)
                 {
@@ -138,13 +140,12 @@ namespace PortManagement.PlanningScheduling.Controllers
 
         /// <summary>
         /// POST /api/scheduling/compare
-        /// Compare all 6 heuristics (US 3.4.4)
-        /// Returns results sorted by delay (best first)
+        /// Compare all 6 heuristic algorithms
         /// </summary>
         /// <param name="request">Vessel data</param>
         /// <returns>Comparison of all heuristics</returns>
         [HttpPost("compare")]
-        public ActionResult<HeuristicsComparisonResult> CompareAllHeuristics([FromBody] OptimalSchedulingRequest request)
+        public async Task<ActionResult<object>> CompareAlgorithms([FromBody] HeuristicSchedulingRequest request)
         {
             try
             {
@@ -153,9 +154,43 @@ namespace PortManagement.PlanningScheduling.Controllers
                     return BadRequest(new { error = "Vessels list cannot be empty" });
                 }
 
-                var result = _prologBridge.CompareAllHeuristics(request.Vessels);
+                // Run all 6 heuristic algorithms in parallel (matching frontend HeuristicName type)
+                var heuristics = new[] { "eat", "edt", "spt", "mst", "spt_improved", "custom" };
+                var tasks = heuristics.Select(name => 
+                    _prologBridge.RunHeuristicSchedulingAsync(request.Vessels, name)
+                ).ToArray();
 
-                return Ok(result);
+                await Task.WhenAll(tasks);
+
+                // Transform results to match frontend HeuristicsComparisonResult interface
+                var results = new List<object>();
+                double bestDelay = double.MaxValue;
+                string bestHeuristic = "";
+
+                for (int i = 0; i < heuristics.Length; i++)
+                {
+                    var result = tasks[i].Result;
+                    results.Add(new
+                    {
+                        name = heuristics[i],
+                        delay = result.TotalDelay,
+                        time = result.ComputationTime,
+                        schedule = result.Schedule
+                    });
+
+                    if (result.TotalDelay < bestDelay)
+                    {
+                        bestDelay = result.TotalDelay;
+                        bestHeuristic = heuristics[i];
+                    }
+                }
+
+                return Ok(new 
+                { 
+                    results = results,
+                    bestHeuristic = bestHeuristic,
+                    bestDelay = bestDelay
+                });
             }
             catch (Exception ex)
             {

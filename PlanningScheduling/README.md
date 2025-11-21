@@ -1,11 +1,41 @@
-# Planning & Scheduling Module - Sprint B
+# Planning & Scheduling Module
 
 ## 📋 Overview
 This module implements scheduling algorithms for vessel unloading/loading operations as part of the Port Management System.
 
 **Developed by:** Group 3DF-04  
-**Course:** IARTI 2025/2026  
-**Sprint:** Sprint B
+**Course:** IARTI 2025/2026
+
+---
+
+## 🚀 Quick Start - Running the Application
+
+### Prerequisites
+- **SWI-Prolog** 8.4+ ([Download](https://www.swi-prolog.org/download/stable))
+- **.NET 8.0+**
+- **Node.js 18+**
+
+### Start All Services
+
+**1. Backend C# API (Ports 5000/5001):**
+```powershell
+cd C:\LEI-SEM5-PI-2025-26-3DF-04
+dotnet run
+```
+
+**2. Prolog Scheduling Server (Port 8080):**
+```powershell
+cd C:\LEI-SEM5-PI-2025-26-3DF-04\PlanningScheduling\prolog-server
+node src/server.js
+```
+
+**3. Frontend React (Port 3000):**
+```powershell
+cd C:\LEI-SEM5-PI-2025-26-3DF-04\spa
+npm run dev
+```
+
+Access the application at: `http://localhost:3000`
 
 ---
 
@@ -15,130 +45,86 @@ This module implements scheduling algorithms for vessel unloading/loading operat
 PlanningScheduling/
 │
 ├── prolog/                          # Core Prolog algorithms
-│   └── vessel_scheduling.pl        # Main scheduling logic (US 3.4.2, 3.4.3, 3.4.4)
+│   └── vessel_scheduling.pl        # Main scheduling logic
 │
-├── tests/                           # Test scripts
-│   ├── test_complexity.pl          # Complexity study (US 3.4.3)
-│   └── test_heuristics.pl          # Heuristics comparison (US 3.4.4)
+├── prolog-server/                   # Node.js HTTP server
+│   ├── src/
+│   │   ├── server.js               # Express server
+│   │   ├── routes/                 # API routes
+│   │   ├── services/               # Prolog executor
+│   │   └── middleware/             # Validators
+│   └── config/                     # Configuration
 │
-├── datasets/                        # Test datasets
-│   └── (To be populated with vessel configurations)
+├── api/                            # C# REST API integration
+│   ├── Controllers/SchedulingController.cs
+│   └── Services/PrologBridge.cs
 │
-├── results/                         # Experimental results
-│   ├── graphs/                     # Charts and visualizations
-│   └── (CSV files will be generated here)
+├── tests/                          # Test scripts
+│   ├── test_complexity.pl
+│   └── test_heuristics.pl
 │
-└── api/                            # REST API (US 3.4.1)
-    └── (To be implemented in C#)
+├── datasets/                       # Test datasets
+└── results/                        # Experimental results
 ```
 
 ---
 
-## 🚀 Requirements
+## 🎯 Testing Algorithms Directly in Prolog
 
-- **SWI-Prolog** 8.4+ ([Download](https://www.swi-prolog.org/download/stable))
-- **.NET 8.0+** (for REST API integration)
-- **Node.js 18+** (optional, for frontend)
-
----
-
-## 🔧 Installation
-
-### 1. Install SWI-Prolog
-
-**Windows:**
+### Open SWI-Prolog:
 ```powershell
-winget install SWI-Prolog.SWI-Prolog
-```
-
-**Linux:**
-```bash
-sudo apt install swi-prolog
-```
-
-**macOS:**
-```bash
-brew install swi-prolog
-```
-
-### 2. Verify Installation
-```powershell
-swipl --version
-```
-
----
-
-## 🎯 Usage Guide
-
-### **US 3.4.2 - Optimal Scheduling Algorithm**
-
-```prolog
-% Open SWI-Prolog
+cd C:\LEI-SEM5-PI-2025-26-3DF-04\PlanningScheduling
 swipl
+```
 
-% Load the main file
+### Load the main file:
+```prolog
 ?- consult('prolog/vessel_scheduling.pl').
+```
 
-% Run optimal algorithm (generates all permutations)
+### Test Commands:
+
+**Optimal Algorithm (US 3.4.2):**
+```prolog
 ?- obtain_seq_shortest_delay(Seq, Delay).
 ```
 
-### **US 3.4.3 - Complexity Study**
-
+**Complexity Study (US 3.4.3):**
 ```prolog
-% Load the main file
-?- consult('prolog/vessel_scheduling.pl').
-
-% Run complexity study
 ?- complexity_study(Seq, Min, Max, Avg, Time).
 ```
 
-### **US 3.4.4 - Heuristics Comparison**
-
+**Compare All Heuristics (US 3.4.4):**
 ```prolog
-% Load the main file
-?- consult('prolog/vessel_scheduling.pl').
-
-% Compare all 6 heuristics
 ?- compare_all_heuristics.
-
-% Test individual heuristics:
-?- heuristic_eat(Seq, Delay, Time).      % Early Arrival Time
-?- heuristic_edt(Seq, Delay, Time).      % Early Departure Time
-?- heuristic_spt(Seq, Delay, Time).      % Shortest Processing Time
-?- heuristic_mst(Seq, Delay, Time).      % Minimum Slack Time
-?- heuristic_spt_improved(Seq, Delay, Time).  % SPT Improved
-?- heuristic_custom_weighted(Seq, Delay, Time). % Custom (EDT+SPT)
 ```
 
-### **Generate Random Datasets**
-
+**Generate Random Test Data:**
 ```prolog
-% Generate 30 random vessels
 ?- generate_random_vessels(30).
-
-% Then run any algorithm
 ?- compare_all_heuristics.
 ```
 
 ---
 
-## 📊 Experimental Tests
+## 🌐 REST API Endpoints
 
-### **Test Complexity with Multiple Sizes**
+The C# backend provides these endpoints:
 
-```prolog
-?- consult('tests/test_complexity.pl').
-?- test_all_sizes.  % Tests sizes 5-11
-?- export_results_csv.  % Export to CSV
+```
+POST   /api/scheduling/optimal           - Run optimal algorithm
+POST   /api/scheduling/heuristic/{name}  - Run specific heuristic
+POST   /api/scheduling/compare           - Compare all heuristics
+GET    /api/scheduling/sample-data       - Get sample vessel data
 ```
 
-### **Test Heuristics Quality**
-
-```prolog
-?- consult('tests/test_heuristics.pl').
-?- test_heuristics_study.  % Tests 10 random datasets
-```
+**Supported Heuristic Names:**
+- `eat` - Early Arrival Time
+- `edt` - Early Departure Time
+- `spt` - Shortest Processing Time
+- `mst` - Minimum Slack Time
+- `spt_improved` - SPT Improved
+- `custom` - Custom Weighted
 
 ---
 
@@ -179,51 +165,18 @@ swipl
 
 ---
 
-## 🌐 REST API Integration (US 3.4.1)
+## 📝 Implementation Status
 
-### **Endpoints to Implement (C# Controller)**
-
-```csharp
-POST /api/scheduling/optimal
-POST /api/scheduling/heuristic/{name}
-GET /api/scheduling/compare
-```
-
----
-
-## 📝 To-Do List
-
-### **Implementation Checklist**
-
-- [x] US 3.4.1 - REST API (C# Controller + PrologBridge)
-- [x] US 3.4.2 - Optimal algorithm
-- [x] US 3.4.3 - Complexity study
-- [x] US 3.4.4 - Heuristics (6 algorithms)
-- [x] Frontend (SPA) - Scheduling Page
-- [ ] US 3.4.5 - Multi-crane scheduling
-- [ ] Technical Report (PDF)
+- ✅ US 3.4.1 - REST API (C# Controller + Node.js Bridge)
+- ✅ US 3.4.2 - Optimal algorithm
+- ✅ US 3.4.3 - Complexity study
+- ✅ US 3.4.4 - Heuristics (6 algorithms)
+- ✅ Frontend - Scheduling Page with visualization
+- ✅ Full-stack integration (React → C# → Node.js → Prolog)
 
 ---
 
-## 🧪 Running Tests
+## 👥 Team
 
-```powershell
-# Navigate to PlanningScheduling directory
-cd PlanningScheduling
-
-# Run SWI-Prolog with test file
-swipl -s tests/test_complexity.pl -g "test_all_sizes" -t halt
-
-# Or interactive mode
-swipl
-?- consult('tests/test_complexity.pl').
-?- test_all_sizes.
-```
-
----
-
-## 👥 Team Contact
-
-For questions about this module, contact the team at:
-- **Repository:** Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DF-04
-- **Branch:** main
+**Repository:** Departamento-de-Engenharia-Informatica/LEI-SEM5-PI-2025-26-3DF-04  
+**Branch:** main
