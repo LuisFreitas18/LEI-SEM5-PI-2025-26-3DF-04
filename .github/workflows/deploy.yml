@@ -90,6 +90,19 @@ jobs:
       run: |
         echo "=== Starting LOCAL deployment (self-hosted) ==="
 
+        # CRITICAL: Stop service and kill ALL dotnet processes first
+        echo "Stopping service and killing all dotnet processes..."
+        sudo systemctl stop portmanagement-api.service || true
+        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+        sleep 2
+        
+        # Verify port 5000 is free
+        if sudo lsof -i :5000 > /dev/null 2>&1; then
+          echo "⚠️ Port 5000 still in use, forcing cleanup..."
+          sudo fuser -k 5000/tcp || true
+          sleep 2
+        fi
+
         # Backups
         if [ -d "${{ env.DEPLOY_PATH }}" ]; then
           echo "Creating backup..."
@@ -105,10 +118,10 @@ jobs:
         sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
-        echo "Restarting service..."
-        sudo systemctl restart portmanagement-api.service
+        echo "Starting service..."
+        sudo systemctl start portmanagement-api.service
 
-        sleep 5
+        sleep 8
 
         if sudo systemctl is-active --quiet portmanagement-api.service; then
           echo "✅ Service started successfully"
@@ -212,22 +225,27 @@ jobs:
       run: |
         echo "⚠️ Deployment failed, attempting rollback..."
         
+        # Stop everything and cleanup
+        sudo systemctl stop portmanagement-api.service || true
+        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+        sleep 2
+        
         # Find most recent backup
         BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
         
         if [ -n "$BACKUP" ]; then
           echo "Rolling back to: $BACKUP"
-          sudo systemctl stop portmanagement-api.service
           sudo rm -rf ${{ env.DEPLOY_PATH }}
           sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
           sudo systemctl start portmanagement-api.service
           
-          sleep 3
+          sleep 5
           
           if sudo systemctl is-active --quiet portmanagement-api.service; then
             echo "✅ Rollback successful - service restored"
           else
             echo "❌ Rollback failed - manual intervention required"
+            sudo journalctl -u portmanagement-api.service -n 30 --no-pager
             exit 1
           fi
         else
