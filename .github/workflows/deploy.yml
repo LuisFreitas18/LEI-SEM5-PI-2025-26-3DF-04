@@ -53,9 +53,19 @@ jobs:
         path: ./TestResults/*.trx
         retention-days: 30
 
+    - name: Install EF Core tools
+      run: |
+        echo "=== Installing Entity Framework Core CLI tools ==="
+        dotnet tool install --global dotnet-ef --version 8.0.11 || dotnet tool update --global dotnet-ef --version 8.0.11
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        dotnet ef --version
+        
     - name: Apply database migrations
       run: |
         echo "=== Applying Database Migrations ==="
+        
+        # Ensure dotnet-ef is in PATH
+        export PATH="$PATH:$HOME/.dotnet/tools"
         
         # As migrations são aplicadas ANTES do publish
         # porque precisamos do .csproj
