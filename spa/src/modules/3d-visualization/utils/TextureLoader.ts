@@ -25,7 +25,7 @@ class TextureManager {
     // Load texture
     const texture = this.textureLoader.load(
       path,
-      (texture) => {
+      () => {
         console.log(`✅ Texture loaded: ${path}`);
       },
       undefined,
