@@ -178,10 +178,8 @@ jobs:
         sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
-        # Remove the no-restart override and reload
-        echo "Re-enabling auto-restart..."
-        sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
-        sudo systemctl daemon-reload
+        # DO NOT re-enable auto-restart yet - keep it disabled until after verification!
+        # (Override will be removed AFTER we verify port is free)
 
         # CRITICAL: Final verification before start
         echo "Final port verification before starting service..."
@@ -219,8 +217,10 @@ jobs:
         
         echo "✅ Port 5000 is guaranteed free"
 
-        # Start service
-        echo "Starting service..."
+        # NOW re-enable auto-restart and start service
+        echo "Re-enabling auto-restart and starting service..."
+        sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        sudo systemctl daemon-reload
         sudo systemctl start portmanagement-api.service
 
         # Wait longer for bootstrap to complete (can take 10+ seconds)
