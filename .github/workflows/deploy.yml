@@ -89,6 +89,24 @@ jobs:
     - name: Deploy locally (self-hosted)
       run: |
         echo "=== Starting LOCAL deployment (self-hosted) ==="
+        
+        # PRE-DEPLOYMENT CLEANUP: Kill any zombie processes from previous failed deployments
+        echo "Pre-deployment cleanup: checking for zombie processes..."
+        if ps aux | grep -v grep | grep "dotnet.*DDDNetCore"; then
+          echo "⚠️ Found zombie dotnet processes from previous deployment!"
+          ps aux | grep -v grep | grep dotnet
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 3
+        fi
+        
+        # Kill anything on port 5000
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "⚠️ Port 5000 occupied by zombie process!"
+          sudo lsof -i :5000
+          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sleep 2
+        fi
 
         # CRITICAL: Stop service completely - disable auto-restart during deployment
         echo "Stopping service and disabling auto-restart..."
@@ -136,6 +154,13 @@ jobs:
         echo "Extra safety wait (5 seconds) for socket cleanup..."
         sleep 5
         
+        # Check for lingering sockets in TIME_WAIT or CLOSE_WAIT
+        echo "Checking for lingering TCP connections on port 5000..."
+        if sudo netstat -an | grep :5000 | grep -E 'TIME_WAIT|CLOSE_WAIT'; then
+          echo "⚠️ Found lingering connections, waiting 10 more seconds..."
+          sleep 10
+        fi
+        
         echo "✅ All processes cleaned up, port 5000 is free"
 
         # Backups
@@ -157,6 +182,32 @@ jobs:
         echo "Re-enabling auto-restart..."
         sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
         sudo systemctl daemon-reload
+
+        # CRITICAL: Final verification before start
+        echo "Final port verification before starting service..."
+        for i in {1..3}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "⚠️ WARNING: Port 5000 occupied right before start! Killing..."
+            sudo lsof -i :5000
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 2
+          fi
+        done
+        
+        # Check for zombie dotnet processes
+        if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
+          echo "⚠️ WARNING: Zombie dotnet processes detected! Killing..."
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sleep 2
+        fi
+        
+        # Verify one more time
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "❌ CRITICAL: Cannot free port 5000!"
+          sudo lsof -i :5000
+          sudo netstat -tulpn | grep :5000
+          exit 1
+        fi
 
         # Start service
         echo "Starting service..."
