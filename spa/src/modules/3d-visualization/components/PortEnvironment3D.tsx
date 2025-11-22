@@ -9,6 +9,7 @@ import ThreeScene from './ThreeScene';
 import TimeSlider from './TimeSlider';
 import { TimeProvider } from '../contexts/TimeContext';
 import { SceneObjectFactory } from './SceneObjectFactory';
+import { audioManager } from '../utils/AudioManager';
 import {
   createGridHelper,
   createAxesHelper,
@@ -18,6 +19,7 @@ interface PortEnvironment3DProps {
   showGrid?: boolean;
   showAxes?: boolean;
   showTimeSlider?: boolean;
+  enableBackgroundMusic?: boolean;
   className?: string;
 }
 
@@ -28,10 +30,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   showGrid = false, // Grid desativada por padrão
   showAxes = false,
   showTimeSlider = true,
+  enableBackgroundMusic = false,
   className = '',
 }) => {
   const [sceneInfo, setSceneInfo] = useState<string>('Initializing 3D environment...');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
 
@@ -71,6 +75,10 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     setIsRefreshing(true);
     setSceneInfo('🔄 Refreshing all scene data...');
     
+    // Pause audio during refresh
+    audioManager.pauseForRefresh();
+    setIsMusicPlaying(false);
+    
     try {
       // Use direct scene factory refresh or fallback to scene refresh
       if (sceneObjectFactoryRef.current) {
@@ -82,6 +90,38 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
       setSceneInfo('❌ Failed to refresh scene data');
     } finally {
       setIsRefreshing(false);
+      
+      // Resume audio after refresh if it was playing
+      setTimeout(() => {
+        audioManager.resumeAfterRefresh();
+        const status = audioManager.getStatus();
+        setIsMusicPlaying(!status.isMuted && status.isPlaying);
+      }, 1000);
+    }
+  };
+
+  const handleToggleMusic = () => {
+    try {
+      const wasPlaying = audioManager.isPlaying();
+      audioManager.toggleBackgroundMusic();
+      
+      // Get actual state after toggle
+      const status = audioManager.getStatus();
+      setIsMusicPlaying(!status.isMuted && status.isPlaying);
+      
+      if (!wasPlaying) {
+        setSceneInfo('🎵 Background ambience started');
+      } else {
+        setSceneInfo('🔇 Background ambience stopped');
+      }
+      
+      // Reset info message after 2 seconds
+      setTimeout(() => {
+        setSceneInfo('Port Environment: Dynamic vessel management active');
+      }, 2000);
+    } catch (error) {
+      console.error('❌ Failed to toggle ambience:', error);
+      setSceneInfo('❌ Ambience toggle failed');
     }
   };
 
@@ -99,7 +139,7 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
           }} 
         />
         
-        {/* Time Slider */}
+        {/* Control Panel */}
         {showTimeSlider && (
           <div
             style={{
@@ -113,6 +153,36 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             }}
           >
             <TimeSlider />
+            
+            {/* Music Toggle Button */}
+            <button
+              onClick={handleToggleMusic}
+              style={{
+                padding: '8px 16px',
+                backgroundColor: isMusicPlaying ? '#28a745' : '#6c757d',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 'bold',
+                transition: 'background-color 0.3s',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor = isMusicPlaying ? '#218838' : '#5a6268';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = isMusicPlaying ? '#28a745' : '#6c757d';
+              }}
+              title={isMusicPlaying ? 'Stop background ambience' : 'Play background ambience'}
+            >
+              {isMusicPlaying ? '🔊' : '🔇'} {isMusicPlaying ? 'Background ambience ON' : 'Background ambience OFF'}
+            </button>
+
+            {/* Refresh Data Button */}
             <button
               onClick={handleRefreshData}
               disabled={isRefreshing}
