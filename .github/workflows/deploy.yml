@@ -95,8 +95,8 @@ jobs:
         if ps aux | grep -v grep | grep "dotnet.*DDDNetCore"; then
           echo "⚠️ Found zombie dotnet processes from previous deployment!"
           ps aux | grep -v grep | grep dotnet
-          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-          sudo pkill -9 dotnet || true
+          sudo fuser -k 5000/tcp 2>/dev/null || true
+          sudo pkill -9 -x dotnet || true
           sleep 3
         fi
         
@@ -111,6 +111,8 @@ jobs:
         # CRITICAL: Stop service completely - disable auto-restart during deployment
         echo "Stopping service and disabling auto-restart..."
         sudo systemctl stop portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
+        sudo systemctl mask portmanagement-api.service || true
         
         # Create override directory if it doesn't exist
         sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
@@ -138,7 +140,7 @@ jobs:
         # Kill all dotnet processes multiple times to ensure cleanup
         echo "Killing all dotnet processes..."
         for i in {1..5}; do
-          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 -x dotnet || true
           sudo pkill -9 dotnet || true
           sleep 1
         done
@@ -211,7 +213,7 @@ jobs:
         if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
           echo "⚠️ WARNING: Zombie dotnet processes detected! Killing..."
           ps aux | grep -v grep | grep dotnet | grep DDDNetCore
-          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 -x dotnet || true
           sudo pkill -9 dotnet || true
           sleep 3
         fi
@@ -236,6 +238,8 @@ jobs:
         echo "Re-enabling auto-restart and starting service..."
         sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
         sudo systemctl daemon-reload
+        sudo systemctl unmask portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
         sudo systemctl start portmanagement-api.service
 
         # Wait longer for bootstrap to complete (can take 10+ seconds)
@@ -351,11 +355,13 @@ jobs:
         
         # Aggressive cleanup
         sudo systemctl stop portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
+        sudo systemctl mask portmanagement-api.service || true
         sleep 3
         
         # Kill all dotnet processes aggressively
         for i in {1..5}; do
-          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 -x dotnet || true
           sudo pkill -9 dotnet || true
           sleep 1
         done
@@ -393,6 +399,8 @@ jobs:
           # NOW re-enable auto-restart and start (atomic operation)
           sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
           sudo systemctl daemon-reload
+          sudo systemctl unmask portmanagement-api.service || true
+          sudo systemctl reset-failed portmanagement-api.service || true
           sudo systemctl start portmanagement-api.service
           
           sleep 5
