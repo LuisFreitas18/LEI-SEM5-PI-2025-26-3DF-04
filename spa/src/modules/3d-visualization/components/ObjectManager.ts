@@ -16,9 +16,14 @@ export class ObjectManager {
    * Adds an object to the scene and the manager
    */
   addObject(object: Port3DObject): void {
+    // Avoid duplicate meshes when re-adding an object with the same id
+    if (this.objects.has(object.id)) {
+      this.removeObject(object.id);
+    }
+
     this.objects.set(object.id, object);
     this.scene.add(object.mesh);
-    console.log(`✅ Object added: ${object.id} (${object.type})`);
+    console.log(`�o. Object added: ${object.id} (${object.type})`);
   }
 
   /**
@@ -29,7 +34,7 @@ export class ObjectManager {
     if (object) {
       this.scene.remove(object.mesh);
       
-      // Cleanup da memória
+      // Cleanup da memoria
       if (object.mesh instanceof THREE.Mesh) {
         object.mesh.geometry?.dispose();
         if (Array.isArray(object.mesh.material)) {
@@ -40,10 +45,10 @@ export class ObjectManager {
       }
       
       this.objects.delete(id);
-      console.log(`🗑️ Object removed: ${id}`);
+      console.log(`�Y-'��? Object removed: ${id}`);
       return true;
     }
-    console.warn(`⚠️ Object not found: ${id}`);
+    console.warn(`�s���? Object not found: ${id}`);
     return false;
   }
 
@@ -75,7 +80,7 @@ export class ObjectManager {
     const object = this.objects.get(id);
     if (object) {
       object.mesh.position.set(position.x, position.y, position.z);
-      console.log(`📍 Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
+      console.log(`�Y"? Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
       return true;
     }
     return false;
@@ -88,7 +93,7 @@ export class ObjectManager {
     const object = this.objects.get(id);
     if (object) {
       object.mesh.scale.set(scale.x, scale.y, scale.z);
-      console.log(`📏 Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
+      console.log(`�Y"? Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
       return true;
     }
     return false;
@@ -112,7 +117,7 @@ export class ObjectManager {
           child.material = newMaterial;
         }
       });
-      console.log(`🎨 Color updated for ${id}: 0x${color.toString(16)}`);
+      console.log(`�YZ� Color updated for ${id}: 0x${color.toString(16)}`);
       return true;
     }
     return false;
@@ -126,6 +131,6 @@ export class ObjectManager {
       this.scene.remove(object.mesh);
     });
     this.objects.clear();
-    console.log('🧹 All objects disposed');
+    console.log('�Y�� All objects disposed');
   }
 }
