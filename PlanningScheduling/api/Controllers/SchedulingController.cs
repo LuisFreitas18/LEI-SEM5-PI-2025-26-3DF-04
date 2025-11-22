@@ -269,9 +269,12 @@ namespace PortManagement.PlanningScheduling.Controllers
                         UnloadingTime = unloadingTime,
                         LoadingTime = loadingTime,
                         TotalContainers = v.TotalContainers,
-                        RequiredCranes = v.RequiredCranes,
+                        RequiredCranes = v.Resources?.Count(r => r.Type?.ToString().Contains("Crane") == true) ?? 0,
                         ETA = v.ETA,
-                        ETD = v.ETD
+                        ETD = v.ETD,
+                        Dock = v.Dock?.DockName ?? "-",
+                        StaffMember = v.StaffMembers?.FirstOrDefault()?.ShortName?.Value ?? "-",
+                        StorageArea = v.Resources?.FirstOrDefault()?.AssignedDock?.DockName ?? "-"
                     };
                 }).ToList();
 
@@ -301,13 +304,13 @@ namespace PortManagement.PlanningScheduling.Controllers
             // vb: 23 Nov 17h -> 24 Nov 20h (17h arrival, 44h departure = 16h duration + 11h delay)
             // vd: 23 Nov 21h -> 24 Nov 10h (21h arrival, 34h departure = 8h duration + 5h delay)
             // ve: 24 Nov 6h -> 25 Nov 16h (30h arrival, 64h departure = 12h duration + 22h delay)
-            var sampleVessels = new List<VesselSchedulingDto>
+            var sampleVessels = new List<Models.VesselSchedulingDto>
             {
-                new VesselSchedulingDto { VesselRef = "va", ArrivalTime = 0, DepartureTime = 57, UnloadingTime = 10, LoadingTime = 16 },
-                new VesselSchedulingDto { VesselRef = "vb", ArrivalTime = 17, DepartureTime = 44, UnloadingTime = 9, LoadingTime = 7 },
-                new VesselSchedulingDto { VesselRef = "vc", ArrivalTime = 2, DepartureTime = 34, UnloadingTime = 5, LoadingTime = 12 },
-                new VesselSchedulingDto { VesselRef = "vd", ArrivalTime = 21, DepartureTime = 34, UnloadingTime = 0, LoadingTime = 8 },
-                new VesselSchedulingDto { VesselRef = "ve", ArrivalTime = 30, DepartureTime = 64, UnloadingTime = 12, LoadingTime = 0 }
+                new Models.VesselSchedulingDto { VesselRef = "va", ArrivalTime = 0, DepartureTime = 57, UnloadingTime = 10, LoadingTime = 16, TotalContainers = 26, RequiredCranes = 2, StorageArea = "Sample Area A", StaffMember = "Sample Staff 1", Dock = "Sample Dock 1" },
+                new Models.VesselSchedulingDto { VesselRef = "vb", ArrivalTime = 17, DepartureTime = 44, UnloadingTime = 9, LoadingTime = 7, TotalContainers = 16, RequiredCranes = 2, StorageArea = "Sample Area B", StaffMember = "Sample Staff 2", Dock = "Sample Dock 2" },
+                new Models.VesselSchedulingDto { VesselRef = "vc", ArrivalTime = 2, DepartureTime = 34, UnloadingTime = 5, LoadingTime = 12, TotalContainers = 17, RequiredCranes = 2, StorageArea = "Sample Area C", StaffMember = "Sample Staff 3", Dock = "Sample Dock 1" },
+                new Models.VesselSchedulingDto { VesselRef = "vd", ArrivalTime = 21, DepartureTime = 34, UnloadingTime = 0, LoadingTime = 8, TotalContainers = 8, RequiredCranes = 1, StorageArea = "Sample Area A", StaffMember = "Sample Staff 1", Dock = "Sample Dock 3" },
+                new Models.VesselSchedulingDto { VesselRef = "ve", ArrivalTime = 30, DepartureTime = 64, UnloadingTime = 12, LoadingTime = 0, TotalContainers = 12, RequiredCranes = 1, StorageArea = "Sample Area B", StaffMember = "Sample Staff 2", Dock = "Sample Dock 2" }
             };
 
             return Ok(new 

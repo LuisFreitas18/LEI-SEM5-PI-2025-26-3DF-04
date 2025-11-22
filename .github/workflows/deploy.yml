@@ -12,6 +12,12 @@ env:
   BUILD_CONFIG: Release
   SOLUTION_FILE: LEI-SEM5-PI-2025-26-3DF-04.sln
   DEPLOY_PATH: /var/www/portmanagement
+  # Frontend build-time env (for Auth0 and API on the VM)
+  VITE_AUTH0_DOMAIN: dev-u13rfe31lcdkg5xx.us.auth0.com
+  VITE_AUTH0_CLIENT_ID: Gy1oOkzIbXwhBB1iAlBts6Gwr918s6eS
+  VITE_AUTH0_AUDIENCE: https://port-management-api
+  VITE_AUTH0_REDIRECT_URI: http://10.9.10.33
+  VITE_API_BASE_URL: http://10.9.10.33:5000
 
 jobs:
   build-test-deploy:
