@@ -5,7 +5,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortManagement.Domain.Shared;
+using PortManagement.Domain.Vessels.VesselVisits;
+using PortManagement.Domain.Vessels.VesselVisits.Cargo;
 using PortManagement.PlanningScheduling.Services;
+using Models = PortManagement.PlanningScheduling.Models;
 
 namespace PortManagement.PlanningScheduling.Controllers
 {
@@ -20,10 +23,12 @@ namespace PortManagement.PlanningScheduling.Controllers
     public class SchedulingController : ControllerBase
     {
         private readonly PrologBridge _prologBridge;
+        private readonly VesselVisitService _vesselVisitService;
 
-        public SchedulingController(PrologBridge prologBridge)
+        public SchedulingController(PrologBridge prologBridge, VesselVisitService vesselVisitService)
         {
             _prologBridge = prologBridge;
+            _vesselVisitService = vesselVisitService;
         }
 
         /// <summary>
@@ -154,34 +159,41 @@ namespace PortManagement.PlanningScheduling.Controllers
                     return BadRequest(new { error = "Vessels list cannot be empty" });
                 }
 
-                // Run all 6 heuristic algorithms in parallel (matching frontend HeuristicName type)
-                var heuristics = new[] { "eat", "edt", "spt", "mst", "spt_improved", "custom" };
-                var tasks = heuristics.Select(name => 
-                    _prologBridge.RunHeuristicSchedulingAsync(request.Vessels, name)
-                ).ToArray();
+                // Call Prolog compare endpoint directly
+                var comparisonResult = await _prologBridge.CompareAllHeuristicsAsync(request.Vessels);
 
-                await Task.WhenAll(tasks);
+                if (!comparisonResult.Success)
+                {
+                    return StatusCode(500, new { error = "Failed to compare heuristics" });
+                }
 
-                // Transform results to match frontend HeuristicsComparisonResult interface
+                // Transform results to match frontend interface
                 var results = new List<object>();
                 double bestDelay = double.MaxValue;
                 string bestHeuristic = "";
 
-                for (int i = 0; i < heuristics.Length; i++)
+                foreach (var result in comparisonResult.Results)
                 {
-                    var result = tasks[i].Result;
+                    var schedule = result.Assignments.Select(a => new ScheduleTriplet
+                    {
+                        VesselRef = a.VesselId,
+                        StartUnloadingTime = a.StartTime,
+                        EndLoadingTime = a.EndTime,
+                        Delay = a.Delay
+                    }).ToList();
+
                     results.Add(new
                     {
-                        name = heuristics[i],
-                        delay = result.TotalDelay,
-                        time = result.ComputationTime,
-                        schedule = result.Schedule
+                        name = result.Name,
+                        delay = result.Delay,
+                        time = result.Time / 1000.0, // Convert ms to seconds
+                        schedule = schedule
                     });
 
-                    if (result.TotalDelay < bestDelay)
+                    if (result.Delay < bestDelay)
                     {
-                        bestDelay = result.TotalDelay;
-                        bestHeuristic = heuristics[i];
+                        bestDelay = result.Delay;
+                        bestHeuristic = result.Name;
                     }
                 }
 
@@ -190,6 +202,68 @@ namespace PortManagement.PlanningScheduling.Controllers
                     results = results,
                     bestHeuristic = bestHeuristic,
                     bestDelay = bestDelay
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// GET /api/scheduling/pending-vessels
+        /// Get pending vessel visits from database for scheduling
+        /// </summary>
+        [HttpGet("pending-vessels")]
+        [AllowAnonymous]
+        public async Task<ActionResult<object>> GetPendingVessels()
+        {
+            try
+            {
+                // Get all approved vessel visits that are not yet completed
+                var allVesselVisits = await _vesselVisitService.GetAllAsync();
+                var pendingVisits = allVesselVisits
+                    .Where(v => v.VisitStatus == VisitStatusEnum.Approved || 
+                                v.VisitStatus == VisitStatusEnum.InProgress)
+                    .ToList();
+
+                if (!pendingVisits.Any())
+                {
+                    return Ok(new
+                    {
+                        message = "No pending vessel visits found for scheduling",
+                        vessels = new List<VesselSchedulingDto>()
+                    });
+                }
+
+                // Find the earliest ETA to use as base time (hour 0)
+                var baseDateTime = pendingVisits.Min(v => v.ETA);
+                
+                // Convert VesselVisitDto to VesselSchedulingDto
+                var schedulingVessels = pendingVisits.Select(v =>
+                {
+                    // Calculate operation times from cargo manifests
+                    int unloadingTime = CalculateUnloadingTime(v.CargoManifestUnloading);
+                    int loadingTime = CalculateLoadingTime(v.CargoManifestLoading);
+                    
+                    return new Models.VesselSchedulingDto
+                    {
+                        VesselRef = v.Vessel?.IMONumber ?? v.VisitId,
+                        ArrivalTime = ConvertDateTimeToHoursSinceBase(v.ETA, baseDateTime),
+                        DepartureTime = ConvertDateTimeToHoursSinceBase(v.ETD, baseDateTime),
+                        UnloadingTime = unloadingTime,
+                        LoadingTime = loadingTime,
+                        TotalContainers = v.TotalContainers,
+                        RequiredCranes = v.RequiredCranes,
+                        ETA = v.ETA,
+                        ETD = v.ETD
+                    };
+                }).ToList();
+
+                return Ok(new
+                {
+                    description = $"Pending vessel visits from database ({pendingVisits.Count} vessels)",
+                    vessels = schedulingVessels
                 });
             }
             catch (Exception ex)
@@ -226,6 +300,40 @@ namespace PortManagement.PlanningScheduling.Controllers
                     compare = "POST /api/scheduling/compare"
                 }
             });
+        }
+
+        /// <summary>
+        /// Helper method to convert DateTime to hours since a base DateTime
+        /// </summary>
+        private int ConvertDateTimeToHoursSinceBase(DateTime dateTime, DateTime baseDateTime)
+        {
+            // Calculate the difference in hours from the base date/time
+            var timeSpan = dateTime - baseDateTime;
+            return (int)Math.Round(timeSpan.TotalHours);
+        }
+
+        /// <summary>
+        /// Calculate unloading time based on cargo manifest
+        /// </summary>
+        private int CalculateUnloadingTime(CargoManifest manifest)
+        {
+            if (manifest == null || manifest.ContainerISO == null)
+                return 0;
+
+            // Estimate 1 hour per container (can be refined based on container type)
+            return manifest.ContainerISO.Count;
+        }
+
+        /// <summary>
+        /// Calculate loading time based on cargo manifest
+        /// </summary>
+        private int CalculateLoadingTime(CargoManifest manifest)
+        {
+            if (manifest == null || manifest.ContainerISO == null)
+                return 0;
+
+            // Estimate 1 hour per container (can be refined based on container type)
+            return manifest.ContainerISO.Count;
         }
     }
 }

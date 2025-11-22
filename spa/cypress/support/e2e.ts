@@ -3,6 +3,7 @@
 // ***********************************************************
 
 import './commands';
+import './prepareAuth';
 
 // Prevent TypeScript errors for custom commands
 declare global {

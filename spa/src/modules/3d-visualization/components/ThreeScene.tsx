@@ -297,8 +297,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       }
 
       // Update sound effects based on scene objects
-      const storageAreas = objectManager.getObjectsByType(PortElementType.STORAGE_AREA);
-      audioManager.updateSoundEffects(vessels, storageAreas);
+      audioManager.updateSoundEffects(vessels);
 
       renderer.render(scene, camera);
     };

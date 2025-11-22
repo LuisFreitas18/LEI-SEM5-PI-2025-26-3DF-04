@@ -196,6 +196,32 @@ namespace PortManagement.PlanningScheduling.Services
             }
         }
 
+        public async Task<ComparisonResponseDto> CompareAllHeuristicsAsync(List<VesselSchedulingDto> vessels)
+        {
+            try
+            {
+                var request = ConvertToServerRequest(vessels);
+                var url = $"{_prologServerBaseUrl}/api/scheduling/compare";
+                Console.WriteLine($"[PrologBridge] Calling {url}");
+                
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = null,
+                    WriteIndented = true
+                };
+                
+                var response = await _httpClient.PostAsJsonAsync(url, request, jsonOptions);
+                response.EnsureSuccessStatusCode();
+                
+                var result = await response.Content.ReadFromJsonAsync<ComparisonResponseDto>();
+                return result;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Failed to compare heuristics: {ex.Message}", ex);
+            }
+        }
+
         // Kept for backward compatibility
         public SchedulingResult RunOptimalScheduling(List<VesselSchedulingDto> vessels)
         {
@@ -251,10 +277,43 @@ namespace PortManagement.PlanningScheduling.Services
 
     public class AssignmentDto
     {
+        [JsonPropertyName("vesselRef")]
         public string VesselId { get; set; }
+        
+        [JsonPropertyName("startUnloadingTime")]
         public int StartTime { get; set; }
+        
+        [JsonPropertyName("endLoadingTime")]
         public int EndTime { get; set; }
-        public int DesiredEnd { get; set; }
+        
+        [JsonPropertyName("delay")]
         public int Delay { get; set; }
+    }
+
+    public class ComparisonResponseDto
+    {
+        [JsonPropertyName("success")]
+        public bool Success { get; set; }
+        
+        [JsonPropertyName("results")]
+        public List<HeuristicComparisonResult> Results { get; set; }
+        
+        [JsonPropertyName("totalComputationTimeMs")]
+        public long TotalComputationTimeMs { get; set; }
+    }
+
+    public class HeuristicComparisonResult
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; }
+        
+        [JsonPropertyName("delay")]
+        public int Delay { get; set; }
+        
+        [JsonPropertyName("time")]
+        public long Time { get; set; }
+        
+        [JsonPropertyName("assignments")]
+        public List<AssignmentDto> Assignments { get; set; }
     }
 }

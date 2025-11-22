@@ -13,6 +13,10 @@ namespace PortManagement.PlanningScheduling.Models
         public int DepartureTime { get; set; }
         public int UnloadingTime { get; set; }
         public int LoadingTime { get; set; }
+        public int? TotalContainers { get; set; }
+        public int? RequiredCranes { get; set; }
+        public DateTime? ETA { get; set; }
+        public DateTime? ETD { get; set; }
     }
 
     /// <summary>

@@ -19,7 +19,6 @@ interface PortEnvironment3DProps {
   showGrid?: boolean;
   showAxes?: boolean;
   showTimeSlider?: boolean;
-  enableBackgroundMusic?: boolean;
   className?: string;
 }
 

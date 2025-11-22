@@ -49,6 +49,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false, // Disable sourcemap in production to save memory
+    minify: 'esbuild', // Faster and less memory-intensive than terser
+    chunkSizeWarningLimit: 1000,
   }
 })

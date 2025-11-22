@@ -11,6 +11,7 @@ import StaffMembersPage from '@/pages/StaffMembersPage';
 import ResourcesPage from '@/pages/ResourcesPage';
 import SchedulingPage from '@/pages/SchedulingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
+import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -134,6 +135,16 @@ const AppRoutes = () => {
               <PortVisualization3DPage />
             </RoleProtectedRoute>
           } 
+        />
+
+        {/* Public Resources - all authenticated roles (read), admins can upload/delete */}
+        <Route
+          path="public-resources"
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']}>
+              <PublicResourcesPage />
+            </RoleProtectedRoute>
+          }
         />
         
         {/* 404 Not Found */}

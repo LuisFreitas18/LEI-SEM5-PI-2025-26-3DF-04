@@ -1,0 +1,387 @@
+% ============================================================================
+% HTTP Server for Vessel Scheduling (Prolog Native)
+% ============================================================================
+% This server provides REST API endpoints to execute scheduling algorithms
+% Built with SWI-Prolog HTTP libraries
+% ============================================================================
+
+:- use_module(library(http/thread_httpd)).
+:- use_module(library(http/http_dispatch)).
+:- use_module(library(http/http_json)).
+:- use_module(library(http/http_cors)).
+:- use_module(library(http/http_parameters)).
+:- use_module(library(http/json)).
+:- use_module(library(http/json_convert)).
+
+% Load scheduling algorithms
+:- consult('vessel_scheduling.pl').
+
+% ============================================================================
+% Server Configuration
+% ============================================================================
+
+server_port(8080).
+server_host('localhost').
+
+% ============================================================================
+% HTTP Route Definitions
+% ============================================================================
+
+:- http_handler(root(.), handle_root, []).
+:- http_handler(root(health), handle_health, []).
+:- http_handler(root('api/scheduling/optimal'), handle_optimal, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/eat'), handle_heuristic_eat, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/edt'), handle_heuristic_edt, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/spt'), handle_heuristic_spt, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/mst'), handle_heuristic_mst, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/spt_improved'), handle_heuristic_spt_improved, [method(post)]).
+:- http_handler(root('api/scheduling/heuristic/custom'), handle_heuristic_custom, [method(post)]).
+:- http_handler(root('api/scheduling/compare'), handle_compare, [method(post)]).
+:- http_handler(root('api/scheduling/info'), handle_info, []).
+
+% ============================================================================
+% CORS Configuration
+% ============================================================================
+
+% Enable CORS for all endpoints
+:- set_setting(http:cors, [*]).
+
+% ============================================================================
+% Route Handlers
+% ============================================================================
+
+% Root endpoint
+handle_root(_Request) :-
+    reply_json_dict(_{
+        name: "Prolog Scheduling Server",
+        version: "1.0.0",
+        description: "Native Prolog HTTP server for vessel scheduling algorithms",
+        endpoints: _{
+            health: "/health",
+            info: "/api/scheduling/info",
+            optimal: "POST /api/scheduling/optimal",
+            heuristic: "POST /api/scheduling/heuristic/{name}",
+            compare: "POST /api/scheduling/compare"
+        }
+    }).
+
+% Health check endpoint
+handle_health(_Request) :-
+    get_time(Timestamp),
+    statistics(cputime, CPUTime),
+    reply_json_dict(_{
+        status: "healthy",
+        timestamp: Timestamp,
+        uptime: CPUTime,
+        prolog_version: "SWI-Prolog"
+    }).
+
+% Info endpoint
+handle_info(_Request) :-
+    reply_json_dict(_{
+        success: true,
+        algorithms: [
+            _{
+                name: "optimal",
+                description: "Branch and bound - finds globally optimal solution",
+                complexity: "Exponential O(n!)",
+                endpoint: "/api/scheduling/optimal"
+            },
+            _{
+                name: "eat",
+                description: "Early Arrival Time - greedy heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/eat"
+            },
+            _{
+                name: "edt",
+                description: "Early Departure Time - greedy heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/edt"
+            },
+            _{
+                name: "spt",
+                description: "Shortest Processing Time - greedy heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/spt"
+            },
+            _{
+                name: "mst",
+                description: "Minimum Slack Time - greedy heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/mst"
+            },
+            _{
+                name: "spt_improved",
+                description: "SPT Improved - enhanced greedy heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/spt_improved"
+            },
+            _{
+                name: "custom",
+                description: "Custom Weighted - weighted combination heuristic",
+                complexity: "O(n log n)",
+                endpoint: "/api/scheduling/heuristic/custom"
+            }
+        ]
+    }).
+
+% Optimal scheduling endpoint
+handle_optimal(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    get_time(StartTime),
+    
+    % Extract vessels list
+    Vessels = JsonIn.vessels,
+    
+    % Convert JSON vessels to Prolog format
+    json_vessels_to_prolog(Vessels, NaviosList),
+    
+    % Call optimal algorithm
+    (   optimal_with_assignments(NaviosList, Assignments, TotalDelay)
+    ->  get_time(EndTime),
+        TimeMs is (EndTime - StartTime) * 1000,
+        ComputationTime is max(1, round(TimeMs)),
+        assignments_to_dicts(Assignments, AssignmentDicts),
+        length(AssignmentDicts, NumVessels),
+        reply_json_dict(_{
+            success: true,
+            algorithm: "optimal",
+            result: _{
+                assignments: AssignmentDicts,
+                totalDelay: TotalDelay,
+                vesselsScheduled: NumVessels
+            },
+            computationTimeMs: ComputationTime
+        })
+    ;   reply_json_dict(_{
+            success: false,
+            error: "Failed to compute optimal schedule"
+        }, [status(500)])
+    ).
+
+% Heuristic scheduling endpoints
+handle_heuristic_eat(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'eat').
+
+handle_heuristic_edt(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'edt').
+
+handle_heuristic_spt(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'spt').
+
+handle_heuristic_mst(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'mst').
+
+handle_heuristic_spt_improved(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'spt_improved').
+
+handle_heuristic_custom(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    execute_heuristic(JsonIn, 'custom').
+
+% Compare all heuristics endpoint
+handle_compare(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    get_time(StartTime),
+    
+    Vessels = JsonIn.vessels,
+    json_vessels_to_prolog(Vessels, NaviosList),
+    
+    % Execute all heuristics
+    Heuristics = ['eat', 'edt', 'spt', 'mst', 'spt_improved', 'custom'],
+    findall(
+        HName-Result,
+        (
+            member(HName, Heuristics),
+            execute_heuristic_internal(NaviosList, HName, Result)
+        ),
+        Results
+    ),
+    
+    get_time(EndTime),
+    TotalTime is round((EndTime - StartTime) * 1000),
+    
+    % Convert results to dict
+    results_to_dict(Results, ResultsDict),
+    
+    reply_json_dict(_{
+        success: true,
+        results: ResultsDict,
+        totalComputationTimeMs: TotalTime
+    }).
+
+% ============================================================================
+% Helper Predicates
+% ============================================================================
+
+% Execute heuristic with JSON input
+execute_heuristic(JsonIn, HeuristicName) :-
+    get_time(StartTime),
+    Vessels = JsonIn.vessels,
+    json_vessels_to_prolog(Vessels, NaviosList),
+    
+    (   execute_heuristic_internal(NaviosList, HeuristicName, Result)
+    ->  get_time(EndTime),
+        TimeMs is (EndTime - StartTime) * 1000,
+        ComputationTime is max(1, round(TimeMs)),
+        reply_json_dict(_{
+            success: true,
+            algorithm: HeuristicName,
+            result: Result,
+            computationTimeMs: ComputationTime
+        })
+    ;   reply_json_dict(_{
+            success: false,
+            error: "Failed to compute heuristic schedule"
+        }, [status(500)])
+    ).
+
+% Execute heuristic algorithm
+execute_heuristic_internal(NaviosList, 'eat', Result) :-
+    get_time(Ti),
+    heuristic_eat_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+execute_heuristic_internal(NaviosList, 'edt', Result) :-
+    get_time(Ti),
+    heuristic_edt_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+execute_heuristic_internal(NaviosList, 'spt', Result) :-
+    get_time(Ti),
+    heuristic_spt_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+execute_heuristic_internal(NaviosList, 'mst', Result) :-
+    get_time(Ti),
+    heuristic_minslack_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+execute_heuristic_internal(NaviosList, 'spt_improved', Result) :-
+    get_time(Ti),
+    heuristic_spt_improved_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+execute_heuristic_internal(NaviosList, 'custom', Result) :-
+    get_time(Ti),
+    heuristic_custom_weighted_with_assignments(NaviosList, Assignments, TotalDelay),
+    get_time(Tf),
+    TimeMs is (Tf - Ti) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+
+% Convert JSON vessels to Prolog navio/4 terms
+json_vessels_to_prolog([], []).
+json_vessels_to_prolog([Vessel|Rest], [navio(VesselId, Arrival, Unload, Load)|RestNavios]) :-
+    VesselId = Vessel.vesselId,
+    ArrivalTime = Vessel.arrivalTime,
+    OperationDuration = Vessel.operationDurationHours,
+    
+    % Convert ISO 8601 to hours since midnight
+    iso8601_to_hours(ArrivalTime, Arrival),
+    
+    % Split operation time (50/50 unload/load)
+    Unload is floor(OperationDuration / 2),
+    Load is OperationDuration - Unload,
+    
+    json_vessels_to_prolog(Rest, RestNavios).
+
+% Convert ISO 8601 datetime to hours since midnight
+iso8601_to_hours(ISOString, Hours) :-
+    atom_string(ISOAtom, ISOString),
+    parse_time(ISOAtom, iso_8601, Stamp),
+    stamp_date_time(Stamp, DateTime, 'UTC'),
+    date_time_value(hour, DateTime, Hour),
+    date_time_value(minute, DateTime, Minute),
+    Hours is Hour + (Minute / 60).
+
+% Convert results list to dict
+results_to_dict([], []).
+results_to_dict([Name-Result|Rest], [Dict|RestDicts]) :-
+    Dict = _{
+        name: Name,
+        delay: Result.totalDelay,
+        time: Result.computationTimeMs,
+        assignments: Result.assignments
+    },
+    results_to_dict(Rest, RestDicts).
+
+% ============================================================================
+% Server Start/Stop
+% ============================================================================
+
+% Start the HTTP server
+start_server :-
+    server_port(Port),
+    server_host(Host),
+    format('~nStarting HTTP server on ~w:~w...~n', [Host, Port]),
+    catch(
+        http_server(http_dispatch, [port(Port)]),
+        Error,
+        (format('ERROR: Failed to start server: ~w~n', [Error]), halt(1))
+    ),
+    format('~n🚀 Prolog HTTP Server running on ~w:~w~n', [Host, Port]),
+    format('📊 Ready to accept scheduling requests~n~n'),
+    format('Available endpoints:~n'),
+    format('  GET  /health~n'),
+    format('  GET  /api/scheduling/info~n'),
+    format('  POST /api/scheduling/optimal~n'),
+    format('  POST /api/scheduling/heuristic/{name}~n'),
+    format('  POST /api/scheduling/compare~n~n'),
+    format('Press Ctrl+C to stop the server.~n~n'),
+    wait_forever.
+
+% Keep server running forever
+wait_forever :-
+    thread_get_message(_),
+    wait_forever.
+
+% Stop the server
+stop_server :-
+    server_port(Port),
+    http_stop_server(Port, []).
+
+% Convert assignment/5 terms to dicts for JSON
+assignments_to_dicts([], []).
+assignments_to_dicts([assignment(VesselRef, StartUnloading, EndLoading, Delay)|Rest], [Dict|RestDicts]) :-
+    Dict = _{
+        vesselRef: VesselRef,
+        startUnloadingTime: StartUnloading,
+        endLoadingTime: EndLoading,
+        delay: Delay
+    },
+    assignments_to_dicts(Rest, RestDicts).
+
+% ============================================================================
+% Server Initialization
+% ============================================================================
+
+% To start server, run: swipl -s http_server.pl -g start_server -t halt
+% Or in interactive mode: swipl -s http_server.pl then call start_server.

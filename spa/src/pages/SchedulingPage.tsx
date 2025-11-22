@@ -25,6 +25,9 @@ const SchedulingPage = () => {
   const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare'>('heuristic');
   const [selectedHeuristic, setSelectedHeuristic] = useState<HeuristicName>('eat');
   
+  // Base date/time from vessel ETA for real date display
+  const [baseDateTime, setBaseDateTime] = useState<Date | null>(null);
+  
   // Results
   const [schedulingResult, setSchedulingResult] = useState<SchedulingResult | null>(null);
   const [comparisonResult, setComparisonResult] = useState<HeuristicsComparisonResult | null>(null);
@@ -55,10 +58,38 @@ const SchedulingPage = () => {
       setLoading(true);
       const data = await schedulingService.getSampleData();
       setVessels(data.vessels);
+      // For sample data, use current date as base
+      setBaseDateTime(new Date());
       setSuccessMessage(`Loaded ${data.vessels.length} sample vessels`);
       setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to load sample data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadPendingVessels = async () => {
+    try {
+      setLoading(true);
+      const data = await schedulingService.getPendingVessels();
+      setVessels(data.vessels);
+      // Use earliest ETA as base date for calculations
+      // Accept both PascalCase (from .NET) and camelCase
+      if (data.vessels.length > 0) {
+        const firstETA = data.vessels[0].ETA || data.vessels[0].eta;
+        if (firstETA) {
+          setBaseDateTime(new Date(firstETA));
+        } else {
+          setBaseDateTime(new Date());
+        }
+      } else {
+        setBaseDateTime(new Date());
+      }
+      setSuccessMessage(`Loaded ${data.vessels.length} pending vessels from database`);
+      setError(null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load pending vessels from database');
     } finally {
       setLoading(false);
     }
@@ -98,9 +129,22 @@ const SchedulingPage = () => {
     setSuccessMessage('All vessels cleared');
   };
 
+  // Helper function to format hours as actual date/time based on vessel ETA
+  const formatDateTime = (hours: number): string => {
+    if (!baseDateTime) {
+      // Fallback to hours display if no base date
+      return `${hours}h`;
+    }
+    const resultDate = new Date(baseDateTime.getTime() + hours * 60 * 60 * 1000);
+    const day = resultDate.getDate();
+    const month = resultDate.toLocaleString('en', { month: 'short' });
+    const hour = resultDate.getHours();
+    return `${day} ${month} - ${hour}h`;
+  };
+
   const runScheduling = async () => {
     if (vessels.length === 0) {
-      setError('Please add at least one vessel');
+      setError('Please add vessels before running scheduling');
       return;
     }
 
@@ -138,7 +182,7 @@ const SchedulingPage = () => {
     <div className="scheduling-page">
       <div className="page-header">
         <h1>⌚ Vessel Scheduling</h1>
-        <p>Optimize vessel unloading/loading operations using AI algorithms</p>
+        <p>Optimize vessel unloading/loading operations using algorithms</p>
       </div>
 
       {/* Messages */}
@@ -157,9 +201,12 @@ const SchedulingPage = () => {
       <div className="section vessel-section">
         <div className="section-header">
           <h2>📋 Vessels ({vessels.length})</h2>
-          <div className="button-group">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <button onClick={loadSampleData} disabled={loading} className="btn btn-secondary">
               📥 Load Sample Data
+            </button>
+            <button onClick={loadPendingVessels} disabled={loading} className="btn btn-secondary">
+              🗄️ Load from Database
             </button>
             <button onClick={() => setShowVesselForm(!showVesselForm)} className="btn btn-primary">
               {showVesselForm ? '❌ Cancel' : '➕ Add Vessel'}
@@ -241,6 +288,8 @@ const SchedulingPage = () => {
                   <th>Unloading</th>
                   <th>Loading</th>
                   <th>Total Time</th>
+                  <th>📦 Containers</th>
+                  <th>🏗️ Cranes</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -248,11 +297,13 @@ const SchedulingPage = () => {
                 {vessels.map((vessel, index) => (
                   <tr key={index}>
                     <td><strong>{vessel.vesselRef}</strong></td>
-                    <td>{vessel.arrivalTime}h</td>
-                    <td>{vessel.departureTime}h</td>
+                    <td>{formatDateTime(vessel.arrivalTime)}</td>
+                    <td>{formatDateTime(vessel.departureTime)}</td>
                     <td>{vessel.unloadingTime}h</td>
                     <td>{vessel.loadingTime}h</td>
                     <td>{vessel.unloadingTime + vessel.loadingTime}h</td>
+                    <td>{vessel.totalContainers || (vessel.unloadingTime + vessel.loadingTime) || '-'}</td>
+                    <td>{vessel.requiredCranes || '-'}</td>
                     <td>
                       <button onClick={() => removeVessel(index)} className="btn btn-sm btn-danger">
                         ❌
@@ -395,8 +446,8 @@ const SchedulingPage = () => {
                     <tr key={index}>
                       <td><strong>#{index + 1}</strong></td>
                       <td><strong>{triplet.vesselRef}</strong></td>
-                      <td>{triplet.startUnloadingTime}h</td>
-                      <td>{triplet.endLoadingTime}h</td>
+                      <td>{formatDateTime(triplet.startUnloadingTime)}</td>
+                      <td>{formatDateTime(triplet.endLoadingTime)}</td>
                       <td>{duration}h</td>
                       <td>
                         {isDelayed ? (

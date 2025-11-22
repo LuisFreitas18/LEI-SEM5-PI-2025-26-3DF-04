@@ -37,13 +37,21 @@ Cypress.Commands.add('loginAs', (role: string) => {
  * Mock Auth0 Login by setting localStorage and intercepting Auth0 calls
  */
 Cypress.Commands.add('mockAuth0Login', (userProfile: { username: string; roles: string[] }) => {
+  const domain = Cypress.env('auth0Domain') || 'dev-u13rfe31lcdkg5xx.us.auth0.com';
+  const clientId = Cypress.env('auth0ClientId') || 'Gy1oOkzIbXwhBB1iAlBts6Gwr918s6eS';
+
   // Create mock JWT token with roles
   const mockToken = createMockJWT(userProfile);
-  
-  // Set tokens in localStorage (simulating successful Auth0 login)
-  cy.window().then((win) => {
+
+  const seedAuthStorage = (win: Window) => {
+    try {
+      win.localStorage.setItem('USE_MOCK_AUTH', 'true');
+    } catch {
+      // ignore
+    }
+
     win.localStorage.setItem('auth_token', mockToken);
-    
+
     // Mock OIDC user data
     const oidcUser = {
       access_token: mockToken,
@@ -54,12 +62,16 @@ Cypress.Commands.add('mockAuth0Login', (userProfile: { username: string; roles: 
         'https://port-management/roles': userProfile.roles,
       },
     };
-    
+
     win.localStorage.setItem(
-      `oidc.user:https://${Cypress.env('auth0Domain')}:${Cypress.env('auth0ClientId')}`,
+      `oidc.user:https://${domain}:${clientId}`,
       JSON.stringify(oidcUser)
     );
-  });
+  };
+
+  // Seed current window (about:blank) and the next AUT window before it loads
+  cy.window().then(seedAuthStorage);
+  cy.once('window:before:load', seedAuthStorage);
 
   // Intercept Auth0 API calls
   cy.intercept('GET', /.*\.auth0\.com.*/, {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Docks;
 using PortManagement.Domain.StaffMembers;
@@ -33,5 +34,15 @@ namespace PortManagement.Domain.Vessels.VesselVisits
         // Soft Delete
         public bool IsDeleted { get; set; }
         public DateTime? DeletedAt { get; set; }
+
+        // Computed properties
+        public int TotalContainers => 
+            (CargoManifestLoading?.NumberOfContainers ?? 0) + 
+            (CargoManifestUnloading?.NumberOfContainers ?? 0);
+
+        public int RequiredCranes => 
+            Resources?.Count(r => 
+                r?.Type?.GetTypeName()?.IndexOf("Crane", StringComparison.OrdinalIgnoreCase) >= 0
+            ) ?? 0;
     }
 }
