@@ -206,6 +206,21 @@
   color: #333;
 }
 
+.info-section.highlight {
+  background: linear-gradient(135deg, #f5f9ff, #eef4ff);
+  border: 1px solid #d6e4ff;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.hover-details {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 0.95rem;
+  color: #1f3b73;
+  margin: 0;
+  line-height: 1.5;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .floating-controls {

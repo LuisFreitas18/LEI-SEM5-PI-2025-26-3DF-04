@@ -21,9 +21,12 @@ export class ObjectManager {
       this.removeObject(object.id);
     }
 
+    // Tag mesh hierarchy so raycasting can map back to this object
+    this.markMeshHierarchy(object.mesh, object.id);
+
     this.objects.set(object.id, object);
     this.scene.add(object.mesh);
-    console.log(`�o. Object added: ${object.id} (${object.type})`);
+    console.log(`Object added: ${object.id} (${object.type})`);
   }
 
   /**
@@ -33,8 +36,8 @@ export class ObjectManager {
     const object = this.objects.get(id);
     if (object) {
       this.scene.remove(object.mesh);
-      
-      // Cleanup da memoria
+
+      // Memory cleanup
       if (object.mesh instanceof THREE.Mesh) {
         object.mesh.geometry?.dispose();
         if (Array.isArray(object.mesh.material)) {
@@ -43,12 +46,12 @@ export class ObjectManager {
           object.mesh.material?.dispose();
         }
       }
-      
+
       this.objects.delete(id);
-      console.log(`�Y-'��? Object removed: ${id}`);
+      console.log(`Object removed: ${id}`);
       return true;
     }
-    console.warn(`�s���? Object not found: ${id}`);
+    console.warn(`Object not found: ${id}`);
     return false;
   }
 
@@ -57,6 +60,21 @@ export class ObjectManager {
    */
   getObject(id: string): Port3DObject | undefined {
     return this.objects.get(id);
+  }
+
+  /**
+   * Find an object by any mesh in its hierarchy (useful for raycasting)
+   */
+  getObjectByMesh(mesh: THREE.Object3D): Port3DObject | undefined {
+    let current: THREE.Object3D | null = mesh;
+    while (current) {
+      const id = (current.userData as any)?.portObjectId as string | undefined;
+      if (id && this.objects.has(id)) {
+        return this.objects.get(id);
+      }
+      current = current.parent;
+    }
+    return undefined;
   }
 
   /**
@@ -80,7 +98,7 @@ export class ObjectManager {
     const object = this.objects.get(id);
     if (object) {
       object.mesh.position.set(position.x, position.y, position.z);
-      console.log(`�Y"? Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
+      console.log(`Position updated for ${id}: ${position.x}, ${position.y}, ${position.z}`);
       return true;
     }
     return false;
@@ -93,7 +111,7 @@ export class ObjectManager {
     const object = this.objects.get(id);
     if (object) {
       object.mesh.scale.set(scale.x, scale.y, scale.z);
-      console.log(`�Y"? Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
+      console.log(`Scale updated for ${id}: ${scale.x}, ${scale.y}, ${scale.z}`);
       return true;
     }
     return false;
@@ -117,7 +135,7 @@ export class ObjectManager {
           child.material = newMaterial;
         }
       });
-      console.log(`�YZ� Color updated for ${id}: 0x${color.toString(16)}`);
+      console.log(`Color updated for ${id}: 0x${color.toString(16)}`);
       return true;
     }
     return false;
@@ -131,6 +149,16 @@ export class ObjectManager {
       this.scene.remove(object.mesh);
     });
     this.objects.clear();
-    console.log('�Y�� All objects disposed');
+    console.log('All objects disposed');
+  }
+
+  /**
+   * Helper to mark a mesh hierarchy with the managed object id
+   */
+  private markMeshHierarchy(mesh: THREE.Object3D, objectId: string): void {
+    mesh.userData.portObjectId = objectId;
+    mesh.traverse((child) => {
+      child.userData.portObjectId = objectId;
+    });
   }
 }
