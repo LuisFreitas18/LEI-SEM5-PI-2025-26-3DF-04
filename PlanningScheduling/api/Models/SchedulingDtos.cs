@@ -17,6 +17,9 @@ namespace PortManagement.PlanningScheduling.Models
         public int? RequiredCranes { get; set; }
         public DateTime? ETA { get; set; }
         public DateTime? ETD { get; set; }
+        public string StorageArea { get; set; }
+        public string StaffMember { get; set; }
+        public string Dock { get; set; }
     }
 
     /// <summary>

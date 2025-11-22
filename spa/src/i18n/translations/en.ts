@@ -73,7 +73,7 @@ export const en = {
         },
         scheduling: {
           title: "Scheduling",
-          description: "Optimize vessel loading/unloading operations using AI algorithms"
+          description: "Optimize vessel loading/unloading operations using algorithms"
         }
       }
     },

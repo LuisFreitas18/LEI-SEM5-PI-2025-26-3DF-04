@@ -73,7 +73,7 @@ export const pt = {
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos de IA"
+          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos"
         }
       }
     },
