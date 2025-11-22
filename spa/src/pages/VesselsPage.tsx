@@ -161,9 +161,9 @@ const VesselsPage = () => {
       captain: { name: vessel.captain.name, role: vessel.captain.role },
       crew: vessel.crew || [],
       safetyCrew: vessel.safetyCrew || [],
-      vesselTypeId: typeof vessel.vesselType.id === 'object'
-        ? (vessel.vesselType.id as any).value
-        : vessel.vesselType.id,
+      vesselTypeId: typeof vessel.vesselType?.id === 'object'
+        ? (vessel.vesselType?.id as any)?.value || ''
+        : vessel.vesselType?.id || '',
     });
     setShowForm(true);
     setError(null);
@@ -741,29 +741,33 @@ const VesselsPage = () => {
               </tr>
             </thead>
             <tbody>
-              {vessels.map((vessel) => (
-                <tr key={vessel.vesselName}>
-                  <td><strong>{vessel.vesselName}</strong></td>
-                  <td>{vessel.imoNumber}</td>
-                  <td>{vessel.owner}</td>
-                  <td>{vessel.captain.name}</td>
-                  <td>{vessel.vesselType.vesselTypeName}</td>
-                  <td>
-                    <button
-                      className="btn-small"
-                      onClick={() => handleEdit(vessel)}
-                    >
-                      {t('common.edit')}
-                    </button>
-                    <button
-                      className="btn-small btn-danger"
-                      onClick={() => handleDelete(vessel.id, vessel.vesselName)}
-                    >
-                      {t('common.delete')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {vessels.map((vessel) => {
+                const captainName = vessel.captain?.name || '';
+                const vesselTypeName = vessel.vesselType?.vesselTypeName || '';
+                return (
+                  <tr key={vessel.vesselName}>
+                    <td><strong>{vessel.vesselName}</strong></td>
+                    <td>{vessel.imoNumber}</td>
+                    <td>{vessel.owner}</td>
+                    <td>{captainName}</td>
+                    <td>{vesselTypeName}</td>
+                    <td>
+                      <button
+                        className="btn-small"
+                        onClick={() => handleEdit(vessel)}
+                      >
+                        {t('common.edit')}
+                      </button>
+                      <button
+                        className="btn-small btn-danger"
+                        onClick={() => handleDelete(vessel.id, vessel.vesselName)}
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

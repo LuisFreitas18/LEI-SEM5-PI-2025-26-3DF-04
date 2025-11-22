@@ -89,19 +89,79 @@ jobs:
     - name: Deploy locally (self-hosted)
       run: |
         echo "=== Starting LOCAL deployment (self-hosted) ==="
-
-        # CRITICAL: Stop service and kill ALL dotnet processes first
-        echo "Stopping service and killing all dotnet processes..."
-        sudo systemctl stop portmanagement-api.service || true
-        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-        sleep 2
         
-        # Verify port 5000 is free
-        if sudo lsof -i :5000 > /dev/null 2>&1; then
-          echo "⚠️ Port 5000 still in use, forcing cleanup..."
-          sudo fuser -k 5000/tcp || true
+        # PRE-DEPLOYMENT CLEANUP: Kill any zombie processes from previous failed deployments
+        echo "Pre-deployment cleanup: checking for zombie processes..."
+        if ps aux | grep -v grep | grep "dotnet.*DDDNetCore"; then
+          echo "⚠️ Found zombie dotnet processes from previous deployment!"
+          ps aux | grep -v grep | grep dotnet
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 3
+        fi
+        
+        # Kill anything on port 5000
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "⚠️ Port 5000 occupied by zombie process!"
+          sudo lsof -i :5000
+          sudo kill -9 $(sudo lsof -ti :5000) || true
           sleep 2
         fi
+
+        # CRITICAL: Stop service completely - disable auto-restart during deployment
+        echo "Stopping service and disabling auto-restart..."
+        sudo systemctl stop portmanagement-api.service || true
+        
+        # Create a temporary override to disable restart
+        sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
+        echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        sudo systemctl daemon-reload
+        
+        echo "Waiting 5 seconds for graceful shutdown..."
+        sleep 5
+        
+        # Kill all dotnet processes multiple times to ensure cleanup
+        echo "Killing all dotnet processes..."
+        for i in {1..5}; do
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
+        
+        # Force kill anything using port 5000 with multiple retries
+        echo "Verifying port 5000 is free..."
+        for i in {1..10}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "⚠️ Attempt $i/10: Port 5000 in use, killing processes..."
+            sudo lsof -i :5000
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 2
+          else
+            echo "✅ Port 5000 is free"
+            break
+          fi
+          
+          # If this is the last attempt, fail
+          if [ $i -eq 10 ]; then
+            echo "❌ CRITICAL: Port 5000 STILL occupied after 10 attempts!"
+            sudo lsof -i :5000
+            sudo netstat -tulpn | grep :5000 || true
+            exit 1
+          fi
+        done
+        
+        # Extra safety wait - let kernel clean up sockets
+        echo "Extra safety wait (5 seconds) for socket cleanup..."
+        sleep 5
+        
+        # Check for lingering sockets in TIME_WAIT or CLOSE_WAIT
+        echo "Checking for lingering TCP connections on port 5000..."
+        if sudo netstat -an | grep :5000 | grep -E 'TIME_WAIT|CLOSE_WAIT'; then
+          echo "⚠️ Found lingering connections, waiting 10 more seconds..."
+          sleep 10
+        fi
+        
+        echo "✅ All processes cleaned up, port 5000 is free"
 
         # Backups
         if [ -d "${{ env.DEPLOY_PATH }}" ]; then
@@ -118,10 +178,54 @@ jobs:
         sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
+        # Remove the no-restart override and reload
+        echo "Re-enabling auto-restart..."
+        sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        sudo systemctl daemon-reload
+
+        # CRITICAL: Final verification before start
+        echo "Final port verification before starting service..."
+        for i in {1..5}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "⚠️ WARNING: Port 5000 occupied right before start! Killing..."
+            sudo lsof -i :5000
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 3
+          fi
+        done
+        
+        # Check for zombie dotnet processes
+        if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
+          echo "⚠️ WARNING: Zombie dotnet processes detected! Killing..."
+          ps aux | grep -v grep | grep dotnet | grep DDDNetCore
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 3
+        fi
+        
+        # NUCLEAR OPTION: Use fuser to ensure port is completely free
+        echo "Nuclear option: Ensuring port 5000 is absolutely free..."
+        sudo fuser -k 5000/tcp 2>/dev/null || true
+        sleep 3
+        
+        # Final final verification
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "❌ CRITICAL: Cannot free port 5000!"
+          sudo lsof -i :5000
+          sudo netstat -tulpn | grep :5000
+          sudo ss -tulpn | grep :5000
+          exit 1
+        fi
+        
+        echo "✅ Port 5000 is guaranteed free"
+
+        # Start service
         echo "Starting service..."
         sudo systemctl start portmanagement-api.service
 
-        sleep 8
+        # Wait longer for bootstrap to complete (can take 10+ seconds)
+        echo "Waiting for service to initialize (15 seconds)..."
+        sleep 15
 
         if sudo systemctl is-active --quiet portmanagement-api.service; then
           echo "✅ Service started successfully"
@@ -219,10 +323,28 @@ jobs:
       run: |
         echo "⚠️ Deployment failed, attempting rollback..."
         
-        # Stop everything and cleanup
+        # Disable auto-restart
+        echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        sudo systemctl daemon-reload
+        
+        # Aggressive cleanup
         sudo systemctl stop portmanagement-api.service || true
-        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
         sleep 2
+        
+        # Kill all dotnet processes aggressively
+        for i in {1..3}; do
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
+        
+        # Force kill port 5000 processes
+        for i in {1..3}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 2
+          fi
+        done
         
         # Find most recent backup
         BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
@@ -231,6 +353,10 @@ jobs:
           echo "Rolling back to: $BACKUP"
           sudo rm -rf ${{ env.DEPLOY_PATH }}
           sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
+          
+          # Re-enable auto-restart and start
+          sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+          sudo systemctl daemon-reload
           sudo systemctl start portmanagement-api.service
           
           sleep 5
