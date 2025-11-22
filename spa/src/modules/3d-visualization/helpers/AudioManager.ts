@@ -401,11 +401,10 @@ export class AudioManager {
             this.stopAllSoundEffects();
         }
 
-        /* Container drop - very rare, only if storage areas are present
+        // Container drop - very rare, only if storage areas are present
         if (storageAreas.length > 0 && Math.random() < 0.0001) { // ~0.01% chance per frame
-          this.playContainerDrop();
+            this.playContainerDrop();
         }
-        */
     }
 
     /**
