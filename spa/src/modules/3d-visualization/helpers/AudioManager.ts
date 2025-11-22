@@ -129,7 +129,7 @@ export class AudioManager {
     }
 
     /**
-     * Stop background music (both layers)
+     * Stop background music (both layers) and all sound effects
      */
     public stopBackgroundMusic(): void {
         if (this.backgroundMusic) {
@@ -144,7 +144,10 @@ export class AudioManager {
                 oceanWaves.currentTime = 0;
             }
             
-            console.log('🔇 Background music and ocean waves stopped');
+            // Stop all sound effects when ambience is turned off
+            this.stopAllSoundEffects();
+            
+            console.log('🔇 Background music, ocean waves, and all sound effects stopped');
         }
     }
 
@@ -376,7 +379,11 @@ export class AudioManager {
      * Update sound effects based on scene objects (call this from animation loop)
      */
     public updateSoundEffects(vessels: any[], storageAreas: any[]): void {
-        if (this.isMuted) return;
+        // If audio is muted, stop all sound effects and return
+        if (this.isMuted) {
+            this.stopAllSoundEffects();
+            return;
+        }
 
         // Play vessel sounds if vessels are present
         if (vessels.length > 0) {
@@ -404,7 +411,7 @@ export class AudioManager {
     /**
      * Stop all currently playing sound effects
      */
-    private stopAllSoundEffects(): void {
+    public stopAllSoundEffects(): void {
         const effectsToStop = ['vesselHorn', 'craneOperation', 'containerDrop'];
         
         effectsToStop.forEach(effectKey => {

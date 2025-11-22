@@ -4,5 +4,5 @@
 
 export * from './types';
 export * from './hooks/useThreeScene';
-export * from './utils/sceneHelpers';
+export * from './helpers/sceneHelpers';
 export * from './contexts/TimeContext';

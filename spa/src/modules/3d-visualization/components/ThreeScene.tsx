@@ -11,7 +11,8 @@ import { ObjectManager } from './ObjectManager';
 import { SceneObjectFactory } from './SceneObjectFactory';
 import { getGlobalTime, subscribeToGlobalTime } from '../contexts/TimeContext';
 import { dockPortViewService } from '../services/api/dockPortViewService';
-import { audioManager } from '../utils/AudioManager';
+import { audioManager } from '../helpers/AudioManager';
+import { ReplacePlanesWithWater, animateWater } from '../helpers/WaterHelper';
 
 interface ThreeSceneProps {
   children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, objectManager: ObjectManager) => void;
@@ -82,6 +83,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const objectManagerRef = useRef<ObjectManager | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const waterListRef = useRef<any[]>([]);
 
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
@@ -224,7 +226,16 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     };
 
     // Initialize static scene objects (only once)
-    initializeSceneObjects(sceneObjectFactory, currentTimeRef.current).then(() => {
+    initializeSceneObjects(sceneObjectFactory, currentTimeRef.current).then(async () => {
+      // Initialize water objects after scene is created
+      try {
+        const waterList = await ReplacePlanesWithWater(scene);
+        waterListRef.current = waterList;
+        console.log('✅ Water objects initialized:', waterList.length);
+      } catch (error) {
+        console.warn('⚠️ Failed to initialize water objects:', error);
+      }
+      
       setIsSceneInitialized(true);
       console.log('✅ Static scene objects initialized');
     });
@@ -250,6 +261,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       // Time-based animations
       const time = currentTimeRef.current;
       const timeValue = time.getTime() * 0.001; // Convert to seconds for smooth animation
+
+      // Animate water objects
+      if (waterListRef.current && waterListRef.current.length > 0) {
+        waterListRef.current.forEach(water => {
+          animateWater(water);
+        });
+      }
 
       // Enhanced water animation for Water.js system
       const oceanObject = objectManager.getObject('ocean-main');

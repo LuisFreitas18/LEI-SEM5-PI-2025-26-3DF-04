@@ -9,11 +9,11 @@ import ThreeScene from './ThreeScene';
 import TimeSlider from './TimeSlider';
 import { TimeProvider } from '../contexts/TimeContext';
 import { SceneObjectFactory } from './SceneObjectFactory';
-import { audioManager } from '../utils/AudioManager';
+import { audioManager } from '../helpers/AudioManager';
 import {
   createGridHelper,
   createAxesHelper,
-} from '../utils/sceneHelpers';
+} from '../helpers/sceneHelpers';
 
 interface PortEnvironment3DProps {
   showGrid?: boolean;
@@ -30,7 +30,6 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   showGrid = false, // Grid desativada por padrão
   showAxes = false,
   showTimeSlider = true,
-  enableBackgroundMusic = false,
   className = '',
 }) => {
   const [sceneInfo, setSceneInfo] = useState<string>('Initializing 3D environment...');

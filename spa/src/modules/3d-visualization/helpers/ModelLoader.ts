@@ -78,7 +78,6 @@ export const MODELS = {
   },
   VESSELS: {
     CARGO_SHIP: '/models/vessels/cargo_ship.glb', 
-    CONTAINER_SHIP: '/models/vessels/containers_ship.glb',
   },
   CONTAINERS: {
     ISO_CONTAINER: '/models/containers/iso-container.glb',

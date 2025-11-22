@@ -100,7 +100,7 @@ export const textureManager = new TextureManager();
 export const TEXTURES = {
   // Water
   WATER: {
-    ANIMATED: '/textures/water/water-animation.gif',
+    NORMALS: '/textures/water/waternormals.jpg',
   },
 
   // Ground

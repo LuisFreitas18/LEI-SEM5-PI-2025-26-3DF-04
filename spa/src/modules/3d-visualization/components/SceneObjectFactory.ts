@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import { createContainer, createDock, createGround, createOcean, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime } from '../utils/sceneHelpers';
+import { createContainer, createDock, createGround, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime } from '../helpers/sceneHelpers';
 import { ObjectManager } from './ObjectManager';
 import { PortElementType } from '../types';
 import { DockPortView } from '../types/dockPortView.types';
@@ -97,27 +97,6 @@ export class SceneObjectFactory {
       mesh: sky,
       metadata: { isSky: true, isRealisticSky: true }
     });
-
-    // 2. Create realistic ocean with Water.js
-    createOcean(
-      { x: 0, y: -1, z: 0 }, // Slightly above original position
-      { x: 30, y: 1, z: 30 }   // Large scale to fill view
-    ).then((oceanMesh) => {
-      if (oceanMesh) {
-        this.objectManager.addObject({
-          id: 'ocean-main',
-          type: PortElementType.WATER,
-          mesh: oceanMesh,
-          metadata: { isOcean: true, isWaterJS: true }
-        });
-      }
-    });
-
-    // ...existing dock creation code continues...
-    if (dockPortView.length === 0) {
-      await this.createDefaultScene();
-      return;
-    }
 
     // 3. Create terrain background (mountains) - closer and more visible
     createTerrain({ x: -400, y: - 0.6, z: 200 }, { x: 0.35, y: 1, z: 30 }, { x: - Math.PI / 2, y: 0, z: 0 }).then((terrainMesh) => {
@@ -722,18 +701,6 @@ export class SceneObjectFactory {
           type: PortElementType.GROUND,
           mesh: terrainMesh,
           metadata: { isTerrainBackground: true }
-        });
-      }
-    });
-
-    // Create ocean with larger scale
-    createOcean({ x: 0, y: - 2, z: 0 }, { x: 1000, y: 1, z: 1000 }).then((oceanMesh) => {
-      if (oceanMesh) {
-        this.objectManager.addObject({
-          id: 'ocean-main',
-          type: PortElementType.WATER,
-          mesh: oceanMesh,
-          metadata: { isOcean: true }
         });
       }
     });

@@ -3,72 +3,14 @@
  */
 
 import * as THREE from 'three';
-import { Water } from 'three/addons/objects/Water.js';
 // @ts-ignore - Sky.js is a JavaScript module without type definitions
 import { Sky } from '../../../../public/objects/Sky.js';
-import { loadGlbObject, MODELS } from '../utils/ModelLoader';
-import { createGroundMaterial, TEXTURES, textureManager } from './TextureLoader';
+import { loadGlbObject, MODELS } from './ModelLoader.js';
+import { createGroundMaterial, TEXTURES, textureManager } from './TextureLoader.js';
 
-// Global references for sky and water synchronization
+// Global references for sky synchronization
 let globalSky: THREE.Mesh | null = null;
 let globalSun: THREE.Vector3 = new THREE.Vector3();
-let globalWater: any = null; // Water instance for reflection updates
-
-/**
- * Create realistic Ocean using Three.js Water system - SIMPLIFIED VERSION
- */
-export async function createOcean(
-  pos: { x: number, y: number, z: number },
-  scale: { x: number, y: number, z: number },
-): Promise<Water | THREE.Mesh | null> {
-  try {
-    console.log('🌊 Creating realistic ocean with Three.js Water system (no external textures)...');
-
-    // Create water geometry - large plane for ocean surface
-    const waterGeometry = new THREE.PlaneGeometry(
-      scale.x * 200,
-      scale.z * 200,
-      256, // Higher resolution for better waves
-      256
-    );
-    waterGeometry.rotateX(-Math.PI / 2); // Make it horizontal
-
-    // Create water with MINIMAL parameters - no external textures needed
-    const water = new Water(waterGeometry, {
-      textureWidth: 512,
-      textureHeight: 512,
-      sunDirection: new THREE.Vector3(0.8, 0.6, 0.3), // Good sun angle
-      sunColor: 0xffffff, // Pure white sun
-      waterColor: 0x74ccf4, // Perfect ocean blue
-      distortionScale: 2.0, // Moderate wave distortion
-      fog: false,
-      alpha: 1.0,
-      clipBias: 0.0,
-      time: 0.0,
-      side: THREE.FrontSide
-    });
-
-    // Position the water
-    water.position.set(pos.x, pos.y, pos.z);
-
-    // Save global reference for sky synchronization
-    globalWater = water;
-
-    // Add smooth water animation
-    (water as any).updateWater = function (time: number) {
-      if (water.material && water.material.uniforms) {
-        water.material.uniforms['time'].value = time * 0.3; // Slower, more realistic
-      }
-    };
-
-    console.log('🌊 Simple Water.js ocean created successfully (no external textures)');
-    return water;
-
-  } catch (error) {
-    console.warn('⚠️ Water.js failed, using beautiful fallback ocean:', error);
-    return createBeautifulOceanFallback(pos, scale);
-  }
-}
 
 /**
  * Create Sky using Three.js Sky system with day/night cycle support
@@ -220,124 +162,7 @@ export function updateSkyForTime(currentTime: Date): void {
   skyUniforms['turbidity'].value = currentTurbidity + (turbidity - currentTurbidity) * lerpFactor;
   skyUniforms['rayleigh'].value = currentRayleigh + (rayleigh - currentRayleigh) * lerpFactor;
 
-  // Update water to match sky lighting
-  if (globalWater && globalWater.material && globalWater.material.uniforms) {
-    // Update water sun direction to match sky
-    globalWater.material.uniforms['sunDirection'].value.copy(globalSun);
-
-    // Adjust water sun color based on time of day
-    let sunColor: number;
-    if (elevation >= 30) {
-      // Day time - bright white/yellow sun
-      sunColor = 0xffffff;
-    } else if (elevation >= 5) {
-      // Golden hour - warm orange sun
-      sunColor = 0xffa500;
-    } else if (elevation >= -5) {
-      // Sunset/sunrise - deep orange/red
-      sunColor = 0xff6600;
-    } else {
-      // Night/twilight - dim blue
-      sunColor = 0x4466aa;
-    }
-
-    globalWater.material.uniforms['sunColor'].value = new THREE.Color(sunColor);
-    console.log(`🌊 Water synchronized with sky - sun color: ${sunColor.toString(16)}`);
-  }
-
   console.log(`🌅 Sky updated: ${hour.toFixed(1)}h, elevation: ${elevation.toFixed(1)}°, azimuth: ${azimuth.toFixed(1)}°`);
-}
-
-/**
- * Beautiful animated ocean fallback - GUARANTEED TO WORK
- */
-async function createBeautifulOceanFallback(
-  pos: { x: number, y: number, z: number },
-  scale: { x: number, y: number, z: number }
-): Promise<THREE.Mesh> {
-  console.log('🌊 Creating beautiful animated ocean fallback...');
-
-  // Create high-resolution geometry for smooth waves
-  const geometry = new THREE.PlaneGeometry(
-    scale.x * 150,
-    scale.z * 150,
-    200, // High resolution
-    200
-  );
-  geometry.rotateX(-Math.PI / 2);
-
-  // Create beautiful ocean shader material
-  const oceanMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-      time: { value: 0.0 },
-      waterColor: { value: new THREE.Color(0x74ccf4) }, // Same blue as Water.js
-      deepColor: { value: new THREE.Color(0x1e3d59) }, // Deeper blue
-      sunDirection: { value: new THREE.Vector3(0.8, 0.6, 0.3) },
-      sunColor: { value: new THREE.Color(0xffffff) }
-    },
-    vertexShader: `
-      uniform float time;
-      varying vec2 vUv;
-      varying vec3 vPosition;
-      
-      void main() {
-        vUv = uv;
-        
-        // Create realistic wave pattern
-        vec3 pos = position;
-        float wave1 = sin(pos.x * 0.01 + time * 0.8) * 0.5;
-        float wave2 = cos(pos.z * 0.008 + time * 0.6) * 0.3;
-        float wave3 = sin((pos.x + pos.z) * 0.005 + time * 1.2) * 0.2;
-        
-        pos.y += wave1 + wave2 + wave3;
-        vPosition = pos;
-        
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 waterColor;
-      uniform vec3 deepColor;
-      uniform vec3 sunDirection;
-      uniform vec3 sunColor;
-      uniform float time;
-      
-      varying vec2 vUv;
-      varying vec3 vPosition;
-      
-      void main() {
-        // Create distance-based color mixing
-        float distanceFromCenter = length(vUv - 0.5) * 2.0;
-        vec3 color = mix(waterColor, deepColor, distanceFromCenter * 0.5);
-        
-        // Add subtle wave patterns
-        float wavePattern = sin(vUv.x * 20.0 + time) * sin(vUv.y * 15.0 + time * 0.7);
-        color += wavePattern * 0.02;
-        
-        // Add sun reflection
-        float sunReflection = max(0.0, dot(normalize(vPosition), normalize(sunDirection)));
-        color += sunColor * sunReflection * 0.1;
-        
-        gl_FragColor = vec4(color, 1.0);
-      }
-    `,
-    side: THREE.FrontSide,
-    transparent: false
-  });
-
-  const ocean = new THREE.Mesh(geometry, oceanMaterial);
-  ocean.position.set(pos.x, pos.y, pos.z);
-  ocean.receiveShadow = true;
-
-  // Add smooth animation method
-  (ocean as any).updateWater = function (time: number) {
-    if (oceanMaterial.uniforms) {
-      oceanMaterial.uniforms.time.value = time * 0.5;
-    }
-  };
-
-  console.log('🌊 Beautiful animated ocean fallback created - GUARANTEED WORKING!');
-  return ocean;
 }
 
 /**
