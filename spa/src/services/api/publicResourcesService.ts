@@ -28,7 +28,8 @@ class PublicResourcesService {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          // Let the browser set the boundary for multipart
+          'Content-Type': undefined as any,
         },
       }
     );
