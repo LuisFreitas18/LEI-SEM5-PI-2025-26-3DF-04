@@ -24,27 +24,28 @@ jobs:
     - name: Pre-deployment disk space check
       run: |
         echo "=== Checking available disk space ==="
-        df -h /home
-        AVAILABLE=$(df /home | tail -1 | awk '{print $4}')
-        echo "Available space: ${AVAILABLE}KB"
+        df -h / /home
+        AVAILABLE_ROOT=$(df / | tail -1 | awk '{print $4}')
+        AVAILABLE_HOME=$(df /home | tail -1 | awk '{print $4}')
+        echo "Available space - Root: ${AVAILABLE_ROOT}KB, Home: ${AVAILABLE_HOME}KB"
         
-        # Warning if less than 500MB available
-        if [ "$AVAILABLE" -lt 512000 ]; then
-          echo "⚠️ WARNING: Low disk space detected!"
+        # Warning if less than 800MB available on root (where runner now lives)
+        if [ "$AVAILABLE_ROOT" -lt 819200 ]; then
+          echo "⚠️ WARNING: Low disk space detected on root partition!"
           echo "Cleaning up before deployment..."
           
-          # Clean old build artifacts
-          rm -rf ~/actions-runner/_work/*/*/bin ~/actions-runner/_work/*/*/obj
-          rm -rf ~/actions-runner/_work/*/*/spa/dist ~/actions-runner/_work/*/*/spa/node_modules
+          # Clean old build artifacts (runner now in /opt)
+          rm -rf /opt/github-runner/_work/*/*/bin /opt/github-runner/_work/*/*/obj
+          rm -rf /opt/github-runner/_work/*/*/spa/dist /opt/github-runner/_work/*/*/spa/node_modules
           
           # Clean caches
           rm -rf ~/.npm ~/.cache/Cypress ~/.nuget/packages
           
           # Clean old logs (keep last 2 days)
-          find ~/actions-runner/_diag -name '*.log' -mtime +2 -delete
+          find /opt/github-runner/_diag -name '*.log' -mtime +2 -delete
           
           echo "Cleanup complete. New space:"
-          df -h /home
+          df -h / /home
         fi
     
     - name: Checkout code
