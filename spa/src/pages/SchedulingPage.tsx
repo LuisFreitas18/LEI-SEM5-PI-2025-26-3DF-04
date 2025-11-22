@@ -64,6 +64,20 @@ const SchedulingPage = () => {
     }
   };
 
+  const loadPendingVessels = async () => {
+    try {
+      setLoading(true);
+      const data = await schedulingService.getPendingVessels();
+      setVessels(data.vessels);
+      setSuccessMessage(`Loaded ${data.vessels.length} pending vessels from database`);
+      setError(null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load pending vessels from database');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const addVessel = () => {
     if (!vesselForm.vesselRef.trim()) {
       setError('Vessel reference is required');
@@ -160,6 +174,9 @@ const SchedulingPage = () => {
           <div className="button-group">
             <button onClick={loadSampleData} disabled={loading} className="btn btn-secondary">
               📥 Load Sample Data
+            </button>
+            <button onClick={loadPendingVessels} disabled={loading} className="btn btn-secondary">
+              🗄️ Load from Database
             </button>
             <button onClick={() => setShowVesselForm(!showVesselForm)} className="btn btn-primary">
               {showVesselForm ? '❌ Cancel' : '➕ Add Vessel'}
