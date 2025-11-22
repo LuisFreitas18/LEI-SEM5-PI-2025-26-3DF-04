@@ -21,6 +21,32 @@ jobs:
       - X64
 
     steps:
+    - name: Pre-deployment disk space check
+      run: |
+        echo "=== Checking available disk space ==="
+        df -h /home
+        AVAILABLE=$(df /home | tail -1 | awk '{print $4}')
+        echo "Available space: ${AVAILABLE}KB"
+        
+        # Warning if less than 500MB available
+        if [ "$AVAILABLE" -lt 512000 ]; then
+          echo "⚠️ WARNING: Low disk space detected!"
+          echo "Cleaning up before deployment..."
+          
+          # Clean old build artifacts
+          rm -rf ~/actions-runner/_work/*/*/bin ~/actions-runner/_work/*/*/obj
+          rm -rf ~/actions-runner/_work/*/*/spa/dist ~/actions-runner/_work/*/*/spa/node_modules
+          
+          # Clean caches
+          rm -rf ~/.npm ~/.cache/Cypress ~/.nuget/packages
+          
+          # Clean old logs (keep last 2 days)
+          find ~/actions-runner/_diag -name '*.log' -mtime +2 -delete
+          
+          echo "Cleanup complete. New space:"
+          df -h /home
+        fi
+    
     - name: Checkout code
       uses: actions/checkout@v4
 
@@ -671,3 +697,21 @@ jobs:
         else
           echo "⚠️ No backup found - cannot rollback"
         fi
+    
+    - name: Post-deployment cleanup
+      if: always()
+      run: |
+        echo "=== Post-deployment cleanup ==="
+        
+        # Clean build artifacts from workspace
+        rm -rf spa/dist spa/node_modules bin obj
+        
+        # Clean caches
+        npm cache clean --force 2>/dev/null || true
+        rm -rf ~/.npm/_cacache
+        
+        # Clean old logs (keep last 2 days)
+        find ~/actions-runner/_diag -name '*.log' -mtime +2 -delete 2>/dev/null || true
+        
+        echo "Final disk space:"
+        df -h /home
