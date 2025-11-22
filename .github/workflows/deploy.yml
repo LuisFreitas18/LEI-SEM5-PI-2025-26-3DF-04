@@ -24,6 +24,22 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Setup Node.js for SPA
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+        cache-dependency-path: spa/package-lock.json
+
+    - name: Build React SPA
+      run: |
+        echo "=== Building React SPA ==="
+        cd spa
+        npm ci
+        npm run build
+        echo "✅ SPA build completed"
+        ls -la dist/
+
     - name: Setup .NET ${{ env.DOTNET_VERSION }}
       uses: actions/setup-dotnet@v4
       with:
@@ -255,9 +271,82 @@ jobs:
           exit 1
         fi
 
+    - name: Deploy React SPA
+      run: |
+        echo "=== Deploying React SPA ==="
+        
+        # Define SPA deployment path
+        SPA_DEPLOY_PATH="/var/www/portmanagement-spa"
+        
+        # Create SPA directory if it doesn't exist
+        sudo mkdir -p $SPA_DEPLOY_PATH
+        
+        # Backup existing SPA if it exists
+        if [ -d "$SPA_DEPLOY_PATH/assets" ] || [ -f "$SPA_DEPLOY_PATH/index.html" ]; then
+          echo "Creating SPA backup..."
+          sudo mkdir -p $SPA_DEPLOY_PATH.backup.$(date +%Y%m%d_%H%M%S)
+          sudo cp -r $SPA_DEPLOY_PATH/* $SPA_DEPLOY_PATH.backup.$(date +%Y%m%d_%H%M%S)/ 2>/dev/null || true
+          
+          # Keep only last 3 backups
+          ls -dt $SPA_DEPLOY_PATH.backup.* 2>/dev/null | tail -n +4 | xargs sudo rm -rf 2>/dev/null || true
+        fi
+        
+        # Clear existing SPA files
+        sudo rm -rf $SPA_DEPLOY_PATH/*
+        
+        # Copy new SPA build
+        echo "Copying SPA files..."
+        sudo cp -r spa/dist/* $SPA_DEPLOY_PATH/
+        
+        # Set correct permissions
+        sudo chown -R www-data:www-data $SPA_DEPLOY_PATH
+        sudo chmod -R 755 $SPA_DEPLOY_PATH
+        
+        echo "✅ SPA files deployed"
+        echo "Files in $SPA_DEPLOY_PATH:"
+        ls -la $SPA_DEPLOY_PATH
+        
+        # Configure Nginx for SPA
+        echo "Configuring Nginx..."
+        
+        # Copy Nginx configuration
+        sudo cp spa/portmanagement-frontend.conf /etc/nginx/sites-available/portmanagement-frontend
+        
+        # Enable site if not already enabled
+        if [ ! -L /etc/nginx/sites-enabled/portmanagement-frontend ]; then
+          sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
+          echo "✅ Nginx site enabled"
+        else
+          echo "ℹ️  Nginx site already enabled"
+        fi
+        
+        # Test Nginx configuration
+        if sudo nginx -t; then
+          echo "✅ Nginx configuration valid"
+          
+          # Reload Nginx
+          sudo systemctl reload nginx
+          echo "✅ Nginx reloaded"
+        else
+          echo "❌ Nginx configuration invalid"
+          exit 1
+        fi
+        
+        # Check Nginx status
+        if sudo systemctl is-active --quiet nginx; then
+          echo "✅ Nginx is running"
+        else
+          echo "⚠️  Nginx is not running, starting..."
+          sudo systemctl start nginx
+        fi
+        
+        echo "✅ SPA deployment completed successfully"
+
     - name: Run smoke tests
       run: |
         echo "=== Running Smoke Tests ==="
+        
+        echo "Testing Backend API endpoints..."
         
         echo "Testing /api/values endpoint..."
         if curl -f http://localhost:5000/api/values; then
@@ -275,8 +364,27 @@ jobs:
           exit 1
         fi
         
+        echo ""
+        echo "Testing Frontend SPA..."
+        
+        # Test if frontend is accessible
+        if curl -f -s http://localhost:80/ | grep -q "<!doctype html>"; then
+          echo "✅ Frontend index.html OK"
+        else
+          echo "❌ Frontend index.html FAILED"
+          exit 1
+        fi
+        
+        # Test if assets are accessible
+        if curl -f -I http://localhost:80/assets/ 2>/dev/null | grep -q "200 OK"; then
+          echo "✅ Frontend assets OK"
+        else
+          echo "⚠️  Frontend assets check inconclusive (may be expected)"
+        fi
+        
         # Note: /api/vessels requires authentication, skipping in smoke tests
         
+        echo ""
         echo "All smoke tests passed! ✅"
 
     - name: Archive deployment logs
@@ -321,10 +429,14 @@ jobs:
           echo "### ✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
-          echo "**Endpoints:**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
         else
           echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
