@@ -8,9 +8,16 @@ const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || 'YOUR_AUTH0_DOMAIN.aut
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || 'YOUR_AUTH0_CLIENT_ID';
 const AUTH0_AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE || 'https://port-management-api';
 
+console.log('🔐 Auth0 Config:', {
+  domain: AUTH0_DOMAIN,
+  clientId: AUTH0_CLIENT_ID,
+  audience: AUTH0_AUDIENCE,
+  env: import.meta.env.MODE
+});
+
 const getRedirectUri = () => {
   const currentUrl = window.location.origin;
-  //  console.log('Auto-detected redirect URI:', currentUrl);
+  console.log('🔗 Auto-detected redirect URI:', currentUrl);
   return currentUrl;
 };
 
@@ -41,6 +48,10 @@ const oidcConfig: AuthProviderProps = {
   extraQueryParams: {
     audience: AUTH0_AUDIENCE,
   },
+
+  // Disable PKCE for HTTP (only works in HTTPS or localhost)
+  // In production with HTTPS, this should be removed
+  disablePKCE: true,
 
   // PKCE (Proof Key for Code Exchange) - required for SPAs
   automaticSilentRenew: true,
@@ -155,6 +166,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const auth = useOidcAuth();
 
+  // Debug auth state changes
+  useEffect(() => {
+    console.log('🔄 Auth state changed:', {
+      isLoading: auth.isLoading,
+      isAuthenticated: auth.isAuthenticated,
+      error: auth.error,
+      hasUser: !!auth.user,
+    });
+    
+    if (auth.error) {
+      console.error('❌ Auth error:', auth.error);
+      
+      // If we get a state error, it means we're trying to process a callback
+      // without the proper state. Clean up the URL and try again.
+      if (auth.error.message?.includes('state')) {
+        console.warn('⚠️ Cleaning up invalid callback URL');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        window.location.reload();
+      }
+    }
+    
+    if (auth.user) {
+      console.log('✅ User authenticated:', {
+        email: auth.user.profile.email,
+        name: auth.user.profile.name,
+      });
+    }
+  }, [auth.isLoading, auth.isAuthenticated, auth.error, auth.user]);
+
   // Safe base64 decode function that handles padding issues
   const safeBase64Decode = (str: string): string => {
     try {
@@ -201,9 +241,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         //        console.log('🔍 ID Token parts:', tokenParts.length);
 
         if (tokenParts.length === 3) {
-          const payload = tokenParts[1];
+          // const payload = tokenParts[1];
           // Use safe base64 decode for debugging too
-          const decoded = JSON.parse(safeBase64Decode(payload));
+          // const decoded = JSON.parse(safeBase64Decode(payload));
           //          console.log('👤 Decoded ID token payload:', decoded);
           //          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
           //          console.log('👤 All claims:', Object.keys(decoded));
@@ -225,8 +265,19 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     user: auth.user,
     isAuthenticated: auth.isAuthenticated,
     isLoading: auth.isLoading,
-    login: () => auth.signinRedirect(),
-    logout: () => auth.signoutRedirect(),
+    login: async () => {
+      console.log('🔑 Login called, using OIDC redirect...');
+      try {
+        // Use the proper OIDC flow which handles state management
+        await auth.signinRedirect();
+      } catch (error) {
+        console.error('❌ Error during redirect:', error);
+      }
+    },
+    logout: () => {
+      console.log('🚪 Logout called');
+      auth.signoutRedirect();
+    },
     getAccessToken: () => auth.user?.access_token,
     hasRole: (role: string) => {
       // In tests we may already have roles on the profile

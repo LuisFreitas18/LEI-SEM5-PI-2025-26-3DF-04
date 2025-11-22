@@ -88,6 +88,7 @@ export const MODELS = {
   },
   GROUNDS: {
     GROUND: '/models/grounds/ground.glb',
+    STREET: '/models/grounds/street.glb',
   },
   CRANES: {
     MOVABLE: '/models/cranes/movable_crane.glb',

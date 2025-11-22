@@ -37,9 +37,9 @@ export const API_CONFIG = {
 
     // Shipping Agent Organizations
     SHIPPING_AGENT_ORGANIZATIONS: '/api/shippingagentorganizations',
-
-    // Public Resources (shared documents)
-    PUBLIC_RESOURCES: '/api/public-resources',
+    
+    // Public Resources
+    PUBLIC_RESOURCES: '/api/publicresources',
   }
 } as const;
 
