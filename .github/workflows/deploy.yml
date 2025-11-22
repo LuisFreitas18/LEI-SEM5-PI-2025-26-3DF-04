@@ -93,24 +93,37 @@ jobs:
         # CRITICAL: Stop service and kill ALL dotnet processes first
         echo "Stopping service and killing all dotnet processes..."
         sudo systemctl stop portmanagement-api.service || true
-        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-        sleep 3
+        sleep 2
         
-        # Verify port 5000 is free and kill any remaining processes
-        if sudo lsof -ti :5000 > /dev/null 2>&1; then
-          echo "⚠️ Port 5000 still in use, forcing cleanup..."
-          sudo kill -9 $(sudo lsof -ti :5000) || true
-          sleep 2
-        fi
+        # Kill all dotnet processes multiple times to ensure cleanup
+        for i in {1..3}; do
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
         
-        # Double check - if still in use, wait and retry
+        # Force kill anything using port 5000 with multiple retries
+        for i in {1..5}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "⚠️ Attempt $i: Port 5000 in use, killing processes..."
+            sudo lsof -i :5000
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 2
+          else
+            echo "✅ Port 5000 is free"
+            break
+          fi
+        done
+        
+        # Final verification
         if sudo lsof -ti :5000 > /dev/null 2>&1; then
-          echo "❌ Port 5000 STILL in use after cleanup!"
+          echo "❌ CRITICAL: Port 5000 STILL occupied after all cleanup attempts!"
           sudo lsof -i :5000
-          echo "Waiting 5 more seconds..."
-          sleep 5
-          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sudo netstat -tulpn | grep :5000 || true
+          exit 1
         fi
+        
+        echo "✅ All processes cleaned up, port 5000 is free"
 
         # Backups
         if [ -d "${{ env.DEPLOY_PATH }}" ]; then
@@ -130,7 +143,9 @@ jobs:
         echo "Starting service..."
         sudo systemctl start portmanagement-api.service
 
-        sleep 8
+        # Wait longer for bootstrap to complete (can take 10+ seconds)
+        echo "Waiting for service to initialize (15 seconds)..."
+        sleep 15
 
         if sudo systemctl is-active --quiet portmanagement-api.service; then
           echo "✅ Service started successfully"
@@ -228,16 +243,24 @@ jobs:
       run: |
         echo "⚠️ Deployment failed, attempting rollback..."
         
-        # Stop everything and cleanup
+        # Aggressive cleanup
         sudo systemctl stop portmanagement-api.service || true
-        sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-        sleep 3
+        sleep 2
         
-        # Force kill anything on port 5000
-        if sudo lsof -ti :5000 > /dev/null 2>&1; then
-          sudo kill -9 $(sudo lsof -ti :5000) || true
-          sleep 2
-        fi
+        # Kill all dotnet processes aggressively
+        for i in {1..3}; do
+          sudo pkill -9 -f "dotnet.*DDDNetCore" || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
+        
+        # Force kill port 5000 processes
+        for i in {1..3}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            sudo kill -9 $(sudo lsof -ti :5000) || true
+            sleep 2
+          fi
+        done
         
         # Find most recent backup
         BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
