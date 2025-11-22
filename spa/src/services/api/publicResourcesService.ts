@@ -25,13 +25,7 @@ class PublicResourcesService {
     const axios = httpClient.getAxiosInstance();
     const response = await axios.post<PublicResourceFile>(
       API_CONFIG.ENDPOINTS.PUBLIC_RESOURCES,
-      formData,
-      {
-        headers: {
-          // Let the browser set the boundary for multipart
-          'Content-Type': undefined as any,
-        },
-      }
+      formData
     );
 
     return response.data;
