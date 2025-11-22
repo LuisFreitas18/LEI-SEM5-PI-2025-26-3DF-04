@@ -42,7 +42,8 @@ jobs:
         echo "Installing ONLY production dependencies (no Cypress, no dev tools)..."
         npm ci --omit=dev --prefer-offline
         
-        echo "Building application..."
+        echo "Building application with increased memory limit..."
+        export NODE_OPTIONS="--max-old-space-size=1024"
         npm run build
         
         echo "Cleaning up node_modules after build..."
