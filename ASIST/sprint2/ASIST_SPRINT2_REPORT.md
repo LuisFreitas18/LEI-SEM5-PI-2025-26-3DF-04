@@ -109,23 +109,26 @@ A solução implementada consiste num pipeline CI/CD completo usando **GitHub Ac
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        GitHub Actions                            │
+│                  GitHub Actions (Self-hosted Runner)             │
+│                         VM: uvm033                               │
 │                                                                   │
-│  1. Build .NET Project                                           │
+│  1. Build .NET Backend                                           │
 │  2. Run Test Plan (dotnet test)                                  │
 │  3. Archive Test Results                                         │
-│  4. Publish Application                                          │
-│  5. Install EF Core Tools                                        │
-│  6. Apply Database Migrations                                    │
-│  7. SCP to VM (via SSH key)                                      │
-│  8. Process Cleanup (kill zombies)                               │
-│  9. Restart systemd service                                      │
-│  10. Smoke Tests                                                 │
-│  11. Archive Deployment Logs                                     │
-│  12. Rollback (on failure)                                       │
+│  4. Apply Database Migrations (EF Core)                          │
+│  5. Publish Backend                                              │
+│  6. Build React Frontend (Production)                            │
+│  7. Clean Development Caches (Cypress, npm, NuGet)               │
+│  8. Create Deployment Package                                    │
+│  9. Process Cleanup (kill zombies, free port 5000)               │
+│  10. Deploy Backend + Frontend                                   │
+│  11. Restart systemd service                                     │
+│  12. Smoke Tests (Backend API + Frontend)                        │
+│  13. Archive Deployment Logs                                     │
+│  14. Rollback (on failure)                                       │
 └─────────────────────────────────────────────────────────────────┘
                               │
-                              │ SSH/SCP
+                              │ Local Deployment
                               ▼
                     ┌─────────────────────┐
                     │   DEI VM (uvm033)   │
@@ -133,118 +136,238 @@ A solução implementada consiste num pipeline CI/CD completo usando **GitHub Ac
                     │                     │
                     │  • Debian 11        │
                     │  • .NET 8 Runtime   │
-                    │  • PostgreSQL 14    │
+                    │  • Node.js 18       │
+                    │  • PostgreSQL Ext.  │
                     │  • Systemd Service  │
-                    │  • Nginx Proxy      │
+                    │  • Nginx (Frontend) │
                     └─────────────────────┘
 ```
 
 ### 2.2.2 Pipeline CI/CD (GitHub Actions)
 
-O ficheiro `.github/workflows/deploy.yml` implementa o seguinte workflow:
+O ficheiro `.github/workflows/deploy.yml` implementa o seguinte workflow utilizando um **self-hosted runner** na própria VM DEI.
 
-#### **Job 1: Build and Test**
+#### **Configuração do Runner**
 
 ```yaml
-build-and-test:
-  runs-on: ubuntu-latest
-  steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Setup .NET 8
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0.x'
-        
-    - name: Restore dependencies
-      run: dotnet restore DDDNetCore.csproj
-      
-    - name: Build
-      run: dotnet build DDDNetCore.csproj --configuration Release --no-restore
-      
-    - name: Run Tests
-      run: dotnet test Tests/Tests.csproj --configuration Release --logger "trx;LogFileName=test-results.trx"
-      
-    - name: Archive Test Results
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results-${{ github.run_number }}
-        path: '**/test-results.trx'
-        retention-days: 30
+runs-on:
+  - self-hosted  # GitHub Actions runner instalado na VM
+  - Linux
+  - X64
 ```
 
-#### **Job 2: Deploy to VM**
+**Vantagens:**
+- ✅ Deployment local (sem necessidade de SSH/SCP)
+- ✅ Acesso direto ao systemd service
+- ✅ Menor latência e tráfego de rede
+- ✅ Integração nativa com o ambiente de produção
 
+#### **Steps Principais do Pipeline**
+
+**1. Build Backend (.NET)**
 ```yaml
-deploy:
-  needs: build-and-test
-  runs-on: ubuntu-latest
-  environment: production
-  steps:
-    - name: Install EF Core Tools
-      run: |
-        dotnet tool install --global dotnet-ef --version 8.0.11
-        export PATH="$PATH:$HOME/.dotnet/tools"
-        dotnet ef --version
+- name: Setup .NET 8
+  uses: actions/setup-dotnet@v4
+  with:
+    dotnet-version: '8.0.x'
     
-    - name: Apply Database Migrations
-      run: |
-        ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
-          cd /var/www/portmanagement
-          dotnet ef database update --no-build
-        "
-    
-    - name: Process Cleanup
-      run: |
-        ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
-          sudo systemctl stop portmanagement-api.service || true
-          sudo pkill -9 -f 'dotnet.*DDDNetCore' || true
-          if sudo lsof -i :5000; then
-            sudo fuser -k 5000/tcp || true
-          fi
-        "
-    
-    - name: Deploy Files via SCP
-      run: |
-        rsync -avz --delete ./publish/ ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/var/www/portmanagement/
-    
-    - name: Restart Service
-      run: |
-        ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
-          sudo systemctl daemon-reload
-          sudo systemctl start portmanagement-api.service
-          sleep 8
-        "
-    
-    - name: Smoke Tests
-      run: |
-        ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
-          curl -f http://localhost:5000/api/values
-          curl -f http://localhost:5000/api/docks
-        "
+- name: Restore dependencies
+  run: dotnet restore ${{ env.SOLUTION_FILE }}
+  
+- name: Build application
+  run: dotnet build --configuration Release --no-restore
+  
+- name: Run Tests
+  run: dotnet test --configuration Release --logger "trx"
+  
+- name: Archive Test Results
+  uses: actions/upload-artifact@v4
+  with:
+    name: test-results-${{ github.run_number }}
+    retention-days: 30
 ```
 
-#### **Job 3: Rollback (on failure)**
-
+**2. Database Migrations**
 ```yaml
-rollback:
-  needs: deploy
+- name: Install EF Core tools
+  run: |
+    dotnet tool install --global dotnet-ef --version 8.0.11
+    export PATH="$PATH:$HOME/.dotnet/tools"
+    
+- name: Apply database migrations
+  run: |
+    dotnet ef database update --project DDDNetCore.csproj --verbose
+```
+
+**3. Build Frontend (Production)**
+```yaml
+- name: Build frontend (production)
+  run: |
+    cd spa
+    npm cache clean --force
+    npm ci --omit=dev --prefer-offline  # Só produção, sem Cypress
+    npm run build
+    rm -rf node_modules  # Limpar logo após build
+```
+
+**4. Clean Development Caches**
+```yaml
+- name: Clean development caches
+  run: |
+    rm -rf ~/.cache/Cypress 2>/dev/null || true
+    npm cache clean --force 2>/dev/null || true
+    rm -rf ~/.nuget/packages/* 2>/dev/null || true
+    rm -rf /home/deploy/actions-runner/_work/_temp/* 2>/dev/null || true
+    df -h /home  # Verificar espaço recuperado
+```
+
+**Justificação:**
+- Cypress cache (652MB) não é necessário em produção
+- npm/NuGet caches são re-baixados quando necessário
+- Previne ENOSPC (disk space) errors
+- /home partition da VM é limitada (2.6GB)
+
+**5. Process Cleanup (Critical)**
+```yaml
+- name: Deploy locally (self-hosted)
+  run: |
+    # Disable auto-restart temporariamente
+    sudo systemctl stop portmanagement-api.service || true
+    sudo systemctl mask portmanagement-api.service || true
+    
+    # Override para prevenir restart durante deployment
+    sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
+    echo -e "[Service]\nRestart=no" | sudo tee no-restart.conf > /dev/null
+    sudo systemctl daemon-reload
+    
+    # Kill zombie processes (5 iterações)
+    for i in {1..5}; do
+      sudo pkill -9 -x dotnet || true
+      sleep 1
+    done
+    
+    # Force kill port 5000 (10 tentativas com retry)
+    for i in {1..10}; do
+      if sudo lsof -ti :5000; then
+        sudo kill -9 $(sudo lsof -ti :5000) || true
+        sleep 2
+      else
+        break
+      fi
+    done
+    
+    # Nuclear option: fuser
+    sudo fuser -k 5000/tcp 2>/dev/null || true
+    sleep 3
+```
+
+**Justificação:**
+- Problema histórico: Duplicate systemd services (portmanagement.service + portmanagement-api.service)
+- Zombie processes de deployments falhados ocupavam porta 5000
+- Override temporário previne auto-restart race condition
+- Multiple kill attempts garantem limpeza completa
+
+**6. Deploy Backend + Frontend**
+```yaml
+    # Backup
+    if [ -d "${{ env.DEPLOY_PATH }}" ]; then
+      sudo cp -r ${{ env.DEPLOY_PATH }} backup.$(date +%Y%m%d_%H%M%S)
+      ls -dt backup.* | tail -n +4 | xargs sudo rm -rf  # Manter só 3
+    fi
+    
+    # Deploy backend
+    sudo mkdir -p ${{ env.DEPLOY_PATH }}
+    sudo tar -xzf deployment-package.tar.gz -C ${{ env.DEPLOY_PATH }}
+    
+    # Deploy frontend para Nginx
+    if [ -d "spa/dist" ]; then
+      sudo mkdir -p /var/www/portmanagement-frontend
+      sudo cp -r spa/dist/* /var/www/portmanagement-frontend/
+      sudo chown -R www-data:www-data /var/www/portmanagement-frontend
+      echo "✅ Frontend deployed"
+    fi
+    
+    # Permissions
+    sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
+    sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
+```
+
+**7. Start Service Safely**
+```yaml
+    # Final verification
+    if sudo lsof -ti :5000; then
+      echo "❌ Port still occupied!"
+      exit 1
+    fi
+    
+    # Re-enable auto-restart e start
+    sudo rm -f no-restart.conf
+    sudo systemctl daemon-reload
+    sudo systemctl unmask portmanagement-api.service
+    sudo systemctl start portmanagement-api.service
+    
+    sleep 15  # Wait for bootstrap (database seeding)
+```
+
+**8. Smoke Tests**
+```yaml
+- name: Run smoke tests
+  run: |
+    # Backend
+    curl -f http://localhost:5000/api/values
+    curl -f http://localhost:5000/api/docks
+    
+    # Frontend
+    if curl -f http://localhost/ | grep -q "<!DOCTYPE html>"; then
+      echo "✅ Frontend OK"
+    fi
+```
+
+**9. Rollback (on failure)**
+```yaml
+- name: Rollback on failure
   if: failure()
-  runs-on: ubuntu-latest
-  steps:
-    - name: Restore Previous Version
-      run: |
-        ssh ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
-          sudo systemctl stop portmanagement-api.service
-          BACKUP=\$(ls -td /var/www/portmanagement.backup.* | head -1)
-          if [ -n \"\$BACKUP\" ]; then
-            sudo rm -rf /var/www/portmanagement
-            sudo cp -r \$BACKUP /var/www/portmanagement
-            sudo systemctl start portmanagement-api.service
-          fi
-        "
+  run: |
+    # Mesmo processo de cleanup
+    sudo systemctl stop portmanagement-api.service || true
+    echo -e "[Service]\nRestart=no" | sudo tee no-restart.conf
+    sudo systemctl daemon-reload
+    
+    # Aggressive cleanup
+    for i in {1..5}; do
+      sudo pkill -9 -x dotnet || true
+      sleep 1
+    done
+    sudo fuser -k 5000/tcp 2>/dev/null || true
+    
+    # Restore backup
+    BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* | head -1)
+    if [ -n "$BACKUP" ]; then
+      sudo rm -rf ${{ env.DEPLOY_PATH }}
+      sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
+      
+      # Verify port free
+      sudo fuser -k 5000/tcp 2>/dev/null || true
+      
+      # Start rollback version
+      sudo rm -f no-restart.conf
+      sudo systemctl daemon-reload
+      sudo systemctl start portmanagement-api.service
+      
+      if sudo systemctl is-active --quiet portmanagement-api.service; then
+        echo "✅ Rollback successful"
+      else
+        echo "❌ Rollback failed - manual intervention required"
+        exit 1
+      fi
+    fi
 ```
+
+**Características:**
+- Mesmo rigor de cleanup que deployment normal
+- Restaura último backup automático (máximo 3 mantidos)
+- Verifica que serviço inicia corretamente
+- Logs detalhados para troubleshooting
 
 ### 2.2.3 Configuração da VM
 
@@ -259,16 +382,19 @@ After=network.target
 Type=exec
 WorkingDirectory=/var/www/portmanagement
 ExecStart=/usr/bin/dotnet /var/www/portmanagement/DDDNetCore.dll
-Restart=always
+Restart=on-failure
 RestartSec=10
-KillSignal=SIGINT
+TimeoutStopSec=5
+KillMode=mixed
+SendSIGKILL=yes
 SyslogIdentifier=portmanagement-api
 User=deploy
+Group=deploy
 
 # Environment Variables
-Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_ENVIRONMENT=Testing
 Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
-Environment=SEED_DATABASE=false
+Environment=SEED_DATABASE=true
 Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
 
 [Install]
@@ -277,9 +403,13 @@ WantedBy=multi-user.target
 
 **Características importantes:**
 - **Type=exec**: Evita problemas com SIGABRT (anteriormente usava `notify`)
-- **ASPNETCORE_URLS=http://0.0.0.0:5000**: Força binding em todas as interfaces (corrige problema de hardcoded ports no `Program.cs`)
-- **SEED_DATABASE=false**: Desativa seeding automático em produção
-- **RestartSec=10**: Aguarda 10 segundos antes de reiniciar em caso de falha
+- **ASPNETCORE_URLS=http://0.0.0.0:5000**: Força binding em todas as interfaces
+- **SEED_DATABASE=true**: Ativa seeding automático da base de dados com dados bootstrap
+- **ASPNETCORE_ENVIRONMENT=Testing**: Permite acesso ao endpoint de bootstrap
+- **TimeoutStopSec=5**: Timeout curto para parar o serviço (previne hangs)
+- **KillMode=mixed**: Envia SIGTERM ao processo principal e SIGKILL aos filhos
+- **SendSIGKILL=yes**: Garante kill forçado se timeout excedido
+- **Restart=on-failure**: Reinicia automaticamente se crash (não durante deployment)
 
 #### **Configuração de Produção** (`appsettings.Production.json`)
 
@@ -366,7 +496,11 @@ curl -f http://localhost:5000/api/values
 
 # Teste 2: Endpoint de domínio
 curl -f http://localhost:5000/api/docks
-# Esperado: [] (lista vazia ou dados)
+# Esperado: [] (lista vazia ou dados seeded)
+
+# Teste 3: Frontend
+curl -f http://localhost/ | grep "<!DOCTYPE html>"
+# Esperado: HTML da aplicação React
 ```
 
 ### 2.3.2 Verificação de Estado
@@ -390,14 +524,24 @@ psql -h vsgate-s1.dei.isep.ipp.pt -p 11038 -U postgres -d PortManagementDB
 # Esperado: 14 tabelas no schema 'ddd'
 ```
 
+**Verificar frontend:**
+```bash
+ls -lh /var/www/portmanagement-frontend/
+# Esperado: index.html, assets/, vite.svg
+```
+
 ### 2.3.3 Resultados dos Testes
 
-**Deployment bem-sucedido (Build #31):**
-- ✅ Build completo em ~3 minutos
+**Deployment bem-sucedido:**
+- ✅ Build backend completo em ~3 minutos
+- ✅ Build frontend com produção dependencies apenas
 - ✅ Testes passaram (0 falhas)
-- ✅ Migrations aplicadas (2 migrations, 14 tabelas)
-- ✅ Smoke tests bem-sucedidos
-- ✅ API acessível em http://10.9.10.33:5000
+- ✅ Migrations aplicadas (14 tabelas criadas)
+- ✅ Seeding automático bem-sucedido (10 resource types, vessels, docks, etc.)
+- ✅ Smoke tests backend OK
+- ✅ Smoke test frontend OK
+- ✅ Backend API: http://10.9.10.33:5000
+- ✅ Frontend SPA: http://10.9.10.33
 
 ---
 
@@ -506,27 +650,183 @@ Remover `/api/vessels` dos smoke tests, manter apenas endpoints públicos:
 
 ---
 
+### 2.4.5 Problema: Duplicate Systemd Services (CRÍTICO)
+
+**Sintoma:**
+```
+Deployment fails repeatedly: address already in use
+systemctl status shows service stopped but port 5000 still occupied
+Aggressive process cleanup não resolve o problema
+```
+
+**Causa Raiz (Multi-dia investigation):**  
+Dois serviços systemd configurados simultaneamente:
+- `portmanagement.service` (antigo, ocupando porta 5000)
+- `portmanagement-api.service` (novo, tentando iniciar)
+
+Ambos tentavam bind na mesma porta, causando conflitos impossíveis de resolver via process cleanup.
+
+**Descoberta:**
+```bash
+$ systemctl list-units | grep portmanagement
+portmanagement.service         loaded active running
+portmanagement-api.service     loaded failed failed
+
+$ sudo lsof -i :5000
+COMMAND  PID   USER   FD   TYPE  DEVICE SIZE/OFF NODE NAME
+dotnet  1234  deploy  10u  IPv4  123456      0t0  TCP *:5000 (LISTEN)
+```
+
+**Solução:**  
+Remover completamente o serviço duplicado:
+```bash
+sudo systemctl stop portmanagement.service
+sudo systemctl disable portmanagement.service
+sudo systemctl mask portmanagement.service
+sudo rm /etc/systemd/system/portmanagement.service
+sudo systemctl daemon-reload
+```
+
+**Prevenção:**  
+Adicionado check no deployment workflow:
+```yaml
+# Verificar serviços duplicados antes do deployment
+if systemctl list-units | grep "portmanagement.service"; then
+  echo "⚠️ OLD SERVICE DETECTED! Remove manually:"
+  echo "sudo systemctl stop portmanagement.service"
+  echo "sudo systemctl disable portmanagement.service"
+  echo "sudo systemctl mask portmanagement.service"
+  exit 1
+fi
+```
+
+**Documentação:**  
+Adicionado ao `DEPLOYMENT_ARCHITECTURE.md` troubleshooting guide.
+
+**Lições Aprendidas:**
+- systemd service names devem ser únicos e bem documentados
+- Sempre verificar `systemctl list-units` ao troubleshoot port conflicts
+- Process cleanup não resolve conflitos entre múltiplos services
+
+**Data de Resolução:** 21 Nov 2025
+
+---
+
+### 2.4.6 Problema: Disk Space Exhaustion
+
+**Sintoma:**
+```
+npm install fails: ENOSPC: no space left on device
+/home partition at 100% capacity
+Deployment pipeline breaks during frontend build
+```
+
+**Causa:**  
+GitHub Actions self-hosted runner acumulou caches de desenvolvimento:
+- Cypress cache: 652MB (binários de browser para testes E2E)
+- npm cache: 30MB
+- NuGet packages: 714MB
+- Runner work artifacts: 671MB
+- Total: ~2GB em partição de 2.6GB
+
+**Análise:**
+```bash
+$ df -h /home
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda3       2.6G  2.5G     0 100% /home
+
+$ du -sh ~/.cache/Cypress
+652M    /home/deploy/.cache/Cypress
+```
+
+**Solução Imediata:**
+```bash
+# Limpeza manual de caches desnecessários em produção
+rm -rf ~/.cache/Cypress  # Cypress só é necessário para testes, não para produção
+rm -rf ~/.nuget/packages/*  # Re-download automático quando necessário
+npm cache clean --force
+```
+
+**Resultado:**
+```bash
+$ df -h /home
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda3       2.6G  1.5G  967M  62% /home
+```
+Recuperado: ~900MB
+
+**Solução Permanente no Pipeline:**
+
+Adicionado step automático de cache cleanup:
+```yaml
+- name: Build frontend (production)
+  run: |
+    cd spa
+    npm cache clean --force
+    npm ci --omit=dev --prefer-offline  # Só production deps (sem Cypress!)
+    npm run build
+    rm -rf node_modules  # Limpar imediatamente
+
+- name: Clean development caches
+  run: |
+    rm -rf ~/.cache/Cypress 2>/dev/null || true
+    npm cache clean --force 2>/dev/null || true
+    rm -rf ~/.nuget/packages/* 2>/dev/null || true
+    df -h /home
+```
+
+**Otimizações Implementadas:**
+- `npm ci --omit=dev`: Não instala devDependencies (Cypress, etc.)
+- Limpeza automática após cada build
+- Removal de node_modules logo após build (não são necessários para deploy)
+
+**Prevenção:**
+- Monitorizar disk space no início de cada workflow
+- Alerta se /home > 80%
+- Considerar mover runner para partição maior
+
+**Data de Resolução:** 22 Nov 2025
+
+---
+
 ## 2.5 Conclusão da US1
 
 A implementação do processo de deployment automatizado cumpre todos os critérios de aceitação:
 
-✅ **Pipeline Automatizado**: GitHub Actions com workflow completo  
-✅ **Validação Automatizada**: Tests + Smoke tests em cada deployment  
+✅ **Pipeline Automatizado**: GitHub Actions com self-hosted runner  
+✅ **Validação Automatizada**: Tests + Smoke tests (backend + frontend) em cada deployment  
 ✅ **Logs Arquivados**: Artifacts com retenção de 30 dias  
 ✅ **Ambiente Reproduzível**: VM configurada com systemd service isolado  
 ✅ **Schedule Configurável**: Push/Manual/Nightly (02:00 UTC)  
 
 **Melhorias alcançadas:**
-- Deployment em ~5 minutos (anteriormente manual e demorado)
+- Deployment completo (backend + frontend) em ~5 minutos
 - Zero-downtime com rollback automático
-- Rastreabilidade completa via artifacts
-- Processos robustos com cleanup automático
+- Rastreabilidade completa via artifacts e journalctl
+- Processos robustos com cleanup automático e prevenção de zombie processes
+- Gestão de disk space automática (previne ENOSPC errors)
+- Frontend e backend deployados simultaneamente
+- Database seeding automático para ambiente de desenvolvimento
+
+**Requisitos Cumpridos:**
+- ✅ Aplicação corre em máquina externa (VM DEI uvm033)
+- ✅ Cliente executável sem IDE (http://10.9.10.33)
+- ✅ Backend API acessível externamente (http://10.9.10.33:5000)
+- ✅ Deployment automatizado via CI/CD
+- ✅ Testes automatizados em cada deployment
+
+**Problemas Críticos Resolvidos:**
+1. **Duplicate systemd services** - Multi-dia investigation, resolvido com documentação e checks preventivos
+2. **Disk space exhaustion** - Otimizado build process e implementado cache cleanup automático
+3. **Zombie processes** - Implementado cleanup agressivo com múltiplas estratégias (pkill, fuser, lsof)
+4. **Port conflicts** - Removido hardcoded URLs, implementado override temporário de auto-restart
 
 **Próximos passos recomendados:**
-- Implementar health checks endpoint (`/health`)
+- Implementar health checks endpoint (`/health`) para monitoring avançado
 - Adicionar testes de integração ao pipeline
-- Configurar notificações (email/Slack) para falhas
-- Implementar blue-green deployment para zero-downtime completo
+- Configurar notificações (email/Slack) para falhas de deployment
+- Implementar blue-green deployment para zero-downtime garantido
+- Considerar mover runner para partição com mais espaço (> 5GB)
 
 ---
 

@@ -330,6 +330,37 @@ sudo systemctl restart portmanagement-api
 
 ## 🔍 Troubleshooting
 
+### ⚠️ CRITICAL: Duplicate systemd Services
+
+**Problem:** If you see "address already in use" errors during deployment, check for duplicate systemd services:
+
+```bash
+# Check for duplicate services
+sudo systemctl list-units '*portmanagement*'
+
+# If you find both portmanagement.service AND portmanagement-api.service:
+# The old service (portmanagement.service) conflicts with the new one!
+
+# Solution: Disable and mask the old service
+sudo systemctl stop portmanagement.service
+sudo systemctl disable portmanagement.service
+sudo systemctl mask portmanagement.service
+
+# Remove the old unit file
+sudo rm /etc/systemd/system/portmanagement.service
+sudo systemctl daemon-reload
+
+# Verify only portmanagement-api.service is running
+sudo systemctl status portmanagement-api --no-pager
+sudo ss -tulpn | grep :5000
+```
+
+**Root Cause:** Both services tried to bind to port 5000, causing infinite restart loops during deployment. The old `portmanagement.service` was occupying the port while `portmanagement-api.service` tried to start.
+
+**Prevention:** Always use `portmanagement-api.service` (the correct service name). Never create duplicate systemd units pointing to the same binary.
+
+---
+
 ### Verificar Logs do Backend
 ```bash
 ssh deploy@10.9.10.33

@@ -79,6 +79,50 @@ jobs:
           --no-build \
           --output ./publish
 
+    - name: Build frontend (production)
+      run: |
+        echo "=== Building React frontend for production ==="
+        cd spa
+        
+        # Clean npm cache to prevent disk space issues
+        echo "Cleaning npm cache..."
+        npm cache clean --force
+        
+        # Install ONLY production dependencies (no Cypress, no dev tools)
+        echo "Installing production dependencies..."
+        npm ci --omit=dev --prefer-offline
+        
+        # Build for production
+        echo "Building frontend..."
+        npm run build
+        
+        # Clean up after build
+        echo "Cleaning up build artifacts..."
+        rm -rf node_modules
+        npm cache clean --force
+        
+        echo "✅ Frontend build complete"
+        du -sh dist
+
+    - name: Clean development caches
+      run: |
+        echo "=== Cleaning development caches to save disk space ==="
+        
+        # Clean Cypress cache (not needed in production)
+        rm -rf ~/.cache/Cypress 2>/dev/null || true
+        
+        # Clean npm cache
+        npm cache clean --force 2>/dev/null || true
+        
+        # Clean NuGet cache (will re-download if needed)
+        rm -rf ~/.nuget/packages/* 2>/dev/null || true
+        
+        # Clean runner temp files
+        rm -rf /home/deploy/actions-runner/_work/_temp/* 2>/dev/null || true
+        
+        echo "Disk space after cleanup:"
+        df -h /home
+
     - name: Create deployment package
       run: |
         cd publish
@@ -191,6 +235,18 @@ jobs:
 
         echo "Extracting deployment package..."
         sudo tar -xzf deployment-package.tar.gz -C ${{ env.DEPLOY_PATH }}
+        
+        # Deploy frontend to Nginx
+        echo "Deploying frontend to Nginx..."
+        if [ -d "spa/dist" ]; then
+          sudo mkdir -p /var/www/portmanagement-frontend
+          sudo cp -r spa/dist/* /var/www/portmanagement-frontend/
+          sudo chown -R www-data:www-data /var/www/portmanagement-frontend
+          sudo chmod -R 755 /var/www/portmanagement-frontend
+          echo "✅ Frontend deployed to /var/www/portmanagement-frontend"
+        else
+          echo "⚠️ Frontend dist directory not found, skipping frontend deployment"
+        fi
 
         sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
         sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
@@ -259,6 +315,7 @@ jobs:
       run: |
         echo "=== Running Smoke Tests ==="
         
+        echo "Testing Backend API..."
         echo "Testing /api/values endpoint..."
         if curl -f http://localhost:5000/api/values; then
           echo "✅ /api/values OK"
@@ -272,6 +329,14 @@ jobs:
           echo "✅ /api/docks OK"
         else
           echo "❌ /api/docks FAILED"
+          exit 1
+        fi
+        
+        echo "Testing Frontend..."
+        if curl -f http://localhost/ | grep -q "<!DOCTYPE html>"; then
+          echo "✅ Frontend HTML served correctly"
+        else
+          echo "❌ Frontend FAILED"
           exit 1
         fi
         
@@ -321,10 +386,13 @@ jobs:
           echo "### ✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
-          echo "**Endpoints:**" >> $GITHUB_STEP_SUMMARY
+          echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Frontend:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33" >> $GITHUB_STEP_SUMMARY
         else
           echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
