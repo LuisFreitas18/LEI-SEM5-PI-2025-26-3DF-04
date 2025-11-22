@@ -19,7 +19,6 @@ interface PortEnvironment3DProps {
   showGrid?: boolean;
   showAxes?: boolean;
   showTimeSlider?: boolean;
-  enableBackgroundMusic?: boolean;
   className?: string;
 }
 
@@ -30,7 +29,6 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   showGrid = false, // Grid desativada por padrão
   showAxes = false,
   showTimeSlider = true,
-  enableBackgroundMusic = false,
   className = '',
 }) => {
   const [sceneInfo, setSceneInfo] = useState<string>('Initializing 3D environment...');

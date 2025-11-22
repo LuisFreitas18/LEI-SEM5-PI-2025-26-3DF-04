@@ -35,8 +35,6 @@ const detectTestMode = () => {
   }
 };
 
-const isE2ETest = detectTestMode();
-
 // Auth0 OIDC Configuration
 const oidcConfig: AuthProviderProps = {
   authority: `https://${AUTH0_DOMAIN}`,

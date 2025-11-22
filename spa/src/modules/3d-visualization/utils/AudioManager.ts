@@ -375,7 +375,7 @@ export class AudioManager {
     /**
      * Update sound effects based on scene objects (call this from animation loop)
      */
-    public updateSoundEffects(vessels: any[], storageAreas: any[]): void {
+    public updateSoundEffects(vessels: any[]): void {
         if (this.isMuted) return;
 
         // Play vessel sounds if vessels are present
