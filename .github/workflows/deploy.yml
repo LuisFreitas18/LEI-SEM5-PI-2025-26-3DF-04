@@ -112,10 +112,25 @@ jobs:
         echo "Stopping service and disabling auto-restart..."
         sudo systemctl stop portmanagement-api.service || true
         
-        # Create a temporary override to disable restart
+        # Create override directory if it doesn't exist
         sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
+        
+        # Create a temporary override to disable restart
         echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        
+        # Make sure the file has correct permissions
+        sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        
+        # Reload to apply the override
         sudo systemctl daemon-reload
+        
+        # Verify the override is active
+        if sudo systemctl show portmanagement-api | grep "Restart=no"; then
+          echo "✅ Auto-restart successfully disabled"
+        else
+          echo "⚠️ WARNING: Override may not be active!"
+          sudo cat /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        fi
         
         echo "Waiting 5 seconds for graceful shutdown..."
         sleep 5
