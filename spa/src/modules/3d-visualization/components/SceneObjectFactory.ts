@@ -31,6 +31,8 @@ interface CachedVesselVisit {
   id: string;
   vesselName: string;
   vesselType: string;
+  captain: string;
+  owner: string;
   eta: Date;
   etd: Date;
   dockId: string;
@@ -38,16 +40,29 @@ interface CachedVesselVisit {
   isVisible: boolean;
   meshId?: string;
   cargoContainers: {
-    loading?: { meshId: string; numberOfContainers: number };
-    unloading?: { meshId: string; numberOfContainers: number };
+    loading?: { meshId: string; numberOfContainers: number; isoCodes?: string[] };
+    unloading?: { meshId: string; numberOfContainers: number; isoCodes?: string[] };
   };
   assignedResources?: { meshId: string; resourceType: string };
+  shippingAgentRepresentative?: string;
 }
 
 interface VesselDataCache {
   data: CachedVesselVisit[];
   lastUpdated: Date;
   isValid: boolean;
+}
+
+/**
+ * Normalizes ISO codes to a clean string array
+ */
+function normalizeIsoCodes(raw: any): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter(Boolean).map((v: any) => String(v));
+  }
+  if (raw === null || raw === undefined) return [];
+  // If backend sends a single code as string, wrap it
+  return [String(raw)];
 }
 
 /**
@@ -103,7 +118,7 @@ export class SceneObjectFactory {
       if (terrainMesh) {
         this.objectManager.addObject({
           id: 'terrain-background',
-          type: PortElementType.GROUND,
+          type: PortElementType.TERRAIN,
           mesh: terrainMesh,
           metadata: { isTerrainBackground: true }
         });
@@ -115,7 +130,7 @@ export class SceneObjectFactory {
       if (terrainMountainMesh) {
         this.objectManager.addObject({
           id: 'terrain-mountain',
-          type: PortElementType.GROUND,
+          type: PortElementType.TERRAIN,
           mesh: terrainMountainMesh,
           metadata: { isTerrainMountain: true }
         });
@@ -186,7 +201,13 @@ export class SceneObjectFactory {
         id: dock.id,
         type: PortElementType.GROUND,
         mesh: dockMesh,
-        metadata: { dockId: dock.id, dockName: dock.dockName }
+        metadata: { dockId: dock.id, 
+          dockName: dock.dockName, 
+          dockLocation: dock.dockLocation, 
+          dockLength: dock.length,
+          numberOfAssignedStorageAreas: dock.storageAreas.length,
+          numberOfAssignedFixedResources: dock.fixedResources.length
+        }
       });
     }
 
@@ -272,12 +293,17 @@ export class SceneObjectFactory {
       mesh: groundGroup,
       metadata: {
         dockId: dock.id,
+        dockName: dock.dockName,
         elementType: 'expanded-ground-group',
         baseSegments: 1,
         extraSegments: additionalRows,
         totalRows: totalRows,
         baseWidth: BASE_GROUND_WIDTH,
-        extraWidth: EXTRA_GROUND_WIDTH
+        extraWidth: EXTRA_GROUND_WIDTH,
+        numberOfAssignedStorageAreas: dock.storageAreas.length,
+        numberOfAssignedFixedResources: dock.fixedResources.length,
+        dockLocation: dock.dockLocation,
+        dockLength: dock.length
       }
     });
 
@@ -318,6 +344,7 @@ export class SceneObjectFactory {
           mesh: storageMesh,
           metadata: {
             dockId: dock.id,
+            dockName: dock.dockName,
             storageType: storageArea.storageType,
             maxCapacity: storageArea.maxCapacityTEU,
             currentOccupancy: storageArea.currentOccupancyTEU
@@ -357,7 +384,7 @@ export class SceneObjectFactory {
           mesh: resourceMesh,
           metadata: {
             dockId: dock.id,
-            resourceType: 'FIXED',
+            resourceType: 'fixed',
             resourceCode: resource.code,
             description: resource.description,
             status: resource.status
@@ -419,6 +446,8 @@ export class SceneObjectFactory {
           id: vesselVisit.id,
           vesselName: vesselVisit.vessel.vesselName,
           vesselType: vesselVisit.vessel.vesselType?.toString() || 'Unknown',
+          captain: vesselVisit.vessel.captain?.name || 'N/A',
+          owner: vesselVisit.vessel.owner || 'Unknown',
           eta: new Date(vesselVisit.eta),
           etd: new Date(vesselVisit.etd),
           dockId: dock.id,
@@ -428,17 +457,20 @@ export class SceneObjectFactory {
           cargoContainers: {
             loading: hasLoadingCargo ? {
               meshId: `cargo-loading-${vesselVisit.id}`,
-              numberOfContainers: vesselVisit.cargoManifestLoading!.numberOfContainers
+              numberOfContainers: vesselVisit.cargoManifestLoading!.numberOfContainers, 
+              isoCodes: normalizeIsoCodes(vesselVisit.cargoManifestLoading!.containerIso)
             } : undefined,
             unloading: hasUnloadingCargo ? {
               meshId: `cargo-unloading-${vesselVisit.id}`,
-              numberOfContainers: vesselVisit.cargoManifestUnloading!.numberOfContainers
+              numberOfContainers: vesselVisit.cargoManifestUnloading!.numberOfContainers,
+              isoCodes: normalizeIsoCodes(vesselVisit.cargoManifestUnloading!.containerIso)
             } : undefined
           },
           assignedResources: hasResources ? {
             meshId: `resources-${vesselVisit.id}`,
-            resourceType: 'ASSIGNED'
-          } : undefined
+            resourceType: 'assigned',
+          } : undefined,
+          shippingAgentRepresentative: vesselVisit.shippingAgentRepresentative?.name || undefined,
         };
         vesselVisits.push(cachedVessel);
       }
@@ -520,7 +552,10 @@ export class SceneObjectFactory {
           vesselType: cachedVessel.vesselType,
           vesselName: cachedVessel.vesselName,
           eta: cachedVessel.eta,
-          etd: cachedVessel.etd
+          etd: cachedVessel.etd,
+          captain: cachedVessel.captain,
+          owner: cachedVessel.owner,
+          shippingAgentRepresentative: cachedVessel.shippingAgentRepresentative || 'N/A'
         }
       });
     }
@@ -590,7 +625,8 @@ export class SceneObjectFactory {
             cargoType: 'loading',
             vesselId: cachedVessel.id,
             numberOfContainers: cachedVessel.cargoContainers.loading.numberOfContainers,
-            color: LOADING_CARGO_COLOR
+            isoCodes: cachedVessel.cargoContainers.loading.isoCodes || [],
+            color: 'green'
           }
         });
         console.log(`📦 Created loading cargo (GREEN) for vessel: ${cachedVessel.vesselName}`);
@@ -621,7 +657,8 @@ export class SceneObjectFactory {
             cargoType: 'unloading',
             vesselId: cachedVessel.id,
             numberOfContainers: cachedVessel.cargoContainers.unloading.numberOfContainers,
-            color: UNLOADING_CARGO_COLOR
+            isoCodes: cachedVessel.cargoContainers.unloading.isoCodes || [],
+            color: 'purple'
           }
         });
         console.log(`📦 Created unloading cargo (PURPLE) for vessel: ${cachedVessel.vesselName}`);
@@ -656,7 +693,7 @@ export class SceneObjectFactory {
           type: PortElementType.MOVABLE_RESOURCE,
           mesh: assignedResourceMesh,
           metadata: {
-            resourceType: 'ASSIGNED',
+            resourceType: cachedVessel.assignedResources.resourceType,
             vesselId: cachedVessel.id,
           }
         });
