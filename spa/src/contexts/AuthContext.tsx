@@ -108,9 +108,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         //        console.log('🔍 ID Token parts:', tokenParts.length);
 
         if (tokenParts.length === 3) {
-          const payload = tokenParts[1];
+          // const payload = tokenParts[1];
           // Use safe base64 decode for debugging too
-          const decoded = JSON.parse(safeBase64Decode(payload));
+          // const decoded = JSON.parse(safeBase64Decode(payload));
           //          console.log('👤 Decoded ID token payload:', decoded);
           //          console.log('👤 Auth0 roles claim:', decoded['https://port-management/roles']);
           //          console.log('👤 All claims:', Object.keys(decoded));

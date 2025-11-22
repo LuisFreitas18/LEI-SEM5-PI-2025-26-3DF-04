@@ -94,13 +94,22 @@ jobs:
         echo "Stopping service and killing all dotnet processes..."
         sudo systemctl stop portmanagement-api.service || true
         sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-        sleep 2
+        sleep 3
         
-        # Verify port 5000 is free
-        if sudo lsof -i :5000 > /dev/null 2>&1; then
+        # Verify port 5000 is free and kill any remaining processes
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
           echo "⚠️ Port 5000 still in use, forcing cleanup..."
-          sudo fuser -k 5000/tcp || true
+          sudo kill -9 $(sudo lsof -ti :5000) || true
           sleep 2
+        fi
+        
+        # Double check - if still in use, wait and retry
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "❌ Port 5000 STILL in use after cleanup!"
+          sudo lsof -i :5000
+          echo "Waiting 5 more seconds..."
+          sleep 5
+          sudo kill -9 $(sudo lsof -ti :5000) || true
         fi
 
         # Backups
@@ -222,7 +231,13 @@ jobs:
         # Stop everything and cleanup
         sudo systemctl stop portmanagement-api.service || true
         sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-        sleep 2
+        sleep 3
+        
+        # Force kill anything on port 5000
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sleep 2
+        fi
         
         # Find most recent backup
         BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
