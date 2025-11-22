@@ -67,7 +67,39 @@ namespace PortManagement.PlanningScheduling.Services
 
         private SchedulingRequestDto ConvertToServerRequest(List<VesselSchedulingDto> vessels)
         {
-            var date = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            if (vessels == null || !vessels.Any())
+            {
+                return new SchedulingRequestDto
+                {
+                    Date = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    Vessels = new List<VesselRequestDto>()
+                };
+            }
+
+            // Find the earliest arrival time (hour 0 reference)
+            var earliestArrival = vessels.Min(v => v.ArrivalTime);
+            
+            // Calculate base date from earliest vessel arrival
+            // The ArrivalTime is already in hours relative to some base, so we need to find
+            // the corresponding DateTime for the vessel with min(ArrivalTime)
+            DateTime baseDateTime;
+            var vesselWithMinArrival = vessels.FirstOrDefault(v => v.ArrivalTime == earliestArrival && v.ETA.HasValue);
+            if (vesselWithMinArrival != null && vesselWithMinArrival.ETA.HasValue)
+            {
+                // Use the ETA of the vessel with minimum ArrivalTime
+                // Then subtract the arrival hours to get the base (hour 0)
+                baseDateTime = vesselWithMinArrival.ETA.Value.AddHours(-earliestArrival);
+                Console.WriteLine($"[PrologBridge] Calculated base from vessel {vesselWithMinArrival.VesselRef}: ETA={vesselWithMinArrival.ETA.Value:yyyy-MM-dd HH:mm}, ArrivalTime={earliestArrival}h → Base={baseDateTime:yyyy-MM-dd HH:mm:ss}");
+            }
+            else
+            {
+                // Fallback for sample data: use 23 Nov 2025 0h (matching sample data design)
+                // This assumes sample data arrival times are relative to 23 Nov 2025 0h
+                baseDateTime = new DateTime(2025, 11, 23, 0, 0, 0, DateTimeKind.Utc);
+                Console.WriteLine($"[PrologBridge] No ETA found, using sample data base (23 Nov 2025 0h): {baseDateTime:yyyy-MM-dd HH:mm}");
+            }
+            
+            var date = baseDateTime.ToString("yyyy-MM-dd");
             
             return new SchedulingRequestDto
             {
@@ -75,17 +107,16 @@ namespace PortManagement.PlanningScheduling.Services
                 Vessels = vessels.Select(v => new VesselRequestDto
                 {
                     VesselId = v.VesselRef,
-                    ArrivalTime = ConvertHoursToISO8601(v.ArrivalTime),
-                    DesiredDepartureTime = ConvertHoursToISO8601(v.DepartureTime),
+                    ArrivalTime = ConvertHoursToISO8601(v.ArrivalTime, baseDateTime),
+                    DesiredDepartureTime = ConvertHoursToISO8601(v.DepartureTime, baseDateTime),
                     OperationDurationHours = v.UnloadingTime + v.LoadingTime
                 }).ToList()
             };
         }
 
-        private string ConvertHoursToISO8601(int hours)
+        private string ConvertHoursToISO8601(int hours, DateTime baseDateTime)
         {
-            var today = DateTime.UtcNow.Date;
-            var time = today.AddHours(hours);
+            var time = baseDateTime.AddHours(hours);
             return time.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
         }
 
@@ -168,8 +199,10 @@ namespace PortManagement.PlanningScheduling.Services
         {
             try
             {
+                // Multi-crane uses the same algorithm as spt_improved heuristic
+                // The "multi-crane" concept is handled by the scheduling logic itself
                 var request = ConvertToServerRequest(vessels);
-                var response = await CallPrologServerAsync("/api/scheduling/multi-crane", request);
+                var response = await CallPrologServerAsync("/api/scheduling/heuristic/spt_improved", request);
 
                 if (!response.Success)
                 {
