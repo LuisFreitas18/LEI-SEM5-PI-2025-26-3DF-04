@@ -338,28 +338,38 @@ jobs:
       run: |
         echo "⚠️ Deployment failed, attempting rollback..."
         
-        # Disable auto-restart
+        # Ensure override directory exists and create no-restart override
+        sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
         echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
         sudo systemctl daemon-reload
+        
+        # Verify override is active
+        if sudo systemctl show portmanagement-api | grep "Restart=no"; then
+          echo "✅ Auto-restart disabled for rollback"
+        fi
         
         # Aggressive cleanup
         sudo systemctl stop portmanagement-api.service || true
-        sleep 2
+        sleep 3
         
         # Kill all dotnet processes aggressively
-        for i in {1..3}; do
+        for i in {1..5}; do
           sudo pkill -9 -f "dotnet.*DDDNetCore" || true
           sudo pkill -9 dotnet || true
           sleep 1
         done
         
-        # Force kill port 5000 processes
-        for i in {1..3}; do
-          if sudo lsof -ti :5000 > /dev/null 2>&1; then
-            sudo kill -9 $(sudo lsof -ti :5000) || true
-            sleep 2
-          fi
-        done
+        # Nuclear option for port 5000
+        sudo fuser -k 5000/tcp 2>/dev/null || true
+        sleep 3
+        
+        # Verify port is free
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "⚠️ Port still occupied, killing again..."
+          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sleep 3
+        fi
         
         # Find most recent backup
         BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
@@ -369,7 +379,18 @@ jobs:
           sudo rm -rf ${{ env.DEPLOY_PATH }}
           sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
           
-          # Re-enable auto-restart and start
+          # Final port verification before starting rollback
+          echo "Final verification before rollback start..."
+          sudo fuser -k 5000/tcp 2>/dev/null || true
+          sleep 2
+          
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "❌ Port still occupied, cannot start rollback safely"
+            sudo lsof -i :5000
+            exit 1
+          fi
+          
+          # NOW re-enable auto-restart and start (atomic operation)
           sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
           sudo systemctl daemon-reload
           sudo systemctl start portmanagement-api.service
