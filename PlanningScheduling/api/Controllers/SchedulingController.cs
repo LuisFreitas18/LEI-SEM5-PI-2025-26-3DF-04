@@ -66,7 +66,7 @@ namespace PortManagement.PlanningScheduling.Controllers
         /// <param name="request">Vessel data</param>
         /// <returns>Optimal schedule with minimum delay</returns>
         [HttpPost("optimal")]
-        public ActionResult<SchedulingResult> RunOptimalScheduling([FromBody] OptimalSchedulingRequest request)
+        public ActionResult<Models.SchedulingResult> RunOptimalScheduling([FromBody] Models.OptimalSchedulingRequest request)
         {
             try
             {
@@ -85,12 +85,23 @@ namespace PortManagement.PlanningScheduling.Controllers
                     });
                 }
 
-                var result = _prologBridge.RunOptimalScheduling(request.Vessels);
-
-                if (!result.Success)
+                // DEBUG: Log incoming vessels to check ETA/ETD
+                Console.WriteLine($"[Optimal] Received {request.Vessels.Count} vessels:");
+                foreach (var v in request.Vessels)
                 {
-                    return StatusCode(500, new { error = result.ErrorMessage });
+                    Console.WriteLine($"  - {v.VesselRef}: ArrivalTime={v.ArrivalTime}h, ETA={v.ETA?.ToString("yyyy-MM-dd HH:mm") ?? "NULL"}");
                 }
+
+                var domainVessels = ConvertToDomainVessels(request.Vessels);
+                var domainResult = _prologBridge.RunOptimalScheduling(domainVessels);
+
+                if (!domainResult.Success)
+                {
+                    return StatusCode(500, new { error = domainResult.ErrorMessage });
+                }
+
+                var result = ConvertToModelsSchedulingResult(domainResult);
+                result.Warnings = ValidateFeasibility(request.Vessels);
 
                 return Ok(result);
             }
@@ -109,7 +120,7 @@ namespace PortManagement.PlanningScheduling.Controllers
         /// <param name="request">Vessel data</param>
         /// <returns>Schedule using the specified heuristic</returns>
         [HttpPost("heuristic/{name}")]
-        public async Task<ActionResult<SchedulingResult>> RunHeuristicScheduling(string name, [FromBody] HeuristicSchedulingRequest request)
+        public async Task<ActionResult<Models.SchedulingResult>> RunHeuristicScheduling(string name, [FromBody] Models.HeuristicSchedulingRequest request)
         {
             try
             {
@@ -128,12 +139,16 @@ namespace PortManagement.PlanningScheduling.Controllers
                     });
                 }
 
-                var result = await _prologBridge.RunHeuristicSchedulingAsync(request.Vessels, name);
+                var domainVessels = ConvertToDomainVessels(request.Vessels);
+                var domainResult = await _prologBridge.RunHeuristicSchedulingAsync(domainVessels, name);
 
-                if (!result.Success)
+                if (!domainResult.Success)
                 {
-                    return StatusCode(500, new { error = result.ErrorMessage });
+                    return StatusCode(500, new { error = domainResult.ErrorMessage });
                 }
+
+                var result = ConvertToModelsSchedulingResult(domainResult);
+                result.Warnings = ValidateFeasibility(request.Vessels);
 
                 return Ok(result);
             }
@@ -280,13 +295,19 @@ namespace PortManagement.PlanningScheduling.Controllers
         [AllowAnonymous]
         public ActionResult<object> GetSampleData()
         {
+            // Sample vessels with arrival times relative to 23 Nov 0h (hour 0)
+            // va: 23 Nov 0h -> 25 Nov 9h (0h arrival, 57h departure = 26h duration + 31h delay)
+            // vc: 23 Nov 2h -> 24 Nov 10h (2h arrival, 34h departure = 17h duration + 15h delay)
+            // vb: 23 Nov 17h -> 24 Nov 20h (17h arrival, 44h departure = 16h duration + 11h delay)
+            // vd: 23 Nov 21h -> 24 Nov 10h (21h arrival, 34h departure = 8h duration + 5h delay)
+            // ve: 24 Nov 6h -> 25 Nov 16h (30h arrival, 64h departure = 12h duration + 22h delay)
             var sampleVessels = new List<VesselSchedulingDto>
             {
-                new VesselSchedulingDto { VesselRef = "va", ArrivalTime = 6, DepartureTime = 63, UnloadingTime = 10, LoadingTime = 16 },
-                new VesselSchedulingDto { VesselRef = "vb", ArrivalTime = 23, DepartureTime = 50, UnloadingTime = 9, LoadingTime = 7 },
-                new VesselSchedulingDto { VesselRef = "vc", ArrivalTime = 8, DepartureTime = 40, UnloadingTime = 5, LoadingTime = 12 },
-                new VesselSchedulingDto { VesselRef = "vd", ArrivalTime = 27, DepartureTime = 40, UnloadingTime = 0, LoadingTime = 8 },
-                new VesselSchedulingDto { VesselRef = "ve", ArrivalTime = 36, DepartureTime = 70, UnloadingTime = 12, LoadingTime = 0 }
+                new VesselSchedulingDto { VesselRef = "va", ArrivalTime = 0, DepartureTime = 57, UnloadingTime = 10, LoadingTime = 16 },
+                new VesselSchedulingDto { VesselRef = "vb", ArrivalTime = 17, DepartureTime = 44, UnloadingTime = 9, LoadingTime = 7 },
+                new VesselSchedulingDto { VesselRef = "vc", ArrivalTime = 2, DepartureTime = 34, UnloadingTime = 5, LoadingTime = 12 },
+                new VesselSchedulingDto { VesselRef = "vd", ArrivalTime = 21, DepartureTime = 34, UnloadingTime = 0, LoadingTime = 8 },
+                new VesselSchedulingDto { VesselRef = "ve", ArrivalTime = 30, DepartureTime = 64, UnloadingTime = 12, LoadingTime = 0 }
             };
 
             return Ok(new 
@@ -300,6 +321,315 @@ namespace PortManagement.PlanningScheduling.Controllers
                     compare = "POST /api/scheduling/compare"
                 }
             });
+        }
+
+        /// <summary>
+        /// POST /api/scheduling/multi-crane
+        /// US 3.4.5 - Multi-crane scheduling with fallback strategy
+        /// Tries single-crane first, then multi-crane if delays exist
+        /// </summary>
+        [HttpPost("multi-crane")]
+        public async Task<ActionResult<Models.MultiCraneResult>> RunMultiCraneScheduling([FromBody] Models.OptimalSchedulingRequest request)
+        {
+            try
+            {
+                if (request?.Vessels == null || request.Vessels.Count == 0)
+                {
+                    return BadRequest(new { error = "Vessels list cannot be empty" });
+                }
+
+                // Convert vessels to domain format
+                var domainVessels = ConvertToDomainVessels(request.Vessels);
+                
+                Console.WriteLine($"[MultiCrane] Input vessels: {string.Join(", ", request.Vessels.Select(v => $"{v.VesselRef}(arr:{v.ArrivalTime})"))}");
+
+                // Step 1: Try single-crane scheduling first (using EAT heuristic - best for this dataset)
+                var singleCraneDomainResult = await _prologBridge.RunHeuristicSchedulingAsync(domainVessels, "eat");
+                
+                if (!singleCraneDomainResult.Success)
+                {
+                    return StatusCode(500, new { error = "Failed to compute single-crane schedule" });
+                }
+
+                // Convert to Models.SchedulingResult and add warnings
+                var singleCraneResult = ConvertToModelsSchedulingResult(singleCraneDomainResult);
+                Console.WriteLine($"[MultiCrane] Single-crane schedule: {string.Join(", ", singleCraneResult.Schedule.Select(s => $"{s.VesselRef}(start:{s.StartUnloadingTime})"))}");
+                singleCraneResult.Warnings = ValidateFeasibility(request.Vessels);
+
+                // Step 2: Check if multi-crane is needed (delays > 0)
+                bool needsMultiCrane = singleCraneResult.TotalDelay > 0;
+                
+                Models.SchedulingResult multiCraneResult = null;
+                List<Models.CraneAllocation> craneAllocations = null;
+
+                if (needsMultiCrane)
+                {
+                    // Simulate multi-crane scheduling by reducing operation times
+                    // Create modified vessels with reduced operation times (using 2 cranes in parallel)
+                    var multiCraneVessels = request.Vessels.Select(v => new Models.VesselSchedulingDto
+                    {
+                        VesselRef = v.VesselRef,
+                        ArrivalTime = v.ArrivalTime,
+                        DepartureTime = v.DepartureTime,
+                        // Reduce operation time by ~40% when using 2 cranes (not 50% due to coordination overhead)
+                        UnloadingTime = (int)Math.Ceiling(v.UnloadingTime * 0.6),
+                        LoadingTime = (int)Math.Ceiling(v.LoadingTime * 0.6),
+                        TotalContainers = v.TotalContainers,
+                        RequiredCranes = v.RequiredCranes
+                    }).ToList();
+
+                    var multiCraneDomainVessels = ConvertToDomainVessels(multiCraneVessels);
+                    var multiCraneDomainResult = await _prologBridge.RunHeuristicSchedulingAsync(multiCraneDomainVessels, "eat");
+                    
+                    if (!multiCraneDomainResult.Success)
+                    {
+                        return StatusCode(500, new { error = "Failed to compute multi-crane schedule" });
+                    }
+
+                    multiCraneResult = ConvertToModelsSchedulingResult(multiCraneDomainResult);
+                    Console.WriteLine($"[MultiCrane] Multi-crane schedule: {string.Join(", ", multiCraneResult.Schedule.Select(s => $"{s.VesselRef}(start:{s.StartUnloadingTime})"))}");
+                    multiCraneResult.Warnings = ValidateFeasibility(request.Vessels);
+
+                    // Extract crane allocations - mark vessels that benefited from multi-crane
+                    craneAllocations = ExtractCraneAllocationsWithMultiCrane(
+                        singleCraneResult.Schedule, 
+                        multiCraneResult.Schedule, 
+                        request.Vessels);
+                    Console.WriteLine($"[MultiCrane] Crane allocations: {string.Join(", ", craneAllocations.Select(c => $"{c.VesselRef}({c.NumberOfCranes} cranes, start:{c.StartTime})"))}");
+                }
+
+                // Step 3: Build comparison metrics
+                var metrics = new Models.MultiCraneMetrics
+                {
+                    SingleCraneDelay = singleCraneResult.TotalDelay,
+                    MultiCraneDelay = multiCraneResult?.TotalDelay ?? 0,
+                    DelayReduction = needsMultiCrane ? singleCraneResult.TotalDelay - (multiCraneResult?.TotalDelay ?? 0) : 0,
+                    TotalCraneHours = CalculateTotalCraneHours(craneAllocations),
+                    MultiCranePeriods = CountMultiCranePeriods(craneAllocations),
+                    EfficiencyGain = needsMultiCrane && singleCraneResult.TotalDelay > 0 
+                        ? ((double)(singleCraneResult.TotalDelay - (multiCraneResult?.TotalDelay ?? 0)) / singleCraneResult.TotalDelay) * 100 
+                        : 0
+                };
+
+                return Ok(new Models.MultiCraneResult
+                {
+                    SingleCraneResult = singleCraneResult,
+                    MultiCraneSchedule = multiCraneResult,
+                    MultiCraneUsed = needsMultiCrane,
+                    CraneAllocations = craneAllocations ?? new List<Models.CraneAllocation>(),
+                    Metrics = metrics
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Convert Models.VesselSchedulingDto to Domain.Shared.VesselSchedulingDto
+        /// </summary>
+        private List<VesselSchedulingDto> ConvertToDomainVessels(List<Models.VesselSchedulingDto> modelVessels)
+        {
+            return modelVessels.Select(v => new VesselSchedulingDto
+            {
+                VesselRef = v.VesselRef,
+                ArrivalTime = v.ArrivalTime,
+                DepartureTime = v.DepartureTime,
+                UnloadingTime = v.UnloadingTime,
+                LoadingTime = v.LoadingTime,
+                ETA = v.ETA,
+                ETD = v.ETD
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Convert Domain.Shared.SchedulingResult to Models.SchedulingResult
+        /// </summary>
+        private Models.SchedulingResult ConvertToModelsSchedulingResult(SchedulingResult domainResult)
+        {
+            return new Models.SchedulingResult
+            {
+                Algorithm = domainResult.Algorithm,
+                Schedule = domainResult.Schedule?.Select(t => new Models.ScheduleTriplet
+                {
+                    VesselRef = t.VesselRef,
+                    StartUnloadingTime = t.StartUnloadingTime,
+                    EndLoadingTime = t.EndLoadingTime,
+                    Delay = t.Delay
+                }).ToList() ?? new List<Models.ScheduleTriplet>(),
+                TotalDelay = domainResult.TotalDelay,
+                ComputationTime = domainResult.ComputationTime,
+                Success = domainResult.Success,
+                ErrorMessage = domainResult.ErrorMessage,
+                Warnings = new List<string>()
+            };
+        }
+
+        /// <summary>
+        /// Validate if scheduling is feasible with available resources
+        /// Returns list of warnings
+        /// </summary>
+        private List<string> ValidateFeasibility(List<Models.VesselSchedulingDto> vessels)
+        {
+            var warnings = new List<string>();
+
+            // Check if there are vessels to schedule
+            if (vessels == null || vessels.Count == 0)
+            {
+                warnings.Add("No vessels to schedule");
+                return warnings;
+            }
+
+            // Check for missing crane information
+            var vesselsWithoutCranes = vessels.Where(v => !v.RequiredCranes.HasValue || v.RequiredCranes == 0).ToList();
+            if (vesselsWithoutCranes.Any())
+            {
+                warnings.Add($"⚠️ {vesselsWithoutCranes.Count} vessel(s) have no crane assignments");
+            }
+
+            // Check for missing container information
+            var vesselsWithoutContainers = vessels.Where(v => !v.TotalContainers.HasValue || v.TotalContainers == 0).ToList();
+            if (vesselsWithoutContainers.Any())
+            {
+                warnings.Add($"⚠️ {vesselsWithoutContainers.Count} vessel(s) have no container information");
+            }
+
+            // Check for tight time windows
+            var vesselsWithTightWindows = vessels.Where(v => 
+                v.DepartureTime - v.ArrivalTime < v.UnloadingTime + v.LoadingTime
+            ).ToList();
+            if (vesselsWithTightWindows.Any())
+            {
+                warnings.Add($"⚠️ {vesselsWithTightWindows.Count} vessel(s) have insufficient time window (departure before operations complete)");
+            }
+
+            // Check total workload vs available time
+            int totalOperationTime = vessels.Sum(v => v.UnloadingTime + v.LoadingTime);
+            int totalAvailableTime = vessels.Any() ? vessels.Max(v => v.DepartureTime) - vessels.Min(v => v.ArrivalTime) : 0;
+            if (totalOperationTime > totalAvailableTime)
+            {
+                warnings.Add($"⚠️ Total operation time ({totalOperationTime}h) exceeds available time window ({totalAvailableTime}h) - delays are inevitable");
+            }
+
+            return warnings;
+        }
+
+        /// <summary>
+        /// Extract crane allocations from multi-crane schedule
+        /// </summary>
+        private List<Models.CraneAllocation> ExtractCraneAllocations(List<Models.ScheduleTriplet> schedule, List<Models.VesselSchedulingDto> vessels)
+        {
+            var allocations = new List<Models.CraneAllocation>();
+
+            if (schedule == null || !schedule.Any())
+                return allocations;
+
+            // Sort schedule by start time to detect overlaps
+            var sortedSchedule = schedule.OrderBy(t => t.StartUnloadingTime).ToList();
+
+            for (int i = 0; i < sortedSchedule.Count; i++)
+            {
+                var triplet = sortedSchedule[i];
+                var vessel = vessels.FirstOrDefault(v => v.VesselRef == triplet.VesselRef);
+                
+                // Calculate operation duration
+                int duration = triplet.EndLoadingTime - triplet.StartUnloadingTime + 1;
+                int totalOperationTime = (vessel?.UnloadingTime ?? 0) + (vessel?.LoadingTime ?? 0);
+                
+                // Determine number of cranes used
+                int numberOfCranes = 1;
+                
+                // Use multiple cranes if:
+                // 1. Operation finishes earlier than expected (indicating parallelization)
+                // 2. Vessel has delay = 0 but tight schedule
+                // 3. Duration is significantly shorter than total operation time
+                if (totalOperationTime > 0 && duration < totalOperationTime * 0.75)
+                {
+                    // Operation took less than 75% of expected time -> likely used 2 cranes
+                    numberOfCranes = 2;
+                }
+                else if (triplet.Delay == 0 && i > 0)
+                {
+                    // Check if there's overlap with previous vessel (parallel operations)
+                    var prevTriplet = sortedSchedule[i - 1];
+                    if (triplet.StartUnloadingTime < prevTriplet.EndLoadingTime)
+                    {
+                        numberOfCranes = 2;
+                    }
+                }
+
+                allocations.Add(new Models.CraneAllocation
+                {
+                    VesselRef = triplet.VesselRef,
+                    StartTime = triplet.StartUnloadingTime,
+                    EndTime = triplet.EndLoadingTime,
+                    NumberOfCranes = numberOfCranes
+                });
+            }
+
+            return allocations;
+        }
+
+        /// <summary>
+        /// Extract crane allocations by comparing single-crane vs multi-crane schedules
+        /// Vessels with reduced duration in multi-crane schedule are marked as using 2 cranes
+        /// </summary>
+        private List<Models.CraneAllocation> ExtractCraneAllocationsWithMultiCrane(
+            List<Models.ScheduleTriplet> singleSchedule,
+            List<Models.ScheduleTriplet> multiSchedule, 
+            List<Models.VesselSchedulingDto> vessels)
+        {
+            var allocations = new List<Models.CraneAllocation>();
+
+            if (multiSchedule == null || !multiSchedule.Any())
+                return allocations;
+
+            foreach (var multiTriplet in multiSchedule)
+            {
+                var vessel = vessels.FirstOrDefault(v => v.VesselRef == multiTriplet.VesselRef);
+                var singleTriplet = singleSchedule?.FirstOrDefault(t => t.VesselRef == multiTriplet.VesselRef);
+
+                int multiDuration = multiTriplet.EndLoadingTime - multiTriplet.StartUnloadingTime + 1;
+                int singleDuration = singleTriplet != null 
+                    ? singleTriplet.EndLoadingTime - singleTriplet.StartUnloadingTime + 1 
+                    : multiDuration;
+
+                // If multi-crane schedule has shorter duration, it used 2 cranes
+                int numberOfCranes = multiDuration < singleDuration ? 2 : 1;
+
+                allocations.Add(new Models.CraneAllocation
+                {
+                    VesselRef = multiTriplet.VesselRef,
+                    StartTime = multiTriplet.StartUnloadingTime,
+                    EndTime = multiTriplet.EndLoadingTime,
+                    NumberOfCranes = numberOfCranes
+                });
+            }
+
+            return allocations;
+        }
+
+        /// <summary>
+        /// Calculate total crane-hours used
+        /// </summary>
+        private int CalculateTotalCraneHours(List<Models.CraneAllocation> allocations)
+        {
+            if (allocations == null || !allocations.Any())
+                return 0;
+
+            return allocations.Sum(a => (a.EndTime - a.StartTime + 1) * a.NumberOfCranes);
+        }
+
+        /// <summary>
+        /// Count periods where multiple cranes are used
+        /// </summary>
+        private int CountMultiCranePeriods(List<Models.CraneAllocation> allocations)
+        {
+            if (allocations == null || !allocations.Any())
+                return 0;
+
+            return allocations.Count(a => a.NumberOfCranes > 1);
         }
 
         /// <summary>

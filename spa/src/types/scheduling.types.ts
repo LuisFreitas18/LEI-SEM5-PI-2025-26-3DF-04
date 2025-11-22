@@ -40,6 +40,7 @@ export interface SchedulingResult {
   computationTime: number;
   success: boolean;
   errorMessage?: string;
+  warnings?: string[];
 }
 
 export interface HeuristicResult {
@@ -53,6 +54,30 @@ export interface HeuristicsComparisonResult {
   results: HeuristicResult[];
   bestHeuristic: string;
   bestDelay: number;
+}
+
+export interface CraneAllocation {
+  vesselRef: string;
+  startTime: number;
+  endTime: number;
+  numberOfCranes: number;
+}
+
+export interface MultiCraneMetrics {
+  singleCraneDelay: number;
+  multiCraneDelay: number;
+  delayReduction: number;
+  totalCraneHours: number;
+  multiCranePeriods: number;
+  efficiencyGain: number;
+}
+
+export interface MultiCraneResult {
+  singleCraneResult: SchedulingResult;
+  multiCraneSchedule: SchedulingResult | null;
+  multiCraneUsed: boolean;
+  craneAllocations: CraneAllocation[];
+  metrics: MultiCraneMetrics;
 }
 
 export type HeuristicName = 'eat' | 'edt' | 'spt' | 'mst' | 'spt_improved' | 'custom';

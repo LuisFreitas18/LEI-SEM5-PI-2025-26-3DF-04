@@ -11,7 +11,8 @@ import {
   SchedulingResult,
   HeuristicsComparisonResult,
   HeuristicName,
-  HEURISTIC_INFO
+  HEURISTIC_INFO,
+  MultiCraneResult
 } from '@/types/scheduling.types';
 import './SchedulingPage.css';
 
@@ -22,7 +23,7 @@ const SchedulingPage = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   
   // Algorithm selection
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare'>('heuristic');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare' | 'multi-crane'>('heuristic');
   const [selectedHeuristic, setSelectedHeuristic] = useState<HeuristicName>('eat');
   
   // Base date/time from vessel ETA for real date display
@@ -31,6 +32,7 @@ const SchedulingPage = () => {
   // Results
   const [schedulingResult, setSchedulingResult] = useState<SchedulingResult | null>(null);
   const [comparisonResult, setComparisonResult] = useState<HeuristicsComparisonResult | null>(null);
+  const [multiCraneResult, setMultiCraneResult] = useState<MultiCraneResult | null>(null);
   
   // Form for adding vessels
   const [showVesselForm, setShowVesselForm] = useState(false);
@@ -58,8 +60,8 @@ const SchedulingPage = () => {
       setLoading(true);
       const data = await schedulingService.getSampleData();
       setVessels(data.vessels);
-      // For sample data, use current date as base
-      setBaseDateTime(new Date());
+      // For sample data, use 23 Nov 2025 0h as base (matching the sample data design)
+      setBaseDateTime(new Date(2025, 10, 23, 0, 0, 0)); // Month is 0-indexed (10 = November)
       setSuccessMessage(`Loaded ${data.vessels.length} sample vessels`);
       setError(null);
     } catch (err: any) {
@@ -74,12 +76,17 @@ const SchedulingPage = () => {
       setLoading(true);
       const data = await schedulingService.getPendingVessels();
       setVessels(data.vessels);
-      // Use earliest ETA as base date for calculations
+      // Use earliest ETA as base date for calculations (find minimum across all vessels)
       // Accept both PascalCase (from .NET) and camelCase
       if (data.vessels.length > 0) {
-        const firstETA = data.vessels[0].ETA || data.vessels[0].eta;
-        if (firstETA) {
-          setBaseDateTime(new Date(firstETA));
+        const allETAs = data.vessels
+          .map(v => v.ETA || v.eta)
+          .filter(eta => eta != null)
+          .map(eta => new Date(eta));
+        
+        if (allETAs.length > 0) {
+          const earliestETA = new Date(Math.min(...allETAs.map(d => d.getTime())));
+          setBaseDateTime(earliestETA);
         } else {
           setBaseDateTime(new Date());
         }
@@ -153,6 +160,7 @@ const SchedulingPage = () => {
       setError(null);
       setSchedulingResult(null);
       setComparisonResult(null);
+      setMultiCraneResult(null);
 
       if (selectedAlgorithm === 'optimal') {
         if (vessels.length > 10) {
@@ -170,6 +178,14 @@ const SchedulingPage = () => {
         const result = await schedulingService.compareAllHeuristics(vessels);
         setComparisonResult(result);
         setSuccessMessage(`Compared all heuristics - Best: ${result.bestHeuristic} (${result.bestDelay} hours delay)`);
+      } else if (selectedAlgorithm === 'multi-crane') {
+        const result = await schedulingService.runMultiCraneScheduling(vessels);
+        setMultiCraneResult(result);
+        if (result.multiCraneUsed) {
+          setSuccessMessage(`Multi-crane: Delay reduced from ${result.metrics.singleCraneDelay}h to ${result.metrics.multiCraneDelay}h (${result.metrics.efficiencyGain.toFixed(1)}% improvement)`);
+        } else {
+          setSuccessMessage(`Single-crane schedule is optimal - no delays, multi-crane not needed`);
+        }
       }
     } catch (err: any) {
       setError(err.response?.data?.error || err.message || 'Failed to run scheduling algorithm');
@@ -364,6 +380,20 @@ const SchedulingPage = () => {
                 <small>📈 Best for analysis</small>
               </div>
             </label>
+
+            <label className={`algorithm-option ${selectedAlgorithm === 'multi-crane' ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                value="multi-crane"
+                checked={selectedAlgorithm === 'multi-crane'}
+                onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
+              />
+              <div className="option-content">
+                <h3>🏗️ Multi-Crane Scheduling</h3>
+                <p>Minimize delays using multiple cranes</p>
+                <small>⚡ Auto-fallback from single-crane</small>
+              </div>
+            </label>
           </div>
 
           {/* Heuristic Selection */}
@@ -399,7 +429,7 @@ const SchedulingPage = () => {
       )}
 
       {/* Single Result Display */}
-      {schedulingResult && !comparisonResult && (
+      {schedulingResult && !comparisonResult && !multiCraneResult && (
         <div className="section results-section">
           <h2>📈 Scheduling Result</h2>
           
@@ -421,6 +451,18 @@ const SchedulingPage = () => {
               <p>{schedulingResult.schedule.length}</p>
             </div>
           </div>
+
+          {/* Warnings Display */}
+          {schedulingResult.warnings && schedulingResult.warnings.length > 0 && (
+            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
+              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Warnings</h3>
+              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
+                {schedulingResult.warnings.map((warning, index) => (
+                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <h3>📅 Schedule Details</h3>
           <div className="schedule-table-container">
@@ -526,6 +568,177 @@ const SchedulingPage = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Multi-Crane Results */}
+      {multiCraneResult && (
+        <div className="section results-section">
+          <h2>🏗️ Multi-Crane Scheduling Result</h2>
+          
+          {/* Comparison Summary */}
+          <div className="comparison-summary">
+            <div className="summary-card">
+              <h3>🔧 Strategy</h3>
+              <p>{multiCraneResult.multiCraneUsed ? 'Multi-Crane' : 'Single-Crane'}</p>
+            </div>
+            <div className="summary-card highlight">
+              <h3>💰 Delay Reduction</h3>
+              <p className="delay-value">{multiCraneResult.metrics.delayReduction}h</p>
+            </div>
+            <div className="summary-card">
+              <h3>📈 Efficiency Gain</h3>
+              <p>{multiCraneResult.metrics.efficiencyGain.toFixed(1)}%</p>
+            </div>
+            <div className="summary-card">
+              <h3>⏱️ Total Crane-Hours</h3>
+              <p>{multiCraneResult.metrics.totalCraneHours}h</p>
+            </div>
+          </div>
+
+          {/* Warnings Display for Single-Crane */}
+          {multiCraneResult.singleCraneResult.warnings && multiCraneResult.singleCraneResult.warnings.length > 0 && (
+            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
+              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Feasibility Warnings</h3>
+              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
+                {multiCraneResult.singleCraneResult.warnings.map((warning, index) => (
+                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Comparison Table */}
+          <h3>📊 Single vs Multi-Crane Comparison</h3>
+          <div className="comparison-table-container">
+            <table className="comparison-table">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th>Total Delay</th>
+                  <th>Computation Time</th>
+                  <th>Vessels</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>🔧 Single-Crane</strong></td>
+                  <td>{multiCraneResult.singleCraneResult.totalDelay}h</td>
+                  <td>{multiCraneResult.singleCraneResult.computationTime.toFixed(3)}s</td>
+                  <td>{multiCraneResult.singleCraneResult.schedule.length}</td>
+                  <td>
+                    {multiCraneResult.singleCraneResult.totalDelay === 0 ? (
+                      <span className="status-ontime">✅ Optimal</span>
+                    ) : (
+                      <span className="status-delayed">⚠️ Has Delays</span>
+                    )}
+                  </td>
+                </tr>
+                {multiCraneResult.multiCraneUsed && multiCraneResult.multiCraneSchedule && (
+                  <tr className="best-result">
+                    <td><strong>🏗️ Multi-Crane</strong></td>
+                    <td>{multiCraneResult.multiCraneSchedule.totalDelay}h</td>
+                    <td>{multiCraneResult.multiCraneSchedule.computationTime.toFixed(3)}s</td>
+                    <td>{multiCraneResult.multiCraneSchedule.schedule.length}</td>
+                    <td>
+                      {multiCraneResult.multiCraneSchedule.totalDelay === 0 ? (
+                        <span className="status-ontime">✅ No Delays</span>
+                      ) : (
+                        <span className="status-delayed">⚠️ Reduced Delays</span>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Crane Allocations */}
+          {multiCraneResult.multiCraneUsed && multiCraneResult.craneAllocations.length > 0 && (
+            <>
+              <h3>🏗️ Crane Allocation Details</h3>
+              <div className="schedule-table-container">
+                <table className="schedule-table">
+                  <thead>
+                    <tr>
+                      <th>Vessel</th>
+                      <th>Start Time</th>
+                      <th>End Time</th>
+                      <th>Cranes Used</th>
+                      <th>Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {multiCraneResult.craneAllocations.map((allocation, index) => (
+                      <tr key={index} className={allocation.numberOfCranes > 1 ? 'best-result' : ''}>
+                        <td><strong>{allocation.vesselRef}</strong></td>
+                        <td>{formatDateTime(allocation.startTime)}</td>
+                        <td>{formatDateTime(allocation.endTime)}</td>
+                        <td>
+                          <strong style={{ color: allocation.numberOfCranes > 1 ? '#28a745' : '#6c757d' }}>
+                            {allocation.numberOfCranes} crane{allocation.numberOfCranes > 1 ? 's' : ''}
+                          </strong>
+                        </td>
+                        <td>{allocation.endTime - allocation.startTime + 1}h</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {multiCraneResult.metrics.multiCranePeriods > 0 && (
+                <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#6c757d' }}>
+                  💡 Rows highlighted in green indicate periods with multiple cranes ({multiCraneResult.metrics.multiCranePeriods} vessel{multiCraneResult.metrics.multiCranePeriods > 1 ? 's' : ''})
+                </p>
+              )}
+            </>
+          )}
+
+          {/* Best Schedule Display */}
+          {multiCraneResult.multiCraneUsed && multiCraneResult.multiCraneSchedule && (
+            <>
+              <h3>📅 Optimized Multi-Crane Schedule</h3>
+              <div className="schedule-table-container">
+                <table className="schedule-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Vessel</th>
+                      <th>Start Unloading</th>
+                      <th>End Loading</th>
+                      <th>Duration</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {multiCraneResult.multiCraneSchedule.schedule.map((triplet, index) => {
+                      const duration = triplet.endLoadingTime - triplet.startUnloadingTime + 1;
+                      const vessel = vessels.find(v => v.vesselRef === triplet.vesselRef);
+                      const expectedEnd = vessel ? vessel.departureTime : triplet.endLoadingTime;
+                      const isDelayed = triplet.endLoadingTime > expectedEnd;
+                      
+                      return (
+                        <tr key={index}>
+                          <td><strong>#{index + 1}</strong></td>
+                          <td><strong>{triplet.vesselRef}</strong></td>
+                          <td>{formatDateTime(triplet.startUnloadingTime)}</td>
+                          <td>{formatDateTime(triplet.endLoadingTime)}</td>
+                          <td>{duration}h</td>
+                          <td>
+                            {isDelayed ? (
+                              <span className="status-delayed">⚠️ Delayed</span>
+                            ) : (
+                              <span className="status-ontime">✅ On Time</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

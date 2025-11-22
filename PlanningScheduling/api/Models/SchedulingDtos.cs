@@ -58,6 +58,7 @@ namespace PortManagement.PlanningScheduling.Models
         public double ComputationTime { get; set; }
         public bool Success { get; set; }
         public string ErrorMessage { get; set; }
+        public List<string> Warnings { get; set; }
     }
 
     /// <summary>
@@ -90,5 +91,41 @@ namespace PortManagement.PlanningScheduling.Models
         public double AverageDelay { get; set; }
         public double ComputationTime { get; set; }
         public List<ScheduleTriplet> BestSchedule { get; set; }
+    }
+
+    /// <summary>
+    /// Crane allocation for a time period
+    /// </summary>
+    public class CraneAllocation
+    {
+        public string VesselRef { get; set; }
+        public int StartTime { get; set; }
+        public int EndTime { get; set; }
+        public int NumberOfCranes { get; set; }
+    }
+
+    /// <summary>
+    /// Multi-crane scheduling result with comparison
+    /// </summary>
+    public class MultiCraneResult
+    {
+        public SchedulingResult SingleCraneResult { get; set; }
+        public SchedulingResult MultiCraneSchedule { get; set; }
+        public bool MultiCraneUsed { get; set; }
+        public List<CraneAllocation> CraneAllocations { get; set; }
+        public MultiCraneMetrics Metrics { get; set; }
+    }
+
+    /// <summary>
+    /// Metrics comparing single vs multi-crane
+    /// </summary>
+    public class MultiCraneMetrics
+    {
+        public int SingleCraneDelay { get; set; }
+        public int MultiCraneDelay { get; set; }
+        public int DelayReduction { get; set; }
+        public int TotalCraneHours { get; set; }
+        public int MultiCranePeriods { get; set; }
+        public double EfficiencyGain { get; set; }
     }
 }

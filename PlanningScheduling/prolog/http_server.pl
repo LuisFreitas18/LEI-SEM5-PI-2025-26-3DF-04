@@ -299,28 +299,33 @@ execute_heuristic_internal(NaviosList, 'custom', Result) :-
 
 % Convert JSON vessels to Prolog navio/4 terms
 json_vessels_to_prolog([], []).
-json_vessels_to_prolog([Vessel|Rest], [navio(VesselId, Arrival, Unload, Load)|RestNavios]) :-
+json_vessels_to_prolog(Vessels, NaviosList) :-
+    Vessels \= [],
+    % Get first vessel's timestamp as base
+    Vessels = [FirstVessel|_],
+    FirstArrival = FirstVessel.arrivalTime,
+    atom_string(FirstAtom, FirstArrival),
+    parse_time(FirstAtom, iso_8601, BaseStamp),
+    % Convert all vessels using the base timestamp
+    json_vessels_with_base(Vessels, BaseStamp, NaviosList).
+
+json_vessels_with_base([], _, []).
+json_vessels_with_base([Vessel|Rest], BaseStamp, [navio(VesselId, Arrival, Unload, Load)|RestNavios]) :-
     VesselId = Vessel.vesselId,
     ArrivalTime = Vessel.arrivalTime,
     OperationDuration = Vessel.operationDurationHours,
     
-    % Convert ISO 8601 to hours since midnight
-    iso8601_to_hours(ArrivalTime, Arrival),
+    % Convert ISO 8601 to hours since base timestamp
+    atom_string(ArrivalAtom, ArrivalTime),
+    parse_time(ArrivalAtom, iso_8601, ArrivalStamp),
+    % Calculate hours difference from base
+    Arrival is floor((ArrivalStamp - BaseStamp) / 3600),
     
     % Split operation time (50/50 unload/load)
     Unload is floor(OperationDuration / 2),
     Load is OperationDuration - Unload,
     
-    json_vessels_to_prolog(Rest, RestNavios).
-
-% Convert ISO 8601 datetime to hours since midnight
-iso8601_to_hours(ISOString, Hours) :-
-    atom_string(ISOAtom, ISOString),
-    parse_time(ISOAtom, iso_8601, Stamp),
-    stamp_date_time(Stamp, DateTime, 'UTC'),
-    date_time_value(hour, DateTime, Hour),
-    date_time_value(minute, DateTime, Minute),
-    Hours is Hour + (Minute / 60).
+    json_vessels_with_base(Rest, BaseStamp, RestNavios).
 
 % Convert results list to dict
 results_to_dict([], []).

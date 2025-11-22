@@ -10,7 +10,8 @@ import {
   HeuristicSchedulingRequest,
   SchedulingResult,
   HeuristicsComparisonResult,
-  HeuristicName
+  HeuristicName,
+  MultiCraneResult
 } from '@/types/scheduling.types';
 
 const BASE_URL = '/api/scheduling';
@@ -69,6 +70,17 @@ export const schedulingService = {
   async compareAllHeuristics(vessels: VesselSchedulingDto[]): Promise<HeuristicsComparisonResult> {
     const request: OptimalSchedulingRequest = { vessels };
     return httpClient.post(`${BASE_URL}/compare`, request);
+  },
+
+  /**
+   * Run multi-crane scheduling (US 3.4.5)
+   * Tries single-crane first, then multi-crane if delays exist
+   * @param vessels - List of vessels to schedule
+   * @returns Multi-crane result with comparison
+   */
+  async runMultiCraneScheduling(vessels: VesselSchedulingDto[]): Promise<MultiCraneResult> {
+    const request: OptimalSchedulingRequest = { vessels };
+    return httpClient.post(`${BASE_URL}/multi-crane`, request);
   }
 };
 

@@ -13,6 +13,8 @@ namespace PortManagement.Domain.Shared
         public int DepartureTime { get; set; }
         public int UnloadingTime { get; set; }
         public int LoadingTime { get; set; }
+        public DateTime? ETA { get; set; }
+        public DateTime? ETD { get; set; }
     }
 
     /// <summary>
