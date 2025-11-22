@@ -538,8 +538,9 @@ jobs:
         echo ""
         echo "Testing Frontend SPA..."
         
-        # Test if frontend is accessible
-        if curl -f -s http://localhost:80/ | grep -q "<!doctype html>"; then
+        # Test if frontend is accessible (case-insensitive check)
+        # Note: Using 10.9.10.33 instead of localhost because nginx server_name is set to IP
+        if curl -f -s http://10.9.10.33/ | grep -iq "<!doctype html>"; then
           echo "✅ Frontend index.html OK"
         else
           echo "❌ Frontend index.html FAILED"
@@ -547,7 +548,7 @@ jobs:
         fi
         
         # Test if assets are accessible
-        if curl -f -I http://localhost:80/assets/ 2>/dev/null | grep -q "200 OK"; then
+        if curl -f -I http://10.9.10.33/assets/ 2>/dev/null | grep -q "200 OK"; then
           echo "✅ Frontend assets OK"
         else
           echo "⚠️  Frontend assets check inconclusive (may be expected)"
