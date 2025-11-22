@@ -6,6 +6,14 @@
 :- dynamic worst_delay/2.
 :- dynamic all_delays/1.
 
+% Suppress discontiguous warnings
+:- discontiguous heuristic_eat/3.
+:- discontiguous heuristic_edt/3.
+:- discontiguous heuristic_spt/3.
+:- discontiguous heuristic_mst/3.
+:- discontiguous heuristic_spt_improved/3.
+:- discontiguous heuristic_custom_weighted/3.
+
 % ============================================================================
 % DATASET - Vessels Configuration
 % vessel(VesselRef, ArrivalTime, DepartureTime, UnloadingTime, LoadingTime)
@@ -64,7 +72,7 @@ sum_delays([(V, _, TEndLoad)|LV], S) :-
 
 % Version with dynamic vessel list (for API calls)
 % obtain_seq_shortest_delay(+VesselsList, -Sequence, -MinimumDelay)
-obtain_seq_shortest_delay(NaviosList, Seq, Delay) :-
+obtain_seq_shortest_delay(NaviosList, _Seq, _Delay) :-
     % Clean previous dynamic facts
     retractall(navio(_,_,_,_)),
     % Assert vessels from list
@@ -75,7 +83,7 @@ obtain_seq_shortest_delay(NaviosList, Seq, Delay) :-
     permutation(LV, SeqV),
     sequence_temporization_navios(SeqV, SeqTriplets),
     sum_delays_navios(SeqTriplets, S),
-    compare_shortest_delay_navios(SeqV, S),
+    compare_shortest_delay_navios(SeqTriplets, S),
     fail.
 
 obtain_seq_shortest_delay(_, Seq, Delay) :-
@@ -95,8 +103,8 @@ sequence_temporization_navios(LV, SeqTriplets) :-
 
 sequence_temporization_navios1(EndPrevSeq, [V|LV], [(V, TInUnload, TEndLoad)|SeqTriplets]) :-
     navio(V, TIn, TUnload, TLoad),
-    (TIn > EndPrevSeq, !, TInUnload is TIn ; TInUnload is EndPrevSeq),
-    TEndLoad is TInUnload + TUnload + TLoad,
+    (TIn > EndPrevSeq, !, TInUnload is TIn ; TInUnload is EndPrevSeq + 1),
+    TEndLoad is TInUnload + TUnload + TLoad - 1,
     sequence_temporization_navios1(TEndLoad, LV, SeqTriplets).
 
 sequence_temporization_navios1(_, [], []).
@@ -105,17 +113,18 @@ sequence_temporization_navios1(_, [], []).
 sum_delays_navios([], 0).
 sum_delays_navios([(V, _, TEndLoad)|LV], S) :-
     navio(V, TIn, TUnload, TLoad),
-    TExpectedEnd is TIn + TUnload + TLoad,
-    (TEndLoad > TExpectedEnd, !, SV is TEndLoad - TExpectedEnd ; SV is 0),
+    TExpectedEnd is TIn + TUnload + TLoad - 1,
+    TPossibleDep is TEndLoad + 1,
+    (TPossibleDep > TExpectedEnd + 1, !, SV is TPossibleDep - (TExpectedEnd + 1) ; SV is 0),
     sum_delays_navios(LV, SLV),
     S is SV + SLV.
 
 % Compare for navios
-compare_shortest_delay_navios(Seq, S) :-
+compare_shortest_delay_navios(SeqTriplets, S) :-
     shortest_delay(_, SLower),
     ((S < SLower, !,
       retract(shortest_delay(_, _)),
-      asserta(shortest_delay(Seq, S)))
+      asserta(shortest_delay(SeqTriplets, S)))
     ; true).
 
 % Main predicate - finds optimal schedule (minimum delay) - ORIGINAL VERSION
@@ -289,10 +298,11 @@ calculate_delay_for_seq(NaviosList, Seq, Delay) :-
 % Convert triplets to assignments with vessel info from NaviosList
 % triplets_to_assignments(+Triplets, +NaviosList, -Assignments)
 triplets_to_assignments([], _, []).
-triplets_to_assignments([(V, Start, End)|RestTriplets], NaviosList, [assignment(V, Start, End, DesiredEnd, Delay)|RestAss]) :-
+triplets_to_assignments([(V, TStartUnload, TEndLoad)|RestTriplets], NaviosList, [assignment(V, TStartUnload, TEndLoad, Delay)|RestAss]) :-
     member(navio(V, Arrival, Unload, Load), NaviosList),
-    DesiredEnd is Arrival + Unload + Load,
-    (End > DesiredEnd -> Delay is End - DesiredEnd ; Delay is 0),
+    TExpectedEnd is Arrival + Unload + Load - 1,
+    TPossibleDep is TEndLoad + 1,
+    (TPossibleDep > TExpectedEnd + 1 -> Delay is TPossibleDep - (TExpectedEnd + 1) ; Delay is 0),
     triplets_to_assignments(RestTriplets, NaviosList, RestAss).
 
 % Heuristic with assignments - EAT (Earliest Arrival Time)
@@ -363,10 +373,7 @@ heuristic_custom_weighted_with_assignments(NaviosList, Assignments, TotalDelay) 
 
 % Optimal with assignments
 optimal_with_assignments(NaviosList, Assignments, TotalDelay) :-
-    obtain_seq_shortest_delay(NaviosList, Seq, TotalDelay),
-    assertz_navios(NaviosList),
-    sequence_temporization_navios(Seq, Triplets),
-    retractall(navio(_,_,_,_)),
+    obtain_seq_shortest_delay(NaviosList, Triplets, TotalDelay),
     triplets_to_assignments(Triplets, NaviosList, Assignments).
 
 % ============================================================================
@@ -374,7 +381,7 @@ optimal_with_assignments(NaviosList, Assignments, TotalDelay) :-
 % ============================================================================
 
 % ----- EAT: Early Arrival Time -----
-heuristic_eat(SeqTriplets, SDelays, Time) :-
+heuristic_eat_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall((Arrival, V), vessel(V, Arrival, _, _, _), LAV),
     sort(LAV, LAVSorted),
@@ -390,7 +397,7 @@ heuristic_eat(SeqTriplets, SDelays, Time) :-
     nl, !.
 
 % ----- EDT: Early Departure Time -----
-heuristic_edt(SeqTriplets, SDelays, Time) :-
+heuristic_edt_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall((Departure, V), vessel(V, _, Departure, _, _), LDV),
     sort(LDV, LDVSorted),
@@ -406,7 +413,7 @@ heuristic_edt(SeqTriplets, SDelays, Time) :-
     nl, !.
 
 % ----- SPT: Shortest Processing Time -----
-heuristic_spt(SeqTriplets, SDelays, Time) :-
+heuristic_spt_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall((PT, V), (vessel(V, _, _, TUnload, TLoad), PT is TUnload + TLoad), LPV),
     sort(LPV, LPVSorted),
@@ -422,7 +429,7 @@ heuristic_spt(SeqTriplets, SDelays, Time) :-
     nl, !.
 
 % ----- MST: Minimum Slack Time -----
-heuristic_mst(SeqTriplets, SDelays, Time) :-
+heuristic_mst_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall((Slack, V), 
             (vessel(V, TArr, TDep, TUnload, TLoad), 
@@ -441,7 +448,7 @@ heuristic_mst(SeqTriplets, SDelays, Time) :-
     nl, !.
 
 % ----- IMPROVED SPT: Dynamic selection based on availability -----
-heuristic_spt_improved(SeqTriplets, SDelays, Time) :-
+heuristic_spt_improved_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall(V, vessel(V, _, _, _, _), AllVessels),
     spt_dynamic_schedule(0, AllVessels, SeqTriplets),
@@ -487,7 +494,7 @@ spt_dynamic_schedule(CurrentTime, Available, [(V, TStart, TEnd)|Rest]) :-
     spt_dynamic_schedule(NextTime, Remaining, Rest).
 
 % ----- CUSTOM: Weighted Combination (EDT + SPT) -----
-heuristic_custom_weighted(SeqTriplets, SDelays, Time) :-
+heuristic_custom_weighted_vessels(SeqTriplets, SDelays, Time) :-
     get_time(Ti),
     findall((Score, V),
             (vessel(V, _, TDep, TUnload, TLoad),
@@ -517,12 +524,12 @@ compare_all_heuristics :-
     write('|     HEURISTICS COMPARISON STUDY              |'), nl,
     write('+==============================================+'), nl, nl,
     
-    heuristic_eat(_, DelayEAT, TimeEAT),
-    heuristic_edt(_, DelayEDT, TimeEDT),
-    heuristic_spt(_, DelaySPT, TimeSPT),
-    heuristic_mst(_, DelayMST, TimeMST),
-    heuristic_spt_improved(_, DelaySPTI, TimeSPTI),
-    heuristic_custom_weighted(_, DelayCustom, TimeCustom),
+    heuristic_eat_vessels(_, DelayEAT, TimeEAT),
+    heuristic_edt_vessels(_, DelayEDT, TimeEDT),
+    heuristic_spt_vessels(_, DelaySPT, TimeSPT),
+    heuristic_mst_vessels(_, DelayMST, TimeMST),
+    heuristic_spt_improved_vessels(_, DelaySPTI, TimeSPTI),
+    heuristic_custom_weighted_vessels(_, DelayCustom, TimeCustom),
     
     nl,
     write('+==============================================+'), nl,

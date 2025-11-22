@@ -24,10 +24,17 @@ export const schedulingService = {
   },
 
   /**
-   * Get sample vessel data
+   * Get sample vessel data (hardcoded test data)
    */
   async getSampleData(): Promise<{ description: string; vessels: VesselSchedulingDto[] }> {
     return httpClient.get(`${BASE_URL}/sample-data`);
+  },
+
+  /**
+   * Get pending vessel visits from database
+   */
+  async getPendingVessels(): Promise<{ description: string; vessels: VesselSchedulingDto[] }> {
+    return httpClient.get(`${BASE_URL}/pending-vessels`);
   },
 
   /**
