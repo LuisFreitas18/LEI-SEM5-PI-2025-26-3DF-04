@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import { createContainer, createDock, createGround, createOcean, createResource, createStorageArea, createVessel } from '../utils/sceneHelpers';
+import { createContainer, createDock, createGround, createOcean, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime } from '../utils/sceneHelpers';
 import { ObjectManager } from './ObjectManager';
 import { PortElementType } from '../types';
 import { DockPortView } from '../types/dockPortView.types';
@@ -73,11 +73,11 @@ export class SceneObjectFactory {
    */
   async refreshAllSceneData(): Promise<void> {
     console.log('🔄 Refreshing ALL scene data from server...');
-    
+
     // Get current time from global context
     const { getGlobalTime } = await import('../contexts/TimeContext');
     const currentTime = getGlobalTime();
-    
+
     // Perform complete refresh (like F5)
     await this.performCompleteRefresh(currentTime);
   }
@@ -87,19 +87,50 @@ export class SceneObjectFactory {
    * Enhanced with optimized vessel management
    */
   async createDockObjectsFromData(dockPortView: DockPortView[], currentTime?: Date): Promise<void> {
-    console.log('🏭 SceneObjectFactory: Creating objects from data...', dockPortView);
+    console.log('🏭 SceneObjectFactory: Creating enhanced scene objects...', dockPortView);
 
-    // Create ocean
-    createOcean({ x: 0, y: -2, z: 0 }, { x: 500, y: 1, z: 500 }).then((oceanMesh) => {
+    // 1. Create realistic sky first (renders behind everything)
+    const sky = createRealisticSky();
+    this.objectManager.addObject({
+      id: 'sky-realistic',
+      type: PortElementType.BACKGROUND,
+      mesh: sky,
+      metadata: { isSky: true, isRealisticSky: true }
+    });
+
+    // 2. Create realistic ocean with Water.js
+    createOcean(
+      { x: 0, y: -1, z: 0 }, // Slightly above original position
+      { x: 30, y: 1, z: 30 }   // Large scale to fill view
+    ).then((oceanMesh) => {
       if (oceanMesh) {
         this.objectManager.addObject({
           id: 'ocean-main',
           type: PortElementType.WATER,
           mesh: oceanMesh,
-          metadata: { isOcean: true }
+          metadata: { isOcean: true, isWaterJS: true }
         });
       }
     });
+
+    // ...existing dock creation code continues...
+    if (dockPortView.length === 0) {
+      await this.createDefaultScene();
+      return;
+    }
+
+    // 3. Create terrain background (mountains) - closer and more visible
+    createTerrain({ x: -400, y: - 0.6, z: 200 }, { x: 0.35, y: 1, z: 30 }, { x: - Math.PI / 2, y: 0, z: 0 }).then((terrainMesh) => {
+      if (terrainMesh) {
+        this.objectManager.addObject({
+          id: 'terrain-background',
+          type: PortElementType.GROUND,
+          mesh: terrainMesh,
+          metadata: { isTerrainBackground: true }
+        });
+      }
+    });
+
 
     // Create docks
     await this.createDocksFromData(dockPortView);
@@ -124,7 +155,7 @@ export class SceneObjectFactory {
     for (const dock of dockPortView) {
       console.log(`Creating dock complex: ${dock.dockName} (ID: ${dock.id})`);
       console.log(`  📊 Storage Areas: ${dock.storageAreas.length}, Fixed Resources: ${dock.fixedResources.length}`);
-      
+
       const dockPromise = this.createDockComplex(dock, currentDockPos);
       dockCreationPromises.push(dockPromise);
 
@@ -155,7 +186,7 @@ export class SceneObjectFactory {
 
     const additionalRows = Math.max(0, totalRows - 1);
     next_dock_distance = BASE_DISTANCE_BETWEEN_DOCKS + (additionalRows * EXTRA_GROUND_WIDTH);
-    
+
     console.log(`📐 Ground expansion: storage=${storageCount}, resources=${fixedResourcesCount}, rows=${totalRows}`);
 
     // 1. Create main dock
@@ -185,59 +216,72 @@ export class SceneObjectFactory {
   private async createExpandedGroundGroup(dock: DockPortView, basePosition: { x: number; y: number; z: number }, additionalRows: number, totalRows: number): Promise<void> {
     // Create a group to hold multiple ground segments
     const groundGroup = new THREE.Group();
-    
+
     // Calculate additional rows (extra segments beyond the first)
-    
+
     console.log(`🟨 Creating ground: 1 base segment (baseWidth) + ${additionalRows} extra segments (extraWidth) for ${totalRows} rows`);
-    
+
     // 1. Create base ground segment (always exists) - uses BASE_GROUND_WIDTH
     const baseGroundSegment = await createGround(
       { x: 0, y: 0, z: 0 }, // Position relative to group
-      { x: 11, y: 0.3, z: BASE_GROUND_WIDTH / 10 }, 
-      { x: 0, y: 0, z: 0 }
+      { x: 11, y: 0.3, z: BASE_GROUND_WIDTH / 10 },
+      { x: 0, y: 0, z: 0 },
+      'GROUND',
+      'CONCRETE'
     );
-    
+
     if (baseGroundSegment) {
-      // Position base segment
-      baseGroundSegment.position.set(
-        -166, // x offset from dock
-        0,    // y offset
-        BASE_GROUND_WIDTH / 2 - 20 // z offset
-      );
+      baseGroundSegment.position.set(-166, 0, BASE_GROUND_WIDTH / 2 - 20);
       groundGroup.add(baseGroundSegment);
-      console.log(`🟨 Base ground segment created (baseWidth=${BASE_GROUND_WIDTH})`);
     }
-    
+
     // 2. Create additional segments for extra rows - uses EXTRA_GROUND_WIDTH
     for (let i = 0; i < additionalRows; i++) {
       const extraSegment = await createGround(
-        { x: 0, y: 0, z: 0 }, // Position relative to group
-        { x: 11, y: 0.3, z: EXTRA_GROUND_WIDTH / 10 }, 
-        { x: 0, y: 0, z: 0 }
+        { x: 0, y: 0, z: 0 },
+        { x: 11, y: 0.3, z: EXTRA_GROUND_WIDTH / 10 },
+        { x: 0, y: 0, z: 0 },
+        'GROUND',
+        'CONCRETE'
       );
-      
+
       if (extraSegment) {
-        // Position extra segment after base segment
         extraSegment.position.set(
-          -166, // same x as base
-          0,    // same y as base
-          BASE_GROUND_WIDTH / 2 - 20 + BASE_GROUND_WIDTH + (i * EXTRA_GROUND_WIDTH) // z after base
+          -166,
+          0,
+          BASE_GROUND_WIDTH / 2 - 20 + BASE_GROUND_WIDTH + (i * EXTRA_GROUND_WIDTH)
         );
         groundGroup.add(extraSegment);
-        console.log(`🟨 Extra ground segment ${i + 1}/${additionalRows} created (extraWidth=${EXTRA_GROUND_WIDTH})`);
       }
     }
-    
+
+    // 3. Create street in the surface of the last segment
+    const streetSegment = await createGround(
+      { x: 0, y: 0, z: 0 },
+      { x: 4.2, y: 1, z: 2.25 },
+      { x: 0, y: 0, z: 0 },
+      'STREET',
+    );
+    if (streetSegment) {
+      streetSegment.position.set(
+        -163,
+        0.01,
+        BASE_GROUND_WIDTH / 2 - 45 + BASE_GROUND_WIDTH + (additionalRows * EXTRA_GROUND_WIDTH)
+      );
+      groundGroup.add(streetSegment);
+    }
+
+
     // Position the entire group
     groundGroup.position.set(basePosition.x, basePosition.y, basePosition.z);
-    
+
     // Add the group to ObjectManager
     this.objectManager.addObject({
       id: `ground-${dock.id}`,
       type: PortElementType.GROUND,
       mesh: groundGroup,
-      metadata: { 
-        dockId: dock.id, 
+      metadata: {
+        dockId: dock.id,
         elementType: 'expanded-ground-group',
         baseSegments: 1,
         extraSegments: additionalRows,
@@ -246,7 +290,7 @@ export class SceneObjectFactory {
         extraWidth: EXTRA_GROUND_WIDTH
       }
     });
-    
+
     console.log(`✅ Ground group created for dock: ${dock.dockName} - 1 base + ${additionalRows} extra segments`);
   }
 
@@ -255,7 +299,7 @@ export class SceneObjectFactory {
    */
   private async createStorageAreasGrid(dock: DockPortView, basePosition: { x: number; y: number; z: number }): Promise<void> {
     const storageAreas = dock.storageAreas;
-    
+
     for (let i = 0; i < storageAreas.length; i++) {
       const storageArea = storageAreas[i];
       const row = Math.floor(i / STORAGE_GRID_COLS);
@@ -280,7 +324,7 @@ export class SceneObjectFactory {
           id: storageArea.id,
           type: PortElementType.STORAGE_AREA,
           mesh: storageMesh,
-          metadata: { 
+          metadata: {
             dockId: dock.id,
             storageType: storageArea.storageType,
             maxCapacity: storageArea.maxCapacityTEU,
@@ -297,7 +341,7 @@ export class SceneObjectFactory {
    */
   private async createFixedResources(dock: DockPortView, basePosition: { x: number; y: number; z: number }): Promise<void> {
     const fixedResources = dock.fixedResources.filter(resource => !resource.isMovable);
-    
+
     for (let i = 0; i < fixedResources.length; i++) {
       const resource = fixedResources[i];
 
@@ -319,7 +363,7 @@ export class SceneObjectFactory {
           id: resource.id,
           type: PortElementType.FIXED_RESOURCE,
           mesh: resourceMesh,
-          metadata: { 
+          metadata: {
             dockId: dock.id,
             resourceType: 'FIXED',
             resourceCode: resource.code,
@@ -344,9 +388,9 @@ export class SceneObjectFactory {
     for (const dock of dockPortView) {
       for (const vesselVisit of dock.vesselVisits) {
         const assignedDock = this.objectManager.getObject(dock.id);
-        
+
         let vesselPosition: { x: number; y: number; z: number };
-        
+
         if (assignedDock) {
           vesselPosition = {
             x: assignedDock.mesh.position.x,
@@ -358,16 +402,16 @@ export class SceneObjectFactory {
           vesselPosition = {
             x: 15,
             y: 2,
-            z: dockIndex * BASE_DISTANCE_BETWEEN_DOCKS 
+            z: dockIndex * BASE_DISTANCE_BETWEEN_DOCKS
           };
           console.log(`⚠️ Dock not found in ObjectManager, using fallback positioning for vessel: ${vesselVisit.vessel.vesselName}`);
         }
-        
+
         // Check for cargo manifests
         const hasLoadingCargo = vesselVisit.cargoManifestLoading && vesselVisit.cargoManifestLoading.numberOfContainers > 0;
         const hasUnloadingCargo = vesselVisit.cargoManifestUnloading && vesselVisit.cargoManifestUnloading.numberOfContainers > 0;
         const hasResources = (vesselVisit.resources || []).some(res => res.type.isMovable);
-        
+
         console.log(`Processing vessel visit: ${vesselVisit.vessel.vesselName} (ID: ${vesselVisit.id}) for dock: ${dock.dockName}, vessel position: ${JSON.stringify(vesselPosition)}`);
         if (hasLoadingCargo) {
           console.log(`  📦 Has loading cargo: ${vesselVisit.cargoManifestLoading!.numberOfContainers} containers (GREEN)`);
@@ -432,14 +476,14 @@ export class SceneObjectFactory {
 
     for (const cachedVessel of this.vesselCache.data) {
       const shouldBeVisible = currentTime >= cachedVessel.eta && currentTime <= cachedVessel.etd;
-      
+
       if (shouldBeVisible && !cachedVessel.isVisible) {
         // Show vessel
         await this.showVessel(cachedVessel);
         cachedVessel.isVisible = true;
         visibilityChanges++;
         console.log(`🚢 ✅ Showing vessel: ${cachedVessel.vesselName}`);
-        
+
       } else if (!shouldBeVisible && cachedVessel.isVisible) {
         // Hide vessel
         this.hideVessel(cachedVessel);
@@ -476,7 +520,7 @@ export class SceneObjectFactory {
         id: cachedVessel.meshId!,
         type: PortElementType.VESSEL,
         mesh: vesselMesh,
-        metadata: { 
+        metadata: {
           vesselType: cachedVessel.vesselType,
           vesselName: cachedVessel.vesselName,
           eta: cachedVessel.eta,
@@ -517,7 +561,7 @@ export class SceneObjectFactory {
    */
   private async createCargoContainers(cachedVessel: CachedVesselVisit): Promise<void> {
     const vesselPosition = cachedVessel.position;
-    
+
     // Create loading cargo (green)
     if (cachedVessel.cargoContainers.loading) {
       const loadingPosition = {
@@ -525,14 +569,14 @@ export class SceneObjectFactory {
         y: vesselPosition.y,
         z: vesselPosition.z
       };
-      
+
       const loadingCargoMesh = await createContainer(
         loadingPosition,
         { x: 0.0265, y: 0.0265, z: 0.0265 },
         { x: 0, y: 0, z: 0 },
         LOADING_CARGO_COLOR
       );
-      
+
       if (loadingCargoMesh) {
         this.objectManager.addObject({
           id: cachedVessel.cargoContainers.loading.meshId,
@@ -548,7 +592,7 @@ export class SceneObjectFactory {
         console.log(`📦 Created loading cargo (GREEN) for vessel: ${cachedVessel.vesselName}`);
       }
     }
-    
+
     // Create unloading cargo (purple)
     if (cachedVessel.cargoContainers.unloading) {
       const unloadingPosition = {
@@ -556,14 +600,14 @@ export class SceneObjectFactory {
         y: vesselPosition.y,
         z: vesselPosition.z
       };
-      
+
       const unloadingCargoMesh = await createContainer(
         unloadingPosition,
         { x: 0.0265, y: 0.0265, z: 0.0265 },
         { x: 0, y: 0, z: 0 },
         UNLOADING_CARGO_COLOR
       );
-      
+
       if (unloadingCargoMesh) {
         this.objectManager.addObject({
           id: cachedVessel.cargoContainers.unloading.meshId,
@@ -586,7 +630,7 @@ export class SceneObjectFactory {
    */
   private async createAssignedResources(cachedVessel: CachedVesselVisit): Promise<void> {
     const vesselPosition = cachedVessel.position;
-    
+
     // Create loading cargo (green)
     if (cachedVessel.assignedResources) {
       const assignedResourcesPosition = {
@@ -594,14 +638,14 @@ export class SceneObjectFactory {
         y: vesselPosition.y,
         z: vesselPosition.z - 20
       };
-      
+
       const assignedResourceMesh = await createResource(
         assignedResourcesPosition,
         { x: 0.001, y: 0.001, z: 0.001 },
         { x: 0, y: Math.PI / 2, z: 0 },
         'MOVABLE'
       );
-      
+
       if (assignedResourceMesh) {
         this.objectManager.addObject({
           id: cachedVessel.assignedResources.meshId,
@@ -628,7 +672,7 @@ export class SceneObjectFactory {
         console.log(`🗑️ Removed loading cargo for vessel: ${cachedVessel.vesselName}`);
       }
     }
-    
+
     // Remove unloading cargo
     if (cachedVessel.cargoContainers.unloading) {
       if (this.objectManager.getObject(cachedVessel.cargoContainers.unloading.meshId)) {
@@ -638,9 +682,9 @@ export class SceneObjectFactory {
     }
   }
 
-    /**
-   * Remove assigned resources for a vessel
-   */
+  /**
+ * Remove assigned resources for a vessel
+ */
   private removeAssignedResources(cachedVessel: CachedVesselVisit): void {
     // Remove resource
     if (cachedVessel.assignedResources) {
@@ -670,8 +714,20 @@ export class SceneObjectFactory {
   async createDefaultScene(): Promise<void> {
     console.log('🏭 Creating default scene objects...');
 
-    // Create ocean
-    createOcean({ x: 0, y: - 2, z: 0 }, { x: 500, y: 1, z: 500 }).then((oceanMesh) => {
+    // Create terrain background (mountains) - positioned closer and more visible
+    createTerrain({ x: 0, y: -3, z: -150 }, { x: 2, y: 1, z: 1.5 }, { x: - Math.PI / 2, y: 0, z: 0 }).then((terrainMesh) => {
+      if (terrainMesh) {
+        this.objectManager.addObject({
+          id: 'terrain-background',
+          type: PortElementType.GROUND,
+          mesh: terrainMesh,
+          metadata: { isTerrainBackground: true }
+        });
+      }
+    });
+
+    // Create ocean with larger scale
+    createOcean({ x: 0, y: - 2, z: 0 }, { x: 1000, y: 1, z: 1000 }).then((oceanMesh) => {
       if (oceanMesh) {
         this.objectManager.addObject({
           id: 'ocean-main',
@@ -746,17 +802,17 @@ export class SceneObjectFactory {
     allObjects.forEach(obj => {
       this.objectManager.removeObject(obj.id);
     });
-    
+
     // Reset position counters for docks
     currentDockPos = { x: 0, y: 1, z: 0 };
-    
+
     // Invalidate vessel cache
     this.vesselCache = {
       data: [],
       lastUpdated: new Date(0),
       isValid: false
     };
-    
+
     console.log('✅ Scene completely cleared and reset');
   }
 
@@ -765,22 +821,29 @@ export class SceneObjectFactory {
    */
   async performCompleteRefresh(currentTime: Date): Promise<void> {
     console.log('🔄 Performing complete scene refresh (like F5)...');
-    
+
     try {
       // 1. Clear everything
       this.clearAllObjects();
-      
+
       // 2. Fetch fresh data
       const { dockPortViewService } = await import('../services/api/dockPortViewService');
       const freshData = await dockPortViewService.getAllDocks();
-      
+
       // 3. Recreate entire scene
       await this.createDockObjectsFromData(freshData, currentTime);
-      
+
       console.log('✅ Complete scene refresh successful');
     } catch (error) {
       console.error('❌ Failed to perform complete scene refresh:', error);
       throw error;
     }
+  }
+
+  /**
+   * Update sky for day/night cycle based on current time
+   */
+  updateSkyForCurrentTime(currentTime: Date): void {
+    updateSkyForTime(currentTime);
   }
 }

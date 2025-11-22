@@ -11,6 +11,7 @@ import { ObjectManager } from './ObjectManager';
 import { SceneObjectFactory } from './SceneObjectFactory';
 import { getGlobalTime, subscribeToGlobalTime } from '../contexts/TimeContext';
 import { dockPortViewService } from '../services/api/dockPortViewService';
+import { audioManager } from '../utils/AudioManager';
 
 interface ThreeSceneProps {
   children?: (scene: THREE.Scene, camera: THREE.PerspectiveCamera, objectManager: ObjectManager) => void;
@@ -27,18 +28,18 @@ interface ThreeSceneProps {
 async function initializeSceneObjects(sceneObjectFactory: SceneObjectFactory, initialTime: Date): Promise<void> {
   try {
     console.log('🚀 Initializing scene objects with vessel data caching...');
-    
+
     // Try to fetch real data from API
     const dockPortViewData = await dockPortViewService.getAllDocks();
     await sceneObjectFactory.createDockObjectsFromData(dockPortViewData, initialTime);
-    
+
     console.log('✅ Scene initialized with API data and vessel cache');
   } catch (error) {
     console.warn('⚠️ Failed to fetch API data, using default scene:', error);
-    
+
     // Fallback to default scene
     await sceneObjectFactory.createDefaultScene();
-    
+
     console.log('✅ Scene initialized with default data');
   }
 }
@@ -50,10 +51,10 @@ async function initializeSceneObjects(sceneObjectFactory: SceneObjectFactory, in
 async function updateVesselsForCurrentTime(sceneObjectFactory: SceneObjectFactory, currentTime: Date): Promise<void> {
   try {
     console.log('🔄 Updating vessel visibility for time:', currentTime.toLocaleString());
-    
+
     // Use optimized visibility update (no HTTP calls)
     await sceneObjectFactory.updateVesselVisibility(currentTime);
-    
+
     console.log('✅ Vessel visibility updated for current time');
   } catch (error) {
     console.warn('⚠️ Failed to update vessel visibility:', error);
@@ -85,7 +86,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
   const currentTimeRef = useRef<Date>(getGlobalTime());
-  
+
   // Scene initialization state
   const [isSceneInitialized, setIsSceneInitialized] = useState(false);
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
@@ -95,20 +96,25 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     const unsubscribe = subscribeToGlobalTime((time: Date) => {
       setCurrentTime(time);
       currentTimeRef.current = time;
-//      console.log('🕐 Global time updated in ThreeScene:', time.toLocaleTimeString());
+      //      console.log('🕐 Global time updated in ThreeScene:', time.toLocaleTimeString());
     });
 
     return unsubscribe;
   }, []);
 
-  // Dynamic vessels management based on currentTime
+  // Dynamic vessels management and day/night cycle based on currentTime
   useEffect(() => {
     if (!isSceneInitialized || !sceneObjectFactoryRef.current) {
       return;
     }
 
-    console.log('🔄 Updating vessels for time:', currentTime.toLocaleString());
+    console.log('🔄 Updating scene for time:', currentTime.toLocaleString());
+
+    // Update vessels for current time
     updateVesselsForCurrentTime(sceneObjectFactoryRef.current, currentTime);
+
+    // Update sky for day/night cycle
+    sceneObjectFactoryRef.current.updateSkyForCurrentTime(currentTime);
   }, [currentTime, isSceneInitialized]);
 
   useEffect(() => {
@@ -119,6 +125,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     // Initialize scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(backgroundColor);
+    // Remove fog for now - was making everything too dark
+    scene.fog = new THREE.Fog(0x87ceeb, 2000, 8000);
     sceneRef.current = scene;
 
     // Initialize object manager
@@ -130,9 +138,9 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       75,
       containerRef.current.clientWidth / containerRef.current.clientHeight,
       0.1,
-      1000
+      5000
     );
-    camera.position.set(50, 50, 50);
+    camera.position.set(0, 200, 0);
     camera.lookAt(0, 0, 0);
     cameraRef.current = camera;
 
@@ -146,10 +154,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       premultipliedAlpha: false
     });
     renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Enhanced tone mapping and exposure
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.5;
     containerRef.current.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -160,27 +171,40 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       controls.dampingFactor = 0.05;
       controls.screenSpacePanning = false;
       controls.minDistance = 5;
-      controls.maxDistance = 500;
+      controls.maxDistance = 1000;
       controls.maxPolarAngle = Math.PI / 2;
       controlsRef.current = controls;
       console.log('✅ OrbitControls initialized');
+
+      // Set initial camera position after a short delay to ensure controls are ready
+      setTimeout(() => {
+        // Bird's eye view
+        controls.target.set(-300, -60, 70);  // Olha para área dos docks
+        camera.position.set(250, 150, 150); // Câmara em posição diagonal
+        controls.update();
+        console.log('✅ Camera position set to bird\'s eye view');
+      }, 100);
+
+      console.log('✅ OrbitControls initialized');
     }
 
-    // Add lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    // Adjust lighting to work with Sky.js
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // Dimmer ambient
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(50, 50, 50);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    directionalLight.position.set(100, 100, 50);
     directionalLight.castShadow = true;
-    directionalLight.shadow.camera.left = -100;
-    directionalLight.shadow.camera.right = 100;
-    directionalLight.shadow.camera.top = 100;
-    directionalLight.shadow.camera.bottom = -100;
+    // Enhanced shadow settings with larger camera bounds
+    directionalLight.shadow.camera.left = -300;
+    directionalLight.shadow.camera.right = 300;
+    directionalLight.shadow.camera.top = 300;
+    directionalLight.shadow.camera.bottom = -300;
     directionalLight.shadow.camera.near = 0.5;
-    directionalLight.shadow.camera.far = 500;
-    directionalLight.shadow.mapSize.width = 2048;
-    directionalLight.shadow.mapSize.height = 2048;
+    directionalLight.shadow.camera.far = 1000;
+    directionalLight.shadow.mapSize.width = 4096;
+    directionalLight.shadow.mapSize.height = 4096;
+    directionalLight.shadow.bias = -0.0001;
     scene.add(directionalLight);
 
     const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
@@ -193,7 +217,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
     // Store factory reference in scene userData for external access
     scene.userData.sceneObjectFactory = sceneObjectFactory;
-    
+
     // Store reference for external refresh access
     scene.userData.performCompleteRefresh = async () => {
       await sceneObjectFactory.performCompleteRefresh(getGlobalTime());
@@ -227,14 +251,20 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       const time = currentTimeRef.current;
       const timeValue = time.getTime() * 0.001; // Convert to seconds for smooth animation
 
-      // Example: Animate water waves based on current time
+      // Enhanced water animation for Water.js system
       const oceanObject = objectManager.getObject('ocean-main');
       if (oceanObject) {
-        const wave = Math.sin(timeValue * 0.5) * 0.1;
-        oceanObject.mesh.position.y = -2 + wave;
+        // Update Water.js time uniform for realistic wave animation
+        if ((oceanObject.mesh as any).updateWater) {
+          (oceanObject.mesh as any).updateWater(timeValue);
+        }
+
+        // Subtle vertical movement (less needed with Water.js)
+        const wave = Math.sin(timeValue * 0.3) * 0.05;
+        oceanObject.mesh.position.y = -1 + wave;
       }
 
-      // Example: Simulate vessel movement based on time
+      // Simulate vessel movement based on time
       const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
       for (const vessel of vessels) {
         const bobbing = Math.sin(timeValue * 0.8) * 0.07;
@@ -247,6 +277,10 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
         container.mesh.position.y = 2.8 + bobbing;
         container.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
+
+      // Update sound effects based on scene objects
+      const storageAreas = objectManager.getObjectsByType(PortElementType.STORAGE_AREA);
+      audioManager.updateSoundEffects(vessels, storageAreas);
 
       renderer.render(scene, camera);
     };
@@ -286,6 +320,9 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       if (containerRef.current && renderer.domElement) {
         containerRef.current.removeChild(renderer.domElement);
       }
+
+      // Stop and cleanup audio
+      audioManager.stopBackgroundMusic();
 
       renderer.dispose();
 
