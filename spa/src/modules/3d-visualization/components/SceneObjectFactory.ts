@@ -194,7 +194,7 @@ export class SceneObjectFactory {
     await this.createExpandedGroundGroup(dock, basePosition, additionalRows, totalRows);
 
     // 3. Create storage areas in grid format (green in diagram)
-    await this.createStorageAreasGrid(dock, basePosition);
+    await this.createStorageAreasGrid(dock, {x: basePosition.x - 170, y: basePosition.y, z: basePosition.z - 120});
 
     // 4. Create fixed resources near dock (purple in diagram)  
     await this.createFixedResources(dock, basePosition);
@@ -296,9 +296,11 @@ export class SceneObjectFactory {
       const col = i % STORAGE_GRID_COLS;
 
       const storagePosition = {
-        x: basePosition.x - 175 + (col - 1) * STORAGE_AREA_SIZE,
+        // Shift to the right so the first column sits near the right edge of the ground
+        x: basePosition.x + (col - 1) * STORAGE_AREA_SIZE,
         y: basePosition.y + 0.5,
-        z: basePosition.z + 70 - BASE_GROUND_WIDTH + (row * STORAGE_AREA_SIZE)     // Center around dock
+        // Move start down the ground so row 0 sits closer to the far/right edge
+        z: basePosition.z + BASE_GROUND_WIDTH - 10 + (row * STORAGE_AREA_SIZE)
       };
 
       const storageType = storageArea.storageType === 'Warehouse' ? 'WAREHOUSE' : 'YARD';
@@ -384,7 +386,7 @@ export class SceneObjectFactory {
         if (assignedDock) {
           vesselPosition = {
             x: assignedDock.mesh.position.x,
-            y: assignedDock.mesh.position.y,
+            y: assignedDock.mesh.position.y + 10,
             z: assignedDock.mesh.position.z + 28
           };
           console.log(`✅ Vessel positioned relative to dock: ${dock.dockName} at ${JSON.stringify(assignedDock.mesh.position)}`);
@@ -466,6 +468,7 @@ export class SceneObjectFactory {
 
     for (const cachedVessel of this.vesselCache.data) {
       const shouldBeVisible = currentTime >= cachedVessel.eta && currentTime <= cachedVessel.etd;
+      const existingMesh = cachedVessel.meshId ? this.objectManager.getObject(cachedVessel.meshId) : undefined;
 
       if (shouldBeVisible && !cachedVessel.isVisible) {
         // Show vessel
@@ -474,8 +477,8 @@ export class SceneObjectFactory {
         visibilityChanges++;
         console.log(`🚢 ✅ Showing vessel: ${cachedVessel.vesselName}`);
 
-      } else if (!shouldBeVisible && cachedVessel.isVisible) {
-        // Hide vessel
+      } else if (!shouldBeVisible && (cachedVessel.isVisible || existingMesh)) {
+        // Hide vessel even if state flag got out of sync but mesh still exists
         this.hideVessel(cachedVessel);
         cachedVessel.isVisible = false;
         visibilityChanges++;
@@ -492,6 +495,9 @@ export class SceneObjectFactory {
    * Show a vessel in the scene (create mesh if needed)
    */
   private async showVessel(cachedVessel: CachedVesselVisit): Promise<void> {
+    // Ensure meshId remains stable across visibility toggles
+    cachedVessel.meshId = cachedVessel.meshId ?? `vessel-${cachedVessel.id}`;
+
     // Check if vessel mesh already exists
     if (this.objectManager.getObject(cachedVessel.meshId!)) {
       console.log(`🚢 Vessel mesh already exists: ${cachedVessel.meshId}`);
@@ -528,22 +534,30 @@ export class SceneObjectFactory {
    * Hide a vessel from the scene (remove mesh)
    */
   private hideVessel(cachedVessel: CachedVesselVisit): void {
-    console.log(`🗑️ Hiding vessel: ${cachedVessel.vesselName} with cargo:`, {
+    console.log(`🗑️ Hiding vessel: ${cachedVessel.vesselName} with cargo and resources:`, {
       loading: cachedVessel.cargoContainers.loading ? 'YES' : 'NO',
-      unloading: cachedVessel.cargoContainers.unloading ? 'YES' : 'NO'
+      unloading: cachedVessel.cargoContainers.unloading ? 'YES' : 'NO',
+      hasResource: cachedVessel.assignedResources ? 'YES' : 'NO'
     });
 
     // Remove vessel mesh
-    if (this.objectManager.getObject(cachedVessel.meshId!)) {
-      this.objectManager.removeObject(cachedVessel.meshId!);
+    if (cachedVessel.meshId && this.objectManager.getObject(cachedVessel.meshId)) {
+      this.objectManager.removeObject(cachedVessel.meshId);
       console.log(`✅ Vessel mesh removed: ${cachedVessel.meshId}`);
     } else {
       console.log(`⚠️ Vessel mesh not found: ${cachedVessel.meshId}`);
     }
 
-    // Remove cargo containers
+    // Remove cargo containers FIRST
     this.removeCargoContainers(cachedVessel);
+    
+    // Remove assigned resources AFTER
     this.removeAssignedResources(cachedVessel);
+    
+    // Mark vessel as not visible
+    cachedVessel.isVisible = false;
+    
+    console.log(`✅ Vessel ${cachedVessel.vesselName} completely hidden from scene`);
   }
 
   /**
@@ -625,7 +639,7 @@ export class SceneObjectFactory {
     if (cachedVessel.assignedResources) {
       const assignedResourcesPosition = {
         x: vesselPosition.x + 13,
-        y: vesselPosition.y,
+        y: vesselPosition.y - 9,
         z: vesselPosition.z - 20
       };
 
@@ -659,16 +673,22 @@ export class SceneObjectFactory {
     if (cachedVessel.cargoContainers.loading) {
       if (this.objectManager.getObject(cachedVessel.cargoContainers.loading.meshId)) {
         this.objectManager.removeObject(cachedVessel.cargoContainers.loading.meshId);
-        console.log(`🗑️ Removed loading cargo for vessel: ${cachedVessel.vesselName}`);
+        console.log(`🗑️ Removed loading cargo ${cachedVessel.cargoContainers.loading.meshId} for vessel: ${cachedVessel.vesselName}`);
+      } else {
+        console.warn(`⚠️ Loading cargo ${cachedVessel.cargoContainers.loading.meshId} not found for removal`);
       }
+      // Keep cache entry so it can be recreated on next show
     }
 
     // Remove unloading cargo
     if (cachedVessel.cargoContainers.unloading) {
       if (this.objectManager.getObject(cachedVessel.cargoContainers.unloading.meshId)) {
         this.objectManager.removeObject(cachedVessel.cargoContainers.unloading.meshId);
-        console.log(`🗑️ Removed unloading cargo for vessel: ${cachedVessel.vesselName}`);
+        console.log(`🗑️ Removed unloading cargo ${cachedVessel.cargoContainers.unloading.meshId} for vessel: ${cachedVessel.vesselName}`);
+      } else {
+        console.warn(`⚠️ Unloading cargo ${cachedVessel.cargoContainers.unloading.meshId} not found for removal`);
       }
+      // Keep cache entry so it can be recreated on next show
     }
   }
 
@@ -677,11 +697,16 @@ export class SceneObjectFactory {
  */
   private removeAssignedResources(cachedVessel: CachedVesselVisit): void {
     // Remove resource
-    if (cachedVessel.assignedResources) {
+    if (cachedVessel.assignedResources && cachedVessel.assignedResources.meshId) {
       if (this.objectManager.getObject(cachedVessel.assignedResources.meshId)) {
         this.objectManager.removeObject(cachedVessel.assignedResources.meshId);
-        console.log(`🗑️ Removed assigned resources for vessel: ${cachedVessel.vesselName}`);
+        console.log(`🗑️ Removed assigned resource ${cachedVessel.assignedResources.meshId} for vessel: ${cachedVessel.vesselName}`);
+      } else {
+        console.warn(`⚠️ Assigned resource ${cachedVessel.assignedResources.meshId} not found for removal`);
       }
+      
+    } else {
+      console.log(`ℹ️ No assigned resources to remove for vessel: ${cachedVessel.vesselName}`);
     }
   }
 
@@ -782,7 +807,7 @@ export class SceneObjectFactory {
     });
 
     // Reset position counters for docks
-    currentDockPos = { x: 0, y: 1, z: 0 };
+    currentDockPos = { x: 0, y: 0, z: 0 };
 
     // Invalidate vessel cache
     this.vesselCache = {

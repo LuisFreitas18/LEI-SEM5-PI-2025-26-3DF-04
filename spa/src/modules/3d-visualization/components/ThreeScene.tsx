@@ -286,7 +286,9 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       const vessels = objectManager.getObjectsByType(PortElementType.VESSEL);
       for (const vessel of vessels) {
         const bobbing = Math.sin(timeValue * 0.8) * 0.07;
-        vessel.mesh.position.y = 10 + bobbing;
+        const baseY = vessel.mesh.userData.baseY ?? vessel.mesh.position.y;
+        vessel.mesh.userData.baseY = baseY;
+        vessel.mesh.position.y = Math.max(0, baseY + bobbing);
         vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
       }
       const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
@@ -297,8 +299,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       }
 
       // Update sound effects based on scene objects
-      const storageAreas = objectManager.getObjectsByType(PortElementType.STORAGE_AREA);
-      audioManager.updateSoundEffects(vessels, storageAreas);
+      const fixedResources = objectManager.getObjectsByType(PortElementType.FIXED_RESOURCE);
+      audioManager.updateSoundEffects(vessels, fixedResources);
 
       renderer.render(scene, camera);
     };

@@ -1,4 +1,3 @@
-import { M } from 'node_modules/vite/dist/node/types.d-aGj9QkWt';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 

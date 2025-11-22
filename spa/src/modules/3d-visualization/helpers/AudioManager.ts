@@ -378,7 +378,7 @@ export class AudioManager {
     /**
      * Update sound effects based on scene objects (call this from animation loop)
      */
-    public updateSoundEffects(vessels: any[]): void {
+    public updateSoundEffects(vessels: any[], fixedResources: any[] = []): void {
         // If audio is muted, stop all sound effects and return
         if (this.isMuted) {
             this.stopAllSoundEffects();
@@ -392,8 +392,8 @@ export class AudioManager {
                 this.playVesselHorn();
             }
 
-            // Crane operation - random chance every frame
-            if (Math.random() < 0.0005) { // ~0.05% chance per frame
+            // Crane operation - random chance every frame when vessels AND fixed resources are present
+            if (fixedResources.length > 0 && Math.random() < 0.0005) { // ~0.05% chance per frame
                 this.playCraneOperation();
             }
         } else {
@@ -401,10 +401,11 @@ export class AudioManager {
             this.stopAllSoundEffects();
         }
 
-        // Container drop - very rare, only if storage areas are present
+        /* Container drop - very rare, only if storage areas are present
         if (storageAreas.length > 0 && Math.random() < 0.0001) { // ~0.01% chance per frame
-            this.playContainerDrop();
+          this.playContainerDrop();
         }
+        */
     }
 
     /**
