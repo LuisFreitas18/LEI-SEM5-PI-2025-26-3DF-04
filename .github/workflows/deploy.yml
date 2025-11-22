@@ -36,11 +36,17 @@ jobs:
         echo "=== Building React SPA ==="
         cd spa
         
-        echo "Installing dependencies..."
-        npm ci
+        echo "Cleaning npm cache to prevent disk space issues..."
+        npm cache clean --force
+        
+        echo "Installing ONLY production dependencies (no Cypress, no dev tools)..."
+        npm ci --omit=dev --prefer-offline
         
         echo "Building application..."
         npm run build
+        
+        echo "Cleaning up node_modules after build..."
+        rm -rf node_modules
         
         echo "✅ SPA build completed"
         echo ""
