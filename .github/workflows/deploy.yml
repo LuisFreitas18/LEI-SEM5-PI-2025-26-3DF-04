@@ -185,29 +185,39 @@ jobs:
 
         # CRITICAL: Final verification before start
         echo "Final port verification before starting service..."
-        for i in {1..3}; do
+        for i in {1..5}; do
           if sudo lsof -ti :5000 > /dev/null 2>&1; then
             echo "⚠️ WARNING: Port 5000 occupied right before start! Killing..."
             sudo lsof -i :5000
             sudo kill -9 $(sudo lsof -ti :5000) || true
-            sleep 2
+            sleep 3
           fi
         done
         
         # Check for zombie dotnet processes
         if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
           echo "⚠️ WARNING: Zombie dotnet processes detected! Killing..."
+          ps aux | grep -v grep | grep dotnet | grep DDDNetCore
           sudo pkill -9 -f "dotnet.*DDDNetCore" || true
-          sleep 2
+          sudo pkill -9 dotnet || true
+          sleep 3
         fi
         
-        # Verify one more time
+        # NUCLEAR OPTION: Use fuser to ensure port is completely free
+        echo "Nuclear option: Ensuring port 5000 is absolutely free..."
+        sudo fuser -k 5000/tcp 2>/dev/null || true
+        sleep 3
+        
+        # Final final verification
         if sudo lsof -ti :5000 > /dev/null 2>&1; then
           echo "❌ CRITICAL: Cannot free port 5000!"
           sudo lsof -i :5000
           sudo netstat -tulpn | grep :5000
+          sudo ss -tulpn | grep :5000
           exit 1
         fi
+        
+        echo "✅ Port 5000 is guaranteed free"
 
         # Start service
         echo "Starting service..."
