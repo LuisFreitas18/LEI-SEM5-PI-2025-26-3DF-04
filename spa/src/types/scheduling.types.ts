@@ -9,6 +9,12 @@ export interface VesselSchedulingDto {
   departureTime: number;
   unloadingTime: number;
   loadingTime: number;
+  totalContainers?: number;
+  requiredCranes?: number;
+  eta?: string;  // camelCase from manual input
+  etd?: string;
+  ETA?: string;  // PascalCase from .NET backend
+  ETD?: string;
 }
 
 export interface ScheduleTriplet {
