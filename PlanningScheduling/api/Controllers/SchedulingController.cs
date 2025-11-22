@@ -8,6 +8,7 @@ using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
 using PortManagement.PlanningScheduling.Services;
+using Models = PortManagement.PlanningScheduling.Models;
 
 namespace PortManagement.PlanningScheduling.Controllers
 {
@@ -235,6 +236,9 @@ namespace PortManagement.PlanningScheduling.Controllers
                     });
                 }
 
+                // Find the earliest ETA to use as base time (hour 0)
+                var baseDateTime = pendingVisits.Min(v => v.ETA);
+                
                 // Convert VesselVisitDto to VesselSchedulingDto
                 var schedulingVessels = pendingVisits.Select(v =>
                 {
@@ -242,13 +246,17 @@ namespace PortManagement.PlanningScheduling.Controllers
                     int unloadingTime = CalculateUnloadingTime(v.CargoManifestUnloading);
                     int loadingTime = CalculateLoadingTime(v.CargoManifestLoading);
                     
-                    return new VesselSchedulingDto
+                    return new Models.VesselSchedulingDto
                     {
                         VesselRef = v.Vessel?.IMONumber ?? v.VisitId,
-                        ArrivalTime = ConvertDateTimeToHours(v.ETA),
-                        DepartureTime = ConvertDateTimeToHours(v.ETD),
+                        ArrivalTime = ConvertDateTimeToHoursSinceBase(v.ETA, baseDateTime),
+                        DepartureTime = ConvertDateTimeToHoursSinceBase(v.ETD, baseDateTime),
                         UnloadingTime = unloadingTime,
-                        LoadingTime = loadingTime
+                        LoadingTime = loadingTime,
+                        TotalContainers = v.TotalContainers,
+                        RequiredCranes = v.RequiredCranes,
+                        ETA = v.ETA,
+                        ETD = v.ETD
                     };
                 }).ToList();
 
@@ -295,13 +303,13 @@ namespace PortManagement.PlanningScheduling.Controllers
         }
 
         /// <summary>
-        /// Helper method to convert DateTime to hours since midnight
+        /// Helper method to convert DateTime to hours since a base DateTime
         /// </summary>
-        private int ConvertDateTimeToHours(DateTime dateTime)
+        private int ConvertDateTimeToHoursSinceBase(DateTime dateTime, DateTime baseDateTime)
         {
-            // Convert to hours since midnight of the same day
-            // Can be extended to handle multi-day scheduling
-            return dateTime.Hour + (dateTime.Minute / 60);
+            // Calculate the difference in hours from the base date/time
+            var timeSpan = dateTime - baseDateTime;
+            return (int)Math.Round(timeSpan.TotalHours);
         }
 
         /// <summary>

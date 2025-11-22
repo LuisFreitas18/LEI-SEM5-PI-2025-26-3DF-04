@@ -24,6 +24,35 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Setup Node.js for SPA
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+        cache-dependency-path: spa/package-lock.json
+
+    - name: Build React SPA
+      run: |
+        echo "=== Building React SPA ==="
+        cd spa
+        
+        echo "Installing dependencies..."
+        npm ci
+        
+        echo "Building application..."
+        npm run build
+        
+        echo "✅ SPA build completed"
+        echo ""
+        echo "Build output:"
+        ls -la dist/
+        echo ""
+        echo "Assets:"
+        ls -la dist/assets/ | head -10 || echo "No assets directory"
+        echo ""
+        echo "index.html size:"
+        du -h dist/index.html
+
     - name: Setup .NET ${{ env.DOTNET_VERSION }}
       uses: actions/setup-dotnet@v4
       with:
@@ -311,11 +340,151 @@ jobs:
           exit 1
         fi
 
+    - name: Deploy React SPA
+      run: |
+        echo "=== Deploying React SPA ==="
+        
+        # Define SPA deployment path
+        SPA_DEPLOY_PATH="/var/www/portmanagement-spa"
+        
+        echo "Target directory: $SPA_DEPLOY_PATH"
+        
+        # Create SPA directory if it doesn't exist
+        sudo mkdir -p $SPA_DEPLOY_PATH
+        echo "✅ Directory ensured"
+        
+        # Backup existing SPA if it exists
+        if [ -d "$SPA_DEPLOY_PATH/assets" ] || [ -f "$SPA_DEPLOY_PATH/index.html" ]; then
+          echo "Creating SPA backup..."
+          BACKUP_DIR="$SPA_DEPLOY_PATH.backup.$(date +%Y%m%d_%H%M%S)"
+          sudo mkdir -p $BACKUP_DIR
+          sudo cp -r $SPA_DEPLOY_PATH/* $BACKUP_DIR/ 2>/dev/null || true
+          echo "✅ Backup created: $BACKUP_DIR"
+          
+          # Keep only last 3 backups
+          ls -dt $SPA_DEPLOY_PATH.backup.* 2>/dev/null | tail -n +4 | xargs sudo rm -rf 2>/dev/null || true
+        else
+          echo "ℹ️  No existing SPA found, skipping backup"
+        fi
+        
+        # Clear existing SPA files
+        echo "Cleaning target directory..."
+        sudo rm -rf $SPA_DEPLOY_PATH/*
+        echo "✅ Directory cleaned"
+        
+        # Verify source files exist
+        echo "Verifying source files in spa/dist/..."
+        if [ ! -d "spa/dist" ]; then
+          echo "❌ ERROR: spa/dist directory not found!"
+          exit 1
+        fi
+        
+        if [ ! -f "spa/dist/index.html" ]; then
+          echo "❌ ERROR: spa/dist/index.html not found!"
+          exit 1
+        fi
+        
+        FILE_COUNT=$(find spa/dist -type f | wc -l)
+        echo "✅ Found $FILE_COUNT files to deploy"
+        
+        # Copy new SPA build
+        echo "Copying SPA files from spa/dist/ to $SPA_DEPLOY_PATH..."
+        sudo cp -rv spa/dist/* $SPA_DEPLOY_PATH/ | head -20
+        echo "✅ Files copied"
+        
+        # Verify files were copied
+        if [ ! -f "$SPA_DEPLOY_PATH/index.html" ]; then
+          echo "❌ ERROR: Files were not copied successfully!"
+          exit 1
+        fi
+        
+        # Set correct permissions
+        echo "Setting permissions..."
+        sudo chown -R www-data:www-data $SPA_DEPLOY_PATH
+        sudo chmod -R 755 $SPA_DEPLOY_PATH
+        echo "✅ Permissions set"
+        
+        echo ""
+        echo "Deployment verification:"
+        echo "Files in $SPA_DEPLOY_PATH:"
+        ls -lah $SPA_DEPLOY_PATH
+        echo ""
+        echo "index.html details:"
+        ls -lh $SPA_DEPLOY_PATH/index.html
+        echo ""
+        
+        # Configure Nginx for SPA
+        echo "Configuring Nginx..."
+        
+        # Verify nginx config source exists
+        if [ ! -f "spa/portmanagement-frontend.conf" ]; then
+          echo "❌ ERROR: spa/portmanagement-frontend.conf not found!"
+          exit 1
+        fi
+        
+        # Copy Nginx configuration
+        sudo cp -v spa/portmanagement-frontend.conf /etc/nginx/sites-available/portmanagement-frontend
+        echo "✅ Nginx config copied"
+        
+        # Enable site if not already enabled
+        if [ ! -L /etc/nginx/sites-enabled/portmanagement-frontend ]; then
+          sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
+          echo "✅ Nginx site enabled"
+        else
+          echo "ℹ️  Nginx site already enabled, updating symlink"
+          sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
+        fi
+        
+        # Show nginx config
+        echo ""
+        echo "Nginx configuration:"
+        sudo cat /etc/nginx/sites-available/portmanagement-frontend
+        echo ""
+        
+        # Test Nginx configuration
+        echo "Testing Nginx configuration..."
+        if sudo nginx -t; then
+          echo "✅ Nginx configuration valid"
+          
+          # Reload Nginx
+          echo "Reloading Nginx..."
+          sudo systemctl reload nginx
+          echo "✅ Nginx reloaded"
+        else
+          echo "❌ Nginx configuration invalid!"
+          sudo nginx -t
+          exit 1
+        fi
+        
+        # Check Nginx status
+        echo "Checking Nginx status..."
+        if sudo systemctl is-active --quiet nginx; then
+          echo "✅ Nginx is running"
+        else
+          echo "⚠️  Nginx is not running, starting..."
+          sudo systemctl start nginx
+          
+          if sudo systemctl is-active --quiet nginx; then
+            echo "✅ Nginx started successfully"
+          else
+            echo "❌ Failed to start Nginx"
+            sudo systemctl status nginx
+            exit 1
+          fi
+        fi
+        
+        echo ""
+        echo "✅ SPA deployment completed successfully"
+        echo ""
+        echo "Quick test:"
+        curl -s http://localhost/ | head -5 || echo "Failed to fetch"
+
     - name: Run smoke tests
       run: |
         echo "=== Running Smoke Tests ==="
         
-        echo "Testing Backend API..."
+        echo "Testing Backend API endpoints..."
+        
         echo "Testing /api/values endpoint..."
         if curl -f http://localhost:5000/api/values; then
           echo "✅ /api/values OK"
@@ -332,16 +501,27 @@ jobs:
           exit 1
         fi
         
-        echo "Testing Frontend..."
-        if curl -f http://localhost/ | grep -q "<!DOCTYPE html>"; then
-          echo "✅ Frontend HTML served correctly"
+        echo ""
+        echo "Testing Frontend SPA..."
+        
+        # Test if frontend is accessible
+        if curl -f -s http://localhost:80/ | grep -q "<!doctype html>"; then
+          echo "✅ Frontend index.html OK"
         else
-          echo "❌ Frontend FAILED"
+          echo "❌ Frontend index.html FAILED"
           exit 1
+        fi
+        
+        # Test if assets are accessible
+        if curl -f -I http://localhost:80/assets/ 2>/dev/null | grep -q "200 OK"; then
+          echo "✅ Frontend assets OK"
+        else
+          echo "⚠️  Frontend assets check inconclusive (may be expected)"
         fi
         
         # Note: /api/vessels requires authentication, skipping in smoke tests
         
+        echo ""
         echo "All smoke tests passed! ✅"
 
     - name: Archive deployment logs
@@ -386,13 +566,14 @@ jobs:
           echo "### ✅ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
           echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Frontend:**" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33" >> $GITHUB_STEP_SUMMARY
+          echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
         else
           echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY

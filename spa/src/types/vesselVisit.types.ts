@@ -183,6 +183,10 @@ export interface VesselVisit {
     createdAt: Date;
     isDeleted: boolean;
     deletedAt?: Date;
+    // Computed properties
+    totalContainers?: number;
+    requiredCranes?: number;
+    delay?: number; // Em horas
 }
 
 export interface CreatingVesselVisitDto {
