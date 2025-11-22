@@ -113,18 +113,10 @@ export const TEXTURES = {
     SAND: '/textures/ground/sand.jpg',
   },
 
-  // Sky
-  SKY: {
-    DAY: '/textures/sky/sky-day.hdr',
-    SUNSET: '/textures/sky/sky-sunset.hdr',
-    CLOUDY: '/textures/sky/sky-cloudy.jpg',
-  },
-
   // Terrain
   TERRAIN: {
     GRASS_MOUNTAIN: '/textures/terrain/grass-mountain.jpg',
-    ROCKY: '/textures/terrain/rocky.jpg',
-    MIXED: '/textures/terrain/grass-rock-mixed.jpg',
+    TERRAIN_MOUNTAIN: '/textures/terrain/terrain-mountain.jpg',
   },
 };
 

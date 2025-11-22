@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import { createContainer, createDock, createGround, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime } from '../helpers/sceneHelpers';
+import { createContainer, createDock, createGround, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime, createTerrainMountain } from '../helpers/sceneHelpers';
 import { ObjectManager } from './ObjectManager';
 import { PortElementType } from '../types';
 import { DockPortView } from '../types/dockPortView.types';
@@ -98,8 +98,8 @@ export class SceneObjectFactory {
       metadata: { isSky: true, isRealisticSky: true }
     });
 
-    // 3. Create terrain background (mountains) - closer and more visible
-    createTerrain({ x: -400, y: - 0.6, z: 200 }, { x: 0.35, y: 1, z: 30 }, { x: - Math.PI / 2, y: 0, z: 0 }).then((terrainMesh) => {
+    // 3. Create terrain - closer and more visible
+    createTerrain({ x: -750, y: - 0.7, z: 100 }, { x: 0.35, y: 1, z: 50 }, { x: - Math.PI / 2, y: 0, z: 0 }).then((terrainMesh) => {
       if (terrainMesh) {
         this.objectManager.addObject({
           id: 'terrain-background',
@@ -110,6 +110,17 @@ export class SceneObjectFactory {
       }
     });
 
+    // 4. Create Terrain Mountain
+    createTerrainMountain({ x: -1200 , y: -155, z: 0 }, { x: 6500, y: 6000, z: 6000 }, { x: 0, y: Math.PI / 2, z: 0 }).then((terrainMountainMesh) => {
+      if (terrainMountainMesh) {
+        this.objectManager.addObject({
+          id: 'terrain-mountain',
+          type: PortElementType.GROUND,
+          mesh: terrainMountainMesh,
+          metadata: { isTerrainMountain: true }
+        });
+      }
+    });
 
     // Create docks
     await this.createDocksFromData(dockPortView);

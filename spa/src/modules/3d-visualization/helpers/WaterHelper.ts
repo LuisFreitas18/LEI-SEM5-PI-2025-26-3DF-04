@@ -65,10 +65,6 @@ function findWaterPlane(scene: THREE.Scene): THREE.Mesh[] {
     }
   });
 
-  console.log('🔍 All mesh names in scene:', allMeshNames);
-  console.log('🔍 Looking for water plane with name:', waterPlaneName);
-  console.log('🔍 Found water planes:', waterPlanes.length);
-
   return waterPlanes;
 }
 

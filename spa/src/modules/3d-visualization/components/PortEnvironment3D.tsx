@@ -261,15 +261,15 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             Docks
           </div>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-            <div style={{ width: '15px', height: '15px', background: '#4169e1', marginRight: '8px' }}></div>
+            <div style={{ width: '15px', height: '15px', background: '#461912ff', marginRight: '8px' }}></div>
             Vessels
           </div>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-            <div style={{ width: '15px', height: '15px', background: '#cccccc', border: '1px solid #ff0000', marginRight: '8px' }}></div>
+            <div style={{ width: '15px', height: '15px', background: '#a8321dff', border: '1px solid #ff0000', marginRight: '8px' }}></div>
             Storage Areas
           </div>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-            <div style={{ width: '15px', height: '15px', background: '#006994', opacity: 0.7, marginRight: '8px' }}></div>
+            <div style={{ width: '15px', height: '15px', background: '#68e7e7ff', opacity: 0.7, marginRight: '8px' }}></div>
             Water
           </div>
         </div>

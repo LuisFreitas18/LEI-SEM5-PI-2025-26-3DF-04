@@ -378,7 +378,7 @@ export class AudioManager {
     /**
      * Update sound effects based on scene objects (call this from animation loop)
      */
-    public updateSoundEffects(vessels: any[], storageAreas: any[]): void {
+    public updateSoundEffects(vessels: any[]): void {
         // If audio is muted, stop all sound effects and return
         if (this.isMuted) {
             this.stopAllSoundEffects();

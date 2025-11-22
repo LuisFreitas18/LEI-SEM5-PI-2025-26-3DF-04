@@ -1,3 +1,4 @@
+import { M } from 'node_modules/vite/dist/node/types.d-aGj9QkWt';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -101,6 +102,9 @@ export const MODELS = {
   STORAGE_AREAS: {
     WAREHOUSE: '/models/storage_areas/warehouse.glb',
     YARD: '/models/storage_areas/yard.glb',
+  },
+  TERRAIN: {
+    MOUNTAIN: '/models/terrain/terrain.glb',
   },
 };
 

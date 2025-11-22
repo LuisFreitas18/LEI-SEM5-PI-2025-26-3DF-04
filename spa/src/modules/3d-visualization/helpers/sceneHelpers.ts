@@ -403,18 +403,18 @@ export async function createTerrain(
 ): Promise<THREE.Mesh | null> {
   try {
     // Create larger geometry for better horizon coverage
-    const baseWidth = 2000;
-    const baseHeight = 1000;
+    const baseWidth = 4000;
+    const baseHeight = 6000;
     const geometry = new THREE.PlaneGeometry(baseWidth, baseHeight, 128, 64);
 
     // Calculate final world dimensions after scaling
     const finalWidth = baseWidth * scale.x;
     const finalHeight = baseHeight * scale.z; // Z scale affects texture height mapping
 
-    // Create terrain material with grass-mountain texture
+    // Create terrain material with terrain-mountain texture (subtle repeating)
     const texture = textureManager.load(TEXTURES.TERRAIN.GRASS_MOUNTAIN);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(8, 8); // Repeat 8 times for less stretching
+    texture.repeat.set(3, 2); // Less repetition - 3x2 instead of 8x8
 
     const terrainMaterial = new THREE.MeshStandardMaterial({
       map: texture,
@@ -432,6 +432,34 @@ export async function createTerrain(
     return terrain;
   } catch (error) {
     console.error('❌ Failed to create terrain:', error);
+    return null;
+  }
+}
+
+export async function createTerrainMountain(
+  pos: { x: number, y: number, z: number },
+  scale: { x: number, y: number, z: number },
+  rotation: { x: number, y: number, z: number },
+): Promise<THREE.Group | null> {
+  try {
+    const terrain = await loadGlbObject(MODELS.TERRAIN.MOUNTAIN);
+    if (terrain) {
+      terrain.position.set(pos.x, pos.y, pos.z);
+      terrain.scale.set(scale.x, scale.y, scale.z);
+      terrain.rotation.set(rotation.x, rotation.y, rotation.z);
+      terrain.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      console.log('� Terrain Mountain created successfully');
+      return terrain;
+    }
+    return null;
+  } catch (error) {
+    console.error('❌ Failed to load terrain mountain:', error);
     return null;
   }
 }
