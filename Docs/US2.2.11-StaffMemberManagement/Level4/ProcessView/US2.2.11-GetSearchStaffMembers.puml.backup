@@ -1,0 +1,200 @@
+@startuml GetSearchStaffMembers_Level4
+title US 2.2.11 - Get and Search Staff Members (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "User" as User
+participant "React SPA" as Frontend
+participant "JWT Bearer\nMiddleware" as JWT
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Staff Members ==
+User -> Frontend : Load staff members page
+Frontend -> JWT : GET /api/staffmembers\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT --> Frontend : 401 Unauthorized [if invalid]
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Controller : check [Authorize]
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nINCLUDE Qualifications (Many-to-Many)\nORDER BY ShortName ASC
+DB --> Repo : List<StaffMember>
+Repo --> RepoPort : List<StaffMember>
+RepoPort --> Service : List<StaffMember>
+
+loop for each staff member
+  Service -> Service : map to StaffMemberDto\n(id, shortName, email, phone,\nstartDay, endDay, startHour, endHour,\nstatus, qualifications[], auditRecord)
+end
+
+Service --> Controller : List<StaffMemberDto>
+Controller --> Frontend : HTTP 200 OK\n[{StaffMemberDto}, ...]
+Frontend --> User : Display staff members table
+
+|||
+
+== Get Staff Member by ID ==
+User -> Frontend : Click staff member row
+Frontend -> JWT : GET /api/staffmembers/{id}\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request
+
+Controller -> Service : GetByIdAsync(new StaffId(id))
+
+Service -> RepoPort : GetByIdAsync(staffId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nWHERE Id = '{id}'\nINCLUDE Qualifications\nINCLUDE VesselVisits
+DB --> Repo : StaffMember or null
+Repo --> RepoPort : StaffMember or null
+RepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
+else staff member found
+  Service -> Service : map to StaffMemberDto
+  Service --> Controller : StaffMemberDto
+  Controller --> Frontend : HTTP 200 OK\n{StaffMemberDto}
+  Frontend --> User : Show staff member details
+end
+
+|||
+
+== Search by Filters ==
+User -> Frontend : Apply filters and click search
+Frontend -> JWT : GET /api/staffmembers\n?id={id}&name={name}&status={status}\n&qualification={code}\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request
+
+Controller -> Controller : extract query parameters
+note right
+  Filters (optional):
+  - id (exact match)
+  - name (partial match, case-insensitive)
+  - status (Available, Unavailable, Inactive)
+  - qualification (single qualification code)
+end note
+
+Controller -> Service : SearchByFiltersAsync(\nid: id,\nname: name,\nstatus: status,\nqualification: qualificationCode)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nINCLUDE Qualifications
+DB --> Repo : List<StaffMember> (all)
+Repo --> RepoPort : List<StaffMember>
+RepoPort --> Service : allStaff
+
+Service -> Service : filtered = allStaff
+
+alt id filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.Id.Value == id)
+end
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.ShortName.Value.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt status filter provided
+  Service -> Service : parsed = Enum.Parse<StaffStatus>(status)
+  Service -> Service : filtered = filtered.FindAll(\ns => s.Status == parsed)
+end
+
+alt qualification filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.Qualifications.Any(\nq => q.Code.Value == qualification))
+end
+
+loop for each filtered staff member
+  Service -> Service : map to StaffMemberDto
+end
+
+Service --> Controller : List<StaffMemberDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{StaffMemberDto}, ...]\nCount: {filtered.Count}
+Frontend --> User : Display filtered results
+
+|||
+
+== Search by Multiple Qualifications ==
+User -> Frontend : Select multiple qualifications\nChoose matchAll flag\nClick search
+Frontend -> JWT : GET /api/staffmembers\n?qualifications=CRANE_OP,FORKLIFT\n&matchAll=true\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request
+
+Controller -> Controller : parse comma-separated qualifications
+Controller -> Controller : extract matchAll flag
+note right
+  **matchAll flag:**
+  - true: Staff must have ALL qualifications
+  - false: Staff must have ANY qualification
+end note
+
+Controller -> Service : SearchByMultipleQualificationsAsync(\nid: id,\nname: name,\nstatus: status,\nqualCodes: ["CRANE_OP", "FORKLIFT"],\nmatchAll: true)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nINCLUDE Qualifications
+DB --> Repo : List<StaffMember>
+Repo --> RepoPort : List<StaffMember>
+RepoPort --> Service : allStaff
+
+Service -> Service : filtered = allStaff
+
+' Apply other filters first (id, name, status)
+alt id filter provided
+  Service -> Service : filtered = filtered.FindAll(s => s.Id.Value == id)
+end
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.ShortName.Value.Contains(name))
+end
+
+alt status filter provided
+  Service -> Service : filtered = filtered.FindAll(s => s.Status == parsed)
+end
+
+' Apply qualification filters
+alt matchAll = true
+  Service -> Service : filtered = filtered.FindAll(\ns => qualCodes.All(\nqc => s.Qualifications.Any(\nq => q.Code.Value == qc)))
+  note right
+    **Match ALL logic:**
+    Staff must have every qualification
+    in the qualCodes list
+  end note
+else matchAll = false
+  Service -> Service : filtered = filtered.FindAll(\ns => qualCodes.Any(\nqc => s.Qualifications.Any(\nq => q.Code.Value == qc)))
+  note right
+    **Match ANY logic:**
+    Staff must have at least one
+    qualification from the qualCodes list
+  end note
+end
+
+loop for each filtered staff member
+  Service -> Service : map to StaffMemberDto
+end
+
+Service --> Controller : List<StaffMemberDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{StaffMemberDto}, ...]\nCount: {filtered.Count}
+Frontend --> User : Display filtered results
+
+note over User, DB
+  **Search Performance Optimization:**
+  - Use indexes on Email (unique), Status, ShortName
+  - Consider materialized view for frequent searches
+  - Apply filters in database query if possible
+  - Use Include() for related entities (avoid N+1)
+  - Implement pagination for large result sets
+end note
+
+@enduml

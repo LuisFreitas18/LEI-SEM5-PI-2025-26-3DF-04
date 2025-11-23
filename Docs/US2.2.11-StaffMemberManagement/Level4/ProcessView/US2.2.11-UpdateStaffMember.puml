@@ -1,0 +1,129 @@
+@startuml UpdateStaffMember
+title US 2.2.11 - Update Staff Member (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as User
+participant "React SPA" as Frontend
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "StaffMember" as Aggregate
+participant "SQL Server DB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/staffmembers/{id}\n{updated dto}
+Controller -> Service : UpdateAsync(id, dto)
+
+' Get existing staff member
+Service -> RepoPort : GetByIdAsync(new StaffId(id))
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT StaffMembers\nWHERE Id = '{id}'\nINCLUDE Qualifications
+DB --> Repo : StaffMember or null
+Repo --> RepoPort : StaffMember or null
+RepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No staff member found with ID: {id}"
+else staff member found
+  
+  ' Check if email is changing and validate uniqueness
+  Service -> RepoPort : ExistsWithEmailExceptIdAsync(\ndto.Email,\nstaffMember.Id)
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT StaffMembers\nWHERE Email = '{email}'\nAND Id != '{id}'
+  DB --> Repo : bool exists
+  Repo --> RepoPort : bool exists
+  RepoPort --> Service : bool exists
+  
+  alt new email already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"A staff member with email '{email}' already exists"
+    Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+  else email unique or unchanged
+    
+    ' Update ShortName
+    Service -> Aggregate : ChangeShortName(dto.ShortName)
+    Aggregate -> Aggregate : validate name not null/empty
+    alt name null or empty
+      Aggregate --> Service : throws BusinessRuleValidationException\n"ShortName is required and cannot be empty"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else name valid
+      Aggregate -> Aggregate : this.ShortName = name
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Email
+    Service -> Aggregate : ChangeEmail(dto.Email)
+    Aggregate -> Aggregate : validate email format
+    alt invalid email
+      Aggregate --> Service : throws BusinessRuleValidationException\n"Email format is invalid"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else email valid
+      Aggregate -> Aggregate : this.Email = email
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Phone
+    Service -> Aggregate : ChangePhone(dto.Phone)
+    Aggregate -> Aggregate : this.Phone = phone
+    Aggregate --> Service : ok
+    
+    ' Update Operational Window
+    Service -> Aggregate : ChangeOperationalWindow(\ndto.OperationalWindow)
+    Aggregate -> Aggregate : validate window not null
+    alt window null
+      Aggregate --> Service : throws BusinessRuleValidationException\n"OperationalWindow is required"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else window not null
+      Aggregate -> Aggregate : operationalWindow.Validate()
+      alt Days/Hours invalid
+        Aggregate --> Service : throws ArgumentException\n"Operational window values must be valid"
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else window valid
+        Aggregate -> Aggregate : this.OperationalWindow = window
+        Aggregate --> Service : ok
+      end
+    end
+    
+    ' Persist changes
+    Service -> UoW : CommitAsync()
+    UoW -> DB : SaveChangesAsync()\nUPDATE StaffMembers\nSET ShortName = '{name}',\n    Email = '{email}',\n    Phone = '{phone}',\n    StartDay = {startDay},\n    EndDay = {endDay},\n    StartHour = {startHour},\n    EndHour = {endHour}\nWHERE Id = '{id}'
+    DB --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : map to StaffMemberDto
+    Service --> Controller : StaffMemberDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{StaffMemberDto}
+    Frontend --> User : Show success message\nand updated staff member
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Email uniqueness validated
+  - Email format validated
+  - Operational window revalidated
+  - Qualifications unchanged here
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Validates email uniqueness
+  - Calls individual Change methods
+  - Each validation enforced
+  - Transaction boundary
+end note
+@enduml

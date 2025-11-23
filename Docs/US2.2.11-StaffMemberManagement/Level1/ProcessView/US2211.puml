@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 2.2.11 - Manage Staff Members (Level 1 SSD)
+
+actor "Logistics Operator" as Operator
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create Staff Member ==
+Operator -> Frontend : Click "New Staff Member"
+Frontend --> Operator : Show form (name, email, phone, operational window, qualifications)
+Operator -> Frontend : Fill form and submit
+Frontend --> API : POST /api/staffmembers
+API --> Frontend : HTTP 201 Created
+Frontend --> Operator : Show success confirmation
+
+== Update Staff Member ==
+Operator -> Frontend : Click staff member row
+Frontend --> API : GET /api/staffmembers/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Operator : Display editable form
+Operator -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/staffmembers/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Operator : Show result
+
+== Delete Staff Member ==
+Operator -> Frontend : Click delete button
+Frontend --> Operator : Show confirmation dialog
+Operator -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/staffmembers/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Operator : Remove from list
+
+== Search Staff Members ==
+Operator -> Frontend : Type in search box
+Frontend --> API : GET /api/staffmembers?name=X&status=Y
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Operator : Display filtered results
+@enduml

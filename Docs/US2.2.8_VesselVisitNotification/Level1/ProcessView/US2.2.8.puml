@@ -1,0 +1,57 @@
+@startuml ProcessView_Level1
+title US 2.2.8 - Vessel Visit Notification (Level 1 SSD)
+
+actor "Shipping Agent Representative" as Agent
+actor "Port Authority Officer" as Officer
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Agent: Create Vessel Visit ==
+Agent -> Frontend : Click "New Vessel Visit"
+Frontend --> Agent : Show form (vessel, ETA/ETD, dock, cargo manifests)
+Agent -> Frontend : Fill form (assign staff, resources, cargo)
+Frontend --> API : POST /api/vesselvisits\n(with JWT token)
+API --> Frontend : HTTP 201 Created
+Frontend --> Agent : Show success confirmation
+
+== Agent: Update Vessel Visit ==
+Agent -> Frontend : Click visit row (only own visits)
+Frontend --> API : GET /api/vesselvisits/{id}\n(with JWT token)
+API --> Frontend : HTTP 200 OK
+Frontend --> Agent : Display editable form (if status = InProgress)
+Agent -> Frontend : Edit cargo/staff/resources and save
+Frontend --> API : PUT /api/vesselvisits/{id}\n(with JWT token)
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Agent : Show result
+
+== Agent: Submit Vessel Visit for Approval ==
+Agent -> Frontend : Click "Submit" button
+Frontend --> Agent : Show confirmation dialog
+Agent -> Frontend : Confirm submission
+Frontend --> API : PATCH /api/vesselvisits/{id}/submit\n(with JWT token)
+API --> Frontend : HTTP 200 OK (status → Submitted)
+Frontend --> Agent : Show success, disable editing
+
+== Officer: Review and Approve ==
+Officer -> Frontend : View submitted visits
+Frontend --> API : GET /api/vesselvisits?status=Submitted\n(with JWT token)
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display submitted visits
+Officer -> Frontend : Click "Approve" (select dock, add reason)
+Frontend --> API : POST /api/vesselvisits/{id}/approve\n(with JWT token)
+API --> Frontend : HTTP 200 OK (status → Approved, add decision log)
+Frontend --> Officer : Show approval confirmation
+
+== Officer: Review and Reject ==
+Officer -> Frontend : Click "Reject" (provide reason)
+Frontend --> API : POST /api/vesselvisits/{id}/reject\n(with JWT token)
+API --> Frontend : HTTP 200 OK (status → Rejected, add decision log)
+Frontend --> Officer : Show rejection confirmation
+
+== Agent/Officer: Search Vessel Visits ==
+Agent -> Frontend : Type in search box / apply filters
+Frontend --> API : GET /api/vesselvisits?status=X&eta=Y\n(with JWT token)
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Agent : Display filtered results
+
+@enduml

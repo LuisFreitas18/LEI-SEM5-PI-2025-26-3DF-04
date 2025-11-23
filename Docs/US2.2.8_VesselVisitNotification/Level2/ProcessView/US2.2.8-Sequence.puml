@@ -1,5 +1,5 @@
 @startuml Sequence_Level2
-title US 2.2.8 - Create and Submit Vessel Visit Notification (Level 2 Sequence)
+title US 2.2.8 - Create and Submit Vessel Visit Notification (Level 2 Sequence)\nwith React SPA and Auth0 JWT Authentication
 
 skinparam defaultFontName Arial
 skinparam sequence {
@@ -10,30 +10,53 @@ skinparam sequence {
 }
 
 actor "Shipping Agent Representative" as Agent
-participant "Port Management Web UI" as UI
+participant "React SPA" as SPA
+participant "Auth0" as Auth0
 participant "Vessel Visit API\n(ASP.NET Core)" as API
 participant "PortManagementDbContext" as DbContext
 
+== Authentication ==
+Agent -> SPA : Open application
+SPA -> Auth0 : Redirect to login page
+Agent -> Auth0 : Enter credentials
+Auth0 -> Auth0 : Validate credentials
+Auth0 --> SPA : Return JWT access token\nroles: ["ShippingAgentRepresentative"]
+SPA -> SPA : Store token in session storage
+
 == Create Vessel Visit ==
-Agent -> UI : Open "Create Visit Notification"
-Agent -> UI : Select vessel, enter ETA/ETD
-UI -> API : POST /api/vesselvisits\n{vesselId, agentId, eta, etd}
-API -> DbContext : SELECT Vessel by Id
+Agent -> SPA : Open "Create Visit Notification"
+Agent -> SPA : Select vessel, enter ETA/ETD,\nadd cargo manifests (ContainerISO[])
+SPA -> SPA : Validate form fields\n(ETA < ETD, ISO 6346 format)
+SPA -> API : POST /api/vesselvisits\nAuthorization: Bearer <JWT>\n{visitId, vesselId, agentId, eta, etd,\ncargoManifestLoading, cargoManifestUnloading,\nstaffMemberIds[], resourceIds[]}
+API -> Auth0 : Validate JWT signature\nVerify issuer, audience, expiration
+Auth0 --> API : Token valid\nClaims: {userId, role: ShippingAgentRepresentative}
+API -> API : Extract user from JWT\nCheck role authorization\n[Authorize(Roles = "ShippingAgentRepresentative,Administrator")]
+API -> DbContext : SELECT Vessel WHERE Id = vesselId
 DbContext --> API : vessel
 alt Vessel not found
-  API --> UI : 404 Not Found
-  UI --> Agent : Error: Vessel not found
-else Agent not authorized
-  API --> UI : 403 Forbidden
-  UI --> Agent : Error: Not authorized
+  API --> SPA : 404 Not Found
+  SPA --> Agent : Error: Vessel not found
+else JWT invalid or expired
+  API --> SPA : 401 Unauthorized
+  SPA -> Auth0 : Redirect to re-authenticate
+else Agent not authorized (wrong role)
+  API --> SPA : 403 Forbidden
+  SPA --> Agent : Error: Insufficient permissions
 else ETA/ETD invalid
-  API --> UI : 400 Bad Request\n"ETA must be in future, ETA < ETD"
-  UI --> Agent : Error: Invalid dates
+  API --> SPA : 400 Bad Request\n"ETA must be < ETD"
+  SPA --> Agent : Error: Invalid dates
+else ISO 6346 validation failed
+  API --> SPA : 400 Bad Request\n"Invalid container ISO format"
+  SPA --> Agent : Error: Fix container codes
 else Success
-  API -> DbContext : INSERT VesselVisit\nSET Status = InProgress
+  API -> DbContext : BEGIN TRANSACTION
+  API -> DbContext : INSERT VesselVisit\nSET VisitStatus = InProgress\nSET CargoManifestLoading (JSON)\nSET CargoManifestUnloading (JSON)
   DbContext --> API : new visitId
-  API --> UI : 201 Created (visit details)
-  UI --> Agent : Confirm creation + show visitId
+  API -> DbContext : INSERT Staff_VesselVisits (many-to-many)
+  API -> DbContext : INSERT Resource_VesselVisits (many-to-many)
+  API -> DbContext : COMMIT TRANSACTION
+  API --> SPA : 201 Created (VesselVisitDto)\n{id, visitId, status: InProgress, ...}
+  SPA --> Agent : Success message\nDisplay visitId\nShow "Edit" and "Submit" buttons
 end
 
 == Add Cargo Manifest (Optional) ==

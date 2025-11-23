@@ -1,168 +1,135 @@
-﻿@startuml ManageOrganization_N3VP
-title N3-VP — Manage Shipping Agent Organization (US 2.2.5) — Vista de Processo
+﻿@startuml ProcessView_Level3
+title US 2.2.5 - Shipping Agent Organization Management\nProcess View - Level 3 (Sequence Diagram)
 
-skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam ArrowColor #2b5173
-skinparam LifeLineBorderColor #2b5173
-skinparam LifeLineBackgroundColor #f5faff
-skinparam ParticipantBorderColor #2b5173
-skinparam ParticipantBackgroundColor #e8f0ff
-skinparam sequence {
-  ArrowThickness 1
-  ParticipantPadding 20
-  BoxPadding 10
-}
+actor "Administrator" as Admin
+participant "React SPA" as Frontend
+participant "ShippingAgentOrganizationsController" as Controller
+participant "OrganizationService" as Service
+participant "ShippingAgentOrganization" as Aggregate
+participant "IOrganizationRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
 
-actor "Port Authority Officer" as Officer
-
-participant "ShippingAgentOrganizationsController\n(Presentation Layer)" as Ctrl
-participant "ShippingAgentOrganizationService\n(Application Layer)" as Svc
-participant "ShippingAgentOrganizationRepository\n(Infrastructure Layer)" as OrgRepo
-participant "ShippingAgentRepresentativeRepository\n(Infrastructure Layer)" as RepRepo
-participant "ShippingAgentOrganization\n(Domain Aggregate)" as Org
-
-== Create organization (with representatives) ==
-Officer -> Ctrl : POST /api/ShippingAgentOrganizations\n{ legalName, altName, address, taxNumber, representatives[] }
-activate Ctrl
-Ctrl -> Svc : CreateOrganizationAsync(dto)
-activate Svc
-
-' Validate unique tax number
-Svc -> OrgRepo : ExistsWithTaxNumberAsync(dto.taxNumber)
-activate OrgRepo
-OrgRepo --> Svc : exists?(true/false)
-deactivate OrgRepo
-
-alt Tax number already exists
-  Svc --> Ctrl : BusinessRuleValidationException
-  deactivate Svc
-  Ctrl --> Officer : HTTP 400 Bad Request\n"Duplicate TaxNumber"
-  deactivate Ctrl
-else Representatives missing/empty
-  Svc --> Ctrl : BusinessRuleValidationException
-  deactivate Svc
-  Ctrl --> Officer : HTTP 400 Bad Request\n"At least one representative is required"
-  deactivate Ctrl
-else Validate each representative uniqueness
-  loop for each representative in dto.representatives
-    Svc -> RepRepo : ExistsWithEmailAsync(rep.email)
-    activate RepRepo
-    RepRepo --> Svc : emailExists?(true/false)
-    deactivate RepRepo
-
-    alt Duplicate email
-      Svc --> Ctrl : BusinessRuleValidationException
-      deactivate Svc
-      Ctrl --> Officer : HTTP 400 Bad Request\n"Representative email already registered"
-      deactivate Ctrl
-      break
-    else
-      Svc -> RepRepo : ExistsWithPhoneNumberAsync(rep.phoneNumber)
-      activate RepRepo
-      RepRepo --> Svc : phoneExists?(true/false)
-      deactivate RepRepo
-
-      alt Duplicate phone
-        Svc --> Ctrl : BusinessRuleValidationException
-        deactivate Svc
-        Ctrl --> Officer : HTTP 400 Bad Request\n"Representative phone already registered"
-        deactivate Ctrl
-        break
-      end
-    end
-  end
-
-  ' Create aggregate and persist
-  Svc -> Org : new ShippingAgentOrganization(...)
-  activate Org
-  Org --> Svc : org
-  deactivate Org
-
-  Svc -> OrgRepo : AddAsync(org)
-  activate OrgRepo
-  OrgRepo --> Svc : persisted(org)
-  deactivate OrgRepo
-
-  Svc --> Ctrl : ShippingAgentOrganizationDto
-  deactivate Svc
-  Ctrl --> Officer : HTTP 201 Created\n(Location: /api/ShippingAgentOrganizations/{id})
-  deactivate Ctrl
+== Create Organization (with Representatives) ==
+Admin -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/shippingagentorganizations
+activate Controller
+Controller -> Service : AddAsync(dto)
+activate Service
+Service -> Repo : ExistsByTaxNumberAsync(taxNumber)
+Repo -> DB : SELECT * WHERE TaxNumber = ?
+DB --> Repo : false
+alt No representatives provided
+  Service --> Controller : BusinessRuleValidationException
+  Controller --> Frontend : 400 Bad Request
+  Frontend --> Admin : "At least 1 representative required"
+else Representatives provided
+  Service -> Repo : CheckEmailAndPhoneUniquenessAsync(emails, phones)
+  Repo -> DB : SELECT * WHERE Email IN (?) OR Phone IN (?)
+  DB --> Repo : false (all unique)
+  Service -> Aggregate : new ShippingAgentOrganization(dto, reps)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateTaxNumber()
+  Aggregate -> Aggregate : ValidateRepresentatives()
+  Aggregate --> Service : organization
+  deactivate Aggregate
+  Service -> Repo : AddAsync(organization)
+  Repo -> DB : INSERT INTO Organizations + Representatives
+  Service -> UoW : CommitAsync()
+  UoW -> DB : COMMIT TRANSACTION
+  Service --> Controller : OrganizationDto
+  Controller --> Frontend : 201 Created + OrganizationDto
+  Frontend --> Admin : Show success message
 end
+deactivate Service
+deactivate Controller
 
-== Add representative to organization ==
-Officer -> Ctrl : POST /api/ShippingAgentOrganizations/{id}/representatives\n{ name, citizenId, nationality, email, phone }
-activate Ctrl
-Ctrl -> Svc : AddRepresentativeAsync(orgId, repDto)
-activate Svc
+== Update Organization ==
+Admin -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/shippingagentorganizations/{id}
+activate Controller
+Controller -> Service : UpdateAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ? INCLUDE Representatives
+DB --> Repo : organization
+Service -> Aggregate : UpdateLegalName(name)
+activate Aggregate
+Aggregate -> Aggregate : ValidateTaxNumberUniqueness()
+deactivate Aggregate
+Service -> Aggregate : UpdateAlternativeName(name)
+Service -> Aggregate : UpdateAddress(address)
+Service -> UoW : CommitAsync()
+UoW -> DB : UPDATE Organizations
+Service --> Controller : OrganizationDto
+Controller --> Frontend : 200 OK + OrganizationDto
+Frontend --> Admin : Show updated data
+deactivate Service
+deactivate Controller
 
-' Load organization
-Svc -> OrgRepo : GetByIdAsync(orgId)
-activate OrgRepo
-OrgRepo --> Svc : org (or null)
-deactivate OrgRepo
+== Delete Organization ==
+Admin -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/shippingagentorganizations/{id}
+activate Controller
+Controller -> Service : DeleteAsync(id)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ? INCLUDE Representatives
+DB --> Repo : organization
+Service -> Repo : Remove(organization)
+Repo -> DB : DELETE FROM Organizations\n(CASCADE delete representatives)
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> Frontend : 200 OK + deleted dto
+Frontend --> Admin : Remove from list
+deactivate Service
+deactivate Controller
 
+== Add Representative to Organization ==
+Admin -> Frontend : Add representative form
+Frontend --> Controller : POST /api/shippingagentorganizations/{id}/representatives
+activate Controller
+Controller -> Service : AddRepresentativeAsync(orgId, repDto)
+activate Service
+Service -> Repo : GetByIdAsync(orgId)
+Repo -> DB : SELECT * WHERE Id = ? INCLUDE Representatives
+DB --> Repo : organization
 alt Organization not found
-  Svc --> Ctrl : ArgumentException
-  deactivate Svc
-  Ctrl --> Officer : HTTP 400 Bad Request
-  deactivate Ctrl
-else Validate uniqueness
-  Svc -> RepRepo : ExistsWithEmailAsync(repDto.email)
-  activate RepRepo
-  RepRepo --> Svc : emailExists?(true/false)
-  deactivate RepRepo
-
-  alt Duplicate email
-    Svc --> Ctrl : BusinessRuleValidationException
-    deactivate Svc
-    Ctrl --> Officer : HTTP 400 Bad Request\n"Email already registered"
-    deactivate Ctrl
-  else
-    Svc -> RepRepo : ExistsWithPhoneNumberAsync(repDto.phoneNumber)
-    activate RepRepo
-    RepRepo --> Svc : phoneExists?(true/false)
-    deactivate RepRepo
-
-    alt Duplicate phone
-      Svc --> Ctrl : BusinessRuleValidationException
-      deactivate Svc
-      Ctrl --> Officer : HTTP 400 Bad Request\n"Phone number already registered"
-      deactivate Ctrl
-    else Success
-      Svc -> RepRepo : AddAsync(newRep)
-      activate RepRepo
-      RepRepo --> Svc : persisted
-      deactivate RepRepo
-
-      Svc --> Ctrl : NoContent()
-      deactivate Svc
-      Ctrl --> Officer : HTTP 204 No Content
-      deactivate Ctrl
-    end
-  end
+  Service --> Controller : ArgumentException
+  Controller --> Frontend : 404 Not Found
+  Frontend --> Admin : "Organization not found"
+else Organization found
+  Service -> Repo : CheckEmailAndPhoneUniquenessAsync(email, phone)
+  Repo -> DB : SELECT * WHERE Email = ? OR Phone = ?
+  DB --> Repo : false (unique)
+  Service -> Aggregate : AddRepresentative(repDto)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateRepresentativeUniqueness()
+  Aggregate --> Service : success
+  deactivate Aggregate
+  Service -> UoW : CommitAsync()
+  UoW -> DB : INSERT INTO Representatives
+  Service --> Controller : RepresentativeDto
+  Controller --> Frontend : 201 Created
+  Frontend --> Admin : Show success
 end
+deactivate Service
+deactivate Controller
 
-== Get organization by id ==
-Officer -> Ctrl : GET /api/ShippingAgentOrganizations/{id}
-activate Ctrl
-Ctrl -> Svc : GetByIdAsync(orgId)
-activate Svc
-Svc -> OrgRepo : GetByIdAsync(orgId)
-activate OrgRepo
-OrgRepo --> Svc : org (or null)
-deactivate OrgRepo
-
-alt Not found
-  Svc --> Ctrl : null
-  deactivate Svc
-  Ctrl --> Officer : HTTP 404 Not Found
-  deactivate Ctrl
-else Found
-  Svc --> Ctrl : ShippingAgentOrganizationDto
-  deactivate Svc
-  Ctrl --> Officer : HTTP 200 OK
-  deactivate Ctrl
-end
+== Search Organizations ==
+Admin -> Frontend : Type search filters
+Frontend --> Controller : GET /api/shippingagentorganizations?filters
+activate Controller
+Controller -> Service : SearchAsync(filters)
+activate Service
+Service -> Repo : SearchByFiltersAsync(filters)
+Repo -> DB : SELECT * WHERE filters INCLUDE Representatives
+DB --> Repo : List<Organization>
+Service --> Controller : List<OrganizationDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> Admin : Display filtered results
+deactivate Service
+deactivate Controller
 
 @enduml

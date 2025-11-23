@@ -1,66 +1,112 @@
 @startuml UpdateQualification
-Title US 2.2.13 - Update Qualification (Level 4 Process)
+title US 2.2.13 - Update Qualification (Level 4 Process)
 
-actor Client
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "HR Administrator" as User
+participant "React SPA" as Frontend
 participant "QualificationsController" as Controller
 participant "QualificationService" as Service
 participant "IQualificationRepository" as RepoPort
 participant "QualificationRepository" as Repo
 participant "UnitOfWork" as UoW
-participant "QualificationName" as NameVo
-participant "PortManagementDbContext" as DbContext
+participant "Qualification" as Aggregate
+participant "SQL Server DB" as DB
 
-Client -> Controller : PUT /api/qualifications/{code} {dto}
-Controller -> Controller : Validate dto.Code == route code
-alt code mismatch
-  Controller --> Client : HTTP 400 Bad Request
-else codes aligned
-  Controller -> Service : UpdateAsync(code, dto)
-  Service -> RepoPort : GetByCodeAsync(code)
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/qualifications/{code}\n{updated dto}
+Controller -> Service : UpdateAsync(code, dto)
+
+' Get existing qualification
+Service -> RepoPort : GetByCodeAsync(code)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT Qualifications\nWHERE QualificationCode = '{code}'\nINCLUDE StaffMembers
+DB --> Repo : Qualification or null
+Repo --> RepoPort : Qualification or null
+RepoPort --> Service : Qualification or null
+
+alt qualification not found
+  Service --> Controller : null
+  Controller --> Client : HTTP 404 Not Found\n"No qualification found with code: {code}"
+else qualification found
+  
+  ' Check if code is changing and validate uniqueness
+  Service -> RepoPort : ExistsWithCodeExceptCurrentAsync(\ndto.QualificationCode,\nqualification.Code)
   RepoPort -> Repo : delegate call
-  Repo -> DbContext : SELECT Qualifications WHERE Code = code
-  DbContext --> Repo : Qualification or null
-  Repo --> RepoPort : Qualification or null
-  RepoPort --> Service : Qualification or null
-
-  alt qualification missing
-    Service --> Controller : null
-    Controller --> Client : HTTP 404 Not Found
-  else record found
-    alt dto.Code changes to another value
-      Service -> RepoPort : ExistsWithCodeAsync(dto.Code)
-      RepoPort -> Repo : delegate call
-      Repo -> DbContext : SELECT Qualifications WHERE Code = dto.Code
-      DbContext --> Repo : Qualification?
-      Repo --> RepoPort : bool exists
-      RepoPort --> Service : bool exists
-      alt duplicate detected
-        Service --> Controller : throws BusinessRuleValidationException
-        Controller --> Client : HTTP 409 Conflict
-      else unique
-        Service -> NameVo : new QualificationName(dto.Name)
-        NameVo --> Service : value object
-        Service -> Service : qualification.UpdateCode(dto.Code)
-        Service -> Service : qualification.UpdateName(value object)
-        Service -> UoW : CommitAsync()
-        UoW -> DbContext : SAVE CHANGES
-        DbContext --> UoW : committed
-        UoW --> Service : ok
-        Service --> Controller : updated dto
-        Controller --> Client : HTTP 200 OK (dto)
-      end
-    else code unchanged
-      Service -> NameVo : new QualificationName(dto.Name)
-      NameVo --> Service : value object
-      Service -> Service : qualification.UpdateName(value object)
-      Service -> UoW : CommitAsync()
-      UoW -> DbContext : SAVE CHANGES
-      DbContext --> UoW : committed
-      UoW --> Service : ok
-      Service --> Controller : updated dto
-      Controller --> Client : HTTP 200 OK (dto)
+  Repo -> DB : SELECT Qualifications\nWHERE QualificationCode = '{code}'\nAND QualificationCode != '{oldCode}'
+  DB --> Repo : bool exists
+  Repo --> RepoPort : bool exists
+  RepoPort --> Service : bool exists
+  
+  alt new code already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"A qualification with code '{code}' already exists"
+    Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+  else code unique or unchanged
+    
+    ' Update Code
+    Service -> Aggregate : ChangeQualificationCode(\ndto.QualificationCode)
+    Aggregate -> Aggregate : validate code not null/empty
+    alt code null or empty
+      Aggregate --> Service : throws BusinessRuleValidationException\n"QualificationCode is required and cannot be empty"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else code valid
+      Aggregate -> Aggregate : this.QualificationCode = code
+      Aggregate --> Service : ok
     end
+    
+    ' Update Name
+    Service -> Aggregate : ChangeQualificationName(\ndto.QualificationName)
+    Aggregate -> Aggregate : validate name not null/empty
+    alt name null or empty
+      Aggregate --> Service : throws BusinessRuleValidationException\n"QualificationName is required"
+      Service --> Controller : exception
+      Controller --> Client : HTTP 400 Bad Request
+    else name not null
+      Aggregate -> Aggregate : validate name length <= 150
+      alt name too long
+        Aggregate --> Service : throws ArgumentException\n"Qualification name must not exceed 150 characters"
+        Service --> Controller : exception
+        Controller --> Client : HTTP 400 Bad Request
+      else name valid
+        Aggregate -> Aggregate : this.QualificationName = name
+        Aggregate --> Service : ok
+      end
+    end
+    
+    ' Persist changes
+    Service -> UoW : CommitAsync()
+    UoW -> DB : SaveChangesAsync()\nUPDATE Qualifications\nSET QualificationCode = '{code}',\n    QualificationName = '{name}'\nWHERE QualificationCode = '{oldCode}'
+    DB --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : map to QualificationDto
+    Service --> Controller : QualificationDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{QualificationDto}
+    Frontend --> User : Show success message\nand updated qualification
   end
 end
 
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Code uniqueness validated
+  - Code format validation
+  - Name max length 150
+  - StaffMembers unchanged
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Validates code uniqueness
+  - Calls individual Change methods
+  - Each validation enforced
+  - Transaction boundary
+end note
 @enduml

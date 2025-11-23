@@ -2,22 +2,46 @@
 title US 2.2.5 - Manage Shipping Agent Organizations (Level 1 SSD)
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
 == Create Organization ==
-Officer -> PMS : Request "New Shipping Agent Organization" form
-PMS --> Officer : Show fields (legal name, alternative name, address, tax number)\n+ Representatives [1..*]: (name, citizen ID, nationality, email, phone)
-Officer -> PMS : Submit organization data (includes at least one representative)
-PMS --> Officer : Confirm organization created or validation error
+Officer -> Frontend : Click "New Shipping Agent Organization"
+Frontend --> Officer : Show form (legal name, alternative name, address, tax number,\nrepresentatives [1..*]: name, citizenId, nationality, email, phone)
+Officer -> Frontend : Fill form with at least one representative and submit
+Frontend --> API : POST /api/shippingagentorganizations
+API --> Frontend : HTTP 201 Created or validation error
+Frontend --> Officer : Show success confirmation
 
 == Update Organization ==
-Officer -> PMS : Open organization by Id/Tax Number
-PMS --> Officer : Display current details (org + representatives)
-Officer -> PMS : Edit org properties and manage representatives\n(add/remove/update rep details)
-PMS --> Officer : Confirm update or validation error
+Officer -> Frontend : Click organization row
+Frontend --> API : GET /api/shippingagentorganizations/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Display editable form
+Officer -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/shippingagentorganizations/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Officer : Show result
+
+== Delete Organization ==
+Officer -> Frontend : Click delete button
+Frontend --> Officer : Show confirmation dialog
+Officer -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/shippingagentorganizations/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Officer : Remove from list
+
+== Add Representative ==
+Officer -> Frontend : Click "Add Representative" on organization
+Frontend --> Officer : Show representative form
+Officer -> Frontend : Fill form and submit
+Frontend --> API : POST /api/shippingagentorganizations/{id}/representatives
+API --> Frontend : HTTP 201 Created or validation error
+Frontend --> Officer : Update representatives list
 
 == Search Organizations ==
-Officer -> PMS : Search by legal/alternative name or tax number
-PMS --> Officer : Return filtered organization list
-
+Officer -> Frontend : Type in search box (legal name, alt name, or tax number)
+Frontend --> API : GET /api/shippingagentorganizations?legalName=X&taxNumber=Y
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display filtered results
 @enduml

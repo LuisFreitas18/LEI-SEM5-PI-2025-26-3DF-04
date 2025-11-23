@@ -1,122 +1,159 @@
 @startuml PhysicalView_Level3
-title US 2.2.8 - Vessel Visit Notification\nPhysical View - Level 3 (Deployment Architecture)
+title US 2.2.8 - Vessel Visit Notification\nPhysical View - Level 3
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
-}
-
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Application" {
-    [Controllers\n(REST API)] as Controllers
-    [Application Services\n(Business Logic)] as Services
-    [Domain Layer\n(Aggregates & VOs)] as Domain
-    [Infrastructure\n(Repositories)] as Infrastructure
+node "Shipping Agent / Port Officer Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselVisitPage</size>**\ncomponents/VesselVisitPage.tsx" as VISIT_PAGE #f8f8f8
+    component "**<size:14>CargoManifestEditor</size>**\ncomponents/CargoManifestEditor.tsx" as CARGO_EDITOR #f8f8f8
+    component "**<size:14>VesselVisitService</size>**\nservices/VesselVisitService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+    component "**<size:14>Auth0 SDK</size>**\n@auth0/auth0-react" as AUTH0_SDK #f8f8f8
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB\n(192.168.1.66:1433)" {
-    [VesselVisits Table] as VisitTable
-    [Vessels Table] as VesselTable
-    [ShippingAgentRepresentatives Table] as AgentTable
-    [StaffMembers Table] as StaffTable
-    [Resources Table] as ResourceTable
-    [Staff_VesselVisits\n(Junction)] as JunctionStaff
-    [Resource_VesselVisits\n(Junction)] as JunctionResource
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>JWT Bearer Middleware</size>**\nAuthentication/Authorization" as JWT_MW #ffffff
+    component "**<size:14>VesselVisitsController</size>**\nControllers/Vessels/VesselVisitsController.cs" as CTRL #ffffff
+    component "**<size:14>VesselVisitService</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as APP_SVC #ffffff
+    component "**<size:14>VesselVisitRepository</size>**\nInfraestructure/Vessels/VesselVisits/VesselVisitRepository.cs" as REPO #ffffff
+    component "**<size:14>VesselRepository</size>**\nInfraestructure/Vessels/VesselRepository.cs" as V_REPO #ffffff
+    component "**<size:14>DockRepository</size>**\nInfraestructure/Docks/DockRepository.cs" as D_REPO #ffffff
+    component "**<size:14>AgentRepository</size>**\nInfraestructure/ShippingAgents/AgentRepository.cs" as A_REPO #ffffff
+    component "**<size:14>StaffRepository</size>**\nInfraestructure/StaffMembers/StaffRepository.cs" as S_REPO #ffffff
+    component "**<size:14>ResourceRepository</size>**\nInfraestructure/Resources/ResourceRepository.cs" as R_REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (192.168.1.66:1433)" as DB #d6efff
 }
 
-' Connections
-Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
-HTTPClient -down-> Controllers : REST API Calls
+cloud "Auth0 Cloud" as AUTH0_CLOUD #fff3cd {
+  component "**<size:14>Auth0 Identity Provider</size>**\nauth0.com" as AUTH0_IDP #ffffff
+}
 
-Controllers -down-> Services : Service Layer Calls
-Services --> Domain : Domain Operations
-Services --> Infrastructure : Repository Calls
+VISIT_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+VISIT_PAGE -[#1b4b5a]-> CARGO_EDITOR : renders
+CARGO_EDITOR -[#1b4b5a]-> CLIENT_SVC : validate ISO 6346
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls
+CLIENT_SVC -[#1b4b5a]-> AUTH0_SDK : authentication
+AUTH0_SDK -[#1b4b5a]-> AUTH0_IDP : OIDC/OAuth2 (HTTPS)
+HTTP_CLIENT -[#1b4b5a]-> JWT_MW : HTTPS requests + JWT Bearer token
+JWT_MW -[#1b4b5a]-> AUTH0_IDP : validate JWT signature
+JWT_MW -[#1b4b5a]-> CTRL : authorized request
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IVesselVisitRepository
+APP_SVC -[#1b4b5a]-> V_REPO : IVesselRepository
+APP_SVC -[#1b4b5a]-> D_REPO : IDockRepository
+APP_SVC -[#1b4b5a]-> A_REPO : IAgentRepository
+APP_SVC -[#1b4b5a]-> S_REPO : IStaffRepository
+APP_SVC -[#1b4b5a]-> R_REPO : IResourceRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+V_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+D_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+A_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+S_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+R_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-Infrastructure -down-> VisitTable : EF Core\nSQL Commands
-Infrastructure --> VesselTable : Foreign Keys
-Infrastructure --> AgentTable : Foreign Keys
-Infrastructure --> StaffTable : Foreign Keys
-Infrastructure --> ResourceTable : Foreign Keys
-Infrastructure --> JunctionStaff : Many-to-Many
-Infrastructure --> JunctionResource : Many-to-Many
-
-VisitTable --> VesselTable : FK_VesselVisits_Vessels
-VisitTable --> AgentTable : FK_VesselVisits_Agents
-VisitTable --> JunctionStaff : 1:N
-JunctionStaff --> StaffTable : N:1
-VisitTable --> JunctionResource : 1:N
-JunctionResource --> ResourceTable : N:1
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - Shipping Agent portals
+note right of VISIT_PAGE
+  **React Component**
+  - VesselVisit list/table
+  - Create/Edit forms
+  - Submit button (agent)
+  - Approve/Reject buttons (officer)
+  - Delete confirmation
+  - Search functionality
+  - Status filters
+  - State management (hooks)
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - VesselVisitsController
-  - HTTP endpoints:
-    • POST /api/vesselvisits
-    • POST /api/vesselvisits/{id}/cargo
-    • POST /api/vesselvisits/{id}/staff
-    • POST /api/vesselvisits/{id}/resources
-    • PATCH /api/vesselvisits/{id}/submit
-  - JSON serialization
-  - Error handling
+note right of CARGO_EDITOR
+  **Cargo Manifest Editor**
+  - Container code input (textarea)
+  - ISO 6346 format validation
+  - Check digit calculation
+  - Real-time validation feedback
+  - Add/remove container UI
+  - Cargo type selection
+  - Dangerous cargo checkbox
 end note
 
-note right of Services
-  **Application Layer**
-  - VesselVisitService
-  - Transaction coordination
-  - Business rules:
-    • Vessel validation
-    • Agent authorization
-    • Date validation (ETA/ETD)
-    • Status transitions
-  - DTO mapping
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - createVesselVisit(dto)
+  - updateVesselVisit(id, dto)
+  - submitVesselVisit(id)
+  - approveVesselVisit(id, dockId, reason)
+  - rejectVesselVisit(id, reason)
+  - deleteVesselVisit(id)
+  - getVesselVisits(filters)
+  - getMyOrganizationVisits()
+  - HTTP error handling
+  - JWT token management
 end note
 
-note right of Domain
-  **Domain Layer**
-  - VesselVisit Aggregate
-  - CargoManifest Value Object
-  - VisitStatusEnum
-  - Business invariants
-  - No infrastructure deps
+note right of JWT_MW
+  **JWT Bearer Middleware**
+  - Validates JWT signature (Auth0 public keys)
+  - Extracts claims (sub, roles, name, email)
+  - Enforces role-based authorization:
+    * ShippingAgentRepresentative
+    * PortAuthorityOfficer
+    * Administrator
+  - Returns 401 Unauthorized if invalid
+  - Returns 403 Forbidden if insufficient roles
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - VesselVisitRepository
-  - VesselRepository
-  - ShippingAgentRepository
-  - DbContext
-  - UnitOfWork
-  - EF Core queries
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/vesselvisits?status=&eta=&etd=
+  - GET /api/vesselvisits/{id}
+  - GET /api/vesselvisits/myorganization
+  - POST /api/vesselvisits
+  - PUT /api/vesselvisits/{id}
+  - PATCH /api/vesselvisits/{id}/submit
+  - POST /api/vesselvisits/{id}/approve
+  - POST /api/vesselvisits/{id}/reject
+  - DELETE /api/vesselvisits/{id}
+  - POST /api/vesselvisits/{id}/restore
 end note
 
-note right of VisitTable
-  **Database Schema**
-  - Id (PK, uniqueidentifier)
-  - VesselId (FK, uniqueidentifier)
-  - AgentRepresentativeId (FK, uniqueidentifier)
-  - ETA (datetime2)
-  - ETD (datetime2)
-  - VisitStatus (int)
-  - LoadingCargoManifest (nvarchar(MAX), JSON)
-  - UnloadingCargoManifest (nvarchar(MAX), JSON)
-  - RejectionReason (nvarchar, 500)
-  - CreatedAt (datetime2)
-  - UpdatedAt (datetime2)
+note right of APP_SVC
+  **Business Logic**
+  - CreateAsync(CreatingVesselVisitDto)
+  - UpdateAsync(id, dto)
+  - SubmitAsync(id, agentId)
+  - ApproveAsync(id, ApproveDto)
+  - RejectAsync(id, RejectDto)
+  - DeleteAsync(id)
+  - RestoreAsync(id)
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - GetByAgentOrganizationAsync(orgId)
+  - Validates ETA < ETD
+  - Validates ISO 6346 codes
+  - Validates ownership
+  - Validates status transitions
+end note
+
+note right of DB
+  **Database Tables**
+  - VesselVisits (Id, VisitId, ETA, ETD, VisitStatus,
+    VesselId FK, DockId FK, AgentId FK,
+    CargoManifestLoading JSON, CargoManifestUnloading JSON,
+    DecisionLogs JSON, IsDeleted, CreatedAt, UpdatedAt)
+  - Staff_VesselVisits (StaffMemberId FK, VesselVisitId FK)
+  - Resource_VesselVisits (ResourceId FK, VesselVisitId FK)
+  - Constraints: CK_VesselVisits_ETA_ETD (ETA < ETD)
+  - Indexes: IX_VesselVisits_VisitStatus, IX_VesselVisits_ETA
 end note
 
 @enduml

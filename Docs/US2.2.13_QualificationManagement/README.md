@@ -52,7 +52,6 @@ This documentation follows the **C4 Model** combined with the **4+1 Architectura
 
 - **Logical View:**
   - `LogicalView/US2.2.13-QualificationComponents.puml` - Onion Architecture with Ports & Adapters pattern
-  - `LogicalView/N3-VL-QualificationDomain.puml` - Domain model with aggregate relationships
   
 - **Process View:**
   - `ProcessView/US2.2.13-QualificationSequence.puml` - Create qualification sequence (simplified)

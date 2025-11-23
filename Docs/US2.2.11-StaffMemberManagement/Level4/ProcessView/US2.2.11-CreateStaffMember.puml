@@ -1,0 +1,101 @@
+@startuml CreateStaffMember
+title US 2.2.11 - Create Staff Member (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as User
+participant "React SPA" as Frontend
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "OperationalWindow" as WindowVO
+participant "StaffMember" as Aggregate
+participant "SQL Server DB" as DB
+
+User -> Frontend : Fill form and click "Create"\n{shortName, email, phone,\nstartDay, endDay, startHour, endHour,\nqualifications[]}
+Frontend -> Controller : POST /api/staffmembers\n{CreatingStaffMemberDto}
+Controller -> Service : AddAsync(dto)
+
+' Validate unique email
+Service -> RepoPort : ExistsWithEmailAsync(dto.Email)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT StaffMembers\nWHERE Email = '{email}'
+DB --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
+
+alt email already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A staff member with email '{email}' already exists"
+  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
+else email available
+  
+  ' Create OperationalWindow Value Object
+  Service -> WindowVO : new OperationalWindow(\ndto.StartDay, dto.EndDay,\ndto.StartHour, dto.EndHour)
+  WindowVO --> Service : operationalWindow
+  
+  ' Create StaffMember Aggregate
+  Service -> Aggregate : new StaffMember(\ndto.ShortName,\ndto.Email,\ndto.Phone,\noperationalWindow)
+  
+  ' Validate in constructor
+  Aggregate -> Aggregate : validate email not null/empty
+  alt email null or empty
+    Aggregate --> Service : throws ArgumentException\n"Email is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate operational window valid
+  alt window invalid
+    Aggregate --> Service : throws ArgumentException\n"Operational window must be valid"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : generate new StaffId(Guid)
+  Aggregate -> Aggregate : initialize Qualifications = []
+  Aggregate -> Aggregate : Status = Available (default)
+  Aggregate --> Service : staffMember
+
+  ' Persist
+  Service -> RepoPort : AddAsync(staffMember)
+  RepoPort -> Repo : delegate add
+  Repo -> DB : INSERT INTO StaffMembers\n(Id, ShortName, Email, Phone,\nStartDay, EndDay, StartHour, EndHour, Status)
+  DB --> Repo : created entity
+  Repo --> RepoPort : staffMember
+  RepoPort --> Service : staffMember
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  UoW --> Service : ok
+  
+  Service -> Service : map to StaffMemberDto
+  Service --> Controller : StaffMemberDto
+  Controller --> Frontend : HTTP 201 Created\nLocation: /api/staffmembers/{id}\n{StaffMemberDto}
+  Frontend --> User : Show success message\nand refresh staff members list
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Email: required, unique, valid format
+  - Name: required, not empty
+  - Operational Window: valid days/hours
+  - Status: Available by default
+  - Collections initialized (Qualifications)
+end note
+
+note right of WindowVO
+  **Value Object Validation:**
+  - Self-validating on creation
+  - Days: 1-7 (Mon-Sun)
+  - Hours: 0-23
+  - StartDay/Hour < EndDay/Hour
+  - Immutable after creation
+end note
+@enduml

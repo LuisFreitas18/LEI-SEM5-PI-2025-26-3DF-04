@@ -10,23 +10,76 @@ skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
 node "HR Administrator Workstation" as CLIENT #b9e6ff {
-  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>QualificationPage</size>**\ncomponents/QualificationPage.tsx" as QUAL_PAGE #f8f8f8
+    component "**<size:14>QualificationService</size>**\nservices/QualificationService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+  }
 }
 
 node "Application Host (Kestrel)" as APP #8bd0ff {
   component "ASP.NET Core API Process" as API_PROC #d6efff {
     component "**<size:14>QualificationsController</size>**\nControllers/Qualifications/QualificationsController.cs" as CTRL #ffffff
     component "**<size:14>QualificationService</size>**\nDomain/Qualifications/QualificationService.cs" as APP_SVC #ffffff
-    component "**<size:14>Repository Adapter</size>**\nInfraestructure/Qualifications/QualificationRepository.cs" as REPO_ADAPTER #ffffff
+    component "**<size:14>QualificationRepository</size>**\nInfraestructure/Qualifications/QualificationRepository.cs" as REPO #ffffff
   }
   component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
   database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests
-CTRL -[#1b4b5a]-> APP_SVC : invoke commands
-APP_SVC -[#1b4b5a]-> REPO_ADAPTER : repository port
-REPO_ADAPTER -[#1b4b5a]-> DBCONTEXT : EF Core
+
+QUAL_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IQualificationRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
 DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+note right of QUAL_PAGE
+  **React Component**
+  - Qualification list/table
+  - Create/Edit forms
+  - Delete confirmation
+  - Search functionality
+  - State management (hooks)
+end note
+
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - createQualification(dto)
+  - updateQualification(code, dto)
+  - deleteQualification(code)
+  - getQualifications()
+  - searchQualifications(code, name)
+  - HTTP error handling
+end note
+
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/qualifications?code=&name=
+  - GET /api/qualifications/{code}
+  - POST /api/qualifications
+  - PUT /api/qualifications/{code}
+  - DELETE /api/qualifications/{code}
+end note
+
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingQualificationDto)
+  - UpdateAsync(code, dto)
+  - DeleteAsync(code)
+  - GetAllAsync()
+  - GetByCodeAsync(code)
+  - SearchAsync(code, name)
+  - Validates code uniqueness
+end note
+
+note right of DB
+  **Database Tables**
+  - Qualifications (Code PK, Name)
+  - StaffQualifications (many-to-many junction)
+  - StaffMembers (FK references)
+end note
 
 @enduml

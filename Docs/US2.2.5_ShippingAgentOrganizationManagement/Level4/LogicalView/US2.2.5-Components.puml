@@ -8,51 +8,64 @@ skinparam component {
   BorderColor #2c5aa0
 }
 
-package "Domain Layer - Shipping Agent Organization Management" {
+package "Domain Layer - Organization Management" {
   
   component "ShippingAgentOrganization\n<<Aggregate>>" as Org
   
-  component "Value Objects\n(OrganizationId, RepresentativeName,\nCredentialReference)" as VOs
+  component "ShippingAgentRepresentative\n<<Entity>>" as Rep
   
-  component "ShippingAgentOrganizationService\n<<Application Service>>" as Service
+  component "Value Objects\n(OrganizationId,\nRepresentativeId,\nRepresentativeName,\nCredentialReference)" as VOs
   
-  component "IShippingAgentOrganizationRepository\n<<Interface>>" as IOrgRepo
+  component "OrganizationService\n<<Application Service>>" as Service
   
-  component "IShippingAgentRepresentativeRepository\n<<Interface>>" as IRepRepo
+  component "IOrganizationRepository\n<<Interface>>" as IRepo
 }
 
 package "Infrastructure Layer" {
-  component "ShippingAgentOrganizationRepository\n<<Concrete Repository>>" as OrgRepo
-  
-  component "ShippingAgentRepresentativeRepository\n<<Concrete Repository>>" as RepRepo
+  component "OrganizationRepository\n<<Concrete Repository>>" as Repo
   
   component "PortManagementDbContext\n<<Database Context>>" as DB
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "ShippingAgentOrganizationsController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> Org : creates/updates
-Service -down-> IOrgRepo : depends on
-Service -down-> IRepRepo : depends on
+Service -down-> Rep : manages (owned)
+Service -down-> IRepo : depends on
 Service --> VOs : creates
 Org *-right- VOs : composed of
+Org *-right- Rep : contains (1..*)
+Rep *-right- VOs : uses
 
-OrgRepo .up.|> IOrgRepo : implements
-RepRepo .up.|> IRepRepo : implements
-OrgRepo -down-> DB : uses
-RepRepo -down-> DB : uses
-OrgRepo -up-> Org : queries/persists
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> Org : queries/persists
 
 note bottom of Org
   **Domain Core**
   - Business logic & rules
   - Identity: OrganizationId (GUID)
-  - Must include >= 1 Representative
-  - Methods: AddRepresentative(...)
+  - TaxNumber: unique, max 50 chars
+  - At least 1 representative required
+  - Representatives: owned (cascade)
+  - Methods: AddRepresentative(),
+    UpdateLegalName(), UpdateAddress()
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation (org + reps)
+  - State management
+  - Auth0 authentication
 end note
 
 note bottom of Service
@@ -60,23 +73,30 @@ note bottom of Service
   - Orchestrates use cases
   - Transaction management
   - DTO mapping
-  - Methods: GetAllAsync(), GetByIdAsync(), SearchAsync(),
-    CreateOrganizationAsync(), AddRepresentativeAsync()
+  - Methods: GetAllAsync(),
+    GetByIdAsync(), SearchAsync(),
+    AddAsync(), UpdateAsync(),
+    DeleteAsync(),
+    AddRepresentativeAsync()
 end note
 
-note bottom of OrgRepo
+note bottom of Repo
   **Infrastructure**
   - Data persistence
   - EF Core queries
-  - Implements domain interfaces
-  - Validations: unique TaxNumber
+  - Eager loading (Include)
+  - Implements domain interface
+  - Validations: unique TaxNumber,
+    unique Email/Phone (global)
 end note
 
 note top of Controller
   **Presentation**
   - REST API endpoints
-  - HTTP: GET (list/search), GET by id, POST (org),
-    POST (org/{id}/representatives)
+  - HTTP: GET, POST, PUT, DELETE
+  - POST representatives
+  - Search by filters
+  - Authorization: Admin role
 end note
 
 @enduml

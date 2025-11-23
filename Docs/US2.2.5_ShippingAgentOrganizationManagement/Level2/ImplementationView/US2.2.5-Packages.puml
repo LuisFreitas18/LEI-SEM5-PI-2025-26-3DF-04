@@ -9,22 +9,29 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [OrganizationComponents]
+  [RepresentativeComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [ShippingAgentOrganizationsController]
 }
 
 package "PortManagement.Domain" {
   [ShippingAgentOrganization <<Aggregate>>]
-  [ShippingAgentOrganizationService]
-  [DTOs]
+  [ShippingAgentRepresentative <<Entity>>]
+  [OrganizationService]
+  [DTOs (Organization & Representative)]
   [Value Objects]
-  [IShippingAgentOrganizationRepository <<Interface>>]
-  [IShippingAgentRepresentativeRepository <<Interface>>]
+  [IOrganizationRepository <<Interface>>]
 }
 
 package "PortManagement.Infrastructure" {
-  [ShippingAgentOrganizationRepository]
-  [ShippingAgentRepresentativeRepository]
+  [OrganizationRepository]
   [PortManagementDbContext]
   [UnitOfWork]
 }
@@ -34,52 +41,85 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
-' Dependencies
-[ShippingAgentOrganizationsController] --> [ShippingAgentOrganizationService] : uses
-[ShippingAgentOrganizationsController] --> [DTOs] : uses
-[ShippingAgentOrganizationsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
 
-[ShippingAgentOrganizationService] --> [ShippingAgentOrganization <<Aggregate>>] : creates/updates
-[ShippingAgentOrganizationService] --> [Value Objects] : creates
-[ShippingAgentOrganizationService] --> [IShippingAgentOrganizationRepository <<Interface>>] : uses
-[ShippingAgentOrganizationService] --> [IShippingAgentRepresentativeRepository <<Interface>>] : uses
-[ShippingAgentOrganizationService] --> [DTOs] : maps to/from
+' Dependencies
+[ShippingAgentOrganizationsController] -0)-> [OrganizationComponents] : HTTP/REST API
+[HTTP Client Services] --> [OrganizationComponents] : provides data
+[HTTP Client Services] --> [RepresentativeComponents] : provides data
+[State Management] --> [OrganizationComponents] : manages state
+[State Management] --> [RepresentativeComponents] : manages state
+[Auth0 Integration] --> [OrganizationComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[ShippingAgentOrganizationsController] --> [OrganizationService] : uses
+[ShippingAgentOrganizationsController] --> [DTOs (Organization & Representative)] : uses
+[ShippingAgentOrganizationsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[ShippingAgentOrganizationsController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces (Admin role)
+
+[OrganizationService] -0)-> [ShippingAgentOrganization <<Aggregate>>] : creates/updates
+[OrganizationService] --> [ShippingAgentRepresentative <<Entity>>] : manages (owned)
+[OrganizationService] --> [Value Objects] : creates
+[OrganizationService] --> [IOrganizationRepository <<Interface>>] : uses
+[OrganizationService] --> [DTOs (Organization & Representative)] : maps to/from
 
 [ShippingAgentOrganization <<Aggregate>>] --> [Value Objects] : composed of
+[ShippingAgentOrganization <<Aggregate>>] *-- [ShippingAgentRepresentative <<Entity>>] : contains (1..*)
+[ShippingAgentRepresentative <<Entity>>] --> [Value Objects] : uses
 
-[ShippingAgentOrganizationRepository] ..|> [IShippingAgentOrganizationRepository <<Interface>>] : implements
-[ShippingAgentRepresentativeRepository] ..|> [IShippingAgentRepresentativeRepository <<Interface>>] : implements
-[ShippingAgentOrganizationRepository] --> [PortManagementDbContext] : uses
-[ShippingAgentRepresentativeRepository] --> [PortManagementDbContext] : uses
-[ShippingAgentOrganizationRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
-[ShippingAgentRepresentativeRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+[OrganizationRepository] ..|> [IOrganizationRepository <<Interface>>] : implements
+[OrganizationRepository] --> [PortManagementDbContext] : uses
+[OrganizationRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
 
 [UnitOfWork] --> [PortManagementDbContext] : uses
 
 note right of "PortManagement.Controllers"
   **Presentation Layer**
   REST API endpoints:
-  - GET /api/ShippingAgentOrganizations
-  - GET /api/ShippingAgentOrganizations/{id}
-  - POST /api/ShippingAgentOrganizations
-  - POST /api/ShippingAgentOrganizations/{id}/representatives
+  - POST /api/shippingagentorganizations
+  - PUT /api/shippingagentorganizations/{id}
+  - DELETE /api/shippingagentorganizations/{id}
+  - POST /api/.../representatives
+  - GET /api/shippingagentorganizations
 end note
 
 note right of "PortManagement.Domain"
   **Domain Layer**
   Business logic and rules:
-  - Organization requires at least one Representative on creation
-  - Representative belongs to exactly one Organization
-  - Unique constraints: TaxNumber (org), Email/Phone (rep)
-  - Mapping to DTOs for API
+  - TaxNumber uniqueness
+  - Email uniqueness (global)
+  - Phone uniqueness (global)
+  - At least 1 representative
+  - One-organization assignment
+  No infrastructure dependencies
 end note
 
 note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access:
-  - EF Core repositories
-  - SQL Server persistence (via PortManagementDbContext)
-  - Unit of Work coordination
+  - Organizations table
+  - Representatives table (owned)
+  - Eager loading with Include()
+  - Cascade delete
 end note
 
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - Organization & Representative UI
+  - TypeScript/JavaScript
+  - HTTP client (Axios)
+  - Auth0 React SDK
+  - Form validation (client-side)
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization (Admin)
+end note
 @enduml

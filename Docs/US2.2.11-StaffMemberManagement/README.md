@@ -972,32 +972,33 @@ US 2.2.X (Execute Operations)
 
 ## Documentation Structure
 
-This user story is documented using the **C4 Model** (4 levels) and **4+1 Architectural Views**:
+This user story is documented using the **C4 Model** (4 levels of abstraction):
 
-### Level 1 (Context)
-- `LogicalView/US2.2.11-Context.puml` - System context diagram
+**Total: 16 PlantUML diagrams** (following US2.2.1 structure exactly)
+
+### Level 1 - Context (3 diagrams)
+- `LogicalView/US2211-Components.puml` - System-level components
+- `ProcessView/US2211.puml` - System sequence diagram
 - `UseCases/US2211-UseCases.puml` - Use case diagram
-- `ProcessView/US2211-SSD.puml` - System sequence diagram
 
-### Level 2 (Containers)
-- `LogicalView/US2.2.11-Containers.puml` - Container diagram
-- `ProcessView/US2211-Sequence.puml` - Detailed sequence diagram
-- `ImplementationView/US2211-Packages.puml` - Package dependencies
+### Level 2 - Container (3 diagrams)
+- `ImplementationView/US2.2.11-Packages.puml` - Package organization
+- `LogicalView/US2.2.11-Components.puml` - Container components
+- `ProcessView/US2211.puml` - Container-level sequence
 
-### Level 3 (Components)
-- `LogicalView/US2.2.11-Components.puml` - Ports & Adapters with Onion layers
-- `ProcessView/US2.2.11-Lifecycle.puml` - Component sequence diagram
-- `ImplementationView/US2.2.11-ClassPackages.puml` - Implementation packages
+### Level 3 - Components (4 diagrams)
+- `ImplementationView/US2.2.11-ImplementationView.puml` - Implementation details
+- `LogicalView/US2.2.11-StaffMemberComponents.puml` - Staff member components
+- `PhysicalView/US2.2.11-PhysicalView.puml` - Deployment diagram
+- `ProcessView/US2.2.11-StaffMemberSequence.puml` - Component sequence
 
-### Level 4 (Code)
-- `LogicalView/US2.2.11-CodeComponents.puml` - Component relationships
-- `ProcessView/US2.2.11-POST.puml` - Create staff workflow
-- `ProcessView/US2.2.11-GET.puml` - Search staff workflow
-- `ProcessView/US2.2.11-PUT.puml` - Update staff workflow
-- `ProcessView/US2.2.11-PATCH.puml` - Partial update workflow
-- `ProcessView/US2.2.11-AddQualification.puml` - Add qualification workflow
-- `ProcessView/US2.2.11-RemoveQualification.puml` - Remove qualification workflow
-- `ImplementationView/US2.2.11-ClassDiagram.puml` - Comprehensive class diagram
+### Level 4 - Code (6 diagrams)
+- `ImplementationView/US2.2.11-ClassStructure.puml` - Class diagrams
+- `LogicalView/US2.2.11-Components.puml` - Code-level components
+- `PhysicalView/US2.2.11-PhysicalView.puml` - Physical deployment
+- `ProcessView/US2.2.11-CreateStaffMember.puml` - Create operation
+- `ProcessView/US2.2.11-GetSearchStaffMembers.puml` - Search operation
+- `ProcessView/US2.2.11-UpdateStaffMember.puml` - Update operation
 
 ---
 

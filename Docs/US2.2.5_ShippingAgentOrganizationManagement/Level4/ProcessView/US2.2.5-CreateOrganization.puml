@@ -1,91 +1,169 @@
-﻿@startuml
-title US 2.2.5 - Create Organization (Level 4 Detailed Process)
+﻿@startuml CreateOrganization
+title US 2.2.5 - Create Shipping Agent Organization (Level 4 Process)
 
 skinparam defaultFontName Arial
-skinparam ArrowColor #2b5173
-skinparam LifeLineBackgroundColor #f5faff
 skinparam sequence {
-  ArrowThickness 1
-  LifeLineBorderColor #1b4b5a
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
 }
 
-actor "Port Authority Officer" as Client
+actor "Administrator" as User
+participant "React SPA" as Frontend
 participant "ShippingAgentOrganizationsController" as Controller
-participant "ShippingAgentOrganizationService" as Service
-participant "IShippingAgentOrganizationRepository" as OrgRepo
-participant "IShippingAgentRepresentativeRepository" as RepRepo
-participant "ShippingAgentOrganization" as Entity
-participant "IUnitOfWork" as UoW
+participant "OrganizationService" as Service
+participant "IOrganizationRepository" as RepoPort
+participant "OrganizationRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "ShippingAgentOrganization" as Aggregate
+participant "ShippingAgentRepresentative" as RepEntity
+participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/ShippingAgentOrganizations\n{ legalName, alternativeName, address, taxNumber, representatives[] }
-activate Controller
+User -> Frontend : Fill form and click "Create"\n{legalName, alternativeName,\naddress, taxNumber,\nrepresentatives[]}
+Frontend -> Controller : POST /api/shippingagentorganizations\n{CreatingOrganizationDto}
+Controller -> Service : AddAsync(dto)
 
-Controller -> Service : CreateOrganizationAsync(dto)
-activate Service
+' Validate unique TaxNumber
+Service -> RepoPort : ExistsByTaxNumberAsync(dto.TaxNumber)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT Organizations\nWHERE TaxNumber = '{taxNumber}'
+DB --> Repo : bool exists
+Repo --> RepoPort : bool exists
+RepoPort --> Service : bool exists
 
-' ===== Validate unique TaxNumber =====
-Service -> OrgRepo : ExistsWithTaxNumberAsync(dto.taxNumber)
-activate OrgRepo
-OrgRepo --> Service : exists (true/false)
-deactivate OrgRepo
-
-alt Duplicate TaxNumber
-  Service -> Service : throw BusinessRuleValidationException
-  Service --> Controller : exception
-  Controller --> Client : HTTP 400 Bad Request\n"Duplicate TaxNumber"
-else TaxNumber OK
-  alt Representatives missing or empty
-    Service -> Service : throw BusinessRuleValidationException
-    Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request\n"At least one representative is required"
-  else Representatives present
-    loop for each rep in dto.representatives
-      Service -> RepRepo : ExistsWithEmailAsync(rep.email)
-      activate RepRepo
-      RepRepo --> Service : emailExists (true/false)
-      deactivate RepRepo
-
-      alt Duplicate email
-        Service -> Service : throw BusinessRuleValidationException
-        Service --> Controller : exception
-        Controller --> Client : HTTP 400 Bad Request\n"Representative email already registered"
-      else Email OK
-        Service -> RepRepo : ExistsWithPhoneNumberAsync(rep.phoneNumber)
-        activate RepRepo
-        RepRepo --> Service : phoneExists (true/false)
-        deactivate RepRepo
-
-        alt Duplicate phone
-          Service -> Service : throw BusinessRuleValidationException
-          Service --> Controller : exception
-          Controller --> Client : HTTP 400 Bad Request\n"Representative phone already registered"
+alt TaxNumber already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"Organization with TaxNumber '{taxNumber}' already exists"
+  Controller --> Frontend : HTTP 400 Bad Request\n{error, message, details}
+  Frontend --> User : Show validation error
+else TaxNumber available
+  alt No representatives provided
+    Service --> Controller : throws BusinessRuleValidationException\n"At least one representative is required"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show validation error
+  else Representatives provided
+    ' Validate email/phone uniqueness for all representatives
+    loop for each representative in dto.representatives
+      Service -> RepoPort : ExistsByEmailAsync(rep.Email)
+      RepoPort -> Repo : delegate call
+      Repo -> DB : SELECT Representatives\nWHERE Email = '{email}'
+      DB --> Repo : bool emailExists
+      Repo --> RepoPort : bool emailExists
+      RepoPort --> Service : bool emailExists
+      
+      alt Email already exists
+        Service --> Controller : throws BusinessRuleValidationException\n"Representative email '{email}' already registered"
+        Controller --> Frontend : HTTP 400 Bad Request
+        Frontend --> User : Show validation error
+      else Email unique
+        Service -> RepoPort : ExistsByPhoneAsync(rep.PhoneNumber)
+        RepoPort -> Repo : delegate call
+        Repo -> DB : SELECT Representatives\nWHERE PhoneNumber = '{phone}'
+        DB --> Repo : bool phoneExists
+        Repo --> RepoPort : bool phoneExists
+        RepoPort --> Service : bool phoneExists
+        
+        alt Phone already exists
+          Service --> Controller : throws BusinessRuleValidationException\n"Representative phone '{phone}' already registered"
+          Controller --> Frontend : HTTP 400 Bad Request
+          Frontend --> User : Show validation error
         end
       end
     end
+    
+    ' Create ShippingAgentOrganization Aggregate
+    Service -> Aggregate : new ShippingAgentOrganization(\ndto.LegalName,\ndto.AlternativeName,\ndto.Address,\ndto.TaxNumber)
+    
+    ' Validate in constructor
+    Aggregate -> Aggregate : validate TaxNumber not null/empty\nand length <= 50
+    alt TaxNumber invalid
+      Aggregate --> Service : throws ArgumentException\n"TaxNumber is required (max 50 chars)"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error
+    end
+    
+    Aggregate -> Aggregate : generate new OrganizationId(Guid)
+    Aggregate -> Aggregate : initialize Representatives = []
+    
+    ' Add representatives to aggregate
+    loop for each representative in dto.representatives
+      Service -> RepEntity : new ShippingAgentRepresentative(\nRepresentativeName(rep.Name),\nCredentialReference(citizenId, nationality,\n                    email, phone),\norganizationId)
+      
+      RepEntity -> RepEntity : validate Name not null/empty
+      alt Name invalid
+        RepEntity --> Service : throws ArgumentException\n"Representative name is required"
+        Service --> Controller : exception
+        Controller --> Frontend : HTTP 400 Bad Request
+        Frontend --> User : Show error
+      end
+      
+      RepEntity -> RepEntity : validate Email format
+      alt Email invalid format
+        RepEntity --> Service : throws ArgumentException\n"Invalid email format"
+        Service --> Controller : exception
+        Controller --> Frontend : HTTP 400 Bad Request
+        Frontend --> User : Show error
+      end
+      
+      RepEntity -> RepEntity : validate PhoneNumber format
+      alt PhoneNumber invalid format
+        RepEntity --> Service : throws ArgumentException\n"Invalid phone format"
+        Service --> Controller : exception
+        Controller --> Frontend : HTTP 400 Bad Request
+        Frontend --> User : Show error
+      end
+      
+      RepEntity --> Service : representative
+      Service -> Aggregate : AddRepresentative(representative)
+      Aggregate -> Aggregate : Representatives.Add(representative)
+    end
+    
+    ' Validate at least 1 representative
+    Aggregate -> Aggregate : validate Representatives.Count >= 1
+    alt No representatives
+      Aggregate --> Service : throws BusinessRuleValidationException\n"At least one representative is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error
+    end
+    
+    Aggregate --> Service : organization
 
-    ' ===== Create aggregate and persist =====
-    Service -> Entity : new ShippingAgentOrganization(...reps)
-    activate Entity
-    Entity --> Service : org
-    deactivate Entity
-
-    Service -> OrgRepo : AddAsync(org)
-    activate OrgRepo
-    OrgRepo --> Service : persisted
-    deactivate OrgRepo
-
+    ' Persist
+    Service -> RepoPort : AddAsync(organization)
+    RepoPort -> Repo : delegate add
+    Repo -> DB : INSERT INTO Organizations\n(Id, LegalName, AlternativeName,\nAddress, TaxNumber)\n\nINSERT INTO Representatives\n(Id, OrganizationId, Name,\nCitizenId, Nationality,\nEmail, PhoneNumber) x N
+    DB --> Repo : created entities
+    Repo --> RepoPort : organization
+    RepoPort --> Service : organization
+    
     Service -> UoW : CommitAsync()
-    activate UoW
-    UoW --> Service : changes saved
-    deactivate UoW
-
-    Service -> Service : ToDto(org)
-    Service --> Controller : ShippingAgentOrganizationDto
-    deactivate Service
-
-    Controller --> Client : HTTP 201 Created
-    deactivate Controller
+    UoW -> DB : SaveChangesAsync()
+    DB --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : map to OrganizationDto\n(with representatives)
+    Service --> Controller : OrganizationDto
+    Controller --> Frontend : HTTP 201 Created\nLocation: /api/shippingagentorganizations/{id}\n{OrganizationDto}
+    Frontend --> User : Show success message\nand refresh organizations list
   end
 end
 
+note right of Aggregate
+  **Invariants Enforced:**
+  - TaxNumber: required, max 50 chars, unique
+  - At least 1 representative required
+  - Representatives: owned entities (cascade)
+  - Email: unique across ALL representatives
+  - Phone: unique across ALL representatives
+  - Collections initialized
+end note
+
+note right of RepEntity
+  **Representative Validation:**
+  - Name: required, not empty
+  - Email: valid format, unique globally
+  - PhoneNumber: valid format, unique globally
+  - CitizenId, Nationality: required
+  - One-organization assignment
+end note
 @enduml

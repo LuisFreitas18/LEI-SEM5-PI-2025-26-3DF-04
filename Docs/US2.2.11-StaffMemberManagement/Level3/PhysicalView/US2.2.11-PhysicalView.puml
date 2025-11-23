@@ -1,125 +1,87 @@
 @startuml PhysicalView_Level3
-title US 2.2.11 - Staff Member Management\nPhysical View - Level 3 (Deployment Architecture)
+title US 2.2.11 - Staff Member Management\nPhysical View - Level 3
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
 skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
 skinparam linetype ortho
 skinparam ArrowColor #1b4b5a
 skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" #b9e6ff {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
-}
-
-node "Application Server\n<<IIS / Kestrel>>" #8bd0ff {
-  component "ASP.NET Core Application" #d6efff {
-    [Controllers\n(REST API)] as Controllers
-    [Application Services\n(Business Logic)] as Services
-    [Domain Layer\n(Aggregates & VOs)] as Domain
-    [Infrastructure\n(Repositories)] as Infrastructure
+node "Logistics Operator Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>StaffMemberPage</size>**\ncomponents/StaffMemberPage.tsx" as STAFF_PAGE #f8f8f8
+    component "**<size:14>StaffMemberService</size>**\nservices/StaffMemberService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
   }
 }
 
-node "Database Server\n<<SQL Server>>" #8bd0ff {
-  database "PortManagementDB\n(192.168.1.66:1433)" #d6efff {
-    [StaffMembers Table] as StaffTable
-    [Qualifications Table] as QualTable
-    [VesselVisits Table] as VisitTable
-    [Staff_Qualifications\n(Junction)] as JunctionQual
-    [Staff_VesselVisits\n(Junction)] as JunctionVisit
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>StaffMembersController</size>**\nControllers/StaffMembers/StaffMembersController.cs" as CTRL #ffffff
+    component "**<size:14>StaffMemberService</size>**\nDomain/StaffMembers/StaffMemberService.cs" as APP_SVC #ffffff
+    component "**<size:14>StaffMemberRepository</size>**\nInfraestructure/StaffMembers/StaffMemberRepository.cs" as REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-' Connections
-Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
-HTTPClient -down-> Controllers : REST API Calls
 
-Controllers -down-> Services : Service Layer Calls
-Services --> Domain : Domain Operations
-Services --> Infrastructure : Repository Calls
+STAFF_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IStaffMemberRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-Infrastructure -down-> StaffTable : EF Core\nSQL Commands
-Infrastructure --> QualTable : Foreign Keys
-Infrastructure --> VisitTable : Foreign Keys
-Infrastructure --> JunctionQual : Many-to-Many
-Infrastructure --> JunctionVisit : Many-to-Many
-
-StaffTable --> JunctionQual : 1:N
-QualTable --> JunctionQual : 1:N
-StaffTable --> JunctionVisit : 1:N
-VisitTable --> JunctionVisit : 1:N
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - External integrations
+note right of STAFF_PAGE
+  **React Component**
+  - StaffMember list/table
+  - Create/Edit forms
+  - Delete confirmation
+  - Search functionality
+  - State management (hooks)
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - StaffMembersController
-  - HTTP endpoints:
-    • GET /api/staffmembers
-    • GET /api/staffmembers/{id}
-    • POST /api/staffmembers
-    • PUT /api/staffmembers/{id}
-    • PATCH /api/staffmembers/{id}
-    • POST /api/staffmembers/{id}/qualifications/{code}
-    • DELETE /api/staffmembers/{id}/qualifications/{code}
-  - JSON serialization
-  - Error handling
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - createStaffMember(dto)
+  - updateStaffMember(id, dto)
+  - deleteStaffMember(id)
+  - getStaffMembers()
+  - searchStaffMembers(name, status, qualification)
+  - HTTP error handling
 end note
 
-note right of Services
-  **Application Layer**
-  - StaffMemberService
-  - Transaction coordination
-  - Business rules:
-    • Email uniqueness validation
-    • Qualification existence validation
-    • Operational window validation
-    • Status transitions
-  - DTO mapping
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/staffmembers?name=&status=
+  - GET /api/staffmembers/{id}
+  - POST /api/staffmembers
+  - PUT /api/staffmembers/{id}
+  - DELETE /api/staffmembers/{id}
 end note
 
-note right of Domain
-  **Domain Layer**
-  - StaffMember Aggregate
-  - Value Objects:
-    • ShortName, StaffEmail
-    • StaffPhone, OperationalWindow
-    • AuditRecord
-  - StaffStatus Enum
-  - Business invariants
-  - No infrastructure deps
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingStaffMemberDto)
+  - UpdateAsync(id, dto)
+  - DeleteAsync(id)
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - SearchAsync(name, status, qualificationCode)
+  - Validates email uniqueness
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - StaffMemberRepository
-  - QualificationRepository
-  - DbContext
-  - UnitOfWork
-  - EF Core queries
-  - Email normalization
-end note
-
-note right of StaffTable
-  **Database Schema**
-  - Id (PK, uniqueidentifier)
-  - ShortName (nvarchar, 100)
-  - Email (unique, nvarchar, 100)
-  - Phone (nvarchar, 20)
-  - OperationalWindow_StartDay (int)
-  - OperationalWindow_EndDay (int)
-  - OperationalWindow_StartHour (time)
-  - OperationalWindow_EndHour (time)
-  - Status (int: 1=Available, 2=Unavailable, 3=Inactive)
-  - AuditRecord_DeactivationDate (datetime2)
-  - AuditRecord_Reason (nvarchar, 500)
+note right of DB
+  **Database Tables**
+  - StaffMembers (Id, ShortName, Email, Phone)
+  - StaffMember_Qualifications (many-to-many junction)
+  - Qualifications (QualificationCode, Description)
+  - VesselVisits (FK to StaffMemberId)
+  - Operational window fields
 end note
 
 @enduml

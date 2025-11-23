@@ -9,6 +9,14 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [VesselVisitComponents]
+  [CargoManifestEditor]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [VesselVisitsController]
 }
@@ -17,16 +25,22 @@ package "PortManagement.Domain" {
   [VesselVisit <<Aggregate>>]
   [VesselVisitService]
   [DTOs]
-  [Value Objects]
+  [Value Objects (CargoManifest, DecisionLog)]
   [IVesselVisitRepository <<Interface>>]
   [IVesselRepository <<Interface>>]
+  [IDockRepository <<Interface>>]
   [IShippingAgentRepository <<Interface>>]
+  [IStaffMemberRepository <<Interface>>]
+  [IResourceRepository <<Interface>>]
 }
 
 package "PortManagement.Infrastructure" {
   [VesselVisitRepository]
   [VesselRepository]
+  [DockRepository]
   [ShippingAgentRepository]
+  [StaffMemberRepository]
+  [ResourceRepository]
   [PortManagementDbContext]
   [UnitOfWork]
 }
@@ -36,26 +50,48 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[VesselVisitsController] -0)-> [VesselVisitComponents] : HTTP/REST API
+[HTTP Client Services] --> [VesselVisitComponents] : provides data
+[State Management] --> [VesselVisitComponents] : manages state
+[Auth0 Integration] --> [VesselVisitComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [VesselVisitsController] --> [VesselVisitService] : uses
 [VesselVisitsController] --> [DTOs] : uses
 [VesselVisitsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[VesselVisitsController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[VesselVisitService] --> [VesselVisit <<Aggregate>>] : creates/updates
-[VesselVisitService] --> [Value Objects] : creates
+[VesselVisitService] -0)-> [VesselVisit <<Aggregate>>] : creates/updates
+[VesselVisitService] --> [Value Objects (CargoManifest, DecisionLog)] : creates
 [VesselVisitService] --> [IVesselVisitRepository <<Interface>>] : uses
-[VesselVisitService] --> [IVesselRepository <<Interface>>] : uses
-[VesselVisitService] --> [IShippingAgentRepository <<Interface>>] : uses
+[VesselVisitService] --> [IVesselRepository <<Interface>>] : validates vessel
+[VesselVisitService] --> [IDockRepository <<Interface>>] : validates dock
+[VesselVisitService] --> [IShippingAgentRepository <<Interface>>] : validates agent
+[VesselVisitService] --> [IStaffMemberRepository <<Interface>>] : assigns staff
+[VesselVisitService] --> [IResourceRepository <<Interface>>] : assigns resources
 [VesselVisitService] --> [DTOs] : maps to/from
 
-[VesselVisit <<Aggregate>>] --> [Value Objects] : composed of
+[VesselVisit <<Aggregate>>] --> [Value Objects (CargoManifest, DecisionLog)] : composed of
 
 [VesselVisitRepository] ..|> [IVesselVisitRepository <<Interface>>] : implements
 [VesselRepository] ..|> [IVesselRepository <<Interface>>] : implements
+[DockRepository] ..|> [IDockRepository <<Interface>>] : implements
 [ShippingAgentRepository] ..|> [IShippingAgentRepository <<Interface>>] : implements
+[StaffMemberRepository] ..|> [IStaffMemberRepository <<Interface>>] : implements
+[ResourceRepository] ..|> [IResourceRepository <<Interface>>] : implements
 [VesselVisitRepository] --> [PortManagementDbContext] : uses
 [VesselRepository] --> [PortManagementDbContext] : uses
+[DockRepository] --> [PortManagementDbContext] : uses
 [ShippingAgentRepository] --> [PortManagementDbContext] : uses
+[StaffMemberRepository] --> [PortManagementDbContext] : uses
+[ResourceRepository] --> [PortManagementDbContext] : uses
 [VesselVisitRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
 
 [UnitOfWork] --> [PortManagementDbContext] : uses
@@ -64,30 +100,51 @@ note right of "PortManagement.Controllers"
   **Presentation Layer**
   REST API endpoints:
   - POST /api/vesselvisits
-  - POST /api/vesselvisits/{id}/cargo
-  - POST /api/vesselvisits/{id}/staff
-  - POST /api/vesselvisits/{id}/resources
+  - PUT /api/vesselvisits/{id}
   - PATCH /api/vesselvisits/{id}/submit
+  - POST /api/vesselvisits/{id}/approve
+  - POST /api/vesselvisits/{id}/reject
+  - GET /api/vesselvisits
+  - DELETE /api/vesselvisits/{id}
 end note
 
 note right of "PortManagement.Domain"
   **Domain Layer**
   Business logic and rules:
-  - Vessel existence validation
-  - Agent authorization check
-  - ETA/ETD validation (future, ETA < ETD)
-  - Status transitions (InProgress → Submitted)
-  - Cargo manifest creation
-  - Staff/Resource requests
+  - ETA < ETD validation
+  - ISO 6346 cargo validation
+  - Status transitions
+  - Ownership validation
+  - No infrastructure dependencies
 end note
 
 note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access:
-  - EF Core implementation
-  - SQL Server persistence
-  - CargoManifests as JSON columns
-  - Many-to-many junctions for Staff/Resources
+  - EF Core repositories
+  - SQL Server queries
+  - Many-to-Many junction tables
+  - JSON serialization (cargo, logs)
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+  - Cargo manifest editor
+  - ISO 6346 validation UI
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT validation
+  - Role-based access:
+    * ShippingAgentRepresentative
+    * PortAuthorityOfficer
+    * Administrator
 end note
 
 @enduml

@@ -1,0 +1,118 @@
+@startuml Packages_Level2
+title US 2.2.11 - Staff Member Management\nImplementation View - Packages - Level 2
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (React SPA)" {
+  component "StaffMemberComponents" as FrontendComponents
+  component "QualificationSelector" as QualSelector
+  component "HTTP Client (Axios)" as HttpClient
+  component "State Management" as StateManagement
+  component "Auth0 Integration" as Auth0Frontend
+}
+
+package "Presentation Layer" {
+  component "StaffMembersController" as Controller
+}
+
+package "Application Layer" {
+  component "StaffMemberService" as Service
+  component "IUnitOfWork" as IUnitOfWork
+}
+
+package "Domain Layer" {
+  component "StaffMember (Aggregate)" as Aggregate
+  component "Value Objects" as VOs
+  component "Enumerations" as Enums
+  component "DTOs" as DTOs
+  component "IStaffMemberRepository" as IStaffRepo
+  component "IQualificationRepository" as IQualRepo
+}
+
+package "Infrastructure Layer" {
+  component "StaffMemberRepository" as StaffRepo
+  component "QualificationRepository" as QualRepo
+  component "PortManagementDbContext" as DbContext
+  component "UnitOfWork" as UnitOfWork
+}
+
+package "External Frameworks" {
+  component "Entity Framework Core" as EFCore
+  component "SQL Server" as Database
+}
+
+package "Authentication & Authorization" {
+  component "Auth0 (JWT)" as Auth0
+}
+
+' Dependencies
+FrontendComponents --> HttpClient
+FrontendComponents --> QualSelector
+FrontendComponents --> StateManagement
+FrontendComponents --> Auth0Frontend
+HttpClient --> Controller : HTTP/REST
+Auth0Frontend --> Auth0 : Authentication
+
+Controller --> Auth0 : JWT validation
+Controller --> Service
+Service --> IUnitOfWork
+Service --> Aggregate
+Service --> IStaffRepo
+Service --> IQualRepo
+Service --> DTOs
+
+Aggregate --> VOs : composed of
+Aggregate --> Enums : uses
+
+StaffRepo ..|> IStaffRepo : implements
+QualRepo ..|> IQualRepo : implements
+UnitOfWork ..|> IUnitOfWork : implements
+
+StaffRepo --> DbContext
+QualRepo --> DbContext
+DbContext --> EFCore
+EFCore --> Database
+
+note right of VOs
+  **Value Objects:**
+  - ShortName (first + last name)
+  - StaffEmail (email validation)
+  - StaffPhone (phone validation)
+  - OperationalWindow (start/end day/hour)
+  - StaffId (GUID identifier)
+  - AuditRecord (timestamp + reason)
+end note
+
+note right of Enums
+  **Enumerations:**
+  - StaffStatus (Available, Unavailable, Inactive)
+end note
+
+note right of DTOs
+  **Data Transfer Objects:**
+  - StaffMemberDto
+  - CreatingStaffMemberDto
+  - EditingStaffMemberDto
+  - DeactivateStaffMemberDto
+end note
+
+note right of IStaffRepo
+  **Repository Interface:**
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - AddAsync(staff)
+  - Update(staff)
+  - Remove(staff)
+  - ExistsWithEmailAsync(email)
+  - ExistsWithEmailExceptIdAsync(email, id)
+  - SearchAsync(shortName)
+  - SearchByFiltersAsync(...)
+  - SearchByMultipleQualificationsAsync(...)
+end note
+
+@enduml

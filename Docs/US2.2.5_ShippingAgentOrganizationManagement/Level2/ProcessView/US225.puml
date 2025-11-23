@@ -1,0 +1,134 @@
+@startuml ProcessView_Level2
+title US 2.2.5 - Manage Shipping Agent Organizations (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Administrator" as Admin
+participant "React SPA\n(Frontend)" as SPA
+participant "Shipping Agent Organization API\n(ASP.NET Core)" as API
+participant "SQL Server Database" as DB
+
+== Create Shipping Agent Organization ==
+Admin -> SPA : Open "New Organization"
+SPA --> API : GET /api/shippingagentorganizations
+API -> DB : SELECT Organizations\nINCLUDE Representatives
+DB --> API : existing records
+API --> SPA : organization list
+Admin -> SPA : Submit organization data\n(legalName, alternativeName,\ntaxNumber, address, + representatives)
+SPA -> API : POST /api/shippingagentorganizations {dto}
+API -> DB : SELECT Organization by TaxNumber
+DB --> API : record?
+alt TaxNumber already exists
+  API --> SPA : 400 Bad Request (duplicate TaxNumber)
+  SPA --> Admin : show validation error
+else TaxNumber available
+  alt No representatives provided
+    API --> SPA : 400 Bad Request (at least 1 rep required)
+    SPA --> Admin : show validation error
+  else Representatives provided
+    API -> DB : SELECT Representatives\nWHERE Email IN (emails)\n   OR PhoneNumber IN (phones)
+    DB --> API : existing emails/phones
+    alt Duplicate email or phone found
+      API --> SPA : 400 Bad Request (duplicate email/phone)
+      SPA --> Admin : show validation error
+    else All unique
+      API -> DB : INSERT Organization\n(with representatives cascade)
+      DB --> API : created entity
+      API --> SPA : 201 Created (organization dto)
+      SPA --> Admin : confirm creation
+    end
+  end
+end
+
+== Update Shipping Agent Organization ==
+Admin -> SPA : Edit organization by ID
+SPA -> API : PUT /api/shippingagentorganizations/{id} {dto}
+API -> DB : SELECT Organization by ID\nINCLUDE Representatives
+DB --> API : current entity
+alt No organization found
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify missing record
+else Organization found
+  alt TaxNumber changed and duplicate exists
+    API -> DB : SELECT Organization by TaxNumber (except current ID)
+    DB --> API : duplicate found
+    API --> SPA : 400 Bad Request (duplicate TaxNumber)
+    SPA --> Admin : show validation error
+  else TaxNumber unique or unchanged
+    API -> DB : UPDATE Organization\n(legalName, alternativeName, address)
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> Admin : confirm update
+  end
+end
+
+== Delete Shipping Agent Organization ==
+Admin -> SPA : Request delete organization
+SPA -> API : DELETE /api/shippingagentorganizations/{id}
+API -> DB : SELECT Organization by ID\nINCLUDE Representatives
+DB --> API : organization
+alt Organization not found
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify error
+else Organization found
+  API -> DB : DELETE Organization\n(cascade delete representatives)
+  DB --> API : deleted entity
+  API --> SPA : 200 OK (deleted dto)
+  SPA --> Admin : confirm deletion (with cascade notice)
+end
+
+== Add Representative to Organization ==
+Admin -> SPA : Add representative to organization
+SPA -> API : POST /api/shippingagentorganizations/{id}/representatives {dto}
+API -> DB : SELECT Organization by ID\nINCLUDE Representatives
+DB --> API : organization
+alt Organization not found
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify error
+else Organization found
+  API -> DB : SELECT Representatives\nWHERE Email = email\n   OR PhoneNumber = phone
+  DB --> API : existing email/phone
+  alt Duplicate email or phone found
+    API --> SPA : 400 Bad Request (duplicate email/phone)
+    SPA --> Admin : show validation error
+  else Email and phone unique
+    alt Representative already assigned to another organization
+      API --> SPA : 400 Bad Request (one-organization rule)
+      SPA --> Admin : show validation error
+    else Can add representative
+      API -> DB : INSERT Representative\n(linked to organization)
+      DB --> API : created representative
+      API --> SPA : 201 Created (representative dto)
+      SPA --> Admin : confirm addition
+    end
+  end
+end
+
+== Search Shipping Agent Organizations ==
+Admin -> SPA : Search by filters
+SPA -> API : GET /api/shippingagentorganizations\n?legalName=term&alternativeName=term&taxNumber=term
+API -> DB : SELECT Organizations\nWHERE legalName LIKE '%term%'\n  AND alternativeName LIKE '%term%'\n  AND taxNumber LIKE '%term%'\nINCLUDE Representatives
+DB --> API : filtered list
+API --> SPA : 200 OK (organization list)
+SPA --> Admin : render filtered table
+
+== View Organization Details ==
+Admin -> SPA : Click organization details
+SPA -> API : GET /api/shippingagentorganizations/{id}
+API -> DB : SELECT Organization by ID\nINCLUDE Representatives
+DB --> API : organization with representatives
+alt Organization not found
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify error
+else Organization found
+  API --> SPA : 200 OK (organization dto with reps)
+  SPA --> Admin : render details (organization + representatives list)
+end
+
+@enduml

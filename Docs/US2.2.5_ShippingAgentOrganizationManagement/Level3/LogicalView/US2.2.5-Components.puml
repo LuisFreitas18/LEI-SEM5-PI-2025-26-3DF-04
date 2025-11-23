@@ -1,84 +1,113 @@
-﻿@startuml US225_Components_Level3
-title N3-VL — Shipping Agent Organization Management (US 2.2.5) — Vista Lógica
+﻿@startuml Components_Level3
+title US 2.2.5 - Shipping Agent Organization Management\nOnion Architecture - Component View (Level 3)
 
 skinparam defaultFontName Arial
-skinparam rectangle {
-  BackgroundColor #eef7ff
-  BorderColor #1b4b5a
-  RoundCorner 15
-}
 skinparam component {
   BackgroundColor white
   BorderColor #1b4b5a
   RoundCorner 8
 }
-
-' ===== External API / Driver Layer =====
-package "Frameworks & Drivers Layer" as FD #e6f4f1 {
-  component "Routing\n(ASP.NET Controller Mapping)" as Routing
-  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
-  database "Database\n(SQL Server)" as Database
+skinparam package {
+  BorderColor #1b4b5a
+  FontStyle bold
 }
 
-' ===== Interface Adapters Layer =====
-package "Interface Adapters Layer" as IA #e7ffe7 {
-  component "ShippingAgentOrganizationsController\n(Presentation)" as Ctrl
-  component "ShippingAgentOrganizationRepositoryImpl\n(implements IShippingAgentOrganizationRepository)" as OrgRepoImpl
-  component "ShippingAgentRepresentativeRepositoryImpl\n(implements IShippingAgentRepresentativeRepository)" as RepRepoImpl
-  component "DTO Mapper\n(OrganizationDto <-> Domain)" as Mapper
+actor "Administrator" as User
+
+' ===== Frontend Layer =====
+package "Frontend Layer" #e6f3ff {
+  component "React SPA\n(Organization Management)" as Frontend
+  component "HTTP Client\n(Axios)" as HttpClient
 }
 
-' ===== Application Layer =====
-package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
-  component "ShippingAgentOrganizationService\n• CreateOrganizationAsync()\n• AddRepresentativeAsync()\n• GetAllAsync() / GetByIdAsync()\n• SearchAsync()\n(validates rules)" as Service
-  component "IShippingAgentOrganizationRepository\n(interface/port)" as OrgRepoPort
-  component "IShippingAgentRepresentativeRepository\n(interface/port)" as RepRepoPort
-  component "IUnitOfWork\n(interface/port)" as UoWPort
+' ===== Layer 4 - Infrastructure (outer) =====
+package "Infrastructure Layer" #dcfffb {
+  component "OrganizationRepository" as Repo
+  database "SQL Server\nPortManagementDB" as DB
 }
 
-' ===== Domain Layer =====
-package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
-  component "ShippingAgentOrganization\n(Aggregate Root)" as Org
-  component "ShippingAgentOrganizationId\n(Value Object)" as OrgId
-  component "RepresentativeName\n(Value Object)" as RepName
-  component "CredentialReference\n(Value Object)" as CredRef
-  component "ShippingAgentRepresentative\n(Related Aggregate)" as Rep
+' ===== Layer 3 - Interface Adapters =====
+package "Interface Adapters" #e7ffe7 {
+  component "ShippingAgentOrganizationsController\n(REST API)" as Controller
+  component "DTOs\n(CreatingOrganizationDto,\nOrganizationDto,\nRepresentativeDto)" as DTOs
+  interface "IOrganizationRepository" as IRepo
 }
 
-' ===== Dependencies (inward only) =====
-Routing --> Ctrl
-Ctrl --> Service : invokes
-Service --> OrgRepoPort : uses
-Service --> RepRepoPort : uses
-Service --> UoWPort : uses
-Service --> Org : creates/updates
-OrgRepoImpl .up.|> OrgRepoPort : implements
-RepRepoImpl .up.|> RepRepoPort : implements
-OrgRepoImpl --> Persistence : delegates to
-RepRepoImpl --> Persistence : delegates to
-Persistence --> Database
-Mapper --> Org : maps
+' ===== Layer 2 - Application =====
+package "Application Layer" #ffdfe0 {
+  component "OrganizationService" as Service
+  interface "IUnitOfWork" as IUoW
+}
 
-Org *--> OrgId : id
-Org --> Rep : contains many
-Rep *--> RepName : has
-Rep *--> CredRef : has
+' ===== Layer 1 - Domain (core/center) =====
+package "Domain Layer (Core)" #fde9d9 {
+  component "ShippingAgentOrganization\n<<Aggregate Root>>" as Aggregate
+  component "ShippingAgentRepresentative\n<<Entity>>" as Entity
+  component "OrganizationId\n<<Value Object>>" as OrgId
+  component "RepresentativeName\n<<Value Object>>" as RepName
+  component "CredentialReference\n<<Value Object>>" as CredRef
+}
 
-note right of Service
-  **Application Service**
-  - Enforces business rules:
-    • Organization requires >= 1 Representative on creation
-    • Unique TaxNumber (organization)
-    • Unique Email/Phone (representatives)
-    • 1-organization-per-representative rule
-  - Coordinates Unit of Work
+' ===== Dependencies =====
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service -down-> Entity : manages (owned)
+Service -down-> OrgId : creates
+Service -down-> RepName : creates
+Service -down-> CredRef : creates
+Service .up.> IRepo : depends on
+Service .up.> IUoW : depends on
+
+Aggregate *-down- OrgId : identity
+Aggregate *-down- Entity : contains (1..*)
+Entity *-down- RepName : has
+Entity *-down- CredRef : has
+
+Controller .up.> IRepo : injects
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : persists to
+
+note right of Aggregate
+  **Business Rules:**
+  - Unique TaxNumber required (max 50)
+  - At least 1 representative required
+  - Representatives owned (cascade delete)
+  - Email unique (across all reps)
+  - Phone unique (across all reps)
+  - One-to-many: Representatives
 end note
 
-note right of Org
-  **Domain Aggregate**
-  - new ShippingAgentOrganization(legalName, altName, address, taxNumber, reps)
-  - AddRepresentative(rep)
-  - Invariants protected
+note left of Frontend
+  **React Components:**
+  - OrganizationList
+  - OrganizationForm
+  - RepresentativeForm
+  - SearchBar
+  - ConfirmDialog
+  - State management with hooks
+  - Auth0 authentication
 end note
 
+note left of Service
+  **Use Cases:**
+  - Create (with reps), Update, Delete
+  - Add Representative
+  - Search by filters
+  - Validates TaxNumber uniqueness
+  - Validates Email/Phone uniqueness
+  - Validates at least 1 representative
+end note
+
+note bottom of DB
+  Tables: ShippingAgentOrganizations,
+  ShippingAgentRepresentatives (owned),
+  VesselVisits (FK to RepresentativeId)
+end note
 @enduml

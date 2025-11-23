@@ -1,75 +1,99 @@
-@startuml QualificationComponents_Level3
-title N3-VL — Qualification Module (US 2.2.13) — Vista Lógica
+@startuml Components_Level3
+title US 2.2.13 - Qualification Management\nOnion Architecture - Component View (Level 3)
 
 skinparam defaultFontName Arial
-skinparam rectangle {
-  BackgroundColor #eef7ff
-  BorderColor #1b4b5a
-  RoundCorner 15
-}
 skinparam component {
   BackgroundColor white
   BorderColor #1b4b5a
   RoundCorner 8
 }
-
-' ===== External API / Driver Layer =====
-package "Frameworks & Drivers Layer" as FD #e6f4f1 {
-  component "Routing\n(ASP.NET Controller Mapping)" as Routing
-  component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
-  database "Database\n(SQL Server)" as Database
+skinparam package {
+  BorderColor #1b4b5a
+  FontStyle bold
 }
 
-' ===== Interface Adapters Layer =====
-package "Interface Adapters Layer" as IA #e7ffe7 {
-  component "QualificationsController\n(Presentation)" as Ctrl
-  component "QualificationRepositoryImpl\n(implements IRepository)" as RepoImpl
-  component "DTO Mapper\n(QualificationDTO <-> Domain)" as Mapper
+actor "HR Administrator" as User
+
+' ===== Frontend Layer =====
+package "Frontend Layer" #e6f3ff {
+  component "React SPA\n(Qualification Management)" as Frontend
+  component "HTTP Client\n(Axios)" as HttpClient
 }
 
-' ===== Application Layer =====
-package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
-  component "QualificationService\n• create()\n• update()\n• searchByCodeOrName()\n(validates rules)" as Service
-  component "IQualificationRepository\n(interface/port)" as RepoPort
-  component "IUnitOfWork\n(interface/port)" as UoWPort
+' ===== Layer 4 - Infrastructure (outer) =====
+package "Infrastructure Layer" #dcfffb {
+  component "QualificationRepository" as Repo
+  database "SQL Server\nPortManagementDB" as DB
 }
 
-' ===== Domain Layer =====
-package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
-  component "Qualification\n(Aggregate Root)" as Qualification
-  component "QualificationCode\n(Value Object)" as QualCode
-  component "QualificationName\n(Value Object)" as QualName
+' ===== Layer 3 - Interface Adapters =====
+package "Interface Adapters" #e7ffe7 {
+  component "QualificationsController\n(REST API)" as Controller
+  component "DTOs\n(CreatingQualificationDto,\nQualificationDto)" as DTOs
+  interface "IQualificationRepository" as IRepo
 }
 
-' ===== Dependencies (inward only) =====
-Ctrl --> Service : invokes
-Service --> RepoPort : uses
-Service --> UoWPort : uses
-Service --> Qualification : creates/updates
-RepoImpl .up.|> RepoPort : implements
-RepoImpl --> Qualification : persists
-RepoImpl --> Persistence : delegates to
-Routing --> Ctrl
-Persistence --> Database
-Mapper --> Qualification : maps
-Qualification *--> QualCode : id
-Qualification *--> QualName : has
+' ===== Layer 2 - Application =====
+package "Application Layer" #ffdfe0 {
+  component "QualificationService" as Service
+  interface "IUnitOfWork" as IUoW
+}
 
-note right of Service
-  **Application Service**
-  - Orchestrates use cases
-  - Enforces business rules:
-    • Code uniqueness
-    • Code format validation
-    • Name length ≤ 150 chars
-  - Coordinates Unit of Work
+' ===== Layer 1 - Domain (core/center) =====
+package "Domain Layer (Core)" #fde9d9 {
+  component "Qualification\n<<Aggregate Root>>" as Aggregate
+  component "QualificationCode\n<<Value Object>>" as VOs
+  component "QualificationName\n<<Value Object>>" as QName
+}
+
+' ===== Dependencies =====
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service -down-> VOs : creates
+Service .up.> IRepo : depends on
+Service .up.> IUoW : depends on
+
+Aggregate *-down- VOs : identity
+Aggregate *-down- QName : has
+
+Controller .up.> IRepo : injects
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : persists to
+
+note right of Aggregate
+  **Business Rules:**
+  - Unique code required
+  - Code format validation
+  - Name max length 150
+  - Many-to-many: StaffMembers
 end note
 
-note right of Qualification
-  **Domain Aggregate**
-  - UpdateCode()
-  - UpdateName()
-  - Invariants protected
+note left of Frontend
+  **React Components:**
+  - QualificationList
+  - QualificationForm
+  - SearchBar
+  - ConfirmDialog
+  - State management with hooks
 end note
 
+note left of Service
+  **Use Cases:**
+  - Create, Update, Delete
+  - Search by code/name
+  - Validates code uniqueness
+  - Validates format
+end note
+
+note bottom of DB
+  Tables: Qualifications,
+  StaffQualifications (junction)
+end note
 @enduml

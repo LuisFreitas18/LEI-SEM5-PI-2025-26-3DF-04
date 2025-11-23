@@ -1,45 +1,108 @@
 @startuml CreateQualification
-Title US 2.2.13 - Create Qualification (Level 4 Process)
+title US 2.2.13 - Create Qualification (Level 4 Process)
 
-actor Client
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "HR Administrator" as User
+participant "React SPA" as Frontend
 participant "QualificationsController" as Controller
 participant "QualificationService" as Service
 participant "IQualificationRepository" as RepoPort
 participant "QualificationRepository" as Repo
 participant "UnitOfWork" as UoW
-participant "QualificationName" as NameVo
+participant "QualificationCode" as CodeVO
 participant "Qualification" as Aggregate
-participant "PortManagementDbContext" as DbContext
+participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/qualifications {code, name}
+User -> Frontend : Fill form and click "Create"\n{code, name}
+Frontend -> Controller : POST /api/qualifications\n{CreatingQualificationDto}
 Controller -> Service : AddAsync(dto)
-Service -> RepoPort : ExistsWithCodeAsync(dto.Code)
+
+' Validate unique code
+Service -> RepoPort : ExistsWithCodeAsync(dto.QualificationCode)
 RepoPort -> Repo : delegate call
-Repo -> DbContext : SELECT Qualifications WHERE Code = code
-DbContext --> Repo : Qualification?
+Repo -> DB : SELECT Qualifications\nWHERE QualificationCode = '{code}'
+DB --> Repo : bool exists
 Repo --> RepoPort : bool exists
 RepoPort --> Service : bool exists
 
 alt code already exists
-  Service --> Controller : throws BusinessRuleValidationException
-  Controller --> Client : HTTP 409 Conflict
+  Service --> Controller : throws BusinessRuleValidationException\n"A qualification with code '{code}' already exists"
+  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
 else code available
-  Service -> NameVo : new QualificationName(dto.Name)
-  NameVo --> Service : qualificationName
-  Service -> Aggregate : new Qualification(dto.Code, qualificationName)
+  
+  ' Create QualificationCode Value Object
+  Service -> CodeVO : new QualificationCode(dto.QualificationCode)
+  CodeVO -> CodeVO : validate not null/empty
+  alt code null or empty
+    CodeVO --> Service : throws ArgumentException\n"Qualification code is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  CodeVO --> Service : qualificationCode
+  
+  ' Create Qualification Aggregate
+  Service -> Aggregate : new Qualification(\nqualificationCode,\ndto.QualificationName)
+  
+  Aggregate -> Aggregate : validate code not null
+  alt code null
+    Aggregate --> Service : throws ArgumentException\n"Qualification code is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate name not null/empty
+  alt name null or empty
+    Aggregate --> Service : throws ArgumentException\n"Qualification name is required"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  Aggregate -> Aggregate : validate name length <= 150
+  alt name too long
+    Aggregate --> Service : throws ArgumentException\n"Qualification name must not exceed 150 characters"
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
   Aggregate --> Service : qualification
+
+  ' Persist
   Service -> RepoPort : AddAsync(qualification)
   RepoPort -> Repo : delegate add
-  Repo -> DbContext : INSERT Qualifications
-  DbContext --> Repo : created entity
+  Repo -> DB : INSERT INTO Qualifications\n(QualificationCode, QualificationName)
+  DB --> Repo : created entity
   Repo --> RepoPort : qualification
   RepoPort --> Service : qualification
+  
   Service -> UoW : CommitAsync()
-  UoW -> DbContext : SAVE CHANGES
-  DbContext --> UoW : committed
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
   UoW --> Service : ok
-  Service --> Controller : CreatedAtAction(dto)
-  Controller --> Client : HTTP 201 Created (dto)
+  
+  Service -> Service : map to QualificationDto
+  Service --> Controller : QualificationDto
+  Controller --> Frontend : HTTP 201 Created\nLocation: /api/qualifications/{code}\n{QualificationDto}
+  Frontend --> User : Show success message\nand refresh qualifications list
 end
 
+note right of Aggregate
+  **Invariants Enforced:**
+  - Code: required, not empty
+  - Name: required, max 150 chars
+  - Unique code across system
+  - Immutable code after creation
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Checks code uniqueness
+  - Creates value objects
+  - Validates business rules
+  - Transaction boundary
+end note
 @enduml

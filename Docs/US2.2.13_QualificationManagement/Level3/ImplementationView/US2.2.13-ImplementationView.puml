@@ -1,57 +1,161 @@
 @startuml ImplementationView_Level3
-title US 2.2.13 - Qualification Management\nImplementation View - Level 3
+title US 2.2.13 - Qualification Management\nImplementation View - Level 3 (Packages & Classes)
 
+skinparam packageStyle rectangle
 skinparam defaultFontName Arial
-skinparam shadowing false
-skinparam rectangle {
-  BackgroundColor #8bd0ff
-  BorderColor #0f4c75
-  FontColor #10253d
-  RoundCorner 12
-}
-skinparam ArrowColor #0f4c75
-skinparam backgroundColor #b9e6ff
-skinparam defaultFontSize 13
-top to bottom direction
-
-rectangle "System" as system #8bd0ff {
-
-  rectangle "Infrastructure" as infrastructure #8bd0ff {
-    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs\nInfraestructure/Configuration/DependencyInjection.cs" as hosting #bfe4ff
-    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nQualificationRepository\nQualificationEntityTypeConfiguration\nBaseRepository" as persistence #bfe4ff
-  }
-
-  rectangle "Interface Adapters" as adapters #8bd0ff {
-    rectangle "**<size:14>Controllers</size>**\nControllers/Qualifications/QualificationsController.cs" as controllers #bfe4ff
-    rectangle "**<size:14>Repository Ports</size>**\nDomain/Qualifications/IQualificationRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
-  }
-
-  rectangle "Application Services / Use Cases" as application #8bd0ff {
-    rectangle "**<size:14>Services</size>**\nDomain/Qualifications/QualificationService.cs" as services #bfe4ff
-    rectangle "**<size:14>DTOs</size>**\nDomain/Qualifications/CreatingQualificationDto.cs" as dtos #bfe4ff
-  }
-
-  rectangle "Domain / Core" as domain #8bd0ff {
-    rectangle "**<size:14>Aggregate</size>**\nQualification (Entity<QualificationCode>)" as aggregate #bfe4ff
-    rectangle "**<size:14>Value Objects</size>**\nQualificationCode\nQualificationName" as valueObjects #bfe4ff
-    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
-  }
-
-  infrastructure -down[hidden]-> adapters
-  adapters -down[hidden]-> application
-  application -down[hidden]-> domain
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-hosting ..> controllers
-controllers ..> services
-services ..> ports
-services ..> dtos
-services ..> aggregate
-services ..> valueObjects
-ports ..> persistence
-aggregate ..> valueObjects
-aggregate ..> shared
-valueObjects ..> shared
-persistence ..> shared
+package "Frontend" {
+  package "Components" {
+    class QualificationPage {
+      - qualifications : QualificationDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class QualificationService {
+      - httpClient : HttpClient
+      + getAllQualifications()
+      + createQualification()
+      + updateQualification()
+      + deleteQualification()
+    }
+  }
+  
+  package "Types" {
+    interface QualificationDto
+    interface CreatingQualificationDto
+    interface HttpClient
+  }
+}
+
+package "Controllers" {
+  package "Qualifications" {
+    class QualificationsController {
+      - _service : IQualificationService
+      + GetAll()
+      + GetByCode()
+      + Create()
+      + Update()
+      + Delete()
+    }
+  }
+}
+
+package "Domain.Qualifications" {
+  package "Qualifications" {
+    class Qualification <<Aggregate Root>> {
+      + Code : QualificationCode
+      + Name : string
+    }
+    
+    class QualificationService {
+      - _repo : IQualificationRepository
+      - _unitOfWork : IUnitOfWork
+    }
+    
+    class QualificationCode <<Value Object>> {
+      + Value : string
+      + Validate()
+    }
+    
+    interface IQualificationRepository
+    
+    class BackendQualificationDto
+    class BackendCreatingQualificationDto
+  }
+}
+
+package "Infrastructure.Qualifications" {
+  package "Qualifications" {
+    class QualificationRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByCodeAsync()
+      + AddAsync()
+    }
+    
+    class QualificationEntityTypeConfiguration {
+      + Configure()
+    }
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + Qualifications : DbSet<Qualification>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
+}
+
+' Dependencies
+' Frontend dependencies
+QualificationPage --> QualificationService
+QualificationService --> HttpClient
+QualificationsController -0)-> QualificationService : HTTP requests
+QualificationPage --> QualificationDto
+QualificationService --> QualificationDto
+QualificationService --> CreatingQualificationDto
+
+' Backend dependencies
+QualificationsController --> Domain.Qualifications.Qualifications.QualificationService
+Domain.Qualifications.Qualifications.QualificationService --> Qualification
+Domain.Qualifications.Qualifications.QualificationService --> IQualificationRepository
+Qualification *-- QualificationCode
+
+QualificationRepository ..|> IQualificationRepository
+QualificationRepository --> PortManagementDbContext
+QualificationRepository --> Qualification
+
+PortManagementDbContext --> QualificationEntityTypeConfiguration
+
+UnitOfWork --> PortManagementDbContext
+
+note right of QualificationPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling
+  - User experience
+end note
+
+note right of Frontend.Services.QualificationService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+end note
+
+note right of Qualification
+  **Aggregate Root**
+  - Unique code validation
+  - Format validations
+  - Business invariants
+end note
+
+note right of Domain.Qualifications.Qualifications.QualificationService
+  **Backend Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+end note
+
+note right of QualificationRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
+end note
 
 @enduml

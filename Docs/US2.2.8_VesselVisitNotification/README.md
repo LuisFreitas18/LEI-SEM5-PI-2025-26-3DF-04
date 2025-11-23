@@ -3,19 +3,25 @@
 **Epic**: Port Management System - Vessel Visit Management  
 **User Story**: As a **Shipping Agent Representative**, I want to **create and submit a Vessel Visit Notification**, so that **I can notify port authorities of an upcoming vessel arrival, providing cargo manifests and resource requirements for efficient berthing planning and operations**.
 
+**Sprint**: Sprint 2  
+**Priority**: High  
+**Status**: ✅ Implemented
+
 ---
 
 ## Table of Contents
 1. [Overview](#overview)
 2. [Business Context](#business-context)
 3. [Architecture](#architecture)
-4. [Domain Model](#domain-model)
-5. [API Endpoints](#api-endpoints)
-6. [Workflows](#workflows)
-7. [Database Schema](#database-schema)
-8. [Business Rules](#business-rules)
-9. [Acceptance Criteria](#acceptance-criteria)
-10. [Related User Stories](#related-user-stories)
+4. [Sprint 2 Features](#sprint-2-features)
+5. [Domain Model](#domain-model)
+6. [API Endpoints](#api-endpoints)
+7. [Workflows](#workflows)
+8. [Database Schema](#database-schema)
+9. [Business Rules](#business-rules)
+10. [Acceptance Criteria](#acceptance-criteria)
+11. [Related User Stories](#related-user-stories)
+12. [Documentation Structure](#documentation-structure)
 
 ---
 
@@ -59,52 +65,225 @@ A formal Vessel Visit Notification system that:
 ## Architecture
 
 ### Architectural Pattern
-This implementation follows **Hexagonal Architecture** (Ports & Adapters) with **Onion Architecture** layering:
+This implementation follows **Onion Architecture (Clean Architecture)** combined with **Domain-Driven Design (DDD)** principles:
 
 ```
-┌─────────────────────────────────────────────────┐
-│         Frameworks & Drivers (External)         │
-│  - ASP.NET Core Hosting                         │
-│  - Entity Framework Core                        │
-│  - SQL Server Database                          │
-└───────────────────────┬─────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────┐
-│       Interface Adapters (Infrastructure)       │
-│  - VesselVisitRepository <<adapter>>            │
-│  - VesselRepository <<adapter>>                 │
-│  - ShippingAgentRepository <<adapter>>          │
-│  - UnitOfWork <<adapter>>                       │
-│  - PortManagementDbContext                      │
-└───────────────────────┬─────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────┐
-│      Application Business Rules (Services)      │
-│  - VesselVisitService                           │
-│  - DTOs (CreatingVesselVisitDto, etc.)          │
-│  - Ports (Interfaces):                          │
-│    * IVesselVisitRepository <<port>>            │
-│    * IVesselRepository <<port>>                 │
-│    * IShippingAgentRepository <<port>>          │
-│    * IUnitOfWork <<port>>                       │
-└───────────────────────┬─────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────┐
-│    Enterprise Business Rules (Domain Model)     │
-│  - VesselVisit <<aggregate root>>               │
-│  - CargoManifest <<value object>>               │
-│  - CargoItem <<value object>>                   │
-│  - VesselVisitId <<value object>>               │
-│  - VisitStatusEnum (InProgress, Submitted, ...)  │
-└─────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│              Infrastructure Layer (Outer)               │
+│  - Entity Framework Core (ORM)                          │
+│  - SQL Server Database (192.168.1.66:1433)              │
+│  - VesselVisitRepository, VesselRepository              │
+│  - ShippingAgentRepresentativeRepository                │
+│  - StaffMemberRepository, ResourceRepository            │
+│  - PortManagementDbContext                              │
+│  - VesselVisitEntityTypeConfiguration                   │
+└──────────────────────┬──────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────┐
+│            Interface Adapters Layer (API)               │
+│  - VesselVisitsController (REST API)                    │
+│  - DTOs: CreatingVesselVisitDto, VesselVisitDto         │
+│         UpdateVesselVisitDto, ApproveVesselVisitDto     │
+│         RejectVesselVisitDto                            │
+│  - Auth0 JWT Bearer Authentication                      │
+│  - Role-based Authorization (ShippingAgentRepresentative│
+│    PortAuthorityOfficer, Administrator)                 │
+│  - Exception Handling & Logging                         │
+└──────────────────────┬──────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────┐
+│              Application Layer (Services)               │
+│  - VesselVisitService (orchestrates use cases)          │
+│  - Interface definitions (Ports):                       │
+│    * IVesselVisitRepository, IVesselRepository          │
+│    * IDockRepository, IStaffMemberRepository            │
+│    * IResourceRepository                                │
+│    * IShippingAgentRepresentativeRepository             │
+│    * IShippingAgentOrganizationRepository               │
+│    * IUnitOfWork (transaction management)               │
+└──────────────────────┬──────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────┐
+│           Domain Layer (Core - Business Logic)          │
+│  AGGREGATES:                                            │
+│  - VesselVisit <<aggregate root>> (main entity)         │
+│                                                          │
+│  VALUE OBJECTS:                                         │
+│  - VesselVisitId (identity)                             │
+│  - CargoManifest (ContainerISO[], NumberOfContainers,   │
+│                   IsDangerousCargo, CargoType)          │
+│  - DecisionLog (Timestamp, DecisionStatus, OfficerId)   │
+│                                                          │
+│  ENUMERATIONS:                                          │
+│  - VisitStatusEnum (InProgress, Submitted, Approved,    │
+│                     Rejected)                           │
+│  - CargoTypeEnum (Container, Bulk, RoRo, etc.)          │
+│                                                          │
+│  RELATIONSHIPS (Many-to-One):                           │
+│  - Vessel (VesselId, Vessel navigation)                 │
+│  - Dock (DockId, Dock navigation)                       │
+│  - ShippingAgentRepresentative                          │
+│                                                          │
+│  RELATIONSHIPS (Many-to-Many):                          │
+│  - StaffMembers (List<StaffMember>)                     │
+│  - Resources (List<Resource>)                           │
+│                                                          │
+│  BUSINESS RULES:                                        │
+│  - ETA must be < ETD                                    │
+│  - Status transitions: InProgress → Submitted           │
+│  - Only InProgress visits can be modified               │
+│  - CargoManifest validation (ISO6346 format)            │
+│  - Soft delete support (IsDeleted, DeletedAt)           │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ### Key Design Principles
-- **Dependency Inversion**: Application layer defines ports, Infrastructure implements adapters
-- **Encapsulation**: VesselVisit aggregate enforces all business rules
-- **Immutability**: Value Objects (CargoManifest, CargoItem) are immutable
+- **Dependency Inversion**: Domain layer has no dependencies; all layers depend inward
+- **Aggregate Root**: VesselVisit enforces consistency boundaries (visits, cargo, resources)
+- **Value Objects**: CargoManifest and DecisionLog are immutable, self-validating
+- **Encapsulation**: All state changes through public methods with business rule validation
+- **Repository Pattern**: Data access abstracted behind interfaces (IVesselVisitRepository)
+- **Unit of Work**: Transaction management ensures data consistency across repositories
 - **Single Responsibility**: Each component has one clear purpose
-- **Repository Pattern**: Data access abstracted behind interfaces
+
+---
+
+## Sprint 2 Features
+
+### React SPA Integration
+The frontend for US 2.2.8 has been implemented as a **Single-Page Application (SPA)** using React (Sprint 2), replacing the server-side rendered views from Sprint 1.
+
+#### Frontend Architecture
+```
+spa/
+├── src/
+│   ├── components/
+│   │   └── VesselVisits/
+│   │       ├── VesselVisitList.tsx          # List all visits (with filters)
+│   │       ├── VesselVisitDetails.tsx       # View visit details
+│   │       ├── CreateVesselVisit.tsx        # Create new visit (InProgress)
+│   │       ├── EditVesselVisit.tsx          # Edit draft visit
+│   │       ├── AddCargoManifest.tsx         # Add/edit cargo manifests
+│   │       ├── RequestStaff.tsx             # Request staff assignment
+│   │       ├── RequestResources.tsx         # Request port resources
+│   │       └── SubmitVisit.tsx              # Submit for review
+│   ├── services/
+│   │   └── api/
+│   │       └── vesselVisitService.ts        # Axios HTTP client for API calls
+│   ├── hooks/
+│   │   └── useAuth.ts                       # Auth0 authentication hook
+│   └── types/
+│       └── VesselVisit.ts                   # TypeScript interfaces
+```
+
+#### Key Frontend Features
+- **Responsive UI**: Bootstrap-based design, mobile-friendly
+- **Real-time Validation**: Client-side validation before API calls
+- **State Management**: React hooks (useState, useEffect) for component state
+- **Error Handling**: User-friendly error messages from API responses
+- **Loading States**: Visual feedback during API operations
+- **Conditional Rendering**: Show/hide features based on user role and visit status
+
+### Auth0 Integration (JWT Bearer Authentication)
+
+#### Authentication Flow
+1. **User Login**: Shipping Agent Representative logs in via Auth0
+2. **Token Acquisition**: React SPA receives JWT access token from Auth0
+3. **API Authorization**: All API calls include `Authorization: Bearer <token>` header
+4. **Backend Validation**: ASP.NET Core validates JWT signature, issuer, audience
+5. **Role-based Access**: `[Authorize(Roles = "ShippingAgentRepresentative,Administrator")]`
+
+#### Auth0 Configuration
+```json
+{
+  "domain": "your-domain.auth0.com",
+  "clientId": "your-client-id",
+  "audience": "https://portmanagement.api",
+  "scope": "openid profile email read:vesselvisits write:vesselvisits"
+}
+```
+
+#### Role-Based Authorization
+| Endpoint | Roles Allowed |
+|----------|---------------|
+| POST /api/vesselvisits | ShippingAgentRepresentative, Administrator |
+| GET /api/vesselvisits | ShippingAgentRepresentative, PortAuthorityOfficer, Administrator |
+| GET /api/vesselvisits/{id} | ShippingAgentRepresentative, PortAuthorityOfficer, Administrator |
+| PUT /api/vesselvisits/{id} | ShippingAgentRepresentative, Administrator |
+| PATCH /api/vesselvisits/{id}/submit | ShippingAgentRepresentative, Administrator |
+| DELETE /api/vesselvisits/{id} | Administrator |
+
+#### Security Features
+- **JWT Signature Verification**: Auth0 public keys validate token authenticity
+- **Token Expiration**: Tokens expire after 1 hour (configurable)
+- **CORS Policy**: Configured for React SPA origin (http://localhost:3000, production domain)
+- **HTTPS Only**: Production enforces HTTPS for all API calls
+- **Role Claims**: JWT payload includes `roles` claim for authorization checks
+
+### HTTP Client (Axios)
+The React SPA uses **Axios** for all HTTP communication with the backend API.
+
+#### API Service Example
+```typescript
+// spa/src/services/api/vesselVisitService.ts
+import axios from 'axios';
+import { getAccessToken } from '../auth';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+
+export const vesselVisitService = {
+  // Create vessel visit (InProgress status)
+  async createVesselVisit(dto: CreatingVesselVisitDto): Promise<VesselVisitDto> {
+    const token = await getAccessToken();
+    const response = await axios.post(`${API_BASE_URL}/vesselvisits`, dto, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    return response.data;
+  },
+
+  // Get all visits (with optional filters)
+  async getAllVesselVisits(filters?: VesselVisitFilters): Promise<VesselVisitDto[]> {
+    const token = await getAccessToken();
+    const response = await axios.get(`${API_BASE_URL}/vesselvisits`, {
+      headers: { Authorization: `Bearer ${token}` },
+      params: filters // vessel, status, representative, eta, etd, includeDeleted
+    });
+    return response.data;
+  },
+
+  // Submit visit for review (InProgress → Submitted)
+  async submitVesselVisit(id: string): Promise<VesselVisitDto> {
+    const token = await getAccessToken();
+    const response = await axios.patch(
+      `${API_BASE_URL}/vesselvisits/${id}/submit`,
+      {},
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return response.data;
+  }
+};
+```
+
+#### Error Handling
+```typescript
+try {
+  await vesselVisitService.createVesselVisit(dto);
+  showSuccess("Vessel visit created successfully!");
+} catch (error) {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) {
+      showError("Please log in to continue");
+      redirectToLogin();
+    } else if (error.response?.status === 403) {
+      showError("You don't have permission to perform this action");
+    } else if (error.response?.status === 400) {
+      showError(error.response.data.message); // Business rule violation
+    } else {
+      showError("An unexpected error occurred. Please try again.");
+    }
+  }
+}
+```
 
 ---
 
@@ -115,80 +294,205 @@ This implementation follows **Hexagonal Architecture** (Ports & Adapters) with *
 ```csharp
 public class VesselVisit : Entity<VesselVisitId>, IAggregateRoot
 {
-    // Identifiers
-    public VesselVisitId Id { get; private set; }
+    // ===== PROPERTIES =====
+    
+    // Core Visit Information
+    public string VisitId { get; private set; }                    // Unique business identifier
+    public DateTime ETA { get; private set; }                      // Expected Time of Arrival
+    public DateTime ETD { get; private set; }                      // Expected Time of Departure
+    public VisitStatusEnum VisitStatus { get; private set; }       // InProgress, Submitted, Approved, Rejected
+    public string RejectionReason { get; private set; }            // Required if status = Rejected
+    
+    // Decision Logs (audit trail for status changes)
+    public List<DecisionLog> DecisionLogs { get; private set; }
+    
+    // Cargo Manifests (Value Objects)
+    public CargoManifest CargoManifestLoading { get; private set; }      // 0..1 (optional)
+    public CargoManifest CargoManifestUnloading { get; private set; }    // 0..1 (optional)
+    
+    // Navigation: Many-to-One Relationships
+    public Vessel Vessel { get; private set; }
     public VesselId VesselId { get; private set; }
-    public ShippingAgentRepresentativeId AgentRepresentativeId { get; private set; }
     
-    // Visit Details
-    public DateTime ETA { get; private set; }
-    public DateTime ETD { get; private set; }
-    public VisitStatusEnum VisitStatus { get; private set; }
-    public string RejectionReason { get; private set; }
+    public Dock Dock { get; private set; }                                // Assigned during approval (US 2.2.7)
+    public DockId DockId { get; private set; }
     
-    // Cargo
-    public CargoManifest LoadingCargoManifest { get; private set; }
-    public CargoManifest UnloadingCargoManifest { get; private set; }
+    public ShippingAgentRepresentative ShippingAgentRepresentative { get; private set; }
+    public ShippingAgentRepresentativeId ShippingAgentRepresentativeId { get; private set; }
     
-    // Resources (many-to-many)
-    public List<StaffId> StaffMembers { get; private set; }
-    public List<ResourceCode> Resources { get; private set; }
+    // Navigation: Many-to-Many Relationships
+    public List<StaffMember> StaffMembers { get; private set; }    // Requested dock workers, crane operators
+    public List<Resource> Resources { get; private set; }          // Requested cranes, forklifts, storage areas
     
-    // Audit
+    // Audit Fields
     public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; private set; }
     
-    // Factory method
-    public VesselVisit(VesselVisitId id, Vessel vessel, 
-                       ShippingAgentRepresentative agent,
-                       DateTime eta, DateTime etd) { ... }
+    // Soft Delete Support
+    public bool IsDeleted { get; private set; }
+    public DateTime? DeletedAt { get; private set; }
     
-    // Business methods
-    public void AddCargoManifest(CargoManifest loading, CargoManifest unloading) { ... }
-    public void RequestStaff(StaffId staffId) { ... }
-    public void RequestResource(ResourceCode resourceCode) { ... }
-    public void Submit() { ... }
-    public void ChangeVisitStatus(VisitStatusEnum newStatus, string reason = null) { ... }
-    public bool CanBeModified() => VisitStatus == VisitStatusEnum.InProgress;
     
-    // Validation
-    private void ValidateDates() { ... }
-    private void ValidateStatusTransition(VisitStatusEnum newStatus) { ... }
+    // ===== CONSTRUCTORS =====
+    
+    // EF Core constructor
+    public VesselVisit() { ... }
+    
+    // Business constructor (used by VesselVisitService)
+    public VesselVisit(string visitId, DateTime eta, DateTime etd, VisitStatusEnum visitStatus,
+                       CargoManifest cargoManifestLoading, CargoManifest cargoManifestUnloading,
+                       VesselId vesselId, DockId dockId,
+                       ShippingAgentRepresentativeId shippingAgentRepresentativeId,
+                       string rejectionReason = null)
+    {
+        // Validation: visitId required, ETA < ETD, valid status enum
+        // Validation: if status = Rejected, rejectionReason required
+        // Validation: if status = Approved, dockId required
+        // Validation: CargoManifest.Validate() called if provided
+        
+        this.Id = new VesselVisitId(Guid.NewGuid());
+        this.VisitId = visitId;
+        this.ETA = eta;
+        this.ETD = etd;
+        this.VisitStatus = visitStatus;
+        this.CargoManifestLoading = cargoManifestLoading;
+        this.CargoManifestUnloading = cargoManifestUnloading;
+        this.VesselId = vesselId;
+        this.DockId = dockId;
+        this.ShippingAgentRepresentativeId = shippingAgentRepresentativeId;
+        this.RejectionReason = rejectionReason;
+        this.DecisionLogs = new List<DecisionLog>();
+        this.StaffMembers = new List<StaffMember>();
+        this.Resources = new List<Resource>();
+        this.CreatedAt = DateTime.UtcNow;
+        this.IsDeleted = false;
+    }
+    
+    
+    // ===== BUSINESS METHODS (Change Methods) =====
+    
+    // Core Visit Properties
+    public void ChangeVisitId(string visitId) { ... }
+    public void ChangeETA(DateTime eta) { ... }                    // Must be < ETD
+    public void ChangeETD(DateTime etd) { ... }                    // Must be > ETA
+    public void ChangeRejectionReason(string rejectionReason) { ... }
+    public void ChangeVisitStatus(VisitStatusEnum visitStatus, string rejectionReason) { ... }
+    
+    // Decision Logs
+    public void AddDecisionLog(DecisionLog decisionLog) { ... }
+    public void ChangeDecisionLogs(List<DecisionLog> decisionLogs) { ... }
+    
+    // Cargo Manifests
+    public void ChangeCargoManifestLoading(CargoManifest cargoManifestLoading) { ... }
+    public void ChangeCargoManifestUnloading(CargoManifest cargoManifestUnloading) { ... }
+    
+    // Relationships: Assign Aggregates
+    public void AssignVessel(Vessel vessel) { ... }
+    public void AssignDock(Dock dock) { ... }
+    public void AssignShippingAgentRepresentative(ShippingAgentRepresentative representative) { ... }
+    
+    // Relationships: Manage Staff (Many-to-Many)
+    public void AddStaffMember(StaffMember staffMember) { ... }
+    public void RemoveStaffMember(StaffMember staffMember) { ... }
+    public void ChangeStaffMembers(List<StaffMember> staffMembers) { ... }
+    
+    // Relationships: Manage Resources (Many-to-Many)
+    public void AddResource(Resource resource) { ... }
+    public void RemoveResource(Resource resource) { ... }
+    public void ChangeResources(List<Resource> resources) { ... }
+    
+    // Soft Delete
+    public void SoftDelete() { ... }                               // Sets IsDeleted = true
+    public void Restore() { ... }                                  // Sets IsDeleted = false
 }
 ```
 
 ### Value Objects
 
-#### CargoManifest (Immutable)
+#### CargoManifest
 ```csharp
-public class CargoManifest : ValueObject
+public class CargoManifest
 {
-    public IReadOnlyList<CargoItem> CargoItems { get; }
-    public decimal TotalWeight { get; }
+    // ISO 6346 Pattern: 4 letters (owner code) + 6 digits (serial) + 1 check digit
+    // Example: ABCU1234567
+    private static readonly Regex ISO6346_PATTERN = new Regex(@"^[A-Z]{4}[0-9]{6}[0-9]$");
     
-    public CargoManifest(List<CargoItem> items)
+    public List<string> ContainerISO { get; private set; }   // List of ISO 6346 container codes
+    public int NumberOfContainers { get; private set; }      // Must match ContainerISO.Count
+    public bool IsDangerousCargo { get; private set; }       // Hazardous materials flag
+    public CargoTypeEnum CargoType { get; private set; }     // Container, Bulk, RoRo, General, etc.
+    
+    // Constructors
+    public CargoManifest() { ContainerISO = new List<string>(); }  // For EF Core
+    
+    [JsonConstructor]
+    public CargoManifest(List<string> containerISO, int numberOfContainers,
+                         bool isDangerousCargo, CargoTypeEnum cargoType)
     {
-        if (items == null || items.Count == 0)
-            throw new BusinessRuleValidationException("Cargo manifest must contain at least one item");
-        
-        CargoItems = items.AsReadOnly();
-        TotalWeight = items.Sum(i => i.Weight);
+        this.ContainerISO = containerISO;
+        this.NumberOfContainers = numberOfContainers;
+        this.IsDangerousCargo = isDangerousCargo;
+        this.CargoType = cargoType;
     }
     
-    protected override IEnumerable<object> GetEqualityComponents() { ... }
+    // Validation
+    public void Validate()
+    {
+        if (NumberOfContainers <= 0)
+            throw new ArgumentException("NumberOfContainers must be > 0");
+        
+        if (ContainerISO == null || ContainerISO.Count != NumberOfContainers)
+            throw new ArgumentException("ContainerISO list must match NumberOfContainers");
+        
+        foreach (var iso in ContainerISO)
+        {
+            if (string.IsNullOrWhiteSpace(iso))
+                throw new ArgumentException("Container ISO cannot be null or empty");
+            
+            string formatted = iso.Trim().ToUpper();
+            if (!ISO6346_PATTERN.IsMatch(formatted))
+                throw new ArgumentException($"Invalid ISO 6346 format: {iso}");
+        }
+    }
+    
+    // Change Methods
+    public void ChangeContainerISOs(List<string> containerISO) { ... }
+    public void ChangeNumberOfContainers(int numberOfContainers) { ... }
+    public void ChangeIsDangerousCargo(bool isDangerousCargo) { ... }
+    public void ChangeCargoType(CargoTypeEnum cargoType) { ... }
+    public void AddContainer(string containerISO) { ... }
+    public void RemoveContainer(string containerISO) { ... }
 }
 ```
 
-#### CargoItem (Immutable)
+#### DecisionLog
 ```csharp
-public class CargoItem : ValueObject
+public class DecisionLog
 {
-    public string ItemName { get; }
-    public int Quantity { get; }
-    public decimal Weight { get; }
-    public string CargoType { get; }
+    public DateTime Timestamp { get; set; }
+    public VisitStatusEnum DecisionStatus { get; set; }   // Submitted, Approved, Rejected
+    public string OfficerId { get; set; }                 // Port Officer who made the decision
     
-    public CargoItem(string itemName, int quantity, decimal weight, string cargoType) { ... }
+    [JsonConstructor]
+    public DecisionLog(DateTime timestamp, VisitStatusEnum decisionStatus, string officerId)
+    {
+        this.Timestamp = timestamp;
+        this.DecisionStatus = decisionStatus;
+        this.OfficerId = officerId;
+    }
+    
+    public void Validate()
+    {
+        if (!Enum.IsDefined(typeof(VisitStatusEnum), DecisionStatus))
+            throw new ArgumentException("Invalid DecisionStatus");
+        
+        if (string.IsNullOrWhiteSpace(OfficerId))
+            throw new ArgumentException("OfficerId required");
+    }
+    
+    // Change Methods
+    public void ChangeTimestamp(DateTime newTimestamp) { ... }
+    public void ChangeDecisionStatus(VisitStatusEnum newStatus) { ... }
+    public void ChangeOfficerId(string newOfficerId) { ... }
 }
 ```
 
@@ -196,12 +500,58 @@ public class CargoItem : ValueObject
 
 #### VisitStatusEnum
 ```csharp
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum VisitStatusEnum
 {
-    InProgress = 1,    // Draft - can be modified
-    Submitted = 2,     // Awaiting Port Officer review
-    Approved = 3,      // Approved by Port Officer (US 2.2.7)
-    Rejected = 4       // Rejected by Port Officer (US 2.2.7)
+    [Description("In Progress")]
+    InProgress = 1,    // Draft - agent can create/modify visit, add cargo, request staff/resources
+    
+    [Description("Submitted")]
+    Submitted = 2,     // Visit submitted for Port Officer review - no further modifications allowed
+    
+    [Description("Approved")]
+    Approved = 3,      // Approved by Port Officer with dock assignment (US 2.2.7)
+    
+    [Description("Rejected")]
+    Rejected = 4       // Rejected by Port Officer with reason (US 2.2.7)
+}
+
+public static class VisitStatusExtensions
+{
+    public static string GetDescription(this VisitStatusEnum visitStatus) { ... }
+    public static bool IsValidVisitStatus(string value) { ... }
+    public static VisitStatusEnum FromString(string value) { ... }
+}
+```
+
+#### CargoTypeEnum
+```csharp
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum CargoTypeEnum
+{
+    [Description("Container")]
+    Container = 1,      // Standard shipping containers (ISO 6346)
+    
+    [Description("Bulk")]
+    Bulk = 2,          // Loose cargo (grain, coal, ore)
+    
+    [Description("RoRo")]
+    RoRo = 3,          // Roll-on/Roll-off (vehicles, trailers)
+    
+    [Description("General")]
+    General = 4,       // General cargo (pallets, crates, boxes)
+    
+    [Description("Liquid")]
+    Liquid = 5,        // Liquid bulk (oil, chemicals)
+    
+    [Description("Refrigerated")]
+    Refrigerated = 6   // Temperature-controlled cargo
+}
+
+public static class CargoTypeExtensions
+{
+    public static bool IsValidCargoType(string value) { ... }
+    public static CargoTypeEnum FromString(string value) { ... }
 }
 ```
 
@@ -210,15 +560,31 @@ public enum VisitStatusEnum
 ## API Endpoints
 
 ### 1. Create Vessel Visit (Initial Draft)
-**POST** `/api/vesselvisits`
+**POST** `/api/vesselvisits`  
+**Authorization**: `ShippingAgentRepresentative, Administrator`
 
 **Request Body:**
 ```json
 {
+  "visitId": "VISIT-2025-001",
   "vesselId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "agentRepresentativeId": "7b12c8e9-3456-4abc-9def-1234567890ab",
+  "shippingAgentRepresentativeId": "7b12c8e9-3456-4abc-9def-1234567890ab",
   "eta": "2025-01-15T08:00:00Z",
-  "etd": "2025-01-16T18:00:00Z"
+  "etd": "2025-01-16T18:00:00Z",
+  "cargoManifestLoading": {
+    "containerISO": ["ABCU1234567", "MSCU9876543"],
+    "numberOfContainers": 2,
+    "isDangerousCargo": false,
+    "cargoType": "Container"
+  },
+  "cargoManifestUnloading": {
+    "containerISO": ["HLXU5555555"],
+    "numberOfContainers": 1,
+    "isDangerousCargo": false,
+    "cargoType": "Container"
+  },
+  "staffMemberIds": ["abc12345-6789-def0-1234-567890abcdef"],
+  "resourceIds": ["def12345-6789-abc0-1234-567890fedcba"]
 }
 ```
 
@@ -226,137 +592,193 @@ public enum VisitStatusEnum
 ```json
 {
   "id": "9c8a7b6d-5432-10fe-dcba-0987654321ab",
-  "vesselId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "vesselName": "MV Ocean Explorer",
-  "agentRepresentativeId": "7b12c8e9-3456-4abc-9def-1234567890ab",
+  "visitId": "VISIT-2025-001",
   "eta": "2025-01-15T08:00:00Z",
   "etd": "2025-01-16T18:00:00Z",
   "visitStatus": "InProgress",
+  "vessel": { "id": "...", "name": "MV Ocean Explorer", ... },
+  "shippingAgentRepresentative": { "id": "...", "name": "...", ... },
+  "cargoManifestLoading": { ... },
+  "cargoManifestUnloading": { ... },
+  "staffMembers": [ { "id": "...", "name": "...", ... } ],
+  "resources": [ { "id": "...", "name": "...", ... } ],
   "createdAt": "2025-01-10T14:30:00Z"
 }
 ```
 
 **Validation:**
-- Vessel must exist
-- Agent must be authorized
-- ETA must be in future
+- VisitId required, unique
+- Vessel must exist (VesselId)
+- ShippingAgentRepresentative must exist
 - ETA must be < ETD
+- CargoManifest: ContainerISO list must match numberOfContainers
+- CargoManifest: ISO 6346 format validation (4 letters + 6 digits + 1 check digit)
+- Staff and Resource IDs must exist in system
 
 ---
 
-### 2. Add Cargo Manifests
-**POST** `/api/vesselvisits/{id}/cargo`
+### 2. Update Vessel Visit (InProgress only)
+**PUT** `/api/vesselvisits/{id}`  
+**Authorization**: `ShippingAgentRepresentative, Administrator`
 
 **Request Body:**
 ```json
 {
-  "loadingCargo": {
-    "cargoItems": [
-      {
-        "itemName": "Containers - Electronics",
-        "quantity": 50,
-        "weight": 12500.50,
-        "cargoType": "Container"
-      }
-    ]
+  "visitId": "VISIT-2025-001",
+  "eta": "2025-01-15T09:00:00Z",
+  "etd": "2025-01-16T19:00:00Z",
+  "cargoManifestLoading": { ... },
+  "cargoManifestUnloading": { ... },
+  "vesselId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "staffMemberIds": ["abc12345-6789-def0-1234-567890abcdef"],
+  "resourceIds": ["def12345-6789-abc0-1234-567890fedcba"],
+  "shippingAgentRepresentativeId": "7b12c8e9-3456-4abc-9def-1234567890ab"
+}
+```
+
+**Response:** `200 OK`
+
+**Validation:**
+- Visit must be in "InProgress" status
+- All validations from Create apply
+
+---
+
+### 3. Approve Visit (Port Officer - US 2.2.7)
+**POST** `/api/vesselvisits/{id}/approve`  
+**Authorization**: `PortAuthorityOfficer, Administrator`
+
+**Request Body:**
+```json
+{
+  "dockId": "dock-01-guid",
+  "officerId": "officer-guid"
+}
+```
+
+**Response:** `200 OK`
+
+**Business Rules:**
+- Visit must be in "Submitted" status
+- Dock must be assigned
+- Dock must have capacity and availability
+- Status transition: Submitted → Approved
+- DecisionLog created with timestamp and officerId
+
+---
+
+### 4. Reject Visit (Port Officer - US 2.2.7)
+**POST** `/api/vesselvisits/{id}/reject`  
+**Authorization**: `PortAuthorityOfficer, Administrator`
+
+**Request Body:**
+```json
+{
+  "rejectionReason": "Insufficient dock capacity for vessel size",
+  "officerId": "officer-guid"
+}
+```
+
+**Response:** `200 OK`
+
+**Business Rules:**
+- Visit must be in "Submitted" status
+- RejectionReason required
+- Status transition: Submitted → Rejected
+- DecisionLog created
+
+---
+
+### 5. Get All Vessel Visits (with Filters)
+**GET** `/api/vesselvisits`  
+**Authorization**: `ShippingAgentRepresentative, PortAuthorityOfficer, Administrator`
+
+**Query Parameters:**
+- `vessel` (string): Filter by Vessel ID
+- `status` (string): Filter by VisitStatusEnum (InProgress, Submitted, Approved, Rejected)
+- `representative` (string): Filter by ShippingAgentRepresentativeId
+- `eta` (DateTime): Filter by ETA
+- `etd` (DateTime): Filter by ETD
+- `includeDeleted` (bool): Include soft-deleted visits
+- `onlyDeleted` (bool): Show only soft-deleted visits
+
+**Response:** `200 OK`
+```json
+[
+  {
+    "id": "...",
+    "visitId": "VISIT-2025-001",
+    "eta": "2025-01-15T08:00:00Z",
+    "etd": "2025-01-16T18:00:00Z",
+    "visitStatus": "Submitted",
+    "vessel": { ... },
+    "shippingAgentRepresentative": { ... },
+    "cargoManifestLoading": { ... },
+    "cargoManifestUnloading": { ... },
+    "staffMembers": [ ... ],
+    "resources": [ ... ]
   },
-  "unloadingCargo": {
-    "cargoItems": [
-      {
-        "itemName": "Bulk Steel",
-        "quantity": 100,
-        "weight": 25000.00,
-        "cargoType": "Bulk"
-      }
-    ]
-  }
-}
+  ...
+]
 ```
-
-**Response:** `200 OK`
-
-**Validation:**
-- Visit must be in "InProgress" status
-- At least one cargo item required per manifest
-- Positive quantities and weights
 
 ---
 
-### 3. Request Staff Assignment
-**POST** `/api/vesselvisits/{id}/staff`
+### 6. Get Vessel Visit by ID
+**GET** `/api/vesselvisits/{id}`  
+**Authorization**: `ShippingAgentRepresentative, PortAuthorityOfficer, Administrator`
 
-**Request Body:**
-```json
-{
-  "staffId": "abc12345-6789-def0-1234-567890abcdef"
-}
-```
-
-**Response:** `200 OK`
-
-**Validation:**
-- Visit must be in "InProgress" status
-- Staff member must exist and be available
+**Response:** `200 OK` (see structure above)
 
 ---
 
-### 4. Request Resources
-**POST** `/api/vesselvisits/{id}/resources`
+### 7. Get Visits from My Organization
+**GET** `/api/vesselvisits/myorganization`  
+**Authorization**: `ShippingAgentRepresentative, Administrator`
 
-**Request Body:**
-```json
-{
-  "resourceCode": "CRANE-01",
-  "quantity": 2
-}
-```
+**Query Parameters:** (same as Get All)
 
 **Response:** `200 OK`
 
-**Validation:**
-- Visit must be in "InProgress" status
-- Resource must exist in system
+**Business Logic:**
+- Retrieves visits created by any representative from the logged-in agent's organization
+- Uses JWT token to identify ShippingAgentRepresentativeId
+- Filters by ShippingAgentOrganization
 
 ---
 
-### 5. Submit Notification for Review
-**PATCH** `/api/vesselvisits/{id}/submit`
+### 8. Soft Delete Vessel Visit
+**DELETE** `/api/vesselvisits/{id}`  
+**Authorization**: `Administrator`
 
 **Response:** `200 OK`
-```json
-{
-  "id": "9c8a7b6d-5432-10fe-dcba-0987654321ab",
-  "visitStatus": "Submitted",
-  "updatedAt": "2025-01-10T15:45:00Z"
-}
-```
 
-**Validation:**
-- Visit must be in "InProgress" status
-- Only the creating agent can submit
-- Status transitions: InProgress → Submitted
+**Business Rules:**
+- Sets IsDeleted = true, DeletedAt = UtcNow
+- Soft-deleted visits excluded from normal queries (unless includeDeleted=true)
 
 ---
 
-### 6. Get Visit Details
-**GET** `/api/vesselvisits/{id}`
+### 9. Hard Delete Vessel Visit
+**DELETE** `/api/vesselvisits/{id}/hard`  
+**Authorization**: `Administrator`
 
 **Response:** `200 OK`
-```json
-{
-  "id": "9c8a7b6d-5432-10fe-dcba-0987654321ab",
-  "vesselName": "MV Ocean Explorer",
-  "eta": "2025-01-15T08:00:00Z",
-  "etd": "2025-01-16T18:00:00Z",
-  "visitStatus": "Submitted",
-  "loadingCargo": { ... },
-  "unloadingCargo": { ... },
-  "staffMembers": ["Staff A", "Staff B"],
-  "resources": ["CRANE-01", "FORKLIFT-03"],
-  "createdAt": "2025-01-10T14:30:00Z",
-  "updatedAt": "2025-01-10T15:45:00Z"
-}
-```
+
+**Business Rules:**
+- Permanently removes vessel visit from database
+- Cascade deletes join table records (staff, resources)
+
+---
+
+### 10. Restore Soft-Deleted Visit
+**POST** `/api/vesselvisits/{id}/restore`  
+**Authorization**: `Administrator`
+
+**Response:** `200 OK`
+
+**Business Rules:**
+- Sets IsDeleted = false, DeletedAt = null
 
 ---
 

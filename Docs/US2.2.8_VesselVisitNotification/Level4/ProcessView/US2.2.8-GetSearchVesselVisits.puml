@@ -1,0 +1,176 @@
+@startuml GetSearchVesselVisits
+title US 2.2.8 - Get and Search Vessel Visits (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "User\n(Agent or Officer)" as User
+participant "React SPA" as Frontend
+participant "JWT Bearer\nMiddleware" as JWT
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as RepoPort
+participant "VesselVisitRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Vessel Visits (Officer only) ==
+User -> Frontend : Load vessel visits page
+Frontend -> JWT : GET /api/vesselvisits\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT --> Frontend : 401 Unauthorized [if invalid]
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Controller : check [Authorize(Roles="PortAuthorityOfficer")]
+alt user not Officer
+  Controller --> Frontend : HTTP 403 Forbidden\n{error, message}
+  Frontend --> User : Show error notification
+else user is Officer
+  Controller -> Service : GetAllAsync()
+  
+  Service -> RepoPort : GetAllAsync()
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT * FROM VesselVisits\nWHERE IsDeleted = 0\nINCLUDE Vessel (with VesselType)\nINCLUDE Dock (with StorageArea)\nINCLUDE ShippingAgentRepresentative (with Organization)\nINCLUDE StaffMembers (Many-to-Many)\nINCLUDE Resources (Many-to-Many)\nORDER BY ETA ASC
+  DB --> Repo : List<VesselVisit>
+  Repo --> RepoPort : List<VesselVisit>
+  RepoPort --> Service : List<VesselVisit>
+  
+  loop for each vessel visit
+    Service -> Service : map to VesselVisitDto\n(id, vessel, dock, agent, ETA, ETD,\ncargoManifestLoading/Unloading,\nvisitStatus, decisionLogs,\nstaffMembers, resources)
+  end
+  
+  Service --> Controller : List<VesselVisitDto>
+  Controller --> Frontend : HTTP 200 OK\n[{VesselVisitDto}, ...]
+  Frontend --> User : Display vessel visits table
+end
+
+|||
+
+== Get Vessel Visit by ID ==
+User -> Frontend : Click vessel visit row
+Frontend -> JWT : GET /api/vesselvisits/{id}\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request
+
+Controller -> Service : GetByIdAsync(new VesselVisitId(id))
+
+Service -> RepoPort : GetByIdWithDetailsAsync(vesselVisitId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM VesselVisits\nWHERE Id = '{id}' AND IsDeleted = 0\nINCLUDE Vessel (with VesselType)\nINCLUDE Dock (with StorageArea)\nINCLUDE ShippingAgentRepresentative (with Organization)\nINCLUDE StaffMembers (Many-to-Many)\nINCLUDE Resources (Many-to-Many)
+DB --> Repo : VesselVisit or null
+Repo --> RepoPort : VesselVisit or null
+RepoPort --> Service : VesselVisit or null
+
+alt vessel visit not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
+else vessel visit found
+  Service -> Service : map to VesselVisitDto
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : HTTP 200 OK\n{VesselVisitDto}
+  Frontend --> User : Show vessel visit details
+end
+
+|||
+
+== Get My Organization Visits (Agent only) ==
+User -> Frontend : Load "My Organization Visits" page
+Frontend -> JWT : GET /api/vesselvisits/myorganization\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Controller : check [Authorize(Roles="ShippingAgentRepresentative")]
+alt user not Agent
+  Controller --> Frontend : HTTP 403 Forbidden
+  Frontend --> User : Show error notification
+else user is Agent
+  Controller -> Controller : extract organizationId from ClaimsPrincipal
+  Controller -> Service : GetByAgentOrganizationAsync(organizationId)
+  
+  Service -> RepoPort : GetByAgentOrganizationAsync(organizationId)
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT VV.* FROM VesselVisits VV\nINNER JOIN ShippingAgentRepresentatives SAR\nON VV.ShippingAgentRepresentativeId = SAR.Id\nWHERE SAR.OrganizationId = '{organizationId}'\nAND VV.IsDeleted = 0\nINCLUDE Vessel, Dock, Agent, Staff, Resources\nORDER BY VV.ETA ASC
+  DB --> Repo : List<VesselVisit>
+  Repo --> RepoPort : List<VesselVisit>
+  RepoPort --> Service : List<VesselVisit>
+  
+  loop for each vessel visit
+    Service -> Service : map to VesselVisitDto
+  end
+  
+  Service --> Controller : List<VesselVisitDto>
+  Controller --> Frontend : HTTP 200 OK\n[{VesselVisitDto}, ...]
+  Frontend --> User : Display organization's visits
+end
+
+|||
+
+== Search Vessel Visits ==
+User -> Frontend : Apply filters and click search
+Frontend -> JWT : GET /api/vesselvisits\n?status={status}&fromETA={date}&toETA={date}\n&vesselName={name}&agentOrganization={orgName}\nBearer {JWT token}
+JWT -> JWT : Validate JWT token
+JWT -> Controller : Authorized request
+
+Controller -> Controller : extract query parameters
+note right
+  Filters (optional):
+  - status (VisitStatusEnum: 1, 2, 3, 4)
+  - fromETA (DateTime)
+  - toETA (DateTime)
+  - vesselName (string, partial match)
+  - agentOrganization (string, partial match)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nstatus: visitStatus,\nfromETA: fromDate,\ntoETA: toDate,\nvestelName: vesselName,\nagentOrganization: orgName)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM VesselVisits\nWHERE IsDeleted = 0\nINCLUDE Vessel, Dock, Agent (with Organization),\nStaff, Resources
+DB --> Repo : List<VesselVisit> (all)
+Repo --> RepoPort : List<VesselVisit>
+RepoPort --> Service : allVesselVisits
+
+Service -> Service : filtered = allVesselVisits
+
+alt status filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.VisitStatus == status)
+end
+
+alt fromETA filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.ETA >= fromETA)
+end
+
+alt toETA filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.ETA <= toETA)
+end
+
+alt vesselName filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.Vessel.VesselName.Contains(vesselName,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt agentOrganization filter provided
+  Service -> Service : filtered = filtered.FindAll(\nv => v.ShippingAgentRepresentative.Organization.OrganizationName\n.Contains(agentOrganization, StringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered vessel visit
+  Service -> Service : map to VesselVisitDto
+end
+
+Service --> Controller : List<VesselVisitDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{VesselVisitDto}, ...]\nCount: {filtered.Count}
+Frontend --> User : Display filtered results
+
+note over User, DB
+  **Search Performance Optimization:**
+  - Use indexes on VisitStatus, ETA, IsDeleted
+  - Consider adding index on Vessel.VesselName
+  - Consider adding index on ShippingAgentRepresentative.OrganizationId
+  - Use Include() for related entities to avoid N+1 queries
+  - Apply filters in database query if possible (not in-memory)
+end note
+
+@enduml

@@ -1,0 +1,64 @@
+@startuml Components_Level1
+title US 2.2.11 - Staff Member Management\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+  FontSize 14
+}
+
+package "Port Management System" {
+  component "React SPA\n(Frontend)" as SPA
+  component "Staff Member Management\n(Backend API)" as SMM
+  actor "Logistics Operator" as LO
+  database "Database" as DB
+}
+
+LO -down-> SPA : Use Web Interface
+SMM -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search)
+SMM -down-> DB : Store/Retrieve\nStaff Member Data
+
+note right of SPA
+  **React SPA Frontend**
+  User interface for staff member management:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
+
+note right of SMM
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
+end note
+
+note right of DB
+  **Database**
+  Persistent storage for:
+  - Staff Members
+  - Qualifications
+  - Operational Windows
+  - Relationships
+end note
+  - Role-based authorization
+end note
+
+note right of DB
+  **Database**
+  - StaffMembers table
+  - Staff_Qualifications junction table
+  - Staff_VesselVisits junction table
+  - Qualifications table
+  - Email unique constraint
+  - Deactivation audit trail
+end note
+
+@enduml

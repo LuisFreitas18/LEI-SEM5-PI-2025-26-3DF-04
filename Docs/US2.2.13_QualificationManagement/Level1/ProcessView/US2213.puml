@@ -1,22 +1,39 @@
-@startuml US2213_SSD_Level1
+@startuml ProcessView_Level1
 title US 2.2.13 - Manage Qualifications (Level 1 SSD)
 
 actor "HR Administrator" as Admin
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
-== Create qualification ==
-Admin -> PMS : Request "New Qualification" form
-PMS --> Admin : Show fields (code, name)
-Admin -> PMS : Submit code + name
-PMS --> Admin : Confirm qualification created
+== Create Qualification ==
+Admin -> Frontend : Click "New Qualification"
+Frontend --> Admin : Show form (code, name)
+Admin -> Frontend : Fill form and submit
+Frontend --> API : POST /api/qualifications
+API --> Frontend : HTTP 201 Created
+Frontend --> Admin : Show success confirmation
 
-== Update qualification ==
-Admin -> PMS : Open qualification record
-PMS --> Admin : Display current details
-Admin -> PMS : Edit code or name
-PMS --> Admin : Confirm update or validation error
+== Update Qualification ==
+Admin -> Frontend : Click qualification row
+Frontend --> API : GET /api/qualifications/{code}
+API --> Frontend : HTTP 200 OK
+Frontend --> Admin : Display editable form
+Admin -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/qualifications/{code}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Admin : Show result
 
-== Search catalogue ==
-Admin -> PMS : Search by code or name
-PMS --> Admin : Return filtered list
+== Delete Qualification ==
+Admin -> Frontend : Click delete button
+Frontend --> Admin : Show confirmation dialog
+Admin -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/qualifications/{code}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Admin : Remove from list
+
+== Search Qualifications ==
+Admin -> Frontend : Type in search box
+Frontend --> API : GET /api/qualifications?code=X&name=Y
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Admin : Display filtered results
 @enduml

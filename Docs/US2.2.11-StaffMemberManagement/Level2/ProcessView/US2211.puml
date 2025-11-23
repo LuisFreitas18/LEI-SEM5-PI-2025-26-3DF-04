@@ -1,0 +1,92 @@
+@startuml ProcessView_Level2
+
+title US 2.2.11 - Manage Staff Members (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as Operator
+participant "React SPA\n(Frontend)" as SPA
+participant "StaffMember API\n(ASP.NET Core)" as API
+participant "SQL Server Database" as DB
+
+== Create Staff Member ==
+Operator -> SPA : Open "New Staff Member"
+SPA --> API : GET /api/staffmembers
+API -> DB : SELECT StaffMembers
+DB --> API : existing records
+API --> SPA : staff member list
+Operator -> SPA : Submit staff member data\n(name, email, phone,\noperational window, qualifications)
+SPA -> API : POST /api/staffmembers {dto}
+API -> DB : SELECT StaffMember by email
+DB --> API : record?
+alt Email already exists
+  API --> SPA : 400 Bad Request (duplicate email)
+  SPA --> Operator : show validation error
+else Email available
+  alt Invalid data (window or qualifications invalid)
+    API --> SPA : 400 Bad Request (invalid data)
+    SPA --> Operator : show validation error
+  else Valid data
+    API -> DB : INSERT StaffMember\n(name, email, phone, window,\nqualifications)
+    DB --> API : created entity
+    API --> SPA : 201 Created (staff member dto)
+    SPA --> Operator : confirm creation
+  end
+end
+
+== Update Staff Member ==
+Operator -> SPA : Edit staff member by ID
+SPA -> API : PUT /api/staffmembers/{id} {dto}
+API -> DB : SELECT StaffMember by ID
+DB --> API : current entity
+alt No staff member found
+  API --> SPA : 404 Not Found
+  SPA --> Operator : notify missing record
+else Staff member found
+  alt Email changed and duplicate exists
+    API -> DB : SELECT StaffMember by email (except current ID)
+    DB --> API : duplicate found
+    API --> SPA : 400 Bad Request (duplicate email)
+    SPA --> Operator : show validation error
+  else Email unique or unchanged
+    alt Invalid data (window or qualifications invalid)
+      API --> SPA : 400 Bad Request (invalid data)
+      SPA --> Operator : show validation error
+    else Valid data
+      API -> DB : UPDATE StaffMember\n(name, email, phone, window, qualifications)
+      DB --> API : updated entity
+      API --> SPA : 200 OK (updated dto)
+      SPA --> Operator : confirm update
+    end
+  end
+end
+
+== Delete Staff Member ==
+Operator -> SPA : Request delete staff member
+SPA -> API : DELETE /api/staffmembers/{id}
+API -> DB : SELECT StaffMember by ID
+DB --> API : staff member
+alt Staff member not found
+  API --> SPA : 404 Not Found
+  SPA --> Operator : notify error
+else Staff member found
+  API -> DB : DELETE StaffMember
+  DB --> API : deleted entity
+  API --> SPA : 204 No Content
+  SPA --> Operator : confirm deletion
+end
+
+== Search Staff Members ==
+Operator -> SPA : Search by name and/or status
+SPA -> API : GET /api/staffmembers?name=term&status=status
+API -> DB : SELECT StaffMembers\nWHERE name LIKE '%term%'\n   AND status = 'status'
+DB --> API : filtered list
+API --> SPA : 200 OK (staff member list)
+SPA --> Operator : render filtered table
+@enduml

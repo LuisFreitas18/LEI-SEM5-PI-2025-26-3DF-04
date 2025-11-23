@@ -1,0 +1,196 @@
+@startuml UpdateStaffMember_Level4
+title US 2.2.11 - Update Staff Member (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator\nor Administrator" as User
+participant "React SPA" as Frontend
+participant "JWT Bearer\nMiddleware" as JWT
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as StaffRepoPort
+participant "StaffMemberRepository" as StaffRepo
+participant "IQualificationRepository" as QualRepoPort
+participant "QualificationRepository" as QualRepo
+participant "StaffMember" as Aggregate
+participant "IUnitOfWork" as UoW
+participant "SQL Server DB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> JWT : PUT /api/staffmembers/{id}\nBearer {JWT token}\n{EditingStaffMemberDto}
+JWT -> JWT : Validate JWT token
+JWT --> Frontend : 401 Unauthorized [if invalid]
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Controller : check [Authorize(Roles=\n"LogisticsOperator,Administrator")]
+alt user not authorized
+  Controller --> Frontend : HTTP 403 Forbidden
+  Frontend --> User : Show error notification
+end
+
+Controller -> Service : UpdateAsync(dto)
+
+' Get existing staff member
+Service -> StaffRepoPort : GetByIdAsync(new StaffId(dto.Id))
+StaffRepoPort -> StaffRepo : delegate call
+StaffRepo -> DB : SELECT StaffMembers\nWHERE Id = '{id}'\nINCLUDE Qualifications
+DB --> StaffRepo : StaffMember or null
+StaffRepo --> StaffRepoPort : StaffMember or null
+StaffRepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n"No staff member found with ID: {id}"
+  Frontend --> User : Show error notification
+end
+
+' Check if email is changing and validate uniqueness
+alt dto.Email != staffMember.Email.Value
+  Service -> StaffRepoPort : ExistsWithEmailExceptIdAsync(\ndto.Email,\nstaffMember.Id)
+  StaffRepoPort -> StaffRepo : delegate call
+  StaffRepo -> DB : SELECT StaffMembers\nWHERE Email = '{email}'\nAND Id != '{id}'
+  DB --> StaffRepo : bool exists
+  StaffRepo --> StaffRepoPort : bool exists
+  StaffRepoPort --> Service : bool exists
+  
+  alt new email already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"A staff member with email '{email}' already exists"
+    Controller --> Frontend : HTTP 400 Bad Request\n{error, message, details}
+    Frontend --> User : Show error notification
+  end
+end
+
+' Update ShortName
+Service -> Aggregate : ChangeShortName(\nnew ShortName(dto.ShortName))
+Aggregate -> Aggregate : validate shortName not null
+alt shortName null
+  Aggregate --> Service : throws BusinessRuleValidationException\n"ShortName is required"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else shortName valid
+  Aggregate -> Aggregate : this.ShortName = shortName
+  Aggregate --> Service : ok
+end
+
+' Update Email
+Service -> Aggregate : ChangeEmail(\nnew StaffEmail(dto.Email))
+Aggregate -> Aggregate : validate email not null
+Aggregate -> Aggregate : validate email format
+alt email invalid
+  Aggregate --> Service : throws BusinessRuleValidationException\n"Invalid email format"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else email valid
+  Aggregate -> Aggregate : this.Email = email
+  Aggregate --> Service : ok
+end
+
+' Update Phone
+Service -> Aggregate : ChangePhone(\nnew StaffPhone(dto.Phone))
+Aggregate -> Aggregate : validate phone not null
+Aggregate -> Aggregate : validate phone format
+alt phone invalid
+  Aggregate --> Service : throws BusinessRuleValidationException\n"Invalid phone format"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else phone valid
+  Aggregate -> Aggregate : this.Phone = phone
+  Aggregate --> Service : ok
+end
+
+' Update Operational Window
+Service -> Aggregate : ChangeOperationalWindow(\nnew OperationalWindow(\ndto.StartDay, dto.EndDay,\ndto.StartHour, dto.EndHour))
+Aggregate -> Aggregate : validate window not null
+Aggregate -> Aggregate : validate startDay between 1-7
+Aggregate -> Aggregate : validate endDay between 1-7
+Aggregate -> Aggregate : validate startHour between 0-23
+Aggregate -> Aggregate : validate endHour between 0-23
+alt window invalid
+  Aggregate --> Service : throws BusinessRuleValidationException\n"Invalid operational window"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else window valid
+  Aggregate -> Aggregate : this.OperationalWindow = window
+  Aggregate --> Service : ok
+end
+
+' Update Qualifications (if changed)
+opt dto.Qualifications changed
+  ' Validate all new qualifications exist
+  loop for each qualCode in dto.Qualifications
+    Service -> QualRepoPort : GetByCodeAsync(qualCode)
+    QualRepoPort -> QualRepo : delegate call
+    QualRepo -> DB : SELECT Qualifications\nWHERE Code = '{qualCode}'
+    DB --> QualRepo : Qualification or null
+    QualRepo --> QualRepoPort : Qualification or null
+    QualRepoPort --> Service : qualification or null
+    
+    alt qualification not found
+      Service --> Controller : throws BusinessRuleValidationException\n"Qualification '{qualCode}' not found"
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+  end
+  
+  ' Clear existing qualifications
+  Service -> Aggregate : Qualifications.Clear()
+  Aggregate -> Aggregate : this.Qualifications.Clear()
+  Aggregate --> Service : ok
+  
+  ' Add new qualifications
+  loop for each qualification in newQualifications
+    Service -> Aggregate : AddQualification(qualification)
+    Aggregate -> Aggregate : validate qualification not null
+    alt qualification null
+      Aggregate --> Service : throws BusinessRuleValidationException\n"Qualification cannot be null"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    
+    Aggregate -> Aggregate : validate not duplicate
+    alt duplicate qualification
+      Aggregate --> Service : throws BusinessRuleValidationException\n"Staff member already has qualification '{code}'"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    
+    Aggregate -> Aggregate : this.Qualifications.Add(qualification)
+    Aggregate --> Service : ok
+  end
+end
+
+' Persist changes
+Service -> StaffRepoPort : Update(staffMember)
+StaffRepoPort -> StaffRepo : delegate call
+StaffRepo --> StaffRepoPort : ok
+StaffRepoPort --> Service : ok
+
+Service -> UoW : CommitAsync()
+UoW -> DB : SaveChangesAsync()\nUPDATE StaffMembers\nSET ShortName = '{shortName}',\n    Email = '{email}',\n    Phone = '{phone}',\n    StartDay = {startDay},\n    EndDay = {endDay},\n    StartHour = {startHour},\n    EndHour = {endHour}\nWHERE Id = '{id}'
+
+opt Qualifications changed
+  UoW -> DB : DELETE FROM Staff_Qualifications\nWHERE StaffMemberId = '{id}'
+  loop for each qualification in newQualifications
+    UoW -> DB : INSERT INTO Staff_Qualifications\n(StaffMemberId, QualificationId)\nVALUES ('{staffId}', '{qualificationId}')
+  end
+end
+
+DB --> UoW : rowsAffected
+UoW --> Service : ok
+
+Service -> Service : map staffMember to StaffMemberDto
+Service --> Controller : StaffMemberDto
+Controller --> Frontend : HTTP 200 OK\n{StaffMemberDto}
+Frontend --> User : Show success notification\nRefresh staff details
+
+@enduml

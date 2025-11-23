@@ -9,20 +9,25 @@ skinparam ArrowColor #1b4b5a
 skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
-node "Client Workstation" as CLIENT #b9e6ff {
-  component "Browser / API Client" as CLIENT_APP
+node "Administrator Workstation" as CLIENT #b9e6ff {
+  rectangle "Web Browser" as BROWSER #d6efff {
+    component "React SPA" as SPA
+    component "OrganizationPage" as PAGE
+    component "OrganizationService" as FRONTEND_SVC
+    component "Auth0 SDK" as AUTH0
+  }
 }
 
 node "Application Server" as APP_SERVER #8bd0ff {
   rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
     component "ShippingAgentOrganizationsController" as CTRL
-    component "ShippingAgentOrganizationService" as SVC
+    component "OrganizationService" as SVC
     component "Organization Aggregate" as AGG
+    component "Representative Entity" as REP
   }
   
   rectangle "Infrastructure Components" as INFRA #d6efff {
-    component "ShippingAgentOrganizationRepository" as ORG_REPO
-    component "ShippingAgentRepresentativeRepository" as REP_REPO
+    component "OrganizationRepository" as REPO
     component "PortManagementDbContext" as CTX
     component "UnitOfWork" as UOW
   }
@@ -30,52 +35,86 @@ node "Application Server" as APP_SERVER #8bd0ff {
 
 node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
   database "PortManagementDB" as DB #d6efff {
-    frame "Shipping Agents Schema" as SCHEMA {
-      collections "**ShippingAgentOrganizations**\n- Id (uniqueidentifier, PK)\n- LegalName (nvarchar)\n- AlternativeName (nvarchar)\n- Address (nvarchar)\n- TaxNumber (nvarchar, unique)" as TBL_ORGS
+    frame "Schema" as SCHEMA {
+      collections "**ShippingAgentOrganizations**\n- Id (uniqueidentifier, PK)\n- LegalName (nvarchar(200))\n- AlternativeName (nvarchar(200))\n- Address (nvarchar(500))\n- TaxNumber (nvarchar(50), UNIQUE)" as TBL_ORGS
       
-      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- OrganizationId (uniqueidentifier, FK)\n- Name (nvarchar)\n- CitizenId (nvarchar)\n- Nationality (nvarchar)\n- Email (nvarchar, unique)\n- PhoneNumber (nvarchar, unique)\n- Active (bit)" as TBL_REPS
+      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- OrganizationId (uniqueidentifier, FK)\n- Name (nvarchar(150))\n- CitizenId (nvarchar(50))\n- Nationality (nvarchar(50))\n- Email (nvarchar(150), UNIQUE)\n- PhoneNumber (nvarchar(20), UNIQUE)\n- Active (bit)" as TBL_REPS
+      
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- RepresentativeId (FK)" as TBL_VISITS
     }
   }
 }
 
-CLIENT_APP -down-> CTRL : HTTPS\n(GET, GET{id}, POST org,\n POST org/{id}/representatives)
-CTRL -down-> SVC
-SVC -down-> AGG
-SVC -down-> ORG_REPO
-SVC -down-> REP_REPO
-ORG_REPO -down-> CTX
-REP_REPO -down-> CTX
-CTX -down-> UOW
-CTX -down-> TBL_ORGS : ADO.NET\nSQL queries
-CTX -down-> TBL_REPS
+PAGE -[#1b4b5a]-> FRONTEND_SVC : component calls
+FRONTEND_SVC -[#1b4b5a]-> CTRL : HTTPS requests\n(GET, POST, PUT, DELETE)
+AUTH0 -[#1b4b5a]-> CTRL : Bearer Token\nAuthentication
+CTRL -[#1b4b5a]-> SVC : service methods
+SVC -[#1b4b5a]-> AGG : creates/updates
+SVC -[#1b4b5a]-> REP : manages (owned)
+SVC -[#1b4b5a]-> REPO : IOrganizationRepository
+REPO -[#1b4b5a]-> CTX : EF Core DbSet
+CTX -[#1b4b5a]-> UOW
+CTX -[#1b4b5a]-> TBL_ORGS : ADO.NET (TLS)
+CTX -[#1b4b5a]-> TBL_REPS
 
-TBL_REPS --> TBL_ORGS : FK_Representatives_Organizations
+TBL_REPS --> TBL_ORGS : FK_Representatives_Organizations\n(cascade delete)
+TBL_VISITS --> TBL_REPS : FK_VesselVisits_Representatives
+
+note right of BROWSER
+  **React SPA Frontend**
+  - Single Page Application
+  - TypeScript components
+  - HTTP client services
+  - Auth0 authentication
+  - Client-side routing
+  - State management
+  - Organization & Representative UI
+end note
 
 note right of RUNTIME
   **Application Runtime**
   - REST API endpoints:
-    • GET /api/ShippingAgentOrganizations
-    • GET /api/ShippingAgentOrganizations/{id}
-    • POST /api/ShippingAgentOrganizations
-    • POST /api/ShippingAgentOrganizations/{id}/representatives
-  - JSON serialization
-  - Error handling
+    • GET /api/shippingagentorganizations?filters
+    • GET /api/shippingagentorganizations/{id}
+    • POST /api/shippingagentorganizations
+    • PUT /api/shippingagentorganizations/{id}
+    • DELETE /api/shippingagentorganizations/{id}
+    • POST /api/shippingagentorganizations/{id}/representatives
+  - Business logic execution
+  - Organization CRUD operations
+  - TaxNumber uniqueness validation
+  - Email/Phone uniqueness validation
+  - At least 1 representative validation
+  - Search & filter
+  - JWT token validation (Admin role)
 end note
 
 note right of INFRA
   **Data Access Layer**
   - EF Core ORM
   - Transaction management
-  - Eager loading of Representatives
-  - Uniqueness checks (TaxNumber, Email/Phone)
+  - Connection pooling
+  - Eager loading (Include Representatives)
+  - ExistsByTaxNumberAsync()
+  - ExistsByEmailAsync()
+  - ExistsByPhoneAsync()
+  - SearchByFiltersAsync()
 end note
 
 note right of SCHEMA
   **Database Schema (US 2.2.5)**
-  Organizations table:
+  ShippingAgentOrganizations table:
+  - TaxNumber: UNIQUE constraint (max 50)
   - Must be created with >= 1 Representative
-  - Representatives table has FK to Organizations (1:N)
-  - Unique TaxNumber constraint
+  
+  ShippingAgentRepresentatives table (owned):
+  - OrganizationId: FK to Organizations (1:N)
+  - Email: UNIQUE globally (max 150)
+  - PhoneNumber: UNIQUE globally (max 20)
+  - Cascade delete with organization
+  
+  VesselVisits table:
+  - RepresentativeId: FK relationship
 end note
 
 @enduml

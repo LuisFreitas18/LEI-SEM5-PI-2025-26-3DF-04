@@ -1,0 +1,139 @@
+@startuml UpdateDeleteGetSearch
+title US 2.2.5 - Update, Delete, Get, Search Organizations (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Administrator" as User
+participant "React SPA" as Frontend
+participant "ShippingAgentOrganizationsController" as Controller
+participant "OrganizationService" as Service
+participant "IOrganizationRepository" as RepoPort
+participant "OrganizationRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "ShippingAgentOrganization" as Aggregate
+participant "SQL Server DB" as DB
+
+== Update Organization ==
+User -> Frontend : Edit form and save
+Frontend -> Controller : PUT /api/shippingagentorganizations/{id}\n{updated dto}
+Controller -> Service : UpdateAsync(id, dto)
+
+Service -> RepoPort : GetByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * WHERE Id = '{id}'\nINCLUDE Representatives
+DB --> Repo : Organization or null
+
+alt Organization not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : "Organization not found"
+else Organization found
+  alt TaxNumber changed
+    Service -> RepoPort : ExistsByTaxNumberExceptIdAsync(\ndto.TaxNumber, id)
+    RepoPort -> Repo : delegate call
+    Repo -> DB : SELECT * WHERE TaxNumber = '{tax}'\nAND Id != '{id}'
+    DB --> Repo : bool exists
+    
+    alt Duplicate TaxNumber
+      Service --> Controller : BusinessRuleValidationException
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : "TaxNumber already exists"
+    end
+  end
+  
+  Service -> Aggregate : UpdateLegalName(dto.LegalName)
+  Aggregate -> Aggregate : validate not null/empty
+  Aggregate -> Aggregate : this.LegalName = name
+  
+  Service -> Aggregate : UpdateAlternativeName(\ndto.AlternativeName)
+  Aggregate -> Aggregate : this.AlternativeName = name
+  
+  Service -> Aggregate : UpdateAddress(dto.Address)
+  Aggregate -> Aggregate : this.Address = address
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()\nUPDATE Organizations
+  DB --> UoW : committed
+  
+  Service --> Controller : OrganizationDto
+  Controller --> Frontend : HTTP 200 OK + dto
+  Frontend --> User : Show updated data
+end
+
+|||
+
+== Delete Organization ==
+User -> Frontend : Click delete and confirm
+Frontend -> Controller : DELETE /api/shippingagentorganizations/{id}
+Controller -> Service : DeleteAsync(id)
+
+Service -> RepoPort : GetByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * WHERE Id = '{id}'\nINCLUDE Representatives
+DB --> Repo : Organization or null
+
+alt Organization not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : "Organization not found"
+else Organization found
+  Service -> Repo : Remove(organization)
+  Repo -> DB : DELETE FROM Organizations\nCASCADE delete Representatives
+  DB --> Repo : deleted
+  
+  Service -> UoW : CommitAsync()
+  UoW -> DB : SaveChangesAsync()
+  DB --> UoW : committed
+  
+  Service --> Controller : Success + deleted dto
+  Controller --> Frontend : HTTP 200 OK + dto
+  Frontend --> User : Remove from list\nand show success
+end
+
+|||
+
+== Get Organization by ID ==
+User -> Frontend : Click organization details
+Frontend -> Controller : GET /api/shippingagentorganizations/{id}
+Controller -> Service : GetByIdAsync(id)
+
+Service -> RepoPort : GetByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * WHERE Id = '{id}'\nINCLUDE Representatives
+DB --> Repo : Organization or null
+
+alt Organization not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : "Organization not found"
+else Organization found
+  Service -> Service : map to OrganizationDto\n(with representatives)
+  Service --> Controller : OrganizationDto
+  Controller --> Frontend : HTTP 200 OK + dto
+  Frontend --> User : Display details\n(organization + representatives list)
+end
+
+|||
+
+== Search Organizations ==
+User -> Frontend : Type search filters\n(legalName, alternativeName, taxNumber)
+Frontend -> Controller : GET /api/shippingagentorganizations\n?legalName=term&alternativeName=term&taxNumber=term
+Controller -> Service : SearchAsync(filters)
+
+Service -> RepoPort : SearchByFiltersAsync(\nlegalName, alternativeName, taxNumber)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Organizations\nWHERE legalName LIKE '%term%'\n  AND alternativeName LIKE '%term%'\n  AND taxNumber LIKE '%term%'\nINCLUDE Representatives\n(case-insensitive, AND logic)
+DB --> Repo : List<Organization>
+
+loop for each organization
+  Service -> Service : map to OrganizationDto\n(with representatives)
+end
+
+Service --> Controller : List<OrganizationDto>
+Controller --> Frontend : HTTP 200 OK + List
+Frontend --> User : Display filtered results\nin table
+@enduml
