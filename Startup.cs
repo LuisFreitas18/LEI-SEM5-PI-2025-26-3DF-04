@@ -29,6 +29,7 @@ using PortManagement.Domain.Resources;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.Vessels.VesselVisits;
+using PortManagement.Domain.Users;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -41,6 +42,7 @@ using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
+using PortManagement.Infrastructure.Users;
 
 namespace PortManagement
 {
@@ -373,6 +375,11 @@ namespace PortManagement
 
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
+
+            services.Configure<ActivationOptions>(Configuration.GetSection("Activation"));
+            services.AddTransient<IUserRepository, UserRepository>();
+            services.AddTransient<IActivationEmailSender, ActivationEmailSender>();
+            services.AddTransient<UserService>();
 
             // Register HttpClient for PrologBridge
             services.AddHttpClient<PortManagement.PlanningScheduling.Services.PrologBridge>();

@@ -15,6 +15,7 @@ import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
+import UserManagementPage from '@/pages/UserManagementPage';
 
 /**
  * Application Routes
@@ -143,6 +144,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']}>
               <PublicResourcesPage />
+            </RoleProtectedRoute>
+          }
+        />
+
+        {/* US 3.2.5 - Internal role assignment (Administrator only) */}
+        <Route
+          path="users"
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator']}>
+              <UserManagementPage />
             </RoleProtectedRoute>
           }
         />

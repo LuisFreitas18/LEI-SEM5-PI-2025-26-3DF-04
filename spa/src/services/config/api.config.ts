@@ -71,6 +71,9 @@ export const API_CONFIG = {
     
     // Public Resources
     PUBLIC_RESOURCES: '/api/public-resources',
+
+    // User Management
+    USERS: '/api/users',
   }
 } as const;
 
