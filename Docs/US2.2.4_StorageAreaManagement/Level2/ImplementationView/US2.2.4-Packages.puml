@@ -9,6 +9,13 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [StorageAreaComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [StorageAreasController]
 }
@@ -32,12 +39,25 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[StorageAreasController] -0)-> [StorageAreaComponents] : HTTP/REST API
+[HTTP Client Services] --> [StorageAreaComponents] : provides data
+[State Management] --> [StorageAreaComponents] : manages state
+[Auth0 Integration] --> [StorageAreaComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [StorageAreasController] --> [StorageAreaService] : uses
 [StorageAreasController] --> [DTOs] : uses
 [StorageAreasController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[StorageAreasController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[StorageAreaService] --> [StorageArea <<Aggregate>>] : creates/updates
+[StorageAreaService] -0)-> [StorageArea <<Aggregate>>] : creates/updates
 [StorageAreaService] --> [Value Objects] : creates
 [StorageAreaService] --> [IStorageAreaRepository <<Interface>>] : uses
 [StorageAreaService] --> [DTOs] : maps to/from
@@ -65,6 +85,21 @@ note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access
   External services
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
 end note
 
 @enduml

@@ -1,130 +1,181 @@
 @startuml ImplementationView_Level3
-title US 2.2.4 - Storage Area Management\nImplementation View - Level 3
+title US 2.2.4 - Storage Area Management\nImplementation View - Level 3 (Packages & Classes)
 
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam package {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
-  FontStyle bold
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-package "PortManagement.Controllers.StorageAreas" as Controllers {
-  [StorageAreasController]
+package "Frontend" {
+  package "Components" {
+    class StorageAreaPage {
+      - storageAreas : StorageAreaDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class StorageAreaService {
+      - httpClient : HttpClient
+      + getAllStorageAreas()
+      + createStorageArea()
+      + updateStorageArea()
+      + deleteStorageArea()
+    }
+  }
+  
+  package "Types" {
+    interface StorageAreaDto
+    interface CreatingStorageAreaDto
+    interface HttpClient
+  }
 }
 
-package "PortManagement.Domain.StorageAreas" as Domain { 
-  [StorageArea <<Aggregate Root>>]
-  [StorageAreaService]
-  [IStorageAreaRepository <<Interface>>]
-  [StorageAreaDto]
-  [CreatingStorageAreaDto]
-  [StorageAreaId <<Value Object>>]
-  [StorageAreaLocation <<Value Object>>]
-  [MaxCapacityTEU <<Value Object>>]
-  [CurrentOccupancyTEU <<Value Object>>]
-  [StorageTypeEnum <<Value Object>>]
+package "Controllers" {
+  package "StorageAreas" {
+    class StorageAreasController {
+      - _service : IStorageAreaService
+      + GetAll()
+      + GetById()
+      + Create()
+      + Update()
+      + Delete()
+    }
+  }
 }
 
-package "PortManagement.Infrastructure.StorageAreas" as Infrastructure {
-  [StorageAreaRepository]
-  [StorageAreaEntityConfiguration]
+package "Domain.StorageAreas" {
+  package "StorageAreas" {
+    class StorageArea <<Aggregate Root>> {
+      + Id : StorageAreaId
+      + AreaId : string
+      + Location : StorageAreaLocation
+      + MaxCapacityTEU : MaxCapacityTEU
+      + CurrentOccupancyTEU : CurrentOccupancyTEU
+      + StorageType : StorageTypeEnum
+    }
+    
+    class StorageAreaService {
+      - _repo : IStorageAreaRepository
+      - _unitOfWork : IUnitOfWork
+    }
+    
+    class StorageAreaLocation <<Value Object>> {
+      + Latitude : double
+      + Longitude : double
+      + Description : string
+    }
+    
+    class MaxCapacityTEU <<Value Object>> {
+      + Value : int
+    }
+    
+    class CurrentOccupancyTEU <<Value Object>> {
+      + Value : int
+    }
+    
+    class StorageTypeEnum <<Value Object>> {
+      + Type : string
+    }
+    
+    interface IStorageAreaRepository
+    
+    class BackendStorageAreaDto
+    class BackendCreatingStorageAreaDto
+  }
 }
 
-package "PortManagement.Infrastructure.Shared" as InfraShared {
-  [PortManagementDbContext]
-  [UnitOfWork]
-  [BaseRepository]
+package "Infrastructure.StorageAreas" {
+  package "StorageAreas" {
+    class StorageAreaRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+    }
+    
+    class StorageAreaEntityTypeConfiguration {
+      + Configure()
+    }
+  }
 }
 
-package "PortManagement.Domain.Shared" as DomainShared {
-  [Entity<T>]
-  [IAggregateRoot <<Interface>>]
-  [IValueObject <<Interface>>]
-  [IUnitOfWork <<Interface>>]
-  [BusinessRuleValidationException]
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + StorageAreas : DbSet<StorageArea>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
 }
 
-package "Microsoft.EntityFrameworkCore" as EFCore {
-  [DbContext]
-  [DbSet<T>]
-}
+' Dependencies
+' Frontend dependencies
+StorageAreaPage --> StorageAreaService
+StorageAreaService --> HttpClient
+StorageAreasController -0)-> StorageAreaService : HTTP requests
+StorageAreaPage --> StorageAreaDto
+StorageAreaService --> StorageAreaDto
+StorageAreaService --> CreatingStorageAreaDto
 
-package "Microsoft.AspNetCore.Mvc" as AspNetCore {
-  [ControllerBase]
-  [ApiController]
-}
+' Backend dependencies
+StorageAreasController --> Domain.StorageAreas.StorageAreas.StorageAreaService
+Domain.StorageAreas.StorageAreas.StorageAreaService --> StorageArea
+Domain.StorageAreas.StorageAreas.StorageAreaService --> IStorageAreaRepository
+StorageArea *-- StorageAreaLocation
+StorageArea *-- MaxCapacityTEU
+StorageArea *-- CurrentOccupancyTEU
+StorageArea *-- StorageTypeEnum
 
-' Dependencies - Controllers Layer
-Controllers ..> Domain : uses DTOs & Service
-[StorageAreasController] --> [StorageAreaService] : calls
-[StorageAreasController] --> [CreatingStorageAreaDto] : input
-[StorageAreasController] --> [StorageAreaDto] : output
+StorageAreaRepository ..|> IStorageAreaRepository
+StorageAreaRepository --> PortManagementDbContext
+StorageAreaRepository --> StorageArea
 
-' Dependencies - Domain Layer
-[StorageAreaService] --> [IStorageAreaRepository] : uses
-[StorageAreaService] --> [IUnitOfWork] : uses
-[StorageAreaService] --> [StorageArea] : creates/updates
-[StorageAreaService] --> [CreatingStorageAreaDto] : input
-[StorageAreaService] --> [StorageAreaDto] : output
+PortManagementDbContext --> StorageAreaEntityTypeConfiguration
 
-[StorageArea] --> [StorageAreaId] : identity
-[StorageArea] --> [StorageAreaLocation] : has
-[StorageArea] --> [MaxCapacityTEU] : has
-[StorageArea] --> [CurrentOccupancyTEU] : has
-[StorageArea] --> [StorageTypeEnum] : has
-[StorageArea] --> [Entity<T>] : extends
-[StorageArea] ..|> [IAggregateRoot] : implements
+UnitOfWork --> PortManagementDbContext
 
-[StorageAreaId] ..|> [IValueObject] : implements
-[StorageAreaLocation] ..|> [IValueObject] : implements
-[MaxCapacityTEU] ..|> [IValueObject] : implements
-[CurrentOccupancyTEU] ..|> [IValueObject] : implements
-[StorageTypeEnum] ..|> [IValueObject] : implements
-
-' Dependencies - Infrastructure Layer
-[StorageAreaRepository] ..|> [IStorageAreaRepository] : implements
-[StorageAreaRepository] --> [BaseRepository] : extends
-[StorageAreaRepository] --> [PortManagementDbContext] : uses
-[StorageAreaRepository] --> [StorageArea] : persists
-
-[StorageAreaEntityConfiguration] --> [StorageArea] : configures mapping
-[PortManagementDbContext] --> [DbContext] : extends
-[PortManagementDbContext] --> [StorageAreaEntityConfiguration] : applies
-
-[UnitOfWork] ..|> [IUnitOfWork] : implements
-[UnitOfWork] --> [PortManagementDbContext] : uses
-
-[BaseRepository] --> [DbSet<T>] : uses
-
-' Framework dependencies
-[StorageAreasController] --> [ControllerBase] : extends
-[PortManagementDbContext] --> [DbContext] : extends
-
-note right of Domain
-  **Domain Layer (Core)**
-  - Pure business logic
-  - No infrastructure dependencies
-  - Rich domain model with invariants
-  - Value objects ensure immutability
-  - Aggregate root controls consistency
+note right of StorageAreaPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling
+  - User experience
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - EF Core implementations
-  - Database configurations
-  - Repository patterns
-  - Persistence concerns
-  - Depends on Domain abstractions
+note right of Frontend.Services.StorageAreaService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - REST API endpoints
-  - HTTP request/response handling
-  - DTO conversions
-  - Depends on Application services
+note right of StorageArea
+  **Aggregate Root**
+  - Area ID uniqueness validation
+  - Capacity constraint validations
+  - Business invariants
+end note
+
+note right of Domain.StorageAreas.StorageAreas.StorageAreaService
+  **Backend Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+end note
+
+note right of StorageAreaRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
 end note
 
 @enduml

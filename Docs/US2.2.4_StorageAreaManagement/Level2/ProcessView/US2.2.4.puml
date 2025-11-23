@@ -10,65 +10,65 @@ skinparam sequence {
 }
 
 actor "Port Authority Officer" as Officer
-participant "Port Management Web UI" as UI
-participant "Storage Area API\n(ASP.NET Core)" as API
+participant "React SPA\n(Frontend)" as SPA
+participant "Port Management API\n(ASP.NET Core)" as API
 participant "PortManagementDbContext" as DbContext
 
 == Create Storage Area == 
-Officer -> UI : Open "New Storage Area"
-UI -> API : GET /api/storageareas?search=
+Officer -> SPA : Click "New Storage Area"
+SPA -> API : GET /api/storageareas?search=
 API -> DbContext : SELECT Storage Areas
 DbContext --> API : existing records
-API --> UI : storage area list
-Officer -> UI : Submit storage area data\n(areaId, maxCapacityTEU, currentOccupancyTEU, location, storageType, docks)
-UI -> API : POST /api/storageareas {dto}
+API --> SPA : storage area list
+Officer -> SPA : Submit storage area data\n(areaId, maxCapacityTEU, currentOccupancyTEU, location, storageType, docks)
+SPA -> API : POST /api/storageareas {dto}
 API -> DbContext : SELECT Storage Area by AreaId
 DbContext --> API : record?
 alt Storage Area AreaId already exists
-  API --> UI : 400 Bad Request (duplicate AreaId)
-  UI --> Officer : show validation error
+  API --> SPA : 400 Bad Request (duplicate AreaId)
+  SPA --> Officer : show validation error
 else Storage Area AreaId available
   API -> DbContext : SELECT Docks by ids
   DbContext --> API : docks
   alt Invalid docks
-    API --> UI : 400 Bad Request (invalid docks)
-    UI --> Officer : show validation error
+    API --> SPA : 400 Bad Request (invalid docks)
+    SPA --> Officer : show validation error
   else Valid docks
     API -> DbContext : INSERT Storage Area\n(with docks)
     DbContext --> API : created entity
-    API --> UI : 201 Created (storage area dto)
-    UI --> Officer : confirm creation
+    API --> SPA : 201 Created (storage area dto)
+    SPA --> Officer : confirm creation
   end
 end
 
 == Update Storage Area ==
-Officer -> UI : Edit storage area by AreaId
-UI -> API : PUT /api/storageareas/{areaId} {dto}
+Officer -> SPA : Edit storage area by AreaId
+SPA -> API : PUT /api/storageareas/{areaId} {dto}
 API -> DbContext : SELECT Storage Area by AreaId
 DbContext --> API : current entity
 alt No storage area found
-  API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
+  API --> SPA : 404 Not Found
+  SPA --> Officer : notify missing record
 else Storage Area found
   API -> DbContext : SELECT Docks by ids
   DbContext --> API : docks
   alt Invalid docks
-    API --> UI : 400 Bad Request
-    UI --> Officer : show validation error
+    API --> SPA : 400 Bad Request
+    SPA --> Officer : show validation error
   else Valid docks
     API -> DbContext : UPDATE Storage Area\n(areaId, location, maxCapacityTEU, currentOccupancyTEU, storageType, docks)
     DbContext --> API : updated entity
-    API --> UI : 200 OK (updated dto)
-    UI --> Officer : confirm update
+    API --> SPA : 200 OK (updated dto)
+    SPA --> Officer : confirm update
   end
 end
 
 == Search Storage Areas ==
-Officer -> UI : Search by AreaId, location, or storage type
-UI -> API : GET /api/storageareas?search=term
+Officer -> SPA : Search by AreaId, location, or storage type
+SPA -> API : GET /api/storageareas?search=term
 API -> DbContext : SELECT Storage Areas\nWHERE areaId/location LIKE term
 DbContext --> API : filtered list
-API --> UI : 200 OK (storage area list)
-UI --> Officer : render filtered table
+API --> SPA : 200 OK (storage area list)
+SPA --> Officer : render filtered table
 
 @enduml

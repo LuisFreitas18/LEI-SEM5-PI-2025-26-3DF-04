@@ -1,86 +1,119 @@
 @startuml PhysicalView_Level4
 title US 2.2.4 - Storage Area Management\nPhysical View - Level 4 (Deployment Details)
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
+node "Client Workstation" as CLIENT #b9e6ff {
+  rectangle "Web Browser" as BROWSER #d6efff {
+    component "React SPA" as SPA
+    component "StorageAreaPage" as PAGE
+    component "StorageAreaService" as FRONTEND_SVC
+    component "Auth0 SDK" as AUTH0
+  }
 }
 
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Runtime" {
-    [StorageAreasController] as Controller
-    [StorageAreaService] as Service
-    [StorageArea Aggregate] as Aggregate
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "StorageAreasController" as CTRL
+    component "StorageAreaService" as SVC
+    component "StorageArea Aggregate" as AGG
   }
   
-  component "Infrastructure Layer" {
-    [StorageAreaRepository] as Repo
-    [DbContext] as Context
-    [UnitOfWork] as UoW
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "StorageAreaRepository" as REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB" {
-    [StorageAreas Table] as STable
-    [Docks Table] as DTable
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Logistics Schema" as SCHEMA {
+      collections "**StorageAreas**\n- Id (uniqueidentifier, PK)\n- StorageAreaId (nvarchar(150), unique)\n- Location (nvarchar(500))\n- MaxCapacityTEU (int)\n- CurrentOccupancyTEU (int)\n- StorageType (nvarchar(100))" as TBL_STORAGEAREAS
+      
+      collections "**StorageArea_Docks**\n- StorageAreaId (uniqueidentifier, FK)\n- DockId (uniqueidentifier, FK)\n- PK: (StorageAreaId, DockId)" as TBL_SA_DOCKS
+      
+      collections "**StorageArea_VesselTypes**\n- StorageAreaId (uniqueidentifier, FK)\n- VesselTypeId (uniqueidentifier, FK)\n- PK: (StorageAreaId, VesselTypeId)" as TBL_SA_VESSELTYPES
+      
+      collections "**Docks**\n- Id (uniqueidentifier, PK)\n- DockId (nvarchar(50))\n- DockName (nvarchar(150))" as TBL_DOCKS
+      
+      collections "**VesselTypes**\n- Id (uniqueidentifier, PK)\n- VesselTypeName (nvarchar(150))" as TBL_VESSELTYPES
+    }
   }
 }
 
-' Connections
-Browser -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
-HTTPClient -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
+PAGE -down-> FRONTEND_SVC : TypeScript calls
+FRONTEND_SVC -down-> CTRL : HTTPS REST API\n(GET, POST, PUT, DELETE)
+AUTH0 -down-> CTRL : Bearer Token\nAuthentication
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_STORAGEAREAS : ADO.NET\nSQL queries
+CTX -down-> TBL_SA_DOCKS
+CTX -down-> TBL_SA_VESSELTYPES
+CTX -down-> TBL_DOCKS
+CTX -down-> TBL_VESSELTYPES
 
-Controller -down-> Service : Method Calls
-Service -down-> Aggregate : Domain Operations
-Service --> Repo : Repository Calls
-Service --> UoW : Transaction Management
-
-Repo --> Context : EF Core Queries
-Context -down-> STable : SQL Commands\n(TCP 192.168.1.66:1433)
-Context --> DTable : Foreign Key Relations
-Context --> VTable : Foreign Key Relations
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API clients
-  - Development tools
+note right of BROWSER
+  **React SPA Frontend**
+  - Single Page Application
+  - TypeScript components
+  - HTTP client services
+  - Auth0 authentication
+  - Client-side routing
+  - State management
 end note
 
-note right of Controller
-  **Presentation Layer**
+note right of RUNTIME
+  **Application Runtime**
   - REST API endpoints
-  - HTTP request/response
-  - JSON serialization
+  - Business logic execution
+  - Storage area CRUD operations
+  - Area ID uniqueness validation
+  - Search & filter by area ID/location/type
+  - JWT token validation
 end note
 
-note right of Service
-  **Application Layer**
-  - Business logic
-  - Transaction coordination
-  - DTO mapping
+note right of INFRA
+  **Data Access Layer**
+  - EF Core ORM
+  - Transaction management
+  - Connection pooling
+  - Include related Docks & VesselTypes
+  - ExistsWithAreaIdAsync()
+  - GetByAreaIdAsync()
 end note
 
-note right of Repo
-  **Data Access**
-  - EF Core queries
-  - LINQ expressions
-  - Change tracking
-end note
-
-note right of STable
-  **Database Schema**
-  - Id (PK, uniqueidentifier)
-  - AreaName (nvarchar, unique)
-  - Location (nvarchar)
-  - MaxCapacityTEU (int)
-  - CurrentOccupancyTEU (int)
-  - StorageType (nvarchar)
-  - DockId (foreign key)
+note right of SCHEMA
+  **Database Schema (US 2.2.4)**
+  StorageAreas table:
+  - StorageAreaId: Unique constraint
+  - MaxCapacityTEU: Storage capacity
+  - CurrentOccupancyTEU: Current usage
+  - Location: Geographic information
+  - StorageType: Container/General/Hazardous
+  
+  Junction tables:
+  - StorageArea_Docks: Compatible docks
+  - StorageArea_VesselTypes: Compatible vessel types
+  
+  Relations:
+  - StorageArea_Docks: Many-to-Many
+  - StorageArea_VesselTypes: Many-to-Many
+  
+  Indexes: IX_StorageAreaId (unique)
+  Constraints: FK_StorageArea_Docks_StorageAreas,
+    FK_StorageArea_Docks_Docks,
+    FK_StorageArea_VesselTypes_StorageAreas,
+    FK_StorageArea_VesselTypes_VesselTypes
 end note
 
 @enduml

@@ -1,117 +1,97 @@
-@startuml StorageAreaSequence
-title US 2.2.3 - Storage Area Management\nStorage Area Lifecycle Sequence - Level 3
+@startuml ProcessView_Level3
+title US 2.2.4 - Storage Area Management\nProcess View - Level 3 (Sequence Diagram)
 
-skinparam defaultFontName Arial
-skinparam sequence {
-  ArrowColor #1b4b5a
-  LifeLineBackgroundColor #eaf7ff
-  ParticipantBackgroundColor #eaf7ff
-  ActorBackgroundColor #eaf7ff
-}
-
-actor "Port Authority Officer" as Operator
+actor "Port Authority Officer" as PM
+participant "React SPA" as Frontend
 participant "StorageAreasController" as Controller
 participant "StorageAreaService" as Service
-participant "IStorageAreaRepository" as StorageRepo
-participant "DockRepository" as DockRepo
-participant "StorageArea\n<<Aggregate>>" as Aggregate
-participant "IUnitOfWork" as UoW
+participant "StorageArea" as Aggregate
+participant "IStorageAreaRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
 
-== Storage Area Creation Lifecycle ==
-Operator -> Controller : POST /api/storageareas\n{areaName, location, maxCapacityTEU, currentOccupancyTEU, storageType}
+== Create Storage Area ==
+PM -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/storageareas
+activate Controller
 Controller -> Service : AddAsync(dto)
-
-Service -> StorageRepo : ExistsWithNameAsync(areaName)
-StorageRepo --> Service : false
-
-Service -> Aggregate : new StorageArea(\nareaName, location, maxCapacityTEU, currentOccupancyTEU, storageType)
+activate Service
+Service -> Repo : ExistsByAreaIdAsync(areaId)
+Repo -> DB : SELECT * WHERE AreaId = ?
+DB --> Repo : false
+Service -> Aggregate : new StorageArea(areaId, location, maxCapacity, currentOccupancy, storageType)
+activate Aggregate
+Aggregate -> Aggregate : ValidateCapacity()
 Aggregate --> Service : storageArea
-
-Service -> DockRepo : validate dock existence
-DockRepo --> Service : valid docks
-
-Service -> StorageRepo : AddAsync(storageArea)
+deactivate Aggregate
+Service -> Repo : AddAsync(storageArea)
+Repo -> DB : INSERT INTO StorageAreas
 Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
+UoW -> DB : COMMIT TRANSACTION
 Service --> Controller : StorageAreaDto
-Controller --> Operator : HTTP 201 Created
+Controller --> Frontend : 201 Created + StorageAreaDto
+Frontend --> PM : Show success message
+deactivate Service
+deactivate Controller
 
-== Storage Area Update Lifecycle ==
-Operator -> Controller : PUT /api/storageareas/{areaName}\n{updated properties}
-Controller -> Service : UpdateAsync(areaName, dto)
-
-Service -> StorageRepo : GetByNameAsync(areaName)
-StorageRepo --> Service : storageArea
-
-Service -> Aggregate : UpdateLocation(newLocation)
-Service -> Aggregate : UpdateMaxCapacityTEU(newMaxCapacityTEU)
-Service -> Aggregate : UpdateCurrentOccupancyTEU(newCurrentOccupancyTEU)
-Service -> Aggregate : UpdateStorageType(newStorageType)
-
+== Update Storage Area ==
+PM -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/storageareas/{id}
+activate Controller
+Controller -> Service : UpdateAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : storageArea
+Service -> Aggregate : UpdateLocation(location)
+activate Aggregate
+Aggregate -> Aggregate : ValidateLocation()
+deactivate Aggregate
+Service -> Aggregate : UpdateCapacity(maxCapacity)
+activate Aggregate
+Aggregate -> Aggregate : ValidateCapacity()
+deactivate Aggregate
 Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
+UoW -> DB : UPDATE StorageAreas
 Service --> Controller : StorageAreaDto
-Controller --> Operator : HTTP 200 OK
+Controller --> Frontend : 200 OK + StorageAreaDto
+Frontend --> PM : Show updated data
+deactivate Service
+deactivate Controller
 
-== Storage Area Deactivation Lifecycle ==
-Operator -> Controller : PATCH /api/storageareas/{areaName}/deactivate
-Controller -> Service : DeactivateAsync(areaName)
-
-Service -> StorageRepo : GetByNameAsync(areaName)
-StorageRepo --> Service : storageArea
-
-Service -> Aggregate : Deactivate()
-note right
-  Status changes to Inactive
-  All data preserved (audit trail)
-  Storage area not available for new dock assignments
-end note
-
+== Delete Storage Area ==
+PM -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/storageareas/{id}
+activate Controller
+Controller -> Service : DeleteAsync(id)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : storageArea
+Service -> Repo : Remove(storageArea)
+Repo -> DB : DELETE FROM StorageAreas
 Service -> UoW : CommitAsync()
-UoW --> Service : ok
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> PM : Remove from list
+deactivate Service
+deactivate Controller
 
-Service --> Controller : StorageAreaDto\n[Status = Inactive]
-Controller --> Operator : HTTP 200 OK
-
-== Storage Area Reactivation Lifecycle ==
-Operator -> Controller : PATCH /api/storageareas/{areaName}/activate
-Controller -> Service : ActivateAsync(areaName)
-
-Service -> StorageRepo : GetByNameAsync(areaName)
-StorageRepo --> Service : storageArea
-
-Service -> Aggregate : Activate()
-note right
-  Status changes to Active
-  Storage area available again for new dock assignments
-end note
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : StorageAreaDto\n[Status = Active]
-Controller --> Operator : HTTP 200 OK
-
-== Storage Area Search ==
-Operator -> Controller : GET /api/storageareas?search=term
-Controller -> Service : SearchAsync(term)
-
-Service -> StorageRepo : SearchByNameOrLocationAsync(term)
-StorageRepo --> Service : List<StorageArea>
-
+== Search Storage Areas ==
+PM -> Frontend : Type search term
+Frontend --> Controller : GET /api/storageareas?areaId=Container&location=North
+activate Controller
+Controller -> Service : SearchAsync(areaId, location)
+activate Service
+Service -> Repo : SearchByAreaIdAndLocationAsync(areaId, location)
+Repo -> DB : SELECT * WHERE AreaId LIKE ? AND Location LIKE ?
+DB --> Repo : List<StorageArea>
 Service --> Controller : List<StorageAreaDto>
-Controller --> Operator : HTTP 200 OK (filtered list)
+Controller --> Frontend : 200 OK + List
+Frontend --> PM : Display filtered results
+deactivate Service
+deactivate Controller
 
-note over Aggregate
-  **Storage Area State Transitions:**
-  - Active → Inactive (deactivate)
-  - Inactive → Active (reactivate)
 
-  **Invariants maintained:**
-  - Unique storage area name across system
-  - Valid location and capacity for storage
-  - Associated docks must exist
-end note
 @enduml

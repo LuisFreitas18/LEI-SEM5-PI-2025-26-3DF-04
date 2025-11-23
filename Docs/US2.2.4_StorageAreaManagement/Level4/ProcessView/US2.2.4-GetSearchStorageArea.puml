@@ -7,80 +7,87 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Authority Officer" as User
+participant "React SPA" as Frontend
 participant "StorageAreasController" as Controller
 participant "StorageAreaService" as Service
 participant "IStorageAreaRepository" as RepoPort
 participant "StorageAreaRepository" as Repo
 participant "SQL Server DB" as DB
 
-== Get All Storage Areas == 
-Client -> Controller : GET /api/storageareas
+== Get All Storage Areas ==
+User -> Frontend : Load storage areas page
+Frontend -> Controller : GET /api/storageareas
 Controller -> Controller : check query parameters (no filters)
 Controller -> Service : GetAllAsync()
 
 Service -> RepoPort : GetAllAsync()
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT * FROM StorageAreas
+Repo -> DB : SELECT * FROM StorageAreas\nINCLUDE Docks\nINCLUDE VesselTypes
 DB --> Repo : List<StorageArea>
 Repo --> RepoPort : List<StorageArea>
 RepoPort --> Service : List<StorageArea>
 
 loop for each storage area
-  Service -> Service : map to StorageAreaDto\n(id, name, location, maxCapacityTEU, currentOccupancyTEU, storageType)
+  Service -> Service : map to StorageAreaDto\n(id, areaId, location, maxCapacityTEU,\ncurrentOccupancyTEU, storageType,\ndocks, vesselTypes)
 end
 
 Service --> Controller : List<StorageAreaDto>
-Controller --> Client : HTTP 200 OK\n[{StorageAreaDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{StorageAreaDto}, ...]
+Frontend --> User : Display storage areas table
 
 ||| 
 
 == Get Storage Area by ID ==
-Client -> Controller : GET /api/storageareas/{id}
+User -> Frontend : Click storage area row
+Frontend -> Controller : GET /api/storageareas/{id}
 Controller -> Service : GetByIdAsync(new StorageAreaId(id))
 
 Service -> RepoPort : GetByIdAsync(storageAreaId)
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT * FROM StorageAreas\nWHERE Id = '{id}'
+Repo -> DB : SELECT * FROM StorageAreas\nWHERE Id = '{id}'\nINCLUDE Docks\nINCLUDE VesselTypes
 DB --> Repo : StorageArea or null
 Repo --> RepoPort : StorageArea or null
 RepoPort --> Service : StorageArea or null
 
 alt storage area not found
   Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found\n{error, message}
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
 else storage area found
   Service -> Service : map to StorageAreaDto
   Service --> Controller : StorageAreaDto
-  Controller --> Client : HTTP 200 OK\n{StorageAreaDto}
+  Controller --> Frontend : HTTP 200 OK\n{StorageAreaDto}
+  Frontend --> User : Show storage area details
 end
 
 ||| 
 
 == Search Storage Areas ==
-Client -> Controller : GET /api/storageareas\n?name=term&location=term&storageType=term
+User -> Frontend : Type in search box and click search
+Frontend -> Controller : GET /api/storageareas\n?areaId=term&location=term&storageType=term
 Controller -> Controller : extract query parameters
 note right
   Filters:
-  - name (optional)
+  - areaId (optional)
   - location (optional)
   - storageType (optional)
   Case-insensitive partial match
 end note
 
-Controller -> Service : SearchAsync(\nname: areaName,\nlocation: location,\nstorageType: storageType)
+Controller -> Service : SearchAsync(\nareaId: storageAreaId,\nlocation: location,\nstorageType: storageType)
 
 Service -> RepoPort : GetAllAsync()
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT * FROM StorageAreas
+Repo -> DB : SELECT * FROM StorageAreas\nINCLUDE Docks\nINCLUDE VesselTypes
 DB --> Repo : List<StorageArea> (all)
 Repo --> RepoPort : List<StorageArea>
 RepoPort --> Service : allStorageAreas
 
 Service -> Service : filtered = allStorageAreas
 
-alt name filter provided
-  Service -> Service : filtered = filtered.FindAll(\nsa => sa.AreaName != null &&\nsa.AreaName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+alt areaId filter provided
+  Service -> Service : filtered = filtered.FindAll(\nsa => sa.AreaId != null &&\nsa.AreaId.Contains(areaId,\nStringComparison.OrdinalIgnoreCase))
 end
 
 alt location filter provided
@@ -96,7 +103,8 @@ loop for each filtered storage area
 end
 
 Service --> Controller : List<StorageAreaDto> (filtered)
-Controller --> Client : HTTP 200 OK\n[{filtered StorageAreaDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{filtered StorageAreaDto}, ...]
+Frontend --> User : Display filtered results
 
 note right of Service
   **Search Implementation:**
@@ -115,8 +123,8 @@ note right of Controller
   GET /api/storageareas/{id}
     → GetByIdAsync(id)
   
-  GET /api/storageareas?name=X&location=Y&storageType=Z
-    → SearchAsync(name, location, storageType)
+  GET /api/storageareas?areaId=X&location=Y&storageType=Z
+    → SearchAsync(areaId, location, storageType)
 end note
 
 note right of DB
