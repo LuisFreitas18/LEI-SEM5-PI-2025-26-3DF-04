@@ -65,6 +65,7 @@ note right of "PortManagement.Controllers"
   - GET /api/ShippingAgentRepresentatives
   - GET /api/ShippingAgentRepresentatives/{id}
   - POST /api/ShippingAgentRepresentatives?organizationId={id}
+  - PUT /api/ShippingAgentRepresentatives/{id}
   - PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
   - PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
 end note

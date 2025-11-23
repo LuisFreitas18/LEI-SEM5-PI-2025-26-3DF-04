@@ -1,5 +1,5 @@
 @startuml DockComponents_Level3
-title Dock Management - Physical Docks (US 2.2.3)\nComponent View - Level 3 (Onion Architecture)
+title US 2.2.3 - Dock Management\nComponent View - Level 3 (Onion Architecture)
 
 skinparam defaultFontName Arial
 skinparam rectangle {
@@ -12,100 +12,76 @@ skinparam component {
   BorderColor #1b4b5a
   RoundCorner 8
 }
-skinparam package {
-  BorderColor #1b4b5a
-  BackgroundColor #e8f0ff
-  FontStyle bold
-}
 
 ' ===== External boundary =====
-interface "Port Authority Officer UI\n(portal / Postman / Swagger)" as EXT_UI
+interface "Port Authority Officer UI\n(React SPA / Postman)" as EXT_UI
 
-' ===== Main container =====
-package "component\ncontainer (C4)\nDock Management API - Dock Management" as DOCK_API {
+package "Dock Management API" as DOCK_API {
 
-  ' ---- Boundary contracts ----
-  interface "Controller API"  as API_CTRL
-  interface "DTO API"         as API_DTO
-  interface "Service API"     as API_SVC
-  interface "Repository API"  as API_REPO
-  interface "UnitOfWork API"  as API_UOW
-  interface "Persistence API" as API_PERSIST
-  interface "Domain Model API" as API_MODEL
-
-  ' ---- Domain ----
-  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
-    component "Dock aggregate (DDD)\n- DockName (unique)\n- DockLocation\n- DockLength\n- DockDepth\n- DockMaxDraft\n- StorageAreas (many-to-many)\n- VesselTypes (many-to-many)\n\ninvariants:\n- unique dock name validation\n- length and draft validation\n- assigned docks to resources" as DOMAIN_AGG
-    
-    component "Value Objects:\n- DockName\n- DockLocation\n- DockLength\n- DockDepth\n- DockMaxDraft" as DOMAIN_VO
-    
-    component "Related Aggregates:\n- StorageArea (assigned to docks)\n- VesselType (assigned to docks)" as DOMAIN_REL
+  package "Frameworks & Drivers" as drivers #dcfffb {
+    component "Routing\n(ASP.NET Controller)" as Routing
+    component "Persistence Adapter\n(EF Core)" as Persistence
+    database "SQL Server" as Database
   }
 
-  ' ---- Application ----
-  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
-    component "DockService\n- AddAsync (create dock with validations)\n- UpdateAsync (modify dock properties)\n- DeactivateAsync / ActivateAsync\n- SearchAsync (by name/location/status)\n- GetAllAsync, GetByNameAsync\n\nOrchestrates:\n- unique dock name validation\n- storage area existence validation\n- vessel type existence validation\n- draft/length validation" as APP_SERVICE
+  package "Interface Adapters" as adapters #e7ffe7 {
+    component "DocksController\n(Presentation)" as Ctrl
+    component "DockRepositoryImpl\n(implements IDockRepository)" as RepoImpl
+    component "DTO Mapper\n(DockDto <-> Domain)" as Mapper
   }
 
-  ' ---- Interface Adapters ----
-  package "Interface Adapters Layer" as adapters #e7ffe7 {
-    component "DocksController (REST)\n- GET /api/docks (with ?search=)\n- GET /api/docks/{name}\n- POST /api/docks\n- PUT /api/docks/{name}\n- PATCH /api/docks/{name}/deactivate\n- PATCH /api/docks/{name}/activate" as CTRL
-    
-    component "DTOs:\n- CreatingDockDto (input)\n- DockDto (output)\n\nContains:\n- name, location\n- length, depth, draft\n- storage areas\n- vessel types\n- status" as DTO
-    
-    component "IDockRepository (port)\nMethods:\n- GetByNameAsync\n- ExistsWithNameAsync\n- SearchByNameOrLocationAsync\n- GetActiveDocksAsync\n- GetDocksByStatusAsync" as REPO_PORT
+  package "Application Layer" as app #ffdfe0 {
+    component "DockService\n- Create/Update\n- List/Search\n- Set Status" as Service
+    component "IDockRepository\n(port)" as RepoPort
+    component "IStorageAreaRepository\n(port)" as StorageRepoPort
+    component "IVesselTypeRepository\n(port)" as VesselRepoPort
+    component "IUnitOfWork\n(port)" as UoWPort
   }
 
-  ' ---- Frameworks & Drivers ----
-  package "Frameworks & Drivers Layer" as drivers #dcfffb {
-    component "EF Core Repository\nDockRepository.cs\n\nImplements:\n- BaseRepository<Dock, DockName>\n- IDockRepository\n- LINQ queries for search/filter" as EF_REPO
-    
-    component "PortManagementDbContext\n(SQL Server)\n\nTables:\n- Docks (main table)\n- DockStorageAreas (junction)\n- DockVesselTypes (junction)\n- StorageAreas (foreign)\n- VesselTypes (foreign)" as DB_CONTEXT
-    
-    component "UnitOfWork implementation\n- CommitAsync()\n- transaction management" as UOW_IMPL
+  package "Domain Layer" as domain #fde9d9 {
+    component "Dock\n(Aggregate Root)" as Dock
+    component "DockId / DockCode\n(Value Objects)" as DockIds
+    component "DockDimensions\n(Value Object)" as Dimensions
+    component "DockStatus\n(Value Object)" as Status
+    component "StorageAreaId\n(Value Object)" as StorageAreaId
+    component "VesselTypeId\n(Value Object)" as VesselTypeId
   }
 }
 
-' ---- Internal wiring ----
-CTRL -- API_CTRL
-CTRL -- API_DTO
-API_CTRL -- APP_SERVICE
-API_DTO -- DTO
+EXT_UI --> Ctrl
+Routing --> Ctrl
+Ctrl --> Service : invokes
+Service --> RepoPort : uses
+Service --> StorageRepoPort : uses
+Service --> VesselRepoPort : uses
+Service --> UoWPort : uses
+Service --> Dock : creates/updates
+RepoImpl .up.|> RepoPort : implements
+RepoImpl --> Persistence : delegates
+Persistence --> Database
+Mapper --> Dock : maps
 
-APP_SERVICE -- API_SVC
-APP_SERVICE -- API_REPO
-APP_SERVICE -- API_UOW
-APP_SERVICE -- API_MODEL
+Dock *--> DockIds
+Dock *--> Dimensions
+Dock *--> Status
+Dock --> StorageAreaId : associates
+Dock --> VesselTypeId : associates
 
-REPO_PORT -- API_REPO
-EF_REPO -- API_PERSIST
-EF_REPO -- DB_CONTEXT
-API_PERSIST -- REPO_PORT
-UOW_IMPL -- API_UOW
-
-API_MODEL -- DOMAIN_AGG
-API_MODEL -- DOMAIN_VO
-DOMAIN_AGG ..> DOMAIN_REL : references
-DOMAIN_AGG ..> DTO : maps to DTOs
-
-' ===== Boundary wiring =====
-EXT_UI -- CTRL
-
-note right of DOMAIN_AGG
-  **Key Business Rules:**
-  - Docks must have unique name
-  - Dock name normalized (case insensitive)
-  - Deactivation preserves data (audit trail)
-  - Length and draft validation by dock type
-  - Only Active docks available for planning
-  - Storage areas and vessel types assigned to docks
+note right of Service
+  Application rules
+  - Unique dock code
+  - Validate dimensions/draft
+  - Validate storage areas & vessel types
+  - Status changes (active/inactive)
+  - Transaction boundary via UnitOfWork
 end note
 
-note right of APP_SERVICE
-  **Application Concerns:**
-  - Validates storage areas and vessel types before assignment
-  - Ensures dock name uniqueness across system
-  - Coordinates multiple repository operations
-  - Transaction boundary management
+note right of Dock
+  Domain invariants
+  - One dock per unique code
+  - Positive dimensions and draft
+  - Allowed vessel types list
+  - Storage areas assignments
 end note
+
 @enduml

@@ -1,5 +1,5 @@
-﻿@startuml US226_Components_Level3
-title N3-VL — Shipping Agent Representative Management (US 2.2.6) — Vista Lógica
+@startuml US226_Components_Level3
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Level 3 (Components)
 
 skinparam defaultFontName Arial
 skinparam rectangle {
@@ -13,11 +13,11 @@ skinparam component {
   RoundCorner 8
 }
 
-' ===== External API / Driver Layer =====
+' ===== Frameworks & Drivers Layer =====
 package "Frameworks & Drivers Layer" as FD #e6f4f1 {
   component "Routing\n(ASP.NET Controller Mapping)" as Routing
   component "Persistence Adapter\n(Entity Framework / ORM)" as Persistence
-  database "Database\n(SQL Server)" as Database
+  database "SQL Server" as Database
 }
 
 ' ===== Interface Adapters Layer =====
@@ -30,7 +30,7 @@ package "Interface Adapters Layer" as IA #e7ffe7 {
 
 ' ===== Application Layer =====
 package "Application Business Rules\n(Application Layer)" as APP #ffdfe0 {
-  component "ShippingAgentRepresentativeService\n• RegisterRepresentativeAsync()\n• UpdateRepresentativeAsync()\n• DeactivateAsync()/ReactivateAsync()\n• GetAllAsync() / GetByIdAsync()\n(validates rules)" as Service
+  component "ShippingAgentRepresentativeService\n- RegisterRepresentativeAsync()\n- UpdateRepresentativeAsync()\n- DeactivateAsync()/ReactivateAsync()\n- GetAllAsync()/GetByIdAsync()" as Service
   component "ShippingAgentOrganizationService\n(add via org & routing)" as OrgService
   component "IShippingAgentRepresentativeRepository\n(interface/port)" as RepRepoPort
   component "IShippingAgentOrganizationRepository\n(interface/port)" as OrgRepoPort
@@ -46,7 +46,7 @@ package "Enterprise Business Rules\n(Domain Layer)" as DOMAIN #fde9d9 {
   component "ShippingAgentOrganizationId\n(Value Object)" as OrgId
 }
 
-' ===== Dependencies (inward only) =====
+' ===== Dependencies (inward) =====
 Routing --> Ctrl
 Ctrl --> Service : invokes
 Ctrl --> OrgService : uses for org-routed creation
@@ -56,8 +56,8 @@ Service --> UoWPort : uses
 Service --> Rep : creates/updates
 RepRepoImpl .up.|> RepRepoPort : implements
 OrgRepoImpl .up.|> OrgRepoPort : implements
-RepRepoImpl --> Persistence : delegates to
-OrgRepoImpl --> Persistence : delegates to
+RepRepoImpl --> Persistence : delegates
+OrgRepoImpl --> Persistence : delegates
 Persistence --> Database
 Mapper --> Rep : maps
 
@@ -67,21 +67,19 @@ Rep *--> CredRef : has
 Rep --> OrgId : belongs to exactly one org
 
 note right of Service
-  **Application Service**
-  - Enforces business rules:
-    • One-organization-per-representative
-    • Unique Email/Phone
-    • Active flag transitions (Deactivate/Reactivate)
+  Application Service
+  - One-organization-per-representative
+  - Unique Email/Phone
+  - Active flag transitions
   - Coordinates Unit of Work
 end note
 
 note right of Rep
-  **Domain Aggregate**
+  Domain Aggregate
   - new ShippingAgentRepresentative(name, credential)
   - AssignToOrganization(orgId)
   - UpdateDetails(...)
   - Deactivate()/Reactivate()
-  - Invariants protected
 end note
 
 @enduml

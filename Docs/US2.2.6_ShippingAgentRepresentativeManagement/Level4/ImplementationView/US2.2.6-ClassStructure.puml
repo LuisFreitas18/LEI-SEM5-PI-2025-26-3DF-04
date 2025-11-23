@@ -1,5 +1,5 @@
-﻿@startuml ClassStructure_Level4
-title US 2.2.6 - Shipping Agent Representative Management\nImplementation View - Level 4 (Class Structure with Ports & Adapters)
+@startuml ClassStructure_Level4
+title US 2.2.6 - Shipping Agent Representative Management\nImplementation View - Level 4 (Class Structure)
 
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
@@ -17,6 +17,7 @@ package "Controllers (Presentation)" as PRESENTATION {
     + GetAll() : Task<ActionResult<IEnumerable<ShippingAgentRepresentativeDto>>>
     + GetById(id) : Task<ActionResult<ShippingAgentRepresentativeDto>>
     + Register(organizationId, repDto) : Task<IActionResult>
+    + Update(id, dto) : Task<IActionResult>
     + Deactivate(id) : Task<IActionResult>
     + Reactivate(id) : Task<IActionResult>
   }
@@ -24,19 +25,17 @@ package "Controllers (Presentation)" as PRESENTATION {
 
 ' ========== APPLICATION LAYER ==========
 package "Domain.ShippingAgents.Representatives (Application)" as APPLICATION {
-  
   package "Services" {
     class ShippingAgentRepresentativeService {
       - _repo : IShippingAgentRepresentativeRepository
       - _unitOfWork : IUnitOfWork
       + <<constructor>> ShippingAgentRepresentativeService(repo, unitOfWork)
-      + GetAllAsync() : Task<List<ShippingAgentRepresentativeDto>>
-      + GetByIdAsync(id) : Task<ShippingAgentRepresentativeDto>
-      + RegisterRepresentativeAsync(name, citizenId, nationality, email, phone) : Task<ShippingAgentRepresentativeDto>
+      + GetAllAsync() : Task<IEnumerable<ShippingAgentRepresentative>>
+      + GetByIdAsync(id) : Task<ShippingAgentRepresentative>
+      + RegisterRepresentativeAsync(name, citizenId, nationality, email, phone) : Task<ShippingAgentRepresentative>
       + UpdateRepresentativeAsync(id, name, citizenId, nationality, email, phone) : Task
       + DeactivateAsync(id) : Task
       + ReactivateAsync(id) : Task
-      - ToDto(rep) : ShippingAgentRepresentativeDto
     }
     class ShippingAgentOrganizationService {
       - _orgRepo : IShippingAgentOrganizationRepository
@@ -44,9 +43,11 @@ package "Domain.ShippingAgents.Representatives (Application)" as APPLICATION {
       - _unitOfWork : IUnitOfWork
       + AddRepresentativeAsync(orgId, repDto) : Task
       + GetByIdAsync(id) : Task<ShippingAgentOrganizationDto>
+      + GetAllAsync() : Task<IEnumerable<ShippingAgentOrganizationDto>>
+      + SearchAsync(legalName, alternativeName, taxNumber) : Task<IEnumerable<ShippingAgentOrganizationDto>>
     }
   }
-  
+
   package "DTOs" {
     class CreatingShippingAgentRepresentativeDto {
       + Name : string
@@ -56,7 +57,7 @@ package "Domain.ShippingAgents.Representatives (Application)" as APPLICATION {
       + PhoneNumber : string
     }
     class ShippingAgentRepresentativeDto {
-      + Id : Guid
+      + Id : string
       + Name : string
       + CitizenId : string
       + Nationality : string
@@ -73,20 +74,25 @@ package "Domain.ShippingAgents.Representatives (Application)" as APPLICATION {
       + Representatives : List<ShippingAgentRepresentativeDto>
     }
   }
-  
+
   package "Ports (Interfaces)" {
     interface "<<port>>\nIShippingAgentRepresentativeRepository" as IShippingAgentRepresentativeRepository {
+      + AddAsync(rep) : Task
       + GetAllAsync() : Task<List<ShippingAgentRepresentative>>
       + GetByIdAsync(id) : Task<ShippingAgentRepresentative>
       + ExistsWithEmailAsync(email) : Task<bool>
       + ExistsWithPhoneNumberAsync(phone) : Task<bool>
-      + AddAsync(rep) : Task
+      + ExistsWithCitizenIdAsync(citizenId) : Task<bool>
       + UpdateAsync(rep) : Task
+      + DeleteAsync(id) : Task
     }
     interface "<<port>>\nIShippingAgentOrganizationRepository" as IShippingAgentOrganizationRepository {
+      + AddAsync(org) : Task
       + GetByIdAsync(id) : Task<ShippingAgentOrganization>
-      + ExistsWithTaxNumberAsync(tax) : Task<bool>
       + GetByIdWithRepresentativesAsync(id) : Task<ShippingAgentOrganization>
+      + GetAllWithRepresentativesAsync() : Task<IEnumerable<ShippingAgentOrganization>>
+      + ExistsWithTaxNumberAsync(tax) : Task<bool>
+      + SearchAsync(legalName, alternativeName, taxNumber) : Task<IEnumerable<ShippingAgentOrganization>>
     }
     interface "<<port>>\nIUnitOfWork" as IUnitOfWork {
       + CommitAsync() : Task<int>
@@ -96,16 +102,16 @@ package "Domain.ShippingAgents.Representatives (Application)" as APPLICATION {
 
 ' ========== DOMAIN LAYER ==========
 package "Domain.ShippingAgents (Core)" as DOMAIN {
-  
   package "Aggregates" {
     class ShippingAgentRepresentative <<aggregate root>> {
       - Id : ShippingAgentRepresentativeId
       - Name : RepresentativeName
       - Credential : CredentialReference
+      - OrganizationId : ShippingAgentOrganizationId
       - Active : bool
       + <<constructor>> ShippingAgentRepresentative(name, credential)
-      + UpdateDetails(name, citizenId, nationality, email, phone) : void
       + AssignToOrganization(orgId) : void
+      + UpdateDetails(name, citizenId, nationality, email, phone) : void
       + Deactivate() : void
       + Reactivate() : void
     }
@@ -116,9 +122,10 @@ package "Domain.ShippingAgents (Core)" as DOMAIN {
       - Address : string
       - TaxNumber : string
       - Representatives : List<ShippingAgentRepresentative>
+      + AddRepresentative(rep) : void
     }
   }
-  
+
   package "Value Objects" {
     class ShippingAgentRepresentativeId <<value object>> {
       - Value : Guid
@@ -149,18 +156,23 @@ package "Infrastructure.ShippingAgents (Adapters)" as INFRASTRUCTURE {
   class "ShippingAgentRepresentativeRepository\n<<adapter>>" as ShippingAgentRepresentativeRepository {
     - _context : PortManagementDbContext
     + <<constructor>> ShippingAgentRepresentativeRepository(context)
+    + AddAsync(rep) : Task
     + GetAllAsync() : Task<List<ShippingAgentRepresentative>>
     + GetByIdAsync(id) : Task<ShippingAgentRepresentative>
     + ExistsWithEmailAsync(email) : Task<bool>
     + ExistsWithPhoneNumberAsync(phone) : Task<bool>
-    + AddAsync(rep) : Task
+    + ExistsWithCitizenIdAsync(citizenId) : Task<bool>
     + UpdateAsync(rep) : Task
+    + DeleteAsync(id) : Task
   }
   class "ShippingAgentOrganizationRepository\n<<adapter>>" as ShippingAgentOrganizationRepository {
     - _context : PortManagementDbContext
+    + AddAsync(org) : Task
     + GetByIdAsync(id) : Task<ShippingAgentOrganization>
-    + ExistsWithTaxNumberAsync(tax) : Task<bool>
     + GetByIdWithRepresentativesAsync(id) : Task<ShippingAgentOrganization>
+    + GetAllWithRepresentativesAsync() : Task<IEnumerable<ShippingAgentOrganization>>
+    + ExistsWithTaxNumberAsync(tax) : Task<bool>
+    + SearchAsync(legalName, alternativeName, taxNumber) : Task<IEnumerable<ShippingAgentOrganization>>
   }
   class "UnitOfWork\n<<adapter>>" as UnitOfWork {
     - _context : PortManagementDbContext
@@ -183,67 +195,57 @@ package "Domain.Shared (Base)" as BASE {
     + Equals(other) : bool
     + GetHashCode() : int
   }
-  
+
   abstract class EntityId {
     + Value : object
     + <<constructor>> EntityId(value)
     + abstract AsString() : string
   }
-  
+
   interface IAggregateRoot
   interface IValueObject
-  
+
   class BusinessRuleValidationException {
     + Message : string
   }
 }
 
 ' ========== DEPENDENCIES ==========
-' Presentation -> Application
 ShippingAgentRepresentativesController ..> ShippingAgentRepresentativeService : uses
 ShippingAgentRepresentativesController ..> ShippingAgentOrganizationService : uses
 ShippingAgentRepresentativesController ..> ShippingAgentRepresentativeDto : uses
 ShippingAgentRepresentativesController ..> CreatingShippingAgentRepresentativeDto : uses
 
-' Application -> Ports
 ShippingAgentRepresentativeService ..> IShippingAgentRepresentativeRepository : depends on (port)
 ShippingAgentRepresentativeService ..> IUnitOfWork : depends on (port)
 ShippingAgentOrganizationService ..> IShippingAgentOrganizationRepository : depends on (port)
 ShippingAgentOrganizationService ..> IShippingAgentRepresentativeRepository : depends on (port)
 ShippingAgentOrganizationService ..> IUnitOfWork : depends on (port)
 
-' Application -> Domain
 ShippingAgentRepresentativeService ..> ShippingAgentRepresentative : creates/updates
-ShippingAgentRepresentativeService ..> ShippingAgentRepresentativeDto : creates
 ShippingAgentRepresentativeService ..> BusinessRuleValidationException : throws
 
-' Infrastructure -> Ports (implements)
-ShippingAgentRepresentativeRepository .up.|> IShippingAgentRepresentativeRepository : <<implements>>
-ShippingAgentOrganizationRepository .up.|> IShippingAgentOrganizationRepository : <<implements>>
-UnitOfWork .up.|> IUnitOfWork : <<implements>>
+ShippingAgentRepresentativeRepository .up.|> IShippingAgentRepresentativeRepository : implements
+ShippingAgentOrganizationRepository .up.|> IShippingAgentOrganizationRepository : implements
+UnitOfWork .up.|> IUnitOfWork : implements
 
-' Infrastructure -> Domain
-ShippingAgentRepresentativeRepository ..> ShippingAgentRepresentative : persists/queries
 ShippingAgentRepresentativeRepository ..> PortManagementDbContext : uses
 ShippingAgentOrganizationRepository ..> PortManagementDbContext : uses
-
-' Infrastructure -> Infrastructure
-UnitOfWork ..> PortManagementDbContext : uses
 PortManagementDbContext --> ShippingAgentRepresentative : DbSet
 PortManagementDbContext --> ShippingAgentOrganization : DbSet
+UnitOfWork ..> PortManagementDbContext : uses
 
-' Domain composition
 ShippingAgentRepresentative --|> Entity : extends
 ShippingAgentRepresentative ..|> IAggregateRoot : implements
 ShippingAgentRepresentative *--> ShippingAgentRepresentativeId : id
 ShippingAgentRepresentative *--> RepresentativeName : has
 ShippingAgentRepresentative *--> CredentialReference : has
+ShippingAgentRepresentative --> ShippingAgentOrganizationId : belongs to
 
 ShippingAgentOrganization --|> Entity : extends
 ShippingAgentOrganization *--> ShippingAgentOrganizationId : id
 ShippingAgentOrganization *--> "*" ShippingAgentRepresentative : reps
 
-' Value Objects
 ShippingAgentRepresentativeId --|> EntityId : extends
 ShippingAgentRepresentativeId ..|> IValueObject : implements
 ShippingAgentOrganizationId --|> EntityId : extends
@@ -252,20 +254,18 @@ RepresentativeName ..|> IValueObject : implements
 CredentialReference ..|> IValueObject : implements
 
 note right of ShippingAgentRepresentativeService
-  **Application Service (US 2.2.6)**
-  Management & Lifecycle:
-  - Register via organization (orgId)
-  - Update details (identity & contact)
-  - Deactivate/Reactivate toggles Active flag
-  - GetAll/GetById
+  Application Service (US 2.2.6)
+  - Register (via OrgService), Update
+  - Deactivate/Reactivate (Active flag)
+  - GetAll/GetById for listing and details
 end note
 
 note right of ShippingAgentRepresentative
-  **Domain Aggregate Root**
+  Aggregate Root
   - AssignToOrganization(orgId)
   - UpdateDetails(...)
   - Deactivate()/Reactivate()
-  - Invariants: Active defaults to true
+  - Invariants: Active defaults true, one org only
 end note
 
 @enduml

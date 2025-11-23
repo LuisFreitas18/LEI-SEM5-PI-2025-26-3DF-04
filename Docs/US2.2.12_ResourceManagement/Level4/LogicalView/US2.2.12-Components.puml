@@ -4,74 +4,79 @@ title US 2.2.12 - Resource Management\nLogical View - Components - Level 4
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
 package "Domain Layer - Resource Management" {
-  
   component "Resource\n<<Aggregate>>" as Resource
-  
-  component "Value Objects\n(ResourceCode, ResourceDescription,\nResourceType, ResourceCapacity,\nSetupTime)" as VOs
-  
+  component "Value Objects\n(ResourceCode, ResourceDescription,\nResourceType, ResourceCapacity,\nResourceStatus, SetupTime)" as VOs
   component "ResourceService\n<<Application Service>>" as Service
-  
-  component "IResourceRepository\n<<Interface>>" as IRepo
+  component "IResourceRepository\n<<Interface>>" as IResRepo
+  component "IQualificationRepository\n<<Interface>>" as IQualRepo
+  component "IDockRepository\n<<Interface>>" as IDockRepo
+  component "IUnitOfWork\n<<Interface>>" as IUoW
 }
 
 package "Infrastructure Layer" {
-  component "ResourceRepository\n<<Concrete Repository>>" as Repo
-  
+  component "ResourceRepository\n<<Concrete Repository>>" as ResRepo
+  component "QualificationRepository\n<<Concrete Repository>>" as QualRepo
+  component "DockRepository\n<<Concrete Repository>>" as DockRepo
   component "PortManagementDbContext\n<<Database Context>>" as DB
+  component "UnitOfWork\n<<Adapter>>" as UoW
 }
 
 package "Presentation Layer" {
   component "ResourcesController\n<<REST API>>" as Controller
 }
 
-' Relationships
 Controller -down-> Service : uses
 Service -down-> Resource : creates/updates
-Service -down-> IRepo : depends on
+Service -down-> IResRepo : depends on
+Service -down-> IQualRepo : depends on
+Service -down-> IDockRepo : depends on
+Service -down-> IUoW : depends on
 Service --> VOs : creates
 Resource *-right- VOs : composed of
 
-Repo .up.|> IRepo : implements
-Repo -down-> DB : uses
-Repo -up-> Resource : queries/persists
+ResRepo .up.|> IResRepo : implements
+QualRepo .up.|> IQualRepo : implements
+DockRepo .up.|> IDockRepo : implements
+UoW .up.|> IUoW : implements
+ResRepo -down-> DB : uses
+QualRepo -down-> DB : uses
+DockRepo -down-> DB : uses
+ResRepo -up-> Resource : queries/persists
 
 note bottom of Resource
-  **Domain Core**
-  - Business logic & rules
-  - Identity: ResourceCode
-  - Methods: UpdateDescription(),
-    UpdateCapacity(), Activate(),
-    Deactivate(), AssignToDock()
+  Domain Core
+  - Code uniqueness/format
+  - Capacity/setup validation
+  - Status transitions (Active/Inactive/Maintenance)
+  - Associations to docks/qualifications
 end note
 
 note bottom of Service
-  **Application Layer**
+  Application Layer
   - Orchestrates use cases
   - Transaction management
   - DTO mapping
-  - Methods: GetAllAsync(),
-    AddAsync(), UpdateAsync(),
-    DeactivateAsync(),
-    SearchWithFiltersAsync()
+  - Methods: GetAll/Search,
+    Add, Update, Deactivate/Reactivate
 end note
 
-note bottom of Repo
-  **Infrastructure**
+note bottom of ResRepo
+  Infrastructure
   - Data persistence
   - EF Core queries
-  - Implements domain interface
+  - Implements domain interfaces
 end note
 
 note top of Controller
-  **Presentation**
+  Presentation
   - REST API endpoints
-  - HTTP: GET, POST, PUT, PATCH
-  - Filters: search, kind, status
+  - HTTP: GET, GET by code,
+    POST, PUT, PATCH deactivate/reactivate
 end note
 
 @enduml

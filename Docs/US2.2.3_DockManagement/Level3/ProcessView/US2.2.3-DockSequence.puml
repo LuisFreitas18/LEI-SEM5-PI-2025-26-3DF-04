@@ -18,117 +18,113 @@ participant "IVesselTypeRepository" as VesselRepo
 participant "Dock\n<<Aggregate>>" as Aggregate
 participant "IUnitOfWork" as UoW
 
-== Dock Creation Lifecycle ==
-Operator -> Controller : POST /api/docks\n{dockName, location, length, depth, maxDraft, storageAreas[], vesselTypes[]}
+== Dock Creation ==
+Operator -> Controller : POST /api/docks\n{code, name, location, length, depth, maxDraft, storageAreas[], vesselTypes[]}
 Controller -> Service : AddAsync(dto)
 
-Service -> DockRepo : ExistsWithNameAsync(dockName)
-DockRepo --> Service : false
+Service -> DockRepo : ExistsWithCodeAsync(code)
+DockRepo --> Service : exists?
+alt duplicate code
+  Service --> Controller : BusinessRuleValidationException
+  Controller --> Operator : HTTP 400 Bad Request
+else
+  Service -> StorageRepo : Validate storage areas
+  StorageRepo --> Service : ok/invalid
+  alt invalid storage areas
+    Service --> Controller : BusinessRuleValidationException
+    Controller --> Operator : HTTP 400 Bad Request
+  else
+    Service -> VesselRepo : Validate vessel types
+    VesselRepo --> Service : ok/invalid
+    alt invalid vessel types
+      Service --> Controller : BusinessRuleValidationException
+      Controller --> Operator : HTTP 400 Bad Request
+    else
+      Service -> Aggregate : new Dock(...)
+      Aggregate --> Service : dock [Status=Active]
+      Service -> Aggregate : AssignStorageArea(...)*
+      Service -> Aggregate : AssignVesselType(...)*
+      Service -> DockRepo : AddAsync(dock)
+      Service -> UoW : CommitAsync()
+      UoW --> Service : committed
+      Service --> Controller : DockDto
+      Controller --> Operator : HTTP 201 Created
+    end
+  end
+end
 
-Service -> StorageRepo : validate storage areas exist
-StorageRepo --> Service : valid storage areas
+== Dock Update ==
+Operator -> Controller : PUT /api/docks/{id}\n{updated properties}
+Controller -> Service : UpdateAsync(id, dto)
+Service -> DockRepo : GetByIdAsync(id)
+DockRepo --> Service : dock?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Operator : HTTP 404 Not Found
+else
+  Service -> StorageRepo : Validate storage areas
+  StorageRepo --> Service : ok/invalid
+  Service -> VesselRepo : Validate vessel types
+  VesselRepo --> Service : ok/invalid
+  alt invalid references
+    Service --> Controller : BusinessRuleValidationException
+    Controller --> Operator : HTTP 400 Bad Request
+  else
+    Service -> Aggregate : UpdateDetails(...)
+    Aggregate --> Service : updated
+    Service -> UoW : CommitAsync()
+    UoW --> Service : committed
+    Service --> Controller : DockDto
+    Controller --> Operator : HTTP 200 OK
+  end
+end
 
-Service -> VesselRepo : validate vessel types exist
-VesselRepo --> Service : valid vessel types
+== Set Dock Status ==
+Operator -> Controller : PATCH /api/docks/{id}/deactivate | /activate
+Controller -> Service : SetStatusAsync(id, status)
+Service -> DockRepo : GetByIdAsync(id)
+DockRepo --> Service : dock?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Operator : HTTP 404 Not Found
+else
+  Service -> Aggregate : SetStatus(status)
+  Aggregate --> Service : status changed
+  Service -> UoW : CommitAsync()
+  UoW --> Service : committed
+  Service --> Controller : NoContent()
+  Controller --> Operator : HTTP 204 No Content
+end
 
-Service -> Aggregate : new Dock(\ndockName, location, length, depth, maxDraft)
-Aggregate --> Service : dock\n[Status = Active]
+== Delete Dock ==
+Operator -> Controller : DELETE /api/docks/{id}
+Controller -> Service : DeleteAsync(id)
+Service -> DockRepo : GetByIdAsync(id)
+DockRepo --> Service : dock?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Operator : HTTP 404 Not Found
+else
+  Service -> DockRepo : DeleteAsync(id)
+  Service -> UoW : CommitAsync()
+  UoW --> Service : committed
+  Service --> Controller : NoContent()
+  Controller --> Operator : HTTP 204 No Content
+end
 
-Service -> Aggregate : AssignStorageArea(storageArea) [for each]
-Service -> Aggregate : AssignVesselType(vesselType) [for each]
-
-Service -> DockRepo : AddAsync(dock)
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : DockDto
-Controller --> Operator : HTTP 201 Created
-
-== Dock Update Lifecycle ==
-Operator -> Controller : PUT /api/docks/{dockName}\n{updated properties}
-Controller -> Service : UpdateAsync(dockName, dto)
-
-Service -> DockRepo : GetByNameAsync(dockName)
-DockRepo --> Service : dock
-
-Service -> StorageRepo : validate new storage areas
-StorageRepo --> Service : valid storage areas
-
-Service -> VesselRepo : validate new vessel types
-VesselRepo --> Service : valid vessel types
-
-Service -> Aggregate : UpdateLocation(newLocation)
-Service -> Aggregate : UpdateLength(newLength)
-Service -> Aggregate : UpdateDepth(newDepth)
-Service -> Aggregate : UpdateMaxDraft(newMaxDraft)
-Service -> Aggregate : UnassignStorageAreas()
-Service -> Aggregate : AssignStorageArea(storageArea) [for each new]
-Service -> Aggregate : UnassignVesselTypes()
-Service -> Aggregate : AssignVesselType(vesselType) [for each new]
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : DockDto
-Controller --> Operator : HTTP 200 OK
-
-== Dock Deactivation Lifecycle ==
-Operator -> Controller : PATCH /api/docks/{dockName}/deactivate
-Controller -> Service : DeactivateAsync(dockName)
-
-Service -> DockRepo : GetByNameAsync(dockName)
-DockRepo --> Service : dock\n[Status = Active]
-
-Service -> Aggregate : Deactivate()
-note right
-  Status changes to Inactive
-  All data preserved (audit trail)
-  Dock not available for new vessel assignments
-end note
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : DockDto\n[Status = Inactive]
-Controller --> Operator : HTTP 200 OK
-
-== Dock Reactivation Lifecycle ==
-Operator -> Controller : PATCH /api/docks/{dockName}/activate
-Controller -> Service : ActivateAsync(dockName)
-
-Service -> DockRepo : GetByNameAsync(dockName)
-DockRepo --> Service : dock\n[Status = Inactive]
-
-Service -> Aggregate : Activate()
-note right
-  Status changes to Active
-  Dock available again for new vessel assignments
-end note
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : DockDto\n[Status = Active]
-Controller --> Operator : HTTP 200 OK
-
-== Dock Search ==
-Operator -> Controller : GET /api/docks?search=term
-Controller -> Service : SearchAsync(term)
-
-Service -> DockRepo : SearchByNameOrLocationAsync(term)
-DockRepo --> Service : List<Dock>
-
+== Search/List ==
+Operator -> Controller : GET /api/docks?code=&name=&status=
+Controller -> Service : SearchAsync(filters)
+Service -> DockRepo : SearchAsync(filters)
+DockRepo --> Service : docks
 Service --> Controller : List<DockDto>
 Controller --> Operator : HTTP 200 OK (filtered list)
 
 note over Aggregate
-  **Dock State Transitions:**
-  - Active → Inactive (deactivate)
-  - Inactive → Active (reactivate)
-
-  **Invariants maintained:**
-  - Unique dock name across system
-  - Dock has valid location and dimensions
-  - Associated storage areas and vessel types must exist
+  Dock invariants:
+  - Unique code
+  - Valid dimensions and max draft
+  - Only existing storage areas/vessel types allowed
+  - Status transitions: Active <-> Inactive
 end note
 @enduml

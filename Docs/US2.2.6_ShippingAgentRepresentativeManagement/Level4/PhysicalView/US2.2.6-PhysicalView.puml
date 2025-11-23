@@ -1,4 +1,4 @@
-﻿@startuml PhysicalView_Level4
+@startuml PhysicalView_Level4
 title US 2.2.6 - Shipping Agent Representative Management\nPhysical View - Level 4 (Deployment Details)
 
 skinparam defaultFontName Arial
@@ -17,9 +17,10 @@ node "Application Server" as APP_SERVER #8bd0ff {
   rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
     component "ShippingAgentRepresentativesController" as CTRL
     component "ShippingAgentRepresentativeService" as SVC
+    component "ShippingAgentOrganizationService" as ORG_SVC
     component "Representative Aggregate" as AGG
   }
-  
+
   rectangle "Infrastructure Components" as INFRA #d6efff {
     component "ShippingAgentRepresentativeRepository" as REPO
     component "ShippingAgentOrganizationRepository" as ORG_REPO
@@ -32,17 +33,18 @@ node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
   database "PortManagementDB" as DB #d6efff {
     frame "Shipping Agents Schema" as SCHEMA {
       collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- OrganizationId (uniqueidentifier, FK)\n- Name (nvarchar)\n- CitizenId (nvarchar)\n- Nationality (nvarchar)\n- Email (nvarchar, unique)\n- PhoneNumber (nvarchar, unique)\n- Active (bit)" as TBL_REPS
-      
+
       collections "**ShippingAgentOrganizations**\n- Id (uniqueidentifier, PK)\n- LegalName (nvarchar)\n- AlternativeName (nvarchar)\n- Address (nvarchar)\n- TaxNumber (nvarchar, unique)" as TBL_ORGS
     }
   }
 }
 
-CLIENT_APP -down-> CTRL : HTTPS\n(GET, GET{id}, POST, PATCH)
+CLIENT_APP -down-> CTRL : HTTPS\n(GET, GET{id}, POST, PUT, PATCH)
 CTRL -down-> SVC
+CTRL -down-> ORG_SVC
 SVC -down-> AGG
 SVC -down-> REPO
-SVC -down-> ORG_REPO
+ORG_SVC -down-> ORG_REPO
 REPO -down-> CTX
 ORG_REPO -down-> CTX
 CTX -down-> UOW
@@ -52,30 +54,29 @@ CTX -down-> TBL_ORGS
 TBL_REPS --> TBL_ORGS : FK_Representatives_Organizations
 
 note right of RUNTIME
-  **Application Runtime**
+  Application Runtime
   - REST API endpoints:
-    • GET /api/ShippingAgentRepresentatives
-    • GET /api/ShippingAgentRepresentatives/{id}
-    • POST /api/ShippingAgentRepresentatives?organizationId={id}
-    • PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
-    • PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
-  - JSON serialization
-  - Error handling
+    - GET /api/ShippingAgentRepresentatives
+    - GET /api/ShippingAgentRepresentatives/{id}
+    - POST /api/ShippingAgentRepresentatives?organizationId={id}
+    - PUT /api/ShippingAgentRepresentatives/{id}
+    - PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+    - PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
 end note
 
 note right of INFRA
-  **Data Access Layer**
+  Data Access Layer
   - EF Core ORM
-  - Transaction management
+  - Transaction management (UnitOfWork)
   - Email/Phone uniqueness checks
   - Org existence validation
 end note
 
 note right of SCHEMA
-  **Database Schema (US 2.2.6)**
+  Database Schema (US 2.2.6)
   Representatives table:
   - One-and-only-one Organization (FK OrganizationId)
-  - Unique constraints on Email and PhoneNumber
+  - Unique Email and PhoneNumber
   - Active flag for lifecycle
 end note
 

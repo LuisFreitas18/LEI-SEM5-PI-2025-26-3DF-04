@@ -1,42 +1,48 @@
-﻿@startuml Context_Level1
-title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Context - Level 1
+@startuml Context_Level1
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Components - Level 1
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
   FontSize 14
 }
 
 actor "Port Authority Officer" as Officer
 
 package "Port Management System" {
-  component "Shipping Agent Representative\nManagement" as RepMgmt
+  component "React SPA\n(Frontend)" as SPA
+  component "Representative Management\n(Backend API)" as API
+  database "Database" as DB
 }
 
-database "Database" as DB
+Officer -down-> SPA : Use web interface
+API -0)-> SPA : HTTP/REST API\n(Create, Update,\nDeactivate, Reactivate, List)
+API -down-> DB : Store/Retrieve\nRepresentative data
 
-Officer -down-> RepMgmt : Create/Update/Deactivate\nRepresentatives
+note right of SPA
+  Client UI for representative lifecycle:
+  - Forms for create/update with orgId
+  - Table with filters (name/email/status)
+  - Actions: deactivate/reactivate
+  - Authenticated access only
+end note
 
-RepMgmt -down-> DB : Store/Retrieve\nRepresentative data
-
-note right of RepMgmt
-  - Create representative (assign to an organization)
-  - Update contact info (email, phone)
-  - Deactivate/reactivate representatives (soft delete)
-  - Ensure representative -> single organization constraint
+note right of API
+  Backend API enforcing business rules:
+  - One-organization-per-representative
+  - Unique email and phone
+  - Soft delete via Active flag
+  - DTO validation and error handling
 end note
 
 note right of DB
-  **Database**
   Persistent storage for:
   - ShippingAgentRepresentatives
-    • RepresentativeName (VO)
-    • CredentialReference (CitizenId, Nationality, Email, PhoneNumber)
-    • Active flag (soft delete)
-    • OrganizationId (FK)
-  - Audit logs and notifications (email/phone) if applicable
+  - ShippingAgentOrganizations
+  - Active flag and contact data
+  - Foreign key to organization
 end note
 
 @enduml

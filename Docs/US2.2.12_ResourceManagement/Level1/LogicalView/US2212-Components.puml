@@ -9,27 +9,31 @@ skinparam component {
   FontSize 14
 }
 
-actor "Logistics Operator" as LO
-
 package "Port Management System" {
-  component "Resource Management" as RM
+  actor "Logistics Operator" as LO
+  component "React SPA\n(Frontend)" as SPA
+  component "Resource Management\n(Backend API)" as API
+  database "Database" as DB
 }
 
-database "Database" as DB
+LO -down-> SPA : Use Web Interface
+API -0)-> SPA : HTTP/REST API\n(Create, Update,\nDeactivate/Reactivate, Search)
+API -down-> DB : Store/Retrieve\nResource Data
 
-LO -down-> RM : Manage Resources\n(Create, Update,\nDeactivate, Search)
+note right of SPA
+  **React SPA Frontend**
+  - Forms/tables for resources
+  - Validation
+  - CRUD via API
+  - Filtering UI
+end note
 
-RM -down-> DB : Store/Retrieve\nResource Data
-
-note right of RM
-  **Resource Management**
-  Handles all operations related to
-  physical resources in the port:
-  - Creation with validations
-  - Updates to properties
-  - Deactivation (soft delete)
-  - Search and filtering
-  - Business rule enforcement
+note right of API
+  **Backend API**
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - AuthN/AuthZ
 end note
 
 note right of DB

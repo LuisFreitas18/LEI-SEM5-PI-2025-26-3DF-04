@@ -63,9 +63,14 @@ CTX -down-> TBL_QUALS
 
 note right of RUNTIME
   **Application Runtime**
-  - REST API endpoints
+  - REST API endpoints:
+    - GET /api/resources
+    - GET /api/resources/{code}
+    - POST /api/resources
+    - PUT /api/resources/{code}
+    - PATCH /api/resources/{code}/deactivate
+    - PATCH /api/resources/{code}/reactivate
   - Business logic execution
-  - Resource lifecycle management
   - Status transition validation
   - Search & filter operations
 end note

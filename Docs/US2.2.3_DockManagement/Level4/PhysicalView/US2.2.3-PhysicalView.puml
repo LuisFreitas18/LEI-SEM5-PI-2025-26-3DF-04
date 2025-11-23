@@ -3,80 +3,88 @@ title US 2.2.3 - Dock Management\nPhysical View - Level 4 (Deployment Details)
 
 skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
+node "Client Workstation" as CLIENT #b9e6ff {
+  component "Browser / API Client" as CLIENT_APP
 }
 
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Runtime" {
-    [DocksController] as Controller
-    [DockService] as Service
-    [Dock Aggregate] as Aggregate
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "DocksController" as CTRL
+    component "DockService" as SVC
+    component "Dock Aggregate" as AGG
   }
-  
-  component "Infrastructure Layer" {
-    [DockRepository] as Repo
-    [DbContext] as Context
-    [UnitOfWork] as UoW
-  }
-}
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB" {
-    [Docks Table] as DTable
-    [Vessels Table] as VTable
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "DockRepository" as REPO
+    component "StorageAreaRepository" as SA_REPO
+    component "VesselTypeRepository" as VT_REPO
+    component "PortManagementDbContext" as CTX
+    component "UnitOfWork" as UOW
   }
 }
 
-' Connections
-Browser -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
-HTTPClient -down-> Controller : HTTPS/HTTP\n(Port 5001/5000)
+node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Dock Schema" as SCHEMA {
+      collections "**Docks**\n- Id (uniqueidentifier, PK)\n- Code (unique)\n- Name, Location\n- Length, Depth, MaxDraft\n- Status" as TBL_DOCKS
+      collections "**StorageAreas**" as TBL_STORAGE
+      collections "**VesselTypes**" as TBL_VESSELS
+      collections "**Dock_StorageAreas** (junction)" as TBL_DOCK_STORAGE
+      collections "**Dock_VesselTypes** (junction)" as TBL_DOCK_VESSEL
+    }
+  }
+}
 
-Controller -down-> Service : Method Calls
-Service -down-> Aggregate : Domain Operations
-Service --> Repo : Repository Calls
-Service --> UoW : Transaction Management
+CLIENT_APP -down-> CTRL : HTTPS\n(GET, GET{id}, POST, PUT)
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+SVC -down-> SA_REPO
+SVC -down-> VT_REPO
+REPO -down-> CTX
+SA_REPO -down-> CTX
+VT_REPO -down-> CTX
+CTX -down-> UOW
+CTX -down-> TBL_DOCKS : ADO.NET\nSQL queries
+CTX -down-> TBL_STORAGE
+CTX -down-> TBL_VESSELS
+CTX -down-> TBL_DOCK_STORAGE
+CTX -down-> TBL_DOCK_VESSEL
 
-Repo --> Context : EF Core Queries
-Context -down-> DTable : SQL Commands\n(TCP 192.168.1.66:1433)
-Context --> VTable : Foreign Key Relations
+TBL_DOCKS --> TBL_DOCK_STORAGE : FK
+TBL_STORAGE --> TBL_DOCK_STORAGE : FK
+TBL_DOCKS --> TBL_DOCK_VESSEL : FK
+TBL_VESSELS --> TBL_DOCK_VESSEL : FK
 
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API clients
-  - Development tools
-end note
-
-note right of Controller
-  **Presentation Layer**
-  - REST API endpoints
-  - HTTP request/response
+note right of RUNTIME
+  Application Runtime
+  - REST API endpoints:
+    - GET /api/docks
+    - GET /api/docks/{id}
+    - POST /api/docks
+    - PUT /api/docks/{id}
+    - DELETE /api/docks/{id}
   - JSON serialization
+  - Error handling
 end note
 
-note right of Service
-  **Application Layer**
-  - Business logic
-  - Transaction coordination
-  - DTO mapping
+note right of INFRA
+  Data Access Layer
+  - EF Core ORM
+  - Transaction management (UnitOfWork)
+  - Validations: unique code, valid refs
 end note
 
-note right of Repo
-  **Data Access**
-  - EF Core queries
-  - LINQ expressions
-  - Change tracking
-end note
-
-note right of DTable
-  **Database Schema**
-  - Id (PK, uniqueidentifier)
-  - DockName (nvarchar, unique)
-  - StorageAreaId (foreign key)
-  - VesselTypeId (foreign key)
+note right of SCHEMA
+  Database Schema (US 2.2.3)
+  - Docks with dimensions and status
+  - Junction tables for storage areas and vessel types
+  - Unique Code constraint
 end note
 
 @enduml

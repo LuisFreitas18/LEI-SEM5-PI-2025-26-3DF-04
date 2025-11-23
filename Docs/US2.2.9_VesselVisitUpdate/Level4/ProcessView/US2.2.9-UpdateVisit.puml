@@ -1,153 +1,86 @@
-@startuml UpdateVisit_N4VP
-title N4-VP — Update Vessel Visit (US 2.2.9) — Vista de Processo Detalhada
+@startuml UpdateVisit_Level4
+title US 2.2.9 - Update Vessel Visit (Level 4 Detailed Process)
 
-skinparam shadowing false
 skinparam defaultFontName Arial
-skinparam ArrowColor #2b5173
-skinparam LifeLineBorderColor #2b5173
-skinparam LifeLineBackgroundColor #f5faff
-skinparam ParticipantBorderColor #2b5173
-skinparam ParticipantBackgroundColor #e8f0ff
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
 
-actor "Shipping Agent\nRepresentative" as Agent
+actor Agent
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as VisitRepo
+participant "IStaffMemberRepository" as StaffRepo
+participant "IResourceRepository" as ResRepo
+participant "IUnitOfWork" as UoW
+participant "VesselVisit" as Visit
+participant "SQL Server DB" as DB
 
-participant ":VesselVisitsController" as Ctrl
-participant ":VesselVisitService" as Svc
-participant ":IVesselVisitRepository" as IRepo
-participant "repo:VesselVisitRepository" as Repo
-participant ":IStaffMemberRepository" as IStaffRepo
-participant ":IResourceRepository" as IResRepo
-participant "visit:VesselVisit" as Visit
-participant ":IUnitOfWork" as UoW
-participant ":PortManagementDbContext" as DbCtx
+Agent -> Controller : PUT /api/vesselvisits/{id}\n{ETA, ETD, cargo, staffIds[], resourceIds[]}
+Controller -> Service : UpdateAsync(id, dto)
 
-== Update Vessel Visit ==
-Agent -> Ctrl : PUT /api/vesselvisits/{id}\nBody: VesselVisitDto
-activate Ctrl
+Service -> VisitRepo : GetByIdAsync(id)
+VisitRepo -> DB : SELECT * FROM VesselVisits WHERE Id={id}\nINCLUDE Staff, Resources
+DB --> VisitRepo : visit?
+VisitRepo --> Service : visit?
 
-Ctrl -> Ctrl : ValidateModelState()
-Ctrl -> Svc : UpdateAsync(id, dto)
-activate Svc
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Agent : HTTP 404 Not Found
+else
+  Service -> StaffRepo : ExistsAllAsync(staffIds)
+  StaffRepo -> DB : SELECT 1 FROM StaffMembers WHERE Id IN (staffIds)
+  DB --> StaffRepo : ok/invalid
+  StaffRepo --> Service : ok/invalid
 
-== Retrieve Visit ==
-Svc -> IRepo : GetByIdAsync(id)
-activate IRepo
-IRepo -> Repo : GetByIdAsync(id)
-activate Repo
-Repo -> DbCtx : VesselVisits.FirstOrDefaultAsync(\n  vv => vv.Id == id)
-activate DbCtx
-DbCtx --> Repo : vesselVisit
-deactivate DbCtx
-Repo --> IRepo : vesselVisit
-deactivate Repo
-IRepo --> Svc : vesselVisit
-deactivate IRepo
+  Service -> ResRepo : ExistsAllAsync(resourceIds)
+  ResRepo -> DB : SELECT 1 FROM Resources WHERE Id IN (resourceIds)
+  DB --> ResRepo : ok/invalid
+  ResRepo --> Service : ok/invalid
 
-alt Visit not found
-  Svc --> Ctrl : null
-  Ctrl --> Agent : 404 Not Found
-  deactivate Ctrl
-else Visit not InProgress
-  Svc --> Ctrl : throw BusinessRuleValidationException
-  Ctrl --> Agent : 400 Bad Request
-  deactivate Ctrl
+  alt invalid refs or ETA>=ETD or status!=InProgress
+    Service --> Controller : BusinessRuleValidationException
+    Controller --> Agent : HTTP 400 Bad Request
+  else
+    Service -> Visit : UpdateDetails(dto)
+    Visit --> Service : updated
+
+    Service -> UoW : CommitAsync()
+    UoW -> DB : SaveChanges()
+    DB --> UoW : committed
+    UoW --> Service : ok
+
+    Service --> Controller : VisitDto
+    Controller --> Agent : HTTP 200 OK
+  end
 end
 
-== Validate VisitId Uniqueness ==
-Svc -> IRepo : ExistsWithVisitIdExceptIdAsync(dto.VisitId, visit.Id)
-activate IRepo
-IRepo -> Repo : query
-activate Repo
-Repo --> IRepo : false
-deactivate Repo
-IRepo --> Svc : false
-deactivate IRepo
+== Submit Visit ==
+Agent -> Controller : PATCH /api/vesselvisits/{id}/submit
+Controller -> Service : SubmitAsync(id)
+Service -> VisitRepo : GetByIdAsync(id)
+VisitRepo -> DB : SELECT * FROM VesselVisits WHERE Id={id}
+DB --> VisitRepo : visit?
+VisitRepo --> Service : visit?
 
-== Update Domain Object ==
-Svc -> Visit : ChangeETA(dto.ETA)
-activate Visit
-Visit -> Visit : validate: eta < this.ETD
-alt ETA >= ETD
-  Visit --> Svc : throw ArgumentException("ETA must be before ETD")
-  Svc --> Ctrl : ArgumentException
-  Ctrl --> Agent : 400 Bad Request
-end
-Visit --> Svc : void
-deactivate Visit
-
-Svc -> Visit : ChangeETD(dto.ETD)
-activate Visit
-Visit -> Visit : validate: this.ETA < etd
-Visit --> Svc : void
-deactivate Visit
-
-Svc -> Visit : ChangeCargoManifestLoading(dto.CargoManifestLoading)
-activate Visit
-Visit -> Visit : cargoManifest?.Validate()
-Visit --> Svc : void
-deactivate Visit
-
-Svc -> Visit : ChangeCargoManifestUnloading(dto.CargoManifestUnloading)
-activate Visit
-Visit --> Svc : void
-deactivate Visit
-
-== Update Staff Members ==
-loop for each staffMemberId in dto.StaffMembers
-  Svc -> IStaffRepo : GetByIdAsync(staffMemberId)
-  activate IStaffRepo
-  IStaffRepo --> Svc : staffMember
-  deactivate IStaffRepo
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Agent : HTTP 404 Not Found
+else
+  Service -> Visit : Submit()
+  Visit --> Service : status=Submitted
+  Service -> UoW : CommitAsync()
+  UoW --> Service : committed
+  Service --> Controller : NoContent
+  Controller --> Agent : HTTP 204 No Content
 end
 
-Svc -> Visit : ChangeStaffMembers(staffMembers)
-activate Visit
-Visit --> Svc : void
-deactivate Visit
-
-== Update Resources ==
-loop for each resourceId in dto.Resources
-  Svc -> IResRepo : GetByIdAsync(resourceId)
-  activate IResRepo
-  IResRepo --> Svc : resource
-  deactivate IResRepo
-end
-
-Svc -> Visit : ChangeResources(resources)
-activate Visit
-Visit --> Svc : void
-deactivate Visit
-
-== Persist Changes ==
-Svc -> UoW : CommitAsync()
-activate UoW
-UoW -> DbCtx : SaveChangesAsync()
-activate DbCtx
-note right
-  SQL Commands:
-  UPDATE VesselVisits
-  SET ETA = @eta, ETD = @etd, ...
-  WHERE Id = @id;
-  
-  DELETE FROM VesselVisit_StaffMembers
-  WHERE VesselVisitId = @id;
-  
-  INSERT INTO VesselVisit_StaffMembers
-  VALUES (@visitId, @staffId), ...;
-  
-  (same for Resources)
+note right of Visit
+  Invariants:
+  - Only InProgress can be updated/submitted
+  - ETA < ETD
+  - Staff/Resources must exist
 end note
-DbCtx --> UoW : rowsAffected
-deactivate DbCtx
-UoW --> Svc : success
-deactivate UoW
-
-== Map to DTO ==
-Svc -> Svc : ToDto(visit)
-Svc --> Ctrl : VesselVisitDto
-deactivate Svc
-
-Ctrl --> Agent : 200 OK\nBody: VesselVisitDto
-deactivate Ctrl
 
 @enduml

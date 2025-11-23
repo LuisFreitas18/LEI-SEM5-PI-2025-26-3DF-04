@@ -1,5 +1,5 @@
-﻿@startuml ManageRepresentative_N3VP
-title N3-VP — Manage Shipping Agent Representative (US 2.2.6) — Vista de Processo
+@startuml ManageRepresentative_N3VP
+title US 2.2.6 - Manage Shipping Agent Representatives\nProcess View - Level 3 (Sequences)
 
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -8,11 +8,6 @@ skinparam LifeLineBorderColor #2b5173
 skinparam LifeLineBackgroundColor #f5faff
 skinparam ParticipantBorderColor #2b5173
 skinparam ParticipantBackgroundColor #e8f0ff
-skinparam sequence {
-  ArrowThickness 1
-  ParticipantPadding 20
-  BoxPadding 10
-}
 
 actor "Port Authority Officer" as Officer
 
@@ -22,6 +17,7 @@ participant "ShippingAgentOrganizationService\n(Application Layer)" as OrgSvc
 participant "ShippingAgentRepresentativeRepository\n(Infrastructure Layer)" as RepRepo
 participant "ShippingAgentOrganizationRepository\n(Infrastructure Layer)" as OrgRepo
 participant "ShippingAgentRepresentative\n(Domain Aggregate)" as Rep
+participant "UnitOfWork" as UoW
 
 == Register representative (requires organizationId) ==
 Officer -> Ctrl : POST /api/ShippingAgentRepresentatives?organizationId={id}\n{ name, citizenId, nationality, email, phone }
@@ -29,7 +25,6 @@ activate Ctrl
 Ctrl -> OrgSvc : AddRepresentativeAsync(orgId, repDto)
 activate OrgSvc
 
-== Business validation ==
 OrgSvc -> OrgRepo : GetByIdAsync(orgId)
 activate OrgRepo
 OrgRepo --> OrgSvc : org (or null)
@@ -61,25 +56,54 @@ else Validate uniqueness
       Ctrl --> Officer : HTTP 400 Bad Request
       deactivate Ctrl
     else Success
-      == Create and assign ==
       OrgSvc -> Rep++ : new ShippingAgentRepresentative(name, credential)
       Rep --> OrgSvc : rep
 
       OrgSvc -> Rep : AssignToOrganization(orgId)
       Rep --> OrgSvc : assigned
 
-      OrgSvc -> RepRepo : AddAsync(rep)
-      activate RepRepo
-      RepRepo --> OrgSvc : persisted
-      deactivate RepRepo
+      OrgSvc -> UoW : CommitAsync()
+      activate UoW
+      UoW --> OrgSvc : committed
+      deactivate UoW
 
-      == Response ==
       OrgSvc --> Ctrl : NoContent()
       deactivate OrgSvc
       Ctrl --> Officer : HTTP 204 No Content
       deactivate Ctrl
     end
   end
+end
+
+== Update representative ==
+Officer -> Ctrl : PUT /api/ShippingAgentRepresentatives/{id}\n{ name, citizenId, nationality, email, phone }
+activate Ctrl
+Ctrl -> RepSvc : UpdateRepresentativeAsync(id, ...)
+activate RepSvc
+RepSvc -> RepRepo : GetByIdAsync(id)
+activate RepRepo
+RepRepo --> RepSvc : rep (or null)
+deactivate RepRepo
+alt Not found
+  RepSvc --> Ctrl : InvalidOperationException
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 404 Not Found
+  deactivate Ctrl
+else
+  RepSvc -> Rep : UpdateDetails(...)
+  activate Rep
+  Rep --> RepSvc : updated
+  deactivate Rep
+
+  RepSvc -> UoW : CommitAsync()
+  activate UoW
+  UoW --> RepSvc : committed
+  deactivate UoW
+
+  RepSvc --> Ctrl : Ok
+  deactivate RepSvc
+  Ctrl --> Officer : HTTP 200 OK
+  deactivate Ctrl
 end
 
 == Deactivate representative ==
@@ -101,6 +125,12 @@ else
   activate Rep
   Rep --> RepSvc : Active=false
   deactivate Rep
+
+  RepSvc -> UoW : CommitAsync()
+  activate UoW
+  UoW --> RepSvc : committed
+  deactivate UoW
+
   RepSvc --> Ctrl : NoContent()
   deactivate RepSvc
   Ctrl --> Officer : HTTP 204 No Content
@@ -126,6 +156,12 @@ else
   activate Rep
   Rep --> RepSvc : Active=true
   deactivate Rep
+
+  RepSvc -> UoW : CommitAsync()
+  activate UoW
+  UoW --> RepSvc : committed
+  deactivate UoW
+
   RepSvc --> Ctrl : NoContent()
   deactivate RepSvc
   Ctrl --> Officer : HTTP 204 No Content

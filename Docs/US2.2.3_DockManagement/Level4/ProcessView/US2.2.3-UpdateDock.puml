@@ -7,97 +7,57 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor Officer
 participant "DocksController" as Controller
 participant "DockService" as Service
-participant "IDockRepository" as RepoPort
-participant "DockRepository" as Repo
-participant "UnitOfWork" as UoW
+participant "IDockRepository" as DockRepo
+participant "IStorageAreaRepository" as StorageRepo
+participant "IVesselTypeRepository" as VesselRepo
+participant "IUnitOfWork" as UoW
 participant "Dock" as Aggregate
 participant "SQL Server DB" as DB
 
-Client -> Controller : PUT /api/docks/{id}\n{updated dto}
+Officer -> Controller : PUT /api/docks/{id}\n{code, name, location, length, depth,\nmaxDraft, storageAreas[], vesselTypes[], status}
 Controller -> Service : UpdateAsync(id, dto)
 
-' Get existing dock
-Service -> RepoPort : GetByIdAsync(new DockId(id))
-RepoPort -> Repo : delegate call
-Repo -> DB : SELECT Docks\nWHERE Id = '{id}'\nINCLUDE StorageArea, VesselType
-DB --> Repo : Dock or null
-Repo --> RepoPort : Dock or null
-RepoPort --> Service : Dock or null
+Service -> DockRepo : GetByIdAsync(id)
+DockRepo --> Service : dock?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Officer : HTTP 404 Not Found
+else
+  Service -> DockRepo : ExistsWithCodeAsync(dto.code, excludeId=id)
+  DockRepo --> Service : exists?
+  alt duplicate code
+    Service --> Controller : BusinessRuleValidationException("Dock code already exists")
+    Controller --> Officer : HTTP 400 Bad Request
+  else
+    Service -> StorageRepo : Validate storageAreas[]
+    StorageRepo --> Service : ok/invalid
+    Service -> VesselRepo : Validate vesselTypes[]
+    VesselRepo --> Service : ok/invalid
+    alt invalid references
+      Service --> Controller : BusinessRuleValidationException("Invalid storage areas or vessel types")
+      Controller --> Officer : HTTP 400 Bad Request
+    else
+      Service -> Aggregate : UpdateDetails(code, name,\nlocation, length, depth, maxDraft,\nstorageAreas, vesselTypes, status)
+      Aggregate --> Service : updated
 
-alt dock not found
-  Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found\n"No dock found with ID: {id}"
-else dock found
-  
-  ' Update Dock Name
-  Service -> Aggregate : ChangeDockName(dto.DockName)
-  Aggregate -> Aggregate : validate name not null/empty
-  alt name null or empty
-    Aggregate --> Service : throws BusinessRuleValidationException\n"DockName is required and cannot be empty"
-    Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
-  else name valid
-    Aggregate -> Aggregate : this.DockName = name
-    Aggregate --> Service : ok
+      Service -> UoW : CommitAsync()
+      UoW --> Service : committed
+
+      Service --> Controller : DockDto
+      Controller --> Officer : HTTP 200 OK
+    end
   end
-  
-  ' Update Location
-  Service -> Aggregate : ChangeDockLocation(dto.DockLocation)
-  Aggregate -> Aggregate : this.DockLocation = location
-  Aggregate --> Service : ok
-  
-  ' Update Length
-  Service -> Aggregate : ChangeDockLength(dto.DockLength)
-  Aggregate -> Aggregate : this.DockLength = length
-  Aggregate --> Service : ok
-  
-  ' Update Depth
-  Service -> Aggregate : ChangeDockDepth(dto.DockDepth)
-  Aggregate -> Aggregate : this.DockDepth = depth
-  Aggregate --> Service : ok
-  
-  ' Update Max Draft
-  Service -> Aggregate : ChangeDockMaxDraft(dto.DockMaxDraft)
-  Aggregate -> Aggregate : this.DockMaxDraft = maxdraft
-  Aggregate --> Service : ok
-  
-  ' Update Storage Area
-  Service -> Aggregate : ChangeDockStorageArea(dto.StorageArea)
-  Aggregate -> Aggregate : this.DockStorageArea = storagearea
-  Aggregate --> Service : ok
-  
-  ' Update Vessel Type
-  Service -> Aggregate : ChangeDockVesselType(dto.VesselType)
-  Aggregate -> Aggregate : this.DockVesselType = vesselType
-  Aggregate --> Service : ok
-  
-  ' Persist changes
-  Service -> UoW : CommitAsync()
-  UoW -> DB : SaveChangesAsync()\nUPDATE Docks\nSET DockName = '{name}',\n    DockLocation = '{location}',\n    DockLength = {length},\n    DockDepth = {depth},\n    DockMaxDraft = {maxdraft},\n    StorageArea = '{storagearea}',\n    VesselType = '{vesselType}'\nWHERE Id = '{id}'
-  DB --> UoW : committed
-  UoW --> Service : ok
-  
-  Service -> Service : map to DockDto
-  Service --> Controller : DockDto (updated)
-  Controller --> Client : HTTP 200 OK\n{DockDto}
 end
 
 note right of Aggregate
-  **Update Rules:**
-  - All properties updatable
-  - Name uniqueness validated
-  - StorageArea and VesselType unchanged
-  - Transaction ensures consistency
+  Validations:
+  - Unique code (excluding current)
+  - Positive dimensions and maxDraft
+  - Existing storageAreas and vesselTypes
+  - Status transitions allowed
 end note
 
-note right of Service
-  **Service Coordination:**
-  - Retrieves existing aggregate
-  - Calls individual Change methods
-  - Each validation enforced
-  - Transaction boundary
-end note
 @enduml

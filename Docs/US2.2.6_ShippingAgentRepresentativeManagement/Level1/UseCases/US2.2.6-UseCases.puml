@@ -1,4 +1,4 @@
-﻿@startuml UseCases_US226
+@startuml UseCases_US226
 title US 2.2.6 - Shipping Agent Representative Management\nUse Cases - Level 1
 
 left to right direction
@@ -8,11 +8,12 @@ skinparam actorStyle awesome
 actor "Port Authority Officer" as Officer
 
 rectangle "Port Management System" {
-  usecase (UC1: Create Representative) as UC1
-  usecase (UC2: Search Representatives) as UC2
-  usecase (UC3: View Representative Details) as UC3
-  usecase (UC4: Deactivate Representative) as UC4
-  usecase (UC5: Reactivate Representative) as UC5
+  usecase (UC1: Register Representative) as UC1
+  usecase (UC2: Update Representative) as UC2
+  usecase (UC3: List/Search Representatives) as UC3
+  usecase (UC4: View Representative Details) as UC4
+  usecase (UC5: Deactivate Representative) as UC5
+  usecase (UC6: Reactivate Representative) as UC6
 }
 
 Officer --> UC1
@@ -20,35 +21,36 @@ Officer --> UC2
 Officer --> UC3
 Officer --> UC4
 Officer --> UC5
+Officer --> UC6
 
 note right of UC1
-  **Create Representative**
-  - Provide: Name, Citizen ID, Nationality, Email, Phone
-  - Requires Organization Id (exactly one organization)
-  - Enforce uniqueness: Email, Phone
-  - Assigns representative to organization
+  Provide: Name, CitizenId, Nationality,\n  Email, PhoneNumber
+  Requires: organizationId (one org only)
+  Validates uniqueness: Email, Phone
 end note
 
 note right of UC2
-  **Search Representatives**
-  - List all, optional filters by Email or Name (UI-driven)
+  Edit representative details\n  (name, citizenId, nationality, email, phone)
+  Enforces uniqueness on email/phone
 end note
 
 note right of UC3
-  **View Representative Details**
-  - Show: Id, Name, CitizenId, Nationality, Email, Phone, Active
+  List all representatives
+  Optional filters: name, email, organization, status (Active)
 end note
 
 note right of UC4
-  **Deactivate Representative**
-  - Soft delete: sets Active=false
-  - Used to prevent interactions without data loss
+  View details: Id, OrgId, Name,\n  CitizenId, Nationality, Email,\n  PhoneNumber, Active
 end note
 
 note right of UC5
-  **Reactivate Representative**
-  - Sets Active=true
-  - Restores access and notifications
+  Soft delete by setting Active=false
+  Prevent interactions without data loss
+end note
+
+note right of UC6
+  Restore Active=true
+  Re-enable organization actions
 end note
 
 @enduml

@@ -1,5 +1,5 @@
-@startuml
-title US 2.2.12 - Resource Management\nImplementation View - Level 4 (Class Structure & Dependencies)
+@startuml ClassStructure_Level4
+title US 2.2.12 - Resource Management\nImplementation View - Level 4 (Class Structure)
 
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
@@ -10,252 +10,200 @@ skinparam class {
 
 package "Controllers (Presentation)" {
   class ResourcesController {
-    - _service : IResourceService
+    - _service : ResourceService
     + <<constructor>> ResourcesController(service)
     + GetAll() : Task<ActionResult<IEnumerable<ResourceDto>>>
-    + GetById(id) : Task<ActionResult<ResourceDto>>
-    + Create(dto) : Task<ActionResult<ResourceDto>>
-    + Update(id, dto) : Task<ActionResult<ResourceDto>>
-    + Deactivate(id) : Task<ActionResult<ResourceDto>>
+    + GetByCode(code) : Task<ActionResult<ResourceDto>>
+    + Create(dto) : Task<IActionResult>
+    + Update(code, dto) : Task<IActionResult>
+    + Deactivate(code) : Task<IActionResult>
+    + Reactivate(code) : Task<IActionResult>
   }
 }
 
-package "Domain.Resources (Business Logic)" {
-  
+package "Domain.Resources (Application)" {
+  package "Services" {
+    class ResourceService {
+      - _repo : IResourceRepository
+      - _qualificationRepo : IQualificationRepository
+      - _dockRepo : IDockRepository
+      - _unitOfWork : IUnitOfWork
+      + GetAllAsync() : Task<IEnumerable<ResourceDto>>
+      + GetByCodeAsync(code) : Task<ResourceDto>
+      + AddAsync(dto) : Task
+      + UpdateAsync(code, dto) : Task
+      + DeactivateAsync(code) : Task
+      + ReactivateAsync(code) : Task
+    }
+  }
+
+  package "DTOs" {
+    class CreatingResourceDto {
+      + Code : string
+      + Description : string
+      + Type : string
+      + Capacity : double
+      + SetupTime : int
+      + QualificationCodes : List<string>
+      + DockIds : List<Guid>
+    }
+    class ResourceDto {
+      + Code : string
+      + Description : string
+      + Type : string
+      + Capacity : double
+      + Status : string
+      + SetupTime : int
+      + QualificationCodes : List<string>
+      + DockIds : List<Guid>
+    }
+  }
+
+  package "Ports (Interfaces)" {
+    interface IResourceRepository {
+      + GetAllAsync() : Task<List<Resource>>
+      + GetByCodeAsync(code) : Task<Resource>
+      + ExistsWithCodeAsync(code) : Task<bool>
+      + AddAsync(resource) : Task
+      + UpdateAsync(resource) : Task
+      + SearchAsync(code?, description?, type?, status?) : Task<List<Resource>>
+    }
+    interface IQualificationRepository {
+      + ExistsAllAsync(codes) : Task<bool>
+    }
+    interface IDockRepository {
+      + ExistsAllAsync(ids) : Task<bool>
+    }
+    interface IUnitOfWork {
+      + CommitAsync() : Task<int>
+    }
+  }
+}
+
+package "Domain.Resources (Core)" {
   package "Aggregate" {
-    class Resource <<Aggregate Root>> {
-      - Id : ResourceCode
+    class Resource <<aggregate root>> {
+      - Code : ResourceCode
       - Description : ResourceDescription
       - Type : ResourceType
       - Capacity : ResourceCapacity
       - SetupTime : SetupTime
       - Status : ResourceStatus
-      + UpdateDescription()
-      + UpdateCapacity()
-      + Activate()
-      + Deactivate()
+      - QualificationCodes : List<QualificationCode>
+      - DockIds : List<DockId>
+      + UpdateDetails(...)
+      + Deactivate() : void
+      + Reactivate() : void
     }
   }
-  
-  package "Services" {
-    interface IResourceService {
-      + GetAllAsync() : Task<List<ResourceDto>>
-      + GetByIdAsync(id) : Task<ResourceDto>
-      + AddAsync(dto) : Task<ResourceDto>
-      + UpdateAsync(dto) : Task<ResourceDto>
-      + DeactivateAsync(id) : Task<ResourceDto>
-    }
-    
-    class ResourceService {
-      - _repo : IResourceRepository
-      - _unitOfWork : IUnitOfWork
-      - _dockRepository : IDockRepository
-      + <<constructor>> ResourceService(repo, unitOfWork, dockRepo)
-      + GetAllAsync()
-      + GetByIdAsync()
-      + AddAsync()
-      + UpdateAsync()
-      + DeactivateAsync()
-      - ToDto(resource) : ResourceDto
-    }
-  }
-  
+
   package "Value Objects" {
-    class ResourceCode {
-      - _code : string
-      + AsString() : string
-    }
-    
-    class ResourceDescription {
-      + Value : string
-    }
-    
-    class ResourceType {
-      + IsMovable : bool
-      + GetTypeName() : string
-    }
-    
-    class ResourceCapacity {
-      + CraneContainersPerHour : double?
-      + TruckContainersPerTrip : double?
-    }
-    
-    class SetupTime {
-      + Seconds : int
-    }
-  }
-  
-  package "DTOs" {
-    class CreatingResourceDto {
-      + Code : string
-      + Description : string
-      + IsMovable : bool
-      + SetupTimeSeconds : int
-      + AssignedDockIds : List<string>
-    }
-    
-    class ResourceDto {
-      + Id : string
-      + Code : string
-      + Description : string
-      + Status : ResourceStatus
-      + AssignedDockIds : List<string>
-    }
-  }
-  
-  package "Enums" {
-    enum ResourceStatus {
-      Active
-      Inactive
-      Maintenance
-    }
-    
-    enum MovableResourceType {
-      Truck
-      MobileCrane
-    }
-    
-    enum StaticResourceType {
-      STSCrane
-      RTGCrane
-    }
-  }
-  
-  package "Repositories (Interfaces)" {
-    interface IResourceRepository {
-      + GetAllAsync() : Task<List<Resource>>
-      + GetByIdAsync(id) : Task<Resource>
-      + AddAsync(resource) : Task<Resource>
-    }
+    class ResourceCode <<value object>> { + Value : string }
+    class ResourceDescription <<value object>> { + Value : string }
+    class ResourceType <<value object>> { + Value : string }
+    class ResourceCapacity <<value object>> { + Value : double }
+    class ResourceStatus <<value object>> { + Value : string }
+    class SetupTime <<value object>> { + Value : int }
+    class QualificationCode <<value object>> { + Value : string }
+    class DockId <<value object>> { + Value : Guid }
   }
 }
 
-package "Infrastructure.Resources (Data Access)" {
+package "Infrastructure (Adapters)" {
   class ResourceRepository {
     - _context : PortManagementDbContext
-    + <<constructor>> ResourceRepository(context)
     + GetAllAsync()
-    + GetByIdAsync()
+    + GetByCodeAsync()
+    + ExistsWithCodeAsync()
     + AddAsync()
+    + UpdateAsync()
+    + SearchAsync()
   }
-  
-  class ResourceEntityTypeConfiguration {
-    + Configure(builder) : void
+  class QualificationRepository {
+    - _context : PortManagementDbContext
+    + ExistsAllAsync(codes)
+  }
+  class DockRepository {
+    - _context : PortManagementDbContext
+    + ExistsAllAsync(ids)
+  }
+  class UnitOfWork {
+    - _context : PortManagementDbContext
+    + CommitAsync() : Task<int>
   }
 }
 
 package "Infrastructure.Shared" {
   class PortManagementDbContext {
     + Resources : DbSet<Resource>
-    # OnModelCreating()
-  }
-  
-  interface IUnitOfWork {
-    + CommitAsync() : Task<int>
-  }
-  
-  class UnitOfWork {
-    - _context : PortManagementDbContext
-    + CommitAsync()
+    + Docks : DbSet<Dock>
+    + Qualifications : DbSet<Qualification>
+    # OnModelCreating() : void
   }
 }
 
-package "Base Classes" {
+package "Base" {
   abstract class "Entity<TEntityId>" as Entity {
     # Id : TEntityId
     + Equals()
     + GetHashCode()
   }
-  
   interface IAggregateRoot
   interface IValueObject
 }
 
-' ========== DEPENDENCIES ==========
-
-' Controller dependencies
-ResourcesController ..> IResourceService : depends on
+ResourcesController ..> ResourceService : uses
 ResourcesController ..> ResourceDto : uses
 ResourcesController ..> CreatingResourceDto : uses
 
-' Service dependencies
-ResourceService ..|> IResourceService : implements
 ResourceService ..> IResourceRepository : depends on
+ResourceService ..> IQualificationRepository : depends on
+ResourceService ..> IDockRepository : depends on
 ResourceService ..> IUnitOfWork : depends on
 ResourceService ..> Resource : creates/updates
-ResourceService ..> ResourceDto : creates
-ResourceService ..> CreatingResourceDto : receives
+ResourceService ..> ResourceDto : maps
 
-' Aggregate composition
 Resource --|> Entity : extends
 Resource ..|> IAggregateRoot : implements
-Resource *-- ResourceCode : identity
-Resource *-- ResourceDescription : has
-Resource *-- ResourceType : has
-Resource *-- ResourceCapacity : has
-Resource *-- SetupTime : has
-Resource --> ResourceStatus : uses
+Resource *--> ResourceCode : id
+Resource *--> ResourceDescription : has
+Resource *--> ResourceType : has
+Resource *--> ResourceCapacity : has
+Resource *--> SetupTime : has
+Resource --> ResourceStatus : status
+Resource --> QualificationCode : many
+Resource --> DockId : many
 
-' Value Object implementations
-ResourceCode ..|> IValueObject
-ResourceDescription ..|> IValueObject
-ResourceType ..|> IValueObject
-ResourceCapacity ..|> IValueObject
-SetupTime ..|> IValueObject
+ResourceRepository .up.|> IResourceRepository : implements
+QualificationRepository .up.|> IQualificationRepository : implements
+DockRepository .up.|> IDockRepository : implements
+UnitOfWork .up.|> IUnitOfWork : implements
 
-ResourceType --> MovableResourceType : uses
-ResourceType --> StaticResourceType : uses
-
-' Repository dependencies
-ResourceRepository ..|> IResourceRepository : implements
-ResourceRepository ..> PortManagementDbContext : depends on
-ResourceRepository ..> Resource : queries
-
-' Configuration
-ResourceEntityTypeConfiguration ..> Resource : configures
-
-' Unit of Work
-UnitOfWork ..|> IUnitOfWork : implements
-UnitOfWork ..> PortManagementDbContext : depends on
-
-PortManagementDbContext ..> ResourceEntityTypeConfiguration : uses
+ResourceRepository ..> PortManagementDbContext : uses
+QualificationRepository ..> PortManagementDbContext : uses
+DockRepository ..> PortManagementDbContext : uses
+UnitOfWork ..> PortManagementDbContext : uses
 PortManagementDbContext --> Resource : DbSet
 
-note right of ResourcesController
-  **Presentation Layer**
-  - HTTP endpoints
-  - Input validation
-  - DTO transformation
-  - Error handling
-end note
-
 note right of ResourceService
-  **Application Layer**
-  - Business logic orchestration
-  - Transaction management
-  - Domain object creation
-  - DTO mapping
+  Application Service
+  - Validates unique code
+  - Validates docks/qualifications
+  - Handles activate/deactivate
+  - Uses UnitOfWork for consistency
 end note
 
 note right of Resource
-  **Domain Layer**
-  - Business rules enforcement
-  - Aggregate boundary
-  - Domain invariants
-  - No infrastructure dependencies
+  Aggregate Root
+  - Status transitions
+  - Capacity/setup validation
+  - Associations to docks & qualifications
 end note
 
 note right of ResourceRepository
-  **Infrastructure Layer**
-  - Database queries
-  - Entity Framework mapping
-  - Persistence implementation
-end note
-
-note bottom of Entity
-  **Base Infrastructure**
-  Generic entity base class
-  Identity management
+  Infrastructure
+  - EF Core queries & mappings
+  - Implements domain ports
 end note
 
 @enduml

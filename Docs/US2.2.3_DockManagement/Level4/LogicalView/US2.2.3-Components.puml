@@ -9,68 +9,74 @@ skinparam component {
 }
 
 package "Domain Layer - Dock Management" {
-  
   component "Dock\n<<Aggregate>>" as Dock
-  
-  component "Value Objects\n(DockId)" as VOs
-  
+  component "Value Objects\n(DockId, DockCode,\nDockDimensions, DockStatus)" as VOs
   component "DockService\n<<Application Service>>" as Service
-  
   component "IDockRepository\n<<Interface>>" as IRepo
+  component "IStorageAreaRepository\n<<Interface>>" as IStorageRepo
+  component "IVesselTypeRepository\n<<Interface>>" as IVesselRepo
+  component "IUnitOfWork\n<<Interface>>" as IUoW
 }
 
 package "Infrastructure Layer" {
   component "DockRepository\n<<Concrete Repository>>" as Repo
-  
+  component "StorageAreaRepository\n<<Concrete Repository>>" as StorageRepo
+  component "VesselTypeRepository\n<<Concrete Repository>>" as VesselRepo
   component "PortManagementDbContext\n<<Database Context>>" as DB
+  component "UnitOfWork\n<<Adapter>>" as UoW
 }
 
 package "Presentation Layer" {
   component "DocksController\n<<REST API>>" as Controller
 }
 
-' Relationships
 Controller -down-> Service : uses
 Service -down-> Dock : creates/updates
 Service -down-> IRepo : depends on
+Service -down-> IStorageRepo : depends on
+Service -down-> IVesselRepo : depends on
+Service -down-> IUoW : depends on
 Service --> VOs : creates
 Dock *-right- VOs : composed of
 
 Repo .up.|> IRepo : implements
+StorageRepo .up.|> IStorageRepo : implements
+VesselRepo .up.|> IVesselRepo : implements
+UoW .up.|> IUoW : implements
 Repo -down-> DB : uses
+StorageRepo -down-> DB : uses
+VesselRepo -down-> DB : uses
 Repo -up-> Dock : queries/persists
 
 note bottom of Dock
-  **Domain Core**
+  Domain Core
   - Business logic & rules
-  - Identity: DockId (GUID)
-  - Unique name constraint
-  - Methods: UpdateName(),
-    UpdateStorageArea()
+  - Unique code constraint
+  - Dimensions/draft validation
+  - Status transitions (Active/Inactive)
 end note
 
 note bottom of Service
-  **Application Layer**
+  Application Layer
   - Orchestrates use cases
   - Transaction management
   - DTO mapping
-  - Methods: GetAllAsync(),
-    AddAsync(), UpdateAsync(),
-    DeleteAsync(), SearchAsync()
+  - Methods: GetAll/Search, Add,
+    Update, SetStatus
 end note
 
 note bottom of Repo
-  **Infrastructure**
+  Infrastructure
   - Data persistence
   - EF Core queries
-  - Implements domain interface
+  - Implements domain interfaces
 end note
 
 note top of Controller
-  **Presentation**
+  Presentation
   - REST API endpoints
-  - HTTP: GET, POST, PUT, DELETE
-  - Search by name
+  - HTTP: GET, GET by id,
+    POST, PUT, PATCH status
 end note
 
 @enduml
