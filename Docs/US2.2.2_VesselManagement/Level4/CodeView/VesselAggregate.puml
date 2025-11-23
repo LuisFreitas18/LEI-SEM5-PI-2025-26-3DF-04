@@ -15,26 +15,19 @@ class Vessel <<Aggregate Root>> {
   - VesselName : string
   - IMONumber : string
   - Owner : string
-  - Captain : string
-  - Crew : List<CrewMember>
-  - SafetyCrew : List<SafetyCrewMember>
-  - VesselType : VesselType
+  - Personnel : VesselPersonnel
+  - VesselTypeId : VesselTypeId
   
-  + <<constructor>> Vessel(name, imoNumber, owner, captain, crew, safetyCrew, vesselType)
+  + <<constructor>> Vessel(vesselName, imoNumber, owner, personnel, vesselTypeId)
   
-  ' Update methods
+  ' Change methods (DDD pattern)
   + ChangeVesselName(name : string) : void
+  + ChangeIMONumber(imoNumber : string) : void
   + ChangeOwner(owner : string) : void
   + ChangeCaptain(captain : string) : void
-  + ChangeCrew(crew : List<CrewMember>) : void
-  + ChangeSafetyCrew(safetyCrew : List<SafetyCrewMember>) : void
-  + ChangeVesselType(vesselType : VesselType) : void
-  
-  ' Crew management
-  + AddCrewMember(crewMember : CrewMember) : void
-  + RemoveCrewMember(crewMember : CrewMember) : void
-  + AddSafetyCrewMember(safetyCrewMember : SafetyCrewMember) : void
-  + RemoveSafetyCrewMember(safetyCrewMember : SafetyCrewMember) : void
+  + ChangeCrew(crew : List<string>) : void
+  + ChangeSafetyCrew(safetyCrew : List<string>) : void
+  + ChangeVesselType(vesselTypeId : VesselTypeId) : void
 }
 
 ' ========== VALUE OBJECTS ========== 
@@ -47,27 +40,25 @@ class VesselId <<Value Object>> {
   + GetHashCode() : int
 }
 
-class CrewMember <<Value Object>> {
-  - Name : string
-  - Role : string
+class VesselPersonnel <<Value Object>> {
+  + Captain : string
+  + Crew : List<string>
+  + SafetyCrew : List<string>
   
-  + <<constructor>> CrewMember(name : string, role : string)
-  + ChangeRole(role : string) : void
-}
-
-class SafetyCrewMember <<Value Object>> {
-  - Name : string
-  - Role : string
-  
-  + <<constructor>> SafetyCrewMember(name : string, role : string)
-  + ChangeRole(role : string) : void
+  + <<constructor>> VesselPersonnel(captain, crew, safetyCrew)
+  + Validate() : void
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
 }
 
 ' ========== RELATED AGGREGATES ========== 
-class VesselType <<Aggregate Root>> {
-  + Id : VesselTypeId
-  + VesselTypeName : string
-  ...
+class VesselTypeId <<Value Object>> {
+  - _value : Guid
+  + <<constructor>> VesselTypeId(value : Guid)
+  + AsGuid() : Guid
+  + AsString() : string
+  + Equals(obj : object) : bool
+  + GetHashCode() : int
 }
 
 ' ========== INTERFACES ========== 
@@ -86,11 +77,11 @@ class CreatingVesselDto {
   + IMONumber : string
   + Owner : string
   + Captain : string
-  + Crew : List<CrewMember>
-  + SafetyCrew : List<SafetyCrewMember>
+  + Crew : List<string>
+  + SafetyCrew : List<string>
   + VesselTypeId : Guid
   
-  + <<constructor>> CreatingVesselDto(name, imoNumber, owner, captain, crew, safetyCrew, vesselTypeId)
+  + <<constructor>> CreatingVesselDto(vesselName, imoNumber, owner, captain, crew, safetyCrew, vesselTypeId)
 }
 
 class VesselDto {
@@ -99,11 +90,11 @@ class VesselDto {
   + IMONumber : string
   + Owner : string
   + Captain : string
-  + Crew : List<CrewMember>
-  + SafetyCrew : List<SafetyCrewMember>
-  + VesselType : VesselType
+  + Crew : List<string>
+  + SafetyCrew : List<string>
+  + VesselTypeId : Guid
   
-  + <<constructor>> VesselDto(id, name, imoNumber, owner, captain, crew, safetyCrew, vesselType)
+  + <<constructor>> VesselDto(id, vesselName, imoNumber, owner, captain, crew, safetyCrew, vesselTypeId)
 }
 
 ' ========== RELATIONSHIPS ========== 
@@ -111,21 +102,32 @@ Vessel --|> Entity : extends
 Vessel ..|> IAggregateRoot : implements
 
 Vessel *-- VesselId : identity
-Vessel *-- VesselType : assigned to
-
-Vessel "1" o-- "*" CrewMember : has crew members
-Vessel "1" o-- "*" SafetyCrewMember : has safety crew members
+Vessel *-- VesselPersonnel : has personnel
+Vessel --> VesselTypeId : references
 
 Vessel ..> CreatingVesselDto : created from
 Vessel ..> VesselDto : mapped to
 
 note right of Vessel
   **Business Rules:**
-  - IMONumber: required, not empty, unique
+  - IMONumber: required, 7 digits, unique
   - VesselName: required, not empty
-  - Crew and safety crew must be validated
-  - Vessel must be assigned a valid vessel type
-  - No soft delete (hard delete only)
+  - Owner: required, not empty
+  - VesselPersonnel must be validated:
+    * Captain is required
+    * Crew list required (can be empty)
+    * SafetyCrew list required (can be empty)
+  - VesselTypeId FK must exist
+  - Hard delete (not soft delete)
+end note
+
+note right of VesselPersonnel
+  **Value Object Characteristics:**
+  - Immutable (create new instance to change)
+  - Validated in constructor
+  - Captain is mandatory
+  - Crew/SafetyCrew lists cannot be null
+  - Equality based on value
 end note
 
 note bottom of VesselDto

@@ -1,0 +1,127 @@
+@startuml VesselSequence
+title US 2.2.2 - Vessel Management\nProcess View - Level 3 (Sequence Diagram)
+
+actor "Port Authority Officer" as Officer
+participant "React SPA" as Frontend
+participant "VesselsController" as Controller
+participant "VesselService" as Service
+participant "Vessel" as Aggregate
+participant "IVesselRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
+
+== Create Vessel ==
+Officer -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/vessels
+activate Controller
+Controller -> Service : AddAsync(dto)
+activate Service
+Service -> Repo : ExistsByIMONumberAsync(imoNumber)
+Repo -> DB : SELECT * WHERE IMONumber = ?
+DB --> Repo : false
+Service -> Aggregate : new Vessel(vesselName, imoNumber, owner,\n   VesselPersonnel(captain, crew, safetyCrew), vesselTypeId)
+activate Aggregate
+Aggregate -> Aggregate : ValidateIMONumber(7 digits)
+Aggregate -> Aggregate : ValidateVesselPersonnel()
+Aggregate --> Service : vessel
+deactivate Aggregate
+Service -> Repo : AddAsync(vessel)
+Repo -> DB : INSERT INTO Vessels
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : VesselDto
+Controller --> Frontend : 201 Created + VesselDto
+Frontend --> Officer : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Vessel ==
+Officer -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/vessels/{id}
+activate Controller
+Controller -> Service : UpdateAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vessel
+Service -> Repo : ExistsByIMONumberExceptAsync(imoNumber, id)
+Repo -> DB : SELECT * WHERE IMONumber = ? AND Id != ?
+DB --> Repo : false (no duplicate)
+Service -> Aggregate : ChangeVesselName(name)
+Service -> Aggregate : ChangeIMONumber(imoNumber)
+activate Aggregate
+Aggregate -> Aggregate : ValidateIMONumber(7 digits)
+deactivate Aggregate
+Service -> Aggregate : ChangeOwner(owner)
+Service -> Aggregate : ChangeCaptain(captain)
+Service -> Aggregate : ChangeCrew(crew)
+Service -> Aggregate : ChangeSafetyCrew(safetyCrew)
+activate Aggregate
+Aggregate -> Aggregate : ValidateVesselPersonnel()
+deactivate Aggregate
+Service -> Aggregate : ChangeVesselType(vesselTypeId)
+Service -> UoW : CommitAsync()
+UoW -> DB : UPDATE Vessels
+Service --> Controller : VesselDto
+Controller --> Frontend : 200 OK + VesselDto
+Frontend --> Officer : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Vessel ==
+Officer -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/vessels/{id}
+activate Controller
+Controller -> Service : DeleteAsync(id)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vessel
+Service -> Repo : Remove(vessel)
+Repo -> DB : DELETE FROM Vessels
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> Officer : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Vessels ==
+Officer -> Frontend : Type search term or filter
+Frontend --> Controller : GET /api/vessels?imoNumber=X&name=Y&owner=Z
+activate Controller
+Controller -> Service : SearchAsync(imoNumber, name, owner)
+activate Service
+Service -> Repo : SearchAsync(imoNumber, name, owner)
+Repo -> DB : SELECT * WHERE\n   IMONumber LIKE ? AND\n   VesselName LIKE ? AND\n   Owner LIKE ?
+DB --> Repo : List<Vessel>
+Service --> Controller : List<VesselDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> Officer : Display filtered results
+deactivate Service
+deactivate Controller
+
+note right of Aggregate
+  **Vessel Invariants:**
+  - Unique IMO number (7 digits)
+  - VesselPersonnel must be valid:
+    * Captain is required
+    * Crew list is required (can be empty)
+    * SafetyCrew list is required (can be empty)
+  - VesselType must exist
+  - Hard delete (not soft delete)
+end note
+
+note right of DB
+  **Data Model:**
+  - Vessel table with columns:
+    Id, VesselName, IMONumber, Owner,
+    Captain, Crew (JSON), SafetyCrew (JSON),
+    VesselTypeId (FK)
+  - Unique constraint on IMONumber
+  - Foreign key to VesselTypes table
+  - VesselVisits table references Vessels
+end note
+
+@enduml

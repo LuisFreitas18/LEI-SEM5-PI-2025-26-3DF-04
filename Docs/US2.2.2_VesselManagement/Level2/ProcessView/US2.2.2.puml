@@ -1,5 +1,5 @@
 @startuml ProcessView_Level2
-title US 2.2.12 - Manage Physical Docks (Level 2 SSD)
+title US 2.2.2 - Manage Vessel Records (Level 2 SSD)
 
 skinparam defaultFontName Arial
 skinparam sequence {
@@ -10,65 +10,83 @@ skinparam sequence {
 }
 
 actor "Port Authority Officer" as Officer
-participant "Port Management Web UI" as UI
+participant "React SPA\n(Frontend)" as SPA
 participant "Vessel API\n(ASP.NET Core)" as API
-participant "PortManagementDbContext" as DbContext
+participant "SQL Server Database" as DB
 
-== Create Vessel == 
-Officer -> UI : Open "New Vessel"
-UI -> API : GET /api/vessels?search=
-API -> DbContext : SELECT Vessels
-DbContext --> API : existing records
-API --> UI : vessel list
-Officer -> UI : Submit vessel data\n(name, imo number, owner, captain,\ncrew, safety crew, vessel type)
-UI -> API : POST /api/vessels {CreatingVesselDto}
-API -> DbContext : SELECT Vessel by IMO Number
-DbContext --> API : record?
-alt Vessel IMO already exists
-  API --> UI : 400 Bad Request (duplicate IMO)
-  UI --> Officer : show validation error
-else Vessel IMO available
-  API -> DbContext : SELECT VesselType by id
-  DbContext --> API : vessel type
-  alt Invalid vessel type
-    API --> UI : 400 Bad Request (invalid vessel type)
-    UI --> Officer : show validation error
-  else Valid vessel type
-    API -> DbContext : INSERT Vessel\n(with vessel type, crew, safety crew)
-    DbContext --> API : created entity
-    API --> UI : 201 Created (vessel dto)
-    UI --> Officer : confirm creation
+== Create Vessel ==
+Officer -> SPA : Open "New Vessel"
+SPA --> API : GET /api/vessels
+API -> DB : SELECT Vessels
+DB --> API : existing records
+API --> SPA : vessel list
+Officer -> SPA : Submit vessel data\n(vesselName, imoNumber, owner,\ncaptain, crew[], safetyCrew[], vesselTypeId)
+SPA -> API : POST /api/vessels {dto}
+API -> DB : SELECT Vessel by IMONumber
+DB --> API : record?
+alt IMO Number already exists
+  API --> SPA : 400 Bad Request (duplicate IMO)
+  SPA --> Officer : show validation error
+else IMO Number available
+  alt Invalid data (IMO format, personnel validation)
+    API --> SPA : 400 Bad Request (invalid data)
+    SPA --> Officer : show validation error
+  else Valid data
+    API -> DB : INSERT Vessel\n(vesselName, imoNumber, owner,\ncaptain, crew, safetyCrew, vesselTypeId)
+    DB --> API : created entity
+    API --> SPA : 201 Created (vessel dto)
+    SPA --> Officer : confirm creation
   end
 end
 
-== Update Vessel == 
-Officer -> UI : Edit vessel by IMO Number
-UI -> API : PUT /api/vessels/{imoNumber} {VesselDto}
-API -> DbContext : SELECT Vessel by IMO Number
-DbContext --> API : current entity
+== Update Vessel ==
+Officer -> SPA : Edit vessel by ID
+SPA -> API : PUT /api/vessels/{id} {dto}
+API -> DB : SELECT Vessel by ID
+DB --> API : current entity
 alt No vessel found
-  API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
+  API --> SPA : 404 Not Found
+  SPA --> Officer : notify missing record
 else Vessel found
-  API -> DbContext : SELECT VesselType by id
-  DbContext --> API : vessel type
-  alt Invalid vessel type
-    API --> UI : 400 Bad Request (invalid vessel type)
-    UI --> Officer : show validation error
-  else Valid vessel type
-    API -> DbContext : UPDATE Vessel\n(name, imo number, owner, captain,\ncrew, safety crew, vessel type)
-    DbContext --> API : updated entity
-    API --> UI : 200 OK (updated vessel dto)
-    UI --> Officer : confirm update
+  alt IMO changed and duplicate exists
+    API -> DB : SELECT Vessel by IMONumber (except current ID)
+    DB --> API : duplicate found
+    API --> SPA : 400 Bad Request (duplicate IMO)
+    SPA --> Officer : show validation error
+  else IMO unique or unchanged
+    alt Invalid data (IMO format, personnel validation)
+      API --> SPA : 400 Bad Request (invalid data)
+      SPA --> Officer : show validation error
+    else Valid data
+      API -> DB : UPDATE Vessel\n(vesselName, imoNumber, owner,\ncaptain, crew, safetyCrew, vesselTypeId)
+      DB --> API : updated entity
+      API --> SPA : 200 OK (updated dto)
+      SPA --> Officer : confirm update
+    end
   end
+end
+
+== Delete Vessel ==
+Officer -> SPA : Request delete vessel
+SPA -> API : DELETE /api/vessels/{id}
+API -> DB : SELECT Vessel by ID
+DB --> API : vessel
+alt Vessel not found
+  API --> SPA : 404 Not Found
+  SPA --> Officer : notify error
+else Vessel found
+  API -> DB : DELETE Vessel (hard delete)
+  DB --> API : deleted entity
+  API --> SPA : 200 OK (deleted dto)
+  SPA --> Officer : confirm deletion
 end
 
 == Search Vessels ==
-Officer -> UI : Search by vessel name, IMO, or owner
-UI -> API : GET /api/vessels?search=term
-API -> DbContext : SELECT Vessels\nWHERE vessel name/IMO/owner LIKE term
-DbContext --> API : filtered list
-API --> UI : 200 OK (vessel list)
-UI --> Officer : render filtered table
+Officer -> SPA : Search by IMO/name/owner
+SPA -> API : GET /api/vessels?imoNumber=X&name=Y&owner=Z
+API -> DB : SELECT Vessels\nWHERE imoNumber LIKE '%X%'\n   OR vesselName LIKE '%Y%'\n   OR owner LIKE '%Z%'
+DB --> API : filtered list
+API --> SPA : 200 OK (vessel list)
+SPA --> Officer : render filtered table
 
 @enduml

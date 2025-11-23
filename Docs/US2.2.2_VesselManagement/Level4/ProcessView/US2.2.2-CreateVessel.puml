@@ -7,89 +7,140 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Authority Officer" as User
+participant "React SPA" as Frontend
 participant "VesselsController" as Controller
 participant "VesselService" as Service
 participant "IVesselRepository" as RepoPort
 participant "VesselRepository" as Repo
 participant "UnitOfWork" as UoW
-participant "VesselType" as VesselType
+participant "VesselPersonnel" as PersonnelVO
 participant "Vessel" as Aggregate
 participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/vessels\n{vesselName, imoNumber, owner, captain, crew, safetyCrew, vesselTypeId}
+User -> Frontend : Fill form and click "Create"\n{vesselName, imoNumber, owner,\ncaptain, crew[], safetyCrew[], vesselTypeId}
+Frontend -> Controller : POST /api/vessels\n{CreatingVesselDto}
 Controller -> Service : AddAsync(dto)
 
-' Validate unique vessel name
-Service -> RepoPort : ExistsWithNameAsync(dto.VesselName)
+' Validate unique IMO Number
+Service -> RepoPort : ExistsWithIMONumberAsync(dto.IMONumber)
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT Vessels\nWHERE VesselName = '{vesselName}'
+Repo -> DB : SELECT Vessels\nWHERE IMONumber = '{imoNumber}'
 DB --> Repo : bool exists
 Repo --> RepoPort : bool exists
 RepoPort --> Service : bool exists
 
-alt name already exists
-  Service --> Controller : throws BusinessRuleValidationException\n"A vessel with name '{vesselName}' already exists"
-  Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
-else name available
-  
-  ' Create VesselType reference
-  Service -> VesselType : GetById(dto.VesselTypeId)
-  VesselType --> Service : vesselType
+alt IMO Number already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A vessel with IMO number '{imoNumber}' already exists"
+  Controller --> Frontend : HTTP 400 Bad Request\n{error, message, details}
+  Frontend --> User : Show validation error
+else IMO Number available
   
   ' Create Vessel Aggregate
   Service -> Aggregate : new Vessel(\ndto.VesselName,\ndto.IMONumber,\ndto.Owner,\ndto.Captain,\ndto.Crew,\ndto.SafetyCrew,\ndto.VesselTypeId)
   
   ' Validate in constructor
-  Aggregate -> Aggregate : validate vesselName not null/empty
+  Aggregate -> Aggregate : ValidateVesselName(vesselName)
   alt vesselName null or empty
     Aggregate --> Service : throws ArgumentException\n"Vessel name is required"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
-  Aggregate -> Aggregate : validate imoNumber valid
-  alt imoNumber invalid
-    Aggregate --> Service : throws BusinessRuleValidationException\n"IMO Number is invalid"
+  Aggregate -> Aggregate : ValidateIMONumber(imoNumber)
+  Aggregate -> Aggregate : check IMO_PATTERN.IsMatch(imoNumber)
+  alt IMO not 7 digits
+    Aggregate --> Service : throws ArgumentException\n"IMO number must be exactly 7 digits"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
-  Aggregate -> Aggregate : validate owner not null/empty
+  Aggregate -> Aggregate : ValidateOwner(owner)
   alt owner null or empty
     Aggregate --> Service : throws ArgumentException\n"Owner is required"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
-  Aggregate -> Aggregate : validate captain
+  Aggregate -> Aggregate : ValidateCaptain(captain)
   alt captain null
     Aggregate --> Service : throws ArgumentException\n"Captain is required"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
-  Aggregate -> Aggregate : validate crew not empty
-  alt crew empty
+  Aggregate -> PersonnelVO : captain.Validate()
+  PersonnelVO -> PersonnelVO : ValidateName()
+  alt name null or empty
+    PersonnelVO --> Aggregate : throws ArgumentException\n"Personnel name is required"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
+  end
+  
+  PersonnelVO -> PersonnelVO : ValidateEmail()
+  alt email invalid format
+    PersonnelVO --> Aggregate : throws ArgumentException\n"Invalid email format"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
+  end
+  
+  PersonnelVO -> PersonnelVO : ValidatePhone()
+  alt phone invalid format
+    PersonnelVO --> Aggregate : throws ArgumentException\n"Invalid phone format"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
+  end
+  
+  PersonnelVO --> Aggregate : validation OK
+  
+  Aggregate -> Aggregate : ValidateCrew(crew)
+  alt crew null or empty
     Aggregate --> Service : throws ArgumentException\n"At least one crew member is required"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
-  Aggregate -> Aggregate : validate vesselTypeId not null
+  loop for each crew member
+    Aggregate -> PersonnelVO : crewMember.Validate()
+    PersonnelVO -> PersonnelVO : ValidateName(), ValidateEmail(), ValidatePhone()
+    PersonnelVO --> Aggregate : validation OK
+  end
+  
+  opt SafetyCrew provided
+    loop for each safety crew member
+      Aggregate -> PersonnelVO : safetyMember.Validate()
+      PersonnelVO -> PersonnelVO : ValidateName(), ValidateEmail(), ValidatePhone()
+      PersonnelVO --> Aggregate : validation OK
+    end
+  end
+  
+  Aggregate -> Aggregate : ValidateVesselTypeId(vesselTypeId)
   alt vesselTypeId null
     Aggregate --> Service : throws ArgumentException\n"Vessel type is required"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error message
   end
   
   Aggregate -> Aggregate : generate new VesselId(Guid)
+  Aggregate -> Aggregate : initialize VesselVisits = []
   Aggregate --> Service : vessel
-  
+
   ' Persist
   Service -> RepoPort : AddAsync(vessel)
   RepoPort -> Repo : delegate add
-  Repo -> DB : INSERT INTO Vessels\n(Id, VesselName, IMONumber, Owner, CaptainId, CrewIds, SafetyCrewIds, VesselTypeId)
+  Repo -> DB : INSERT INTO Vessels\n(Id, VesselName, IMONumber, Owner,\nCaptain_Name, Captain_Email, Captain_Phone,\nCrew, SafetyCrew, VesselTypeId)
   DB --> Repo : created entity
   Repo --> RepoPort : vessel
   RepoPort --> Service : vessel
@@ -101,23 +152,28 @@ else name available
   
   Service -> Service : map to VesselDto
   Service --> Controller : VesselDto
-  Controller --> Client : HTTP 201 Created\nLocation: /api/vessels/{id}\n{VesselDto}
+  Controller --> Frontend : HTTP 201 Created\nLocation: /api/vessels/{id}\n{VesselDto}
+  Frontend --> User : Show success message\nand refresh vessels list
 end
 
 note right of Aggregate
   **Invariants Enforced:**
   - VesselName: required, not empty
-  - IMO Number: valid 7 digits with correct check digit
+  - IMONumber: 7 digits, unique
   - Owner: required, not empty
-  - Captain: required
-  - Crew: at least one crew member
-  - VesselTypeId: required
+  - Captain: required VesselPersonnel
+  - Crew: at least 1 member
+  - SafetyCrew: optional
+  - VesselTypeId: required FK
+  - All personnel validated
 end note
 
-note right of VesselType
-  **Vessel Type Reference:**
-  - Validated by ID
-  - Defines the type of vessel
+note right of PersonnelVO
+  **Value Object Validation:**
+  - Self-validating on creation
+  - Name: required, not empty
+  - Email: required, valid format
+  - Phone: required, valid format
+  - Immutable after creation
 end note
-
 @enduml

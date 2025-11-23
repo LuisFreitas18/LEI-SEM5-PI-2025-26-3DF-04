@@ -1,98 +1,99 @@
 @startuml PhysicalView_Level3
-title US 2.2.2 - Vessel Management\nPhysical View - Level 3 (Deployment Architecture)
+title US 2.2.2 - Vessel Management\nPhysical View - Level 3
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
-}
-
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Application" {
-    [Controllers\n(REST API)] as Controllers
-    [Application Services\n(Business Logic)] as Services
-    [Domain Layer\n(Aggregates & VOs)] as Domain
-    [Infrastructure\n(Repositories)] as Infrastructure
+node "Port Authority Officer Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselPage</size>**\ncomponents/VesselPage.tsx" as VESSEL_PAGE #f8f8f8
+    component "**<size:14>VesselService</size>**\nservices/VesselService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB\n(192.168.1.66:1433)" {
-    [Vessels Table] as VesselsTable
-    [VesselTypes Table] as VesselTypesTable
-    [VesselPersonnel Table] as VesselPersonnelTable
-    [VesselVisits Table] as VesselVisitsTable
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>VesselsController</size>**\nControllers/Vessels/VesselsController.cs" as CTRL #ffffff
+    component "**<size:14>VesselService</size>**\nDomain/Vessels/VesselService.cs" as APP_SVC #ffffff
+    component "**<size:14>VesselRepository</size>**\nInfraestructure/Vessels/VesselRepository.cs" as REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (192.168.1.66:1433)" as DB #d6efff
 }
 
-' Connections
-Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
-HTTPClient -down-> Controllers : REST API Calls
 
-Controllers -down-> Services : Service Layer Calls
-Services --> Domain : Domain Operations
-Services --> Infrastructure : Repository Calls
+VESSEL_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IVesselRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-Infrastructure -down-> VesselsTable : EF Core\nSQL Commands
-Infrastructure --> VesselTypesTable : Foreign Keys
-Infrastructure --> VesselPersonnelTable : Foreign Keys
-Infrastructure --> VesselVisitsTable : Foreign Keys
-
-VesselsTable --> VesselTypesTable : 1:N
-VesselsTable --> VesselPersonnelTable : 1:N
-VesselsTable --> VesselVisitsTable : 1:N
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - External integrations
+note right of VESSEL_PAGE
+  **React Component (Sprint 2)**
+  - Vessel list/table
+  - Create/Edit forms
+  - Personnel forms (Captain, Crew, SafetyCrew)
+  - Delete confirmation
+  - Search functionality (IMO, name, owner)
+  - State management (hooks)
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - VesselController
-  - HTTP endpoints
-  - JSON serialization
-  - Error handling
+note right of CLIENT_SVC
+  **Frontend Service Layer (Sprint 2)**
+  - createVessel(dto)
+  - updateVessel(id, dto)
+  - deleteVessel(id)
+  - getVessels()
+  - getVesselById(id)
+  - searchVessels(imoNumber, name, owner)
+  - HTTP error handling
+  - Auth0 JWT token management
 end note
 
-note right of Services
-  **Application Layer**
-  - VesselService
-  - Transaction coordination
-  - Business rules
-  - DTO mapping
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/vessels?imoNumber=&name=&owner=
+  - GET /api/vessels/{id}
+  - POST /api/vessels
+  - PUT /api/vessels/{id}
+  - DELETE /api/vessels/{id}
+  
+  **Authorization:**
+  - [Authorize(Roles="PortAuthorityOfficer,
+    ShippingAgentRepresentative,Administrator")]
 end note
 
-note right of Domain
-  **Domain Layer**
-  - Vessel Aggregate
-  - VesselName, IMONumber, Owner
-  - VesselType, Crew Management
-  - Business invariants
-  - No infrastructure dependencies
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingVesselDto)
+  - UpdateAsync(id, dto)
+  - DeleteAsync(id)
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - SearchAsync(imoNumber, name, owner)
+  - Validates IMO uniqueness
+  - Validates VesselPersonnel
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - VesselRepository
-  - DbContext
-  - UnitOfWork
-  - EF Core queries
-end note
-
-note right of VesselsTable
-  **Database Schema**
-  - Id (PK, GUID)
-  - VesselName (nvarchar)
-  - IMONumber (nvarchar, unique)
-  - Owner (nvarchar)
-  - VesselTypeId (foreign key to VesselTypes)
-  - Captain (foreign key to VesselPersonnel)
-  - Crew (foreign key to VesselPersonnel)
+note right of DB
+  **Database Tables**
+  - Vessels (Id, VesselName, IMONumber[unique],
+    Owner, Captain, Crew[JSON], SafetyCrew[JSON],
+    VesselTypeId[FK])
+  - VesselTypes (FK relationship)
+  - VesselVisits (references Vessels)
+  
+  **Indexes:**
+  - Unique: IMONumber
+  - FK: VesselTypeId
 end note
 
 @enduml

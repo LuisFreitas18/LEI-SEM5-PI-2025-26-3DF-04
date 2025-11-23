@@ -1,29 +1,39 @@
 @startuml ProcessView_Level1
-title US 2.2.2 - Manage Physical Vessels (Level 1 SSD)
+title US 2.2.2 - Manage Vessel Records (Level 1 SSD)
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
 == Create Vessel ==
-Officer -> PMS : Request "New Vessel" form
-PMS --> Officer : Show fields (vessel name, IMO number, owner, captain, crew, safety crew, vessel type)
-Officer -> PMS : Submit vessel data
-PMS --> Officer : Confirm vessel created
+Officer -> Frontend : Click "New Vessel"
+Frontend --> Officer : Show form (vesselName, imoNumber, owner,\ncaptain, crew[], safetyCrew[], vesselTypeId)
+Officer -> Frontend : Fill form and submit
+Frontend --> API : POST /api/vessels
+API --> Frontend : HTTP 201 Created
+Frontend --> Officer : Show success confirmation
 
 == Update Vessel ==
-Officer -> PMS : Open vessel record by IMO number
-PMS --> Officer : Display current details
-Officer -> PMS : Edit vessel properties
-PMS --> Officer : Confirm update or validation error
-
-== Search Vessels ==
-Officer -> PMS : Search by IMO number, vessel name, or owner
-PMS --> Officer : Return filtered vessel list
+Officer -> Frontend : Click vessel row
+Frontend --> API : GET /api/vessels/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Display editable form
+Officer -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/vessels/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Officer : Show result
 
 == Delete Vessel ==
-Officer -> PMS : Select vessel to delete by IMO number
-PMS --> Officer : Confirm vessel exists
-Officer -> PMS : Submit delete request
-PMS --> Officer : Confirm vessel deleted
+Officer -> Frontend : Click delete button
+Frontend --> Officer : Show confirmation dialog
+Officer -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/vessels/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Officer : Remove from list
 
+== Search Vessels ==
+Officer -> Frontend : Type in search box
+Frontend --> API : GET /api/vessels?imoNumber=X&name=Y&owner=Z
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display filtered results
 @enduml
