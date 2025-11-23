@@ -73,15 +73,15 @@
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos"
+          description: "Otimizar operacoes de carga/descarga de embarcacoes usando algoritmos"
+        },
+        port3DView: {
+          title: "Vista 3D do Porto",
+          description: "Visualizar o ambiente portuario em 3D"
         },
         publicResources: {
-          title: "Recursos Públicos",
-          description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
-        },
-        publicResources: {
-          title: "Recursos P�blicos",
-          description: "Documentos partilhados para todos os autenticados; s� admins gerem uploads"
+          title: "Recursos Publicos",
+          description: "Documentos partilhados para todos os autenticados; so admins gerem uploads"
         }
       }
     },
@@ -616,5 +616,6 @@
     },
   },
 };
+
 
 
