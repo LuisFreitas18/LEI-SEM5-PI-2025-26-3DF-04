@@ -1,4 +1,4 @@
-# Relatório ASIST - Sprint 2
+﻿# Relatório ASIST - Sprint 2
 ## Administração de Sistemas de Informação
 
 ---
@@ -2243,29 +2243,30 @@ A implementação da whitelist configurável cumpre todos os critérios de aceit
 ## 5.1 Enunciado da User Story
 > **Como Administrador de Sistema**, pretendo definir uma pasta pública acessível a todos os utilizadores autenticados, onde possam consultar recursos partilhados (regulamentos, relatórios, estatísticas), garantindo que apenas administradores podem escrever e que os acessos são auditados.
 
-## 5.2 Solução Implementada
-- Pasta dedicada na VM Debian: `/var/www/portmanagement/public-resources`, dono `deploy`, grupo `portresources-admins`, permissões `drwxrwsr-x` com setgid e ACLs default (admins escrevem, restantes apenas leitura).
-- Auditoria via `auditd` com regra `-w /var/www/portmanagement/public-resources -p rwa -k public_resources`; eventos consultados com `ausearch -k public_resources`.
-- Backend (.NET): controlador `Controllers/PublicResources/PublicResourcesController.cs` com endpoints:
-  - `GET /api/public-resources` (autenticado) lista ficheiros (`name/size/lastModifiedUtc`).
-  - `GET /api/public-resources/{fileName}` (autenticado) download.
-  - `POST /api/public-resources` (policy `RequireAdministrator`) upload `multipart/form-data` campo `file`.
+## 5.2 Solucao Implementada
+- Pasta dedicada na VM Debian: `/var/www/portmanagement/public-resources` com owner `deploy`, grupo `portresources-admins`, permissoes `drwxrwsr-x` (setgid) e ACLs default para forcar heranca de grupo e leitura para utilizadores autenticados. Pacotes `acl` e `auditd` instalados, e grupo `portresources-admins` criado/atribuido ao utilizador de servico.
+- Auditoria via `auditd` com regra `-w /var/www/portmanagement/public-resources -p rwa -k public_resources`; eventos consultados com `ausearch -k public_resources` e log adicional em `AuditLogs/PublicResourceAccess.log` gerado pela API para downloads/uploads/delete.
+- Backend (.NET): controlador `Controllers/PublicResources/PublicResourcesController.cs` expoe:
+  - `GET /api/public-resources` (auth) lista ficheiros (`name/size/lastModifiedUtc`).
+  - `GET /api/public-resources/{fileName}` (auth) download.
+  - `POST /api/public-resources` (policy `RequireAdministrator`) upload `multipart/form-data` (campo `file`, limite 50 MB, validacao de nomes/duplicados).
   - `DELETE /api/public-resources/{fileName}` (policy `RequireAdministrator`).
-- Configuração: `PublicResources:RootPath` em `appsettings.json` (prod) e `appsettings.Development.json` (dev). CORS atualizado para as origens da SPA.
-- Frontend (Vite/React):
-  - Serviço `publicResourcesService` (list/download/upload/delete) e página `PublicResourcesPage` (rota `/public-resources`) com upload/delete só para admins e download para qualquer autenticado.
-  - Card na Home e link no Header para navegar à página.
+- Configuracao: `PublicResources:RootPath` definido em `appsettings.json` (prod) e `appsettings.Development.json` (dev) para paths distintos; CORS inclui origens reais da SPA (localhost e IPs usados na VM) para evitar bloqueios.
+- Frontend (Vite/React): pagina `spa/src/pages/PublicResourcesPage.tsx` com tabela (nome, tamanho, data), download para qualquer autenticado e acoes de upload/delete apenas quando o JWT inclui a role `Administrator`; servico `spa/src/services/api/publicResourcesService.ts` centraliza chamadas. Link no header e card na home facilitam navegacao.
+- Operacionalizacao na VM: `setfacl` aplicado para ACLs default, `augenrules --load` para ativar auditoria, e restart do servico .NET apos atualizar CORS/root path.
 
-## 5.3 Evidências e Ficheiros Relevantes
-- ASIST/sprint2/US4_PUBLIC_RESOURCES_SHARED_FOLDER.md (detalhe de setup e operação).
-- Controllers/PublicResources/PublicResourcesController.cs (API).
-- appsettings.json / appsettings.Development.json (`PublicResources:RootPath`, CORS).
-- spa/src/pages/PublicResourcesPage.tsx e spa/src/services/api/publicResourcesService.ts (frontend).
-- Audit logs: `/var/www/portmanagement/AuditLogs/PublicResourceAccess.log` e `/var/log/audit/audit.log` (VM).
+## 5.3 Evidencias e Testes
+- Ficheiros principais: ASIST/sprint2/US4_PUBLIC_RESOURCES_SHARED_FOLDER.md (runbook completo), `Controllers/PublicResources/PublicResourcesController.cs`, `appsettings*.json`, `spa/src/pages/PublicResourcesPage.tsx`, `spa/src/services/api/publicResourcesService.ts`.
+- Permissoes na VM: `getfacl /var/www/portmanagement/public-resources` mostra owner `deploy`, grupo `portresources-admins`, setgid e ACLs default; `id deploy` confirma que o utilizador de servico pertence ao grupo de escrita.
+- Auditoria: regra visivel com `auditctl -l | grep public_resources`; `ausearch -k public_resources` devolve uploads/downloads feitos via API e acessos locais; `tail -f /var/www/portmanagement/AuditLogs/PublicResourceAccess.log` mostra cada operacao com timestamp e utilizador.
+- Testes manuais:
+  - Utilizador autenticado sem role admin: `GET /api/public-resources` e download OK; `POST/DELETE` devolvem 403 (respeita least privilege).
+  - Administrador: upload `multipart/form-data` (campo `file`) aceita ficheiros ate 50 MB, rejeita nomes com path traversal, e regista entrada de auditoria; delete remove ficheiro e regista operacao.
+  - SPA: rota `/public-resources` lista ficheiros, apresenta botao de upload e acoes de delete apenas para admins; CORS validado apos adicionar origens reais ao appsettings da VM.
 
-## 5.4 Conclusão da US4
-- Critérios cumpridos: leitura/download para autenticados; escrita apenas admins; pasta documentada; auditoria ativa; endpoints e SPA disponíveis.
-- Próximos passos sugeridos: monitorizar tamanhos/disco e alertar se a pasta crescer demasiado.
+## 5.4 Conclusao da US4
+- Criterios cumpridos: leitura/download para autenticados; escrita restrita a admins; pasta e ACLs documentadas; auditoria ativa (auditd + log da API); endpoints e SPA publicados e testados.
+- Proximos passos sugeridos: monitorizar crescimento do diretorio (alerta por disco), ativar quota/limite de retencao e expor endpoint de metricas simples (tamanho total/contagem de ficheiros).
 
 # 6. US5 - Login Control and Monitoring
 
@@ -5376,6 +5377,7 @@ A implementação do sistema de monitorização SSH cumpre todos os critérios d
 - [OWASP Dependency Check](https://owasp.org/www-project-dependency-check/)
 - [Auth0 Documentation](https://auth0.com/docs)
 - [NIST SP 800-53 (AC-2): Account Management Controls](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)
+- [Linux ACLs - GeeksforGeeks](https://www.geeksforgeeks.org/linux-unix/access-control-listsacl-linux/)
 
 ### Business Continuity e Risk Management
 - [ISO 22301: Business Continuity Management Systems](https://www.iso.org/standard/75106.html)
@@ -5528,3 +5530,5 @@ A implementação do sistema de monitorização SSH cumpre todos os critérios d
 **Unidade Curricular:** Administração de Sistemas de Informação (ASIST)  
 **Docente:** BAS  
 **Instituição:** Instituto Superior de Engenharia do Porto (ISEP)
+
+
