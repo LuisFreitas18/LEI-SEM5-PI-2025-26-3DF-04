@@ -70,7 +70,11 @@ export const API_CONFIG = {
     SHIPPING_AGENT_ORGANIZATIONS: '/api/shippingagentorganizations',
     
     // Public Resources
-    PUBLIC_RESOURCES: '/api/publicresources',
+    PUBLIC_RESOURCES: '/api/public-resources',
+
+    // User Management
+    USERS: '/api/users',
+    USER_ACTIVATE: '/api/users/activate',
   }
 } as const;
 

@@ -30,6 +30,7 @@
 | **US1** - Automated Deployment Process | [A PREENCHER] | ✅ Concluído |
 | **US2** - DEI Network Access Restriction | [A PREENCHER] | ✅ Concluído |
 | **US3** - Configurable Client Endpoint Whitelist | [A PREENCHER] | ✅ Concluído |
+| **US4** - Public Resources Shared Folder | [A PREENCHER] | ✅ Concluído |
 | **US5** - Login Control and Monitoring | [A PREENCHER] | ✅ Concluído |
 | **US6** - Risk Analysis | [A PREENCHER] | ✅ Concluído |
 | **US7** - Minimum Business Continuity Objective (MBCO) | [A PREENCHER] | ✅ Concluído |
@@ -42,11 +43,12 @@
 2. [US1 - Automated Deployment Process](#2-us1---automated-deployment-process)
 3. [US2 - DEI Network Access Restriction](#3-us2---dei-network-access-restriction)
 4. [US3 - Configurable Client Endpoint Whitelist](#4-us3---configurable-client-endpoint-whitelist)
-5. [US5 - Login Control and Monitoring](#5-us5---login-control-and-monitoring)
-6. [US6 - Risk Analysis](#6-us6---risk-analysis)
-7. [US7 - Minimum Business Continuity Objective (MBCO)](#7-us7---minimum-business-continuity-objective-mbco)
-8. [Conclusão](#8-conclusão)
-9. [Referências](#9-referências)
+5. [US4 - Public Resources Shared Folder](#5-us4---public-resources-shared-folder)
+6. [US5 - Login Control and Monitoring](#6-us5---login-control-and-monitoring)
+7. [US6 - Risk Analysis](#7-us6---risk-analysis)
+8. [US7 - Minimum Business Continuity Objective (MBCO)](#8-us7---minimum-business-continuity-objective-mbco)
+9. [Conclusão](#9-conclusão)
+10. [Referências](#10-referências)
 
 ---
 
@@ -2232,7 +2234,36 @@ A implementação da whitelist configurável cumpre todos os critérios de aceit
 
 <div style="page-break-after: always;"></div>
 
-# 5. US5 - Login Control and Monitoring
+# 5. US4 - Public Resources Shared Folder
+
+## 5.1 Enunciado da User Story
+> **Como Administrador de Sistema**, pretendo definir uma pasta pública acessível a todos os utilizadores autenticados, onde possam consultar recursos partilhados (regulamentos, relatórios, estatísticas), garantindo que apenas administradores podem escrever e que os acessos são auditados.
+
+## 5.2 Solução Implementada
+- Pasta dedicada na VM Debian: `/var/www/portmanagement/public-resources`, dono `deploy`, grupo `portresources-admins`, permissões `drwxrwsr-x` com setgid e ACLs default (admins escrevem, restantes apenas leitura).
+- Auditoria via `auditd` com regra `-w /var/www/portmanagement/public-resources -p rwa -k public_resources`; eventos consultados com `ausearch -k public_resources`.
+- Backend (.NET): controlador `Controllers/PublicResources/PublicResourcesController.cs` com endpoints:
+  - `GET /api/public-resources` (autenticado) lista ficheiros (`name/size/lastModifiedUtc`).
+  - `GET /api/public-resources/{fileName}` (autenticado) download.
+  - `POST /api/public-resources` (policy `RequireAdministrator`) upload `multipart/form-data` campo `file`.
+  - `DELETE /api/public-resources/{fileName}` (policy `RequireAdministrator`).
+- Configuração: `PublicResources:RootPath` em `appsettings.json` (prod) e `appsettings.Development.json` (dev). CORS atualizado para as origens da SPA.
+- Frontend (Vite/React):
+  - Serviço `publicResourcesService` (list/download/upload/delete) e página `PublicResourcesPage` (rota `/public-resources`) com upload/delete só para admins e download para qualquer autenticado.
+  - Card na Home e link no Header para navegar à página.
+
+## 5.3 Evidências e Ficheiros Relevantes
+- ASIST/sprint2/US4_PUBLIC_RESOURCES_SHARED_FOLDER.md (detalhe de setup e operação).
+- Controllers/PublicResources/PublicResourcesController.cs (API).
+- appsettings.json / appsettings.Development.json (`PublicResources:RootPath`, CORS).
+- spa/src/pages/PublicResourcesPage.tsx e spa/src/services/api/publicResourcesService.ts (frontend).
+- Audit logs: `/var/www/portmanagement/AuditLogs/PublicResourceAccess.log` e `/var/log/audit/audit.log` (VM).
+
+## 5.4 Conclusão da US4
+- Critérios cumpridos: leitura/download para autenticados; escrita apenas admins; pasta documentada; auditoria ativa; endpoints e SPA disponíveis.
+- Próximos passos sugeridos: monitorizar tamanhos/disco e alertar se a pasta crescer demasiado.
+
+# 6. US5 - Login Control and Monitoring
 
 ## 5.1 Enunciado da User Story
 
@@ -2848,7 +2879,7 @@ A implementação do controlo e monitorização de logins cumpre todos os crité
 
 <div style="page-break-after: always;"></div>
 
-# 6. US6 - Risk Analysis
+# 7. US6 - Risk Analysis
 
 ## 6.1 Enunciado da User Story
 
@@ -3430,7 +3461,7 @@ A análise de riscos identificou **15 riscos** distribuídos em três categorias
 
 <div style="page-break-after: always;"></div>
 
-# 7. US7 - Minimum Business Continuity Objective (MBCO)
+# 8. US7 - Minimum Business Continuity Objective (MBCO)
 
 ## 7.1 Enunciado da User Story
 
@@ -3789,7 +3820,7 @@ O documento **MBCO Proposal** estabelece uma base sólida para garantir business
 
 <div style="page-break-after: always;"></div>
 
-# 8. Conclusão
+# 9. Conclusão
 
 # 7. Conclusão
 

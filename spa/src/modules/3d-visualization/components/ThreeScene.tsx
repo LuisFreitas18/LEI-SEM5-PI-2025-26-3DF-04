@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { PortElementType } from '../types';
+import { Port3DObject, PortElementType } from '../types';
 import { ObjectManager } from './ObjectManager';
 import { SceneObjectFactory } from './SceneObjectFactory';
 import { getGlobalTime, subscribeToGlobalTime } from '../contexts/TimeContext';
@@ -20,6 +20,7 @@ interface ThreeSceneProps {
   enableControls?: boolean;
   backgroundColor?: number;
   className?: string;
+  onHoverObjectChange?: (object: Port3DObject | null) => void;
 }
 
 /**
@@ -75,6 +76,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   enableControls = true,
   backgroundColor = 0x87ceeb,
   className = '',
+  onHoverObjectChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -84,6 +86,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const objectManagerRef = useRef<ObjectManager | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const waterListRef = useRef<any[]>([]);
+  const raycasterRef = useRef<THREE.Raycaster | null>(null);
+  const pointerRef = useRef<THREE.Vector2 | null>(null);
 
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
@@ -165,6 +169,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     renderer.toneMappingExposure = 0.5;
     containerRef.current.appendChild(renderer.domElement);
     rendererRef.current = renderer;
+    raycasterRef.current = new THREE.Raycaster();
+    pointerRef.current = new THREE.Vector2();
 
     // Initialize controls
     if (enableControls) {
@@ -321,9 +327,44 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
     window.addEventListener('resize', handleResize);
 
+    // Hover handling via raycasting
+    const handlePointerMove = (event: MouseEvent) => {
+      if (!rendererRef.current || !cameraRef.current || !sceneRef.current || !objectManagerRef.current || !raycasterRef.current || !pointerRef.current) {
+        return;
+      }
+
+      const rect = rendererRef.current.domElement.getBoundingClientRect();
+      pointerRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerRef.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycasterRef.current.setFromCamera(pointerRef.current, cameraRef.current);
+      const intersects = raycasterRef.current.intersectObjects(sceneRef.current.children, true);
+      const objectManager = objectManagerRef.current;
+      const hit = intersects.find((i) => objectManager.getObjectByMesh(i.object));
+
+      if (hit) {
+        const portObj = objectManager.getObjectByMesh(hit.object)!;
+        if (portObj.type) {
+          onHoverObjectChange?.(portObj);
+          return;
+        }
+      }
+
+      onHoverObjectChange?.(null);
+    };
+
+    const handlePointerLeave = () => {
+      onHoverObjectChange?.(null);
+    };
+
+    renderer.domElement.addEventListener('pointermove', handlePointerMove);
+    renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
+
     // Cleanup
     return () => {
       window.removeEventListener('resize', handleResize);
+      renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('pointerleave', handlePointerLeave);
 
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);

@@ -58,7 +58,8 @@ const Header = () => {
                 <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
                 <li><Link to="/staff-members">{t('nav.staff')}</Link></li>
                 <li><Link to="/scheduling">{t('nav.scheduling', 'Scheduling')}</Link></li>
-                <li><Link to="/port-3d-view">{t('nav.port3DView', '🌊 3D View')}</Link></li>
+                <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
+                <li><Link to="/users">Users</Link></li>
               </>
             )}
             
@@ -70,7 +71,7 @@ const Header = () => {
                 <li><Link to="/docks">{t('nav.docks')}</Link></li>
                 <li><Link to="/storage-areas">{t('nav.storageAreas')}</Link></li>
                 <li><Link to="/scheduling">{t('nav.scheduling', 'Scheduling')}</Link></li>
-                <li><Link to="/port-3d-view">{t('nav.port3DView', '🌊 3D View')}</Link></li>
+                <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
             
@@ -79,14 +80,14 @@ const Header = () => {
                 <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
                 <li><Link to="/resources">{t('nav.resources')}</Link></li>
                 <li><Link to="/staff-members">{t('nav.staff')}</Link></li>
-                <li><Link to="/port-3d-view">{t('nav.port3DView', '🌊 3D View')}</Link></li>
+                <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
             
             {(hasRole('ShippingAgentRepresentative')) && (
               <>
                 <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
-                <li><Link to="/port-3d-view">{t('nav.port3DView', '🌊 3D View')}</Link></li>
+                <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
           </ul>
@@ -141,3 +142,5 @@ const Header = () => {
 };
 
 export default Header;
+
+
