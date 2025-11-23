@@ -227,13 +227,28 @@
 .schedule-table td,
 .comparison-table td {
   padding: 0.75rem;
-  border-bottom: 1px solid #ecf0f1;
+  border-bottom: 1px solid #2c3e50;
+  background-color: #2c3e50 !important; /* Dark blue background */
+  color: white !important; /* White text */
+}
+
+.vessels-table tbody tr,
+.schedule-table tbody tr,
+.comparison-table tbody tr {
+  background-color: #2c3e50 !important; /* Dark blue background for rows */
 }
 
 .vessels-table tbody tr:hover,
 .schedule-table tbody tr:hover,
 .comparison-table tbody tr:hover {
-  background-color: #f8f9fa;
+  background-color: #34495e !important; /* Slightly lighter blue on hover */
+}
+
+.vessels-table tbody tr:hover td,
+.schedule-table tbody tr:hover td,
+.comparison-table tbody tr:hover td {
+  background-color: #34495e !important;
+  color: white !important; /* Keep text white on hover */
 }
 
 /* Algorithm Selector */
@@ -347,11 +362,12 @@
 }
 
 .summary-card {
-  background: #f8f9fa;
+  background: #2c3e50;
   padding: 1.5rem;
   border-radius: 8px;
   text-align: center;
-  border: 2px solid #ecf0f1;
+  border: 2px solid #3498db;
+  color: white;
 }
 
 .summary-card.highlight {
@@ -365,13 +381,15 @@
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 1px;
-  opacity: 0.8;
+  opacity: 0.9;
+  color: white;
 }
 
 .summary-card p {
   margin: 0;
   font-size: 1.8rem;
   font-weight: 700;
+  color: white;
 }
 
 .delay-value {

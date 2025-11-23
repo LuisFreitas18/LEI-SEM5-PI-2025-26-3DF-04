@@ -29,6 +29,9 @@ const SchedulingPage = () => {
   // Base date/time from vessel ETA for real date display
   const [baseDateTime, setBaseDateTime] = useState<Date | null>(null);
   
+  // Selected date for filtering vessels (empty string = show all)
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  
   // Results
   const [schedulingResult, setSchedulingResult] = useState<SchedulingResult | null>(null);
   const [comparisonResult, setComparisonResult] = useState<HeuristicsComparisonResult | null>(null);
@@ -59,10 +62,26 @@ const SchedulingPage = () => {
     try {
       setLoading(true);
       const data = await schedulingService.getSampleData();
-      setVessels(data.vessels);
+      
       // For sample data, use 23 Nov 2025 0h as base (matching the sample data design)
-      setBaseDateTime(new Date(2025, 10, 23, 0, 0, 0)); // Month is 0-indexed (10 = November)
-      setSuccessMessage(`Loaded ${data.vessels.length} sample vessels`);
+      const sampleBaseDate = new Date(2025, 10, 23, 0, 0, 0); // Month is 0-indexed (10 = November)
+      setBaseDateTime(sampleBaseDate);
+      
+      // Filter sample vessels by selected date (only if date is selected)
+      let filteredVessels = data.vessels;
+      if (selectedDate) {
+        filteredVessels = data.vessels.filter(v => {
+          // Calculate ETA from arrivalTime (hours from base date)
+          const vesselETA = new Date(sampleBaseDate.getTime() + v.arrivalTime * 60 * 60 * 1000);
+          return vesselETA.toISOString().split('T')[0] === selectedDate;
+        });
+      }
+      
+      setVessels(filteredVessels);
+      const dateMsg = selectedDate 
+        ? `for ${new Date(selectedDate).toLocaleDateString()}` 
+        : '(all dates)';
+      setSuccessMessage(`Loaded ${filteredVessels.length} sample vessels ${dateMsg}`);
       setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to load sample data');
@@ -75,11 +94,24 @@ const SchedulingPage = () => {
     try {
       setLoading(true);
       const data = await schedulingService.getPendingVessels();
-      setVessels(data.vessels);
+      
+      // Filter vessels by selected date (only if date is selected)
+      let filteredVessels = data.vessels;
+      if (selectedDate) {
+        filteredVessels = data.vessels.filter(v => {
+          const eta = v.ETA || v.eta;
+          if (!eta) return false;
+          const vesselDate = new Date(eta);
+          return vesselDate.toISOString().split('T')[0] === selectedDate;
+        });
+      }
+      
+      setVessels(filteredVessels);
+      
       // Use earliest ETA as base date for calculations (find minimum across all vessels)
       // Accept both PascalCase (from .NET) and camelCase
-      if (data.vessels.length > 0) {
-        const allETAs = data.vessels
+      if (filteredVessels.length > 0) {
+        const allETAs = filteredVessels
           .map(v => v.ETA || v.eta)
           .filter(eta => eta != null)
           .map(eta => new Date(eta));
@@ -93,7 +125,11 @@ const SchedulingPage = () => {
       } else {
         setBaseDateTime(new Date());
       }
-      setSuccessMessage(`Loaded ${data.vessels.length} pending vessels from database`);
+      
+      const dateMsg = selectedDate 
+        ? `for ${new Date(selectedDate).toLocaleDateString()}` 
+        : '(all dates)';
+      setSuccessMessage(`Loaded ${filteredVessels.length} vessels ${dateMsg} from database`);
       setError(null);
     } catch (err: any) {
       setError(err.message || 'Failed to load pending vessels from database');
@@ -198,7 +234,6 @@ const SchedulingPage = () => {
     <div className="scheduling-page">
       <div className="page-header">
         <h1>⌚ Vessel Scheduling</h1>
-        <p>Optimize vessel unloading/loading operations using algorithms</p>
       </div>
 
       {/* Messages */}
@@ -218,6 +253,26 @@ const SchedulingPage = () => {
         <div className="section-header">
           <h2>📋 Vessels ({vessels.length})</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            {/* Date Selector */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <label htmlFor="vessel-date" style={{ fontWeight: '600', color: '#2c3e50' }}>
+                Select Date:
+              </label>
+              <input
+                type="date"
+                id="vessel-date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="date-input"
+                style={{
+                  padding: '0.5rem',
+                  borderRadius: '6px',
+                  border: '2px solid #3498db',
+                  fontSize: '1rem',
+                  fontWeight: '600'
+                }}
+              />
+            </div>
             <button onClick={loadSampleData} disabled={loading} className="btn btn-secondary">
               📥 Load Sample Data
             </button>
@@ -299,13 +354,15 @@ const SchedulingPage = () => {
               <thead>
                 <tr>
                   <th>Vessel</th>
-                  <th>Arrival</th>
-                  <th>Departure</th>
+                  <th>Arrival (ETA)</th>
+                  <th>Departure (ETD)</th>
                   <th>Unloading</th>
                   <th>Loading</th>
                   <th>Total Time</th>
                   <th>📦 Containers</th>
                   <th>🏗️ Cranes</th>
+                  <th>👤 Staff</th>
+                  <th>⚓ Dock</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -320,6 +377,8 @@ const SchedulingPage = () => {
                     <td>{vessel.unloadingTime + vessel.loadingTime}h</td>
                     <td>{vessel.totalContainers || (vessel.unloadingTime + vessel.loadingTime) || '-'}</td>
                     <td>{vessel.requiredCranes || '-'}</td>
+                    <td>{vessel.staffMember || '-'}</td>
+                    <td>{vessel.dock || '-'}</td>
                     <td>
                       <button onClick={() => removeVessel(index)} className="btn btn-sm btn-danger">
                         ❌
@@ -452,19 +511,7 @@ const SchedulingPage = () => {
             </div>
           </div>
 
-          {/* Warnings Display */}
-          {schedulingResult.warnings && schedulingResult.warnings.length > 0 && (
-            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Warnings</h3>
-              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
-                {schedulingResult.warnings.map((warning, index) => (
-                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <h3>📅 Schedule Details</h3>
+          {/* Schedule Details */}
           <div className="schedule-table-container">
             <table className="schedule-table">
               <thead>
@@ -596,18 +643,6 @@ const SchedulingPage = () => {
             </div>
           </div>
 
-          {/* Warnings Display for Single-Crane */}
-          {multiCraneResult.singleCraneResult.warnings && multiCraneResult.singleCraneResult.warnings.length > 0 && (
-            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Feasibility Warnings</h3>
-              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
-                {multiCraneResult.singleCraneResult.warnings.map((warning, index) => (
-                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {/* Comparison Table */}
           <h3>📊 Single vs Multi-Crane Comparison</h3>
           <div className="comparison-table-container">
@@ -686,11 +721,6 @@ const SchedulingPage = () => {
                   </tbody>
                 </table>
               </div>
-              {multiCraneResult.metrics.multiCranePeriods > 0 && (
-                <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#6c757d' }}>
-                  💡 Rows highlighted in green indicate periods with multiple cranes ({multiCraneResult.metrics.multiCranePeriods} vessel{multiCraneResult.metrics.multiCranePeriods > 1 ? 's' : ''})
-                </p>
-              )}
             </>
           )}
 

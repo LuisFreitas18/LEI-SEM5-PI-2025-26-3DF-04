@@ -37,6 +37,7 @@ export enum PortElementType {
   WATER = 'WATER',
   GROUND = 'GROUND',
   BACKGROUND = 'BACKGROUND',
+  TERRAIN = 'TERRAIN'
 }
 
 /**

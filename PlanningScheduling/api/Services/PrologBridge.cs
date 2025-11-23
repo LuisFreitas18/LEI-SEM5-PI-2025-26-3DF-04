@@ -32,7 +32,7 @@ namespace PortManagement.PlanningScheduling.Services
             try
             {
                 var url = $"{_prologServerBaseUrl}{endpoint}";
-                Console.WriteLine($"[PrologBridge] Calling {url}");
+                Console.WriteLine($"[PrologBridge] Calling {url} with {request.Vessels.Count} vessels");
                 
                 // Configure JSON serialization options to respect JsonPropertyName attributes
                 var jsonOptions = new JsonSerializerOptions
@@ -46,21 +46,31 @@ namespace PortManagement.PlanningScheduling.Services
                 Console.WriteLine($"[PrologBridge] Request body: {jsonBody}");
                 
                 var response = await _httpClient.PostAsJsonAsync(url, request, jsonOptions);
-                response.EnsureSuccessStatusCode();
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    Console.WriteLine($"[PrologBridge] ❌ Error {response.StatusCode}: {errorContent}");
+                    throw new Exception($"Prolog server error ({response.StatusCode}): {errorContent}");
+                }
                 
                 var result = await response.Content.ReadFromJsonAsync<PrologServerResponse>();
+                Console.WriteLine($"[PrologBridge] ✅ Success - Total delay: {result?.Result?.TotalDelay ?? 0}");
                 return result;
             }
             catch (HttpRequestException ex)
             {
+                Console.WriteLine($"[PrologBridge] ❌ HTTP Error: {ex.Message}");
                 throw new Exception($"Failed to communicate with Prolog server: {ex.Message}", ex);
             }
             catch (TaskCanceledException ex)
             {
-                throw new Exception("Prolog server request timeout", ex);
+                Console.WriteLine($"[PrologBridge] ⏱️ Timeout after {_httpClient.Timeout.TotalSeconds}s");
+                throw new Exception($"Prolog server timeout after {_httpClient.Timeout.TotalSeconds} seconds - problem may be too complex", ex);
             }
             catch (JsonException ex)
             {
+                Console.WriteLine($"[PrologBridge] ❌ JSON Parse Error: {ex.Message}");
                 throw new Exception($"Failed to parse Prolog server response: {ex.Message}", ex);
             }
         }

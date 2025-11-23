@@ -73,7 +73,15 @@ export const en = {
         },
         scheduling: {
           title: "Scheduling",
-          description: "Optimize vessel loading/unloading operations using AI algorithms"
+          description: "Optimize vessel loading/unloading operations using algorithms"
+        },
+        port3DView: {
+          title: "3D Port View",
+          description: "Visualize the port environment in 3D"
+        },
+        publicResources: {
+          title: "Public Resources",
+          description: "Shared documents for all authenticated users; only admins manage uploads"
         }
       }
     },
@@ -569,6 +577,29 @@ export const en = {
       onlyPortAuthority: 'Only Port Authority Officers and Administrators can view removed visits',
       enterRepresentativeFirst: 'Enter a representative email first',
       representativeOrganization: 'View all visits from the representative\'s organization'
+    },
+    // Public Resources
+    publicResources: {
+      eyebrow: 'Shared Public Resources',
+      title: 'Documents available to all authenticated users',
+      description: 'These files are readable by every registered user. Only Administrators can add or remove items.',
+      loginTitle: 'Public Resources',
+      loginPrompt: 'Sign in to view and download the shared documents.',
+      loginButton: 'Sign in',
+      uploadLabel: 'Upload (Admin)',
+      uploading: 'Uploading...',
+      loading: 'Loading...',
+      empty: 'No files yet.',
+      emptyAdmin: 'Upload the first document to share it.',
+      loadError: 'Could not load public resources.',
+      downloadError: 'Download failed.',
+      uploadError: 'Upload failed.',
+      uploadSuccess: 'File uploaded successfully.',
+      deleteConfirm: 'Remove "{{name}}"?',
+      deleteSuccess: 'File removed.',
+      deleteError: 'Failed to remove the file.',
+      download: 'Download',
+      remove: 'Remove',
     },
     // Login Page
     login: {

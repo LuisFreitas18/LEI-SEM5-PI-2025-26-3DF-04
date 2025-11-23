@@ -1,4 +1,4 @@
-export const pt = {
+﻿export const pt = {
   translation: {
     // Navigation
     nav: {
@@ -73,7 +73,15 @@ export const pt = {
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos de IA"
+          description: "Otimizar operacoes de carga/descarga de embarcacoes usando algoritmos"
+        },
+        port3DView: {
+          title: "Vista 3D do Porto",
+          description: "Visualizar o ambiente portuario em 3D"
+        },
+        publicResources: {
+          title: "Recursos Publicos",
+          description: "Documentos partilhados para todos os autenticados; so admins gerem uploads"
         }
       }
     },
@@ -570,6 +578,29 @@ export const pt = {
       enterRepresentativeFirst: 'Digite primeiro um email de representante',
       representativeOrganization: 'Ver todas as visitas da organização do representante'
     },
+    // Public Resources
+    publicResources: {
+      eyebrow: 'Recursos Públicos Partilhados',
+      title: 'Documentos para todos os utilizadores autenticados',
+      description: 'Estes ficheiros são lidos por todos os utilizadores registados. Apenas Administradores podem adicionar ou remover.',
+      loginTitle: 'Recursos Públicos',
+      loginPrompt: 'Autentica-te para ver e descarregar os documentos partilhados.',
+      loginButton: 'Entrar',
+      uploadLabel: 'Upload (Admin)',
+      uploading: 'A enviar...',
+      loading: 'A carregar...',
+      empty: 'Não há ficheiros ainda.',
+      emptyAdmin: 'Faz upload do primeiro documento para o partilhar.',
+      loadError: 'Não foi possível carregar os recursos.',
+      downloadError: 'Erro ao fazer download.',
+      uploadError: 'Erro ao enviar o ficheiro.',
+      uploadSuccess: 'Ficheiro carregado com sucesso.',
+      deleteConfirm: 'Remover "{{name}}"?',
+      deleteSuccess: 'Ficheiro removido.',
+      deleteError: 'Erro ao remover o ficheiro.',
+      download: 'Download',
+      remove: 'Remover',
+    },
     // Login Page
     login: {
       subtitle: 'Por favor, faça login para continuar',
@@ -585,3 +616,6 @@ export const pt = {
     },
   },
 };
+
+
+

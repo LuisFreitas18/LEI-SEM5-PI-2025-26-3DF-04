@@ -1,7 +1,6 @@
 /**
  * Port Visualization 3D Page
  * Main page for the 3D visualization module
- * Displays an interactive 3D representation of the port environment
  */
 
 import { useState } from 'react';
@@ -14,6 +13,7 @@ const PortVisualization3DPage: React.FC = () => {
   const [showGrid, setShowGrid] = useState(false);
   const [showAxes, setShowAxes] = useState(false);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
+  const [hoverInfo, setHoverInfo] = useState<string>('Mouse hover object to see details');
 
   return (
     <div className="port-visualization-3d-page">
@@ -23,6 +23,7 @@ const PortVisualization3DPage: React.FC = () => {
           showGrid={showGrid} 
           showAxes={showAxes}
           className="port-3d-view"
+          onHoverInfoChange={setHoverInfo}
         />
         
         {/* Floating Controls - Minimalist */}
@@ -32,7 +33,7 @@ const PortVisualization3DPage: React.FC = () => {
             onClick={() => navigate('/')}
             title="Back to Home"
           >
-            ← Home
+            Home
           </button>
           
           <label className="control-item">
@@ -58,9 +59,9 @@ const PortVisualization3DPage: React.FC = () => {
         <button 
           className="info-panel-toggle"
           onClick={() => setShowInfoPanel(!showInfoPanel)}
-          title={showInfoPanel ? "Hide info panel" : "Show info panel"}
+          title={showInfoPanel ? '⬇️ Hide info panel' : '⬆️ Show info panel'}
         >
-          {showInfoPanel ? '▼ Hide Info' : '▲ Show Info'}
+          {showInfoPanel ? 'Hide Info' : 'Show Info'}
         </button>
       </div>
 
@@ -68,7 +69,7 @@ const PortVisualization3DPage: React.FC = () => {
       {showInfoPanel && (
         <div className="info-panel">
           <div className="info-section">
-            <h3>📋 About this Visualization</h3>
+            <h3>About this Visualization</h3>
             <p>
               This 3D view provides an interactive representation of the port environment. 
               You can view docks, vessels, storage areas, and other port infrastructure.
@@ -76,7 +77,7 @@ const PortVisualization3DPage: React.FC = () => {
           </div>
           
           <div className="info-section">
-            <h3>🎮 Controls</h3>
+            <h3>Controls</h3>
             <ul>
               <li><strong>Rotate:</strong> Left-click and drag</li>
               <li><strong>Zoom:</strong> Mouse wheel or scroll</li>
@@ -84,15 +85,9 @@ const PortVisualization3DPage: React.FC = () => {
             </ul>
           </div>
 
-          <div className="info-section">
-            <h3>🔮 Future Enhancements</h3>
-            <ul>
-              <li>Real-time data integration from backend API</li>
-              <li>Interactive selection and details panel</li>
-              <li>Vessel movement animations</li>
-              <li>Weather and environmental effects</li>
-              <li>Custom camera presets and views</li>
-            </ul>
+          <div className="info-section highlight">
+            <h3>Selected Object</h3>
+            <p className="hover-details">{hoverInfo}</p>
           </div>
         </div>
       )}

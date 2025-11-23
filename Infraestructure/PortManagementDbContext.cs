@@ -9,6 +9,7 @@ using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.Vessels.VesselVisits;
+using PortManagement.Domain.Users;
 
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
@@ -20,6 +21,7 @@ using PortManagement.Infrastructure.ShippingAgents.Representatives;
 using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
+using PortManagement.Infrastructure.Users;
 
 
 namespace PortManagement.Infrastructure
@@ -43,6 +45,8 @@ namespace PortManagement.Infrastructure
 
         public DbSet<VesselVisit> VesselVisits { get; set; }
 
+        public DbSet<User> Users { get; set; }
+
         public PortManagementDbContext(DbContextOptions options) : base(options)
         {
         }
@@ -64,6 +68,7 @@ namespace PortManagement.Infrastructure
            
             modelBuilder.Ignore<VesselTypeId>();
             modelBuilder.Ignore<VesselId>();
+            modelBuilder.Ignore<UserId>();
             
 
             modelBuilder.ApplyConfiguration(new VesselTypeEntityTypeConfiguration());
@@ -76,6 +81,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.ApplyConfiguration(new StaffMemberEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new ResourceEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new VesselVisitEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new UserEntityTypeConfiguration());
         }
     }
 }

@@ -3,13 +3,14 @@
  * Renders a 3D representation of the port environment including water, ground, docks, and vessels
  */
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import ThreeScene from './ThreeScene';
 import TimeSlider from './TimeSlider';
 import { TimeProvider } from '../contexts/TimeContext';
 import { SceneObjectFactory } from './SceneObjectFactory';
 import { audioManager } from '../helpers/AudioManager';
+import { Port3DObject, PortElementType } from '../types';
 import {
   createGridHelper,
   createAxesHelper,
@@ -20,6 +21,7 @@ interface PortEnvironment3DProps {
   showAxes?: boolean;
   showTimeSlider?: boolean;
   className?: string;
+  onHoverInfoChange?: (info: string) => void;
 }
 
 /**
@@ -30,21 +32,30 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   showAxes = false,
   showTimeSlider = true,
   className = '',
+  onHoverInfoChange,
 }) => {
   const [sceneInfo, setSceneInfo] = useState<string>('Initializing 3D environment...');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [hoverInfo, setHoverInfo] = useState<string>('Hover sobre doca ou navio para ver detalhes');
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
 
+  // Propagate hover info to parent when it changes
+  useEffect(() => {
+    if (onHoverInfoChange) {
+      onHoverInfoChange(hoverInfo);
+    }
+  }, [hoverInfo, onHoverInfoChange]);
+
   const handleSceneSetup = (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
-    console.log('🌊 Setting up port environment...');
+    console.log('Setting up port environment...');
     
     try {
       // Adjust camera for optimal view of ocean and ship
       camera.position.set(20, 10, 20);
       camera.lookAt(0, 0, 0);
-      console.log('📸 Camera positioned at:', camera.position);
+      console.log('Camera positioned at:', camera.position);
 
       // Add grid helper if needed
       if (showGrid) {
@@ -59,10 +70,10 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
         scene.add(axesHelper);
       }
 
-      console.log('✅ Port environment setup complete! Ocean and ship will be loaded from GLB models.');
+      console.log('Port environment setup complete! Ocean and ship will be loaded from GLB models.');
       setSceneInfo('Port Environment: Dynamic vessel management active');
     } catch (error) {
-      console.error('❌ Error setting up port environment:', error);
+      console.error('Error setting up port environment:', error);
       setSceneInfo('Error loading port environment');
     }
   };
@@ -71,7 +82,7 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     if (isRefreshing) return;
 
     setIsRefreshing(true);
-    setSceneInfo('🔄 Refreshing all scene data...');
+    setSceneInfo('Refreshing all scene data...');
     
     // Pause audio during refresh
     audioManager.pauseForRefresh();
@@ -82,10 +93,10 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
       if (sceneObjectFactoryRef.current) {
         await sceneObjectFactoryRef.current.refreshAllSceneData();
       }
-      setSceneInfo('✅ Scene data refreshed successfully');
+      setSceneInfo('Scene data refreshed successfully');
     } catch (error) {
-      console.error('❌ Failed to refresh scene data:', error);
-      setSceneInfo('❌ Failed to refresh scene data');
+      console.error('Failed to refresh scene data:', error);
+      setSceneInfo('Failed to refresh scene data');
     } finally {
       setIsRefreshing(false);
       
@@ -108,18 +119,18 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
       setIsMusicPlaying(!status.isMuted && status.isPlaying);
       
       if (!wasPlaying) {
-        setSceneInfo('🎵 Background ambience started');
+        setSceneInfo('Background ambience started');
       } else {
-        setSceneInfo('🔇 Background ambience stopped');
+        setSceneInfo('Background ambience stopped');
       }
       
       // Reset info message after 2 seconds
       setTimeout(() => {
-        setSceneInfo('Port Environment: Dynamic vessel management active');
+        setSceneInfo('🚢 Port Environment: Dynamic vessel management active');
       }, 2000);
     } catch (error) {
-      console.error('❌ Failed to toggle ambience:', error);
-      setSceneInfo('❌ Ambience toggle failed');
+      console.error('Failed to toggle ambience:', error);
+      setSceneInfo('Ambience toggle failed');
     }
   };
 
@@ -135,6 +146,68 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
               sceneObjectFactoryRef.current = scene.userData.sceneObjectFactory;
             }
           }} 
+          onHoverObjectChange={(obj: Port3DObject | null) => {
+            if (!obj) {
+              const msg = 'Mouse hover object to see details';
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.VESSEL) {
+              const { vesselName, vesselType, eta, etd, captain, owner } = obj.metadata || {};
+              const etaStr = eta && (typeof eta === 'string' || typeof eta === 'number' || eta instanceof Date) ? new Date(eta).toLocaleString() : 'N/A';
+              const etdStr = etd && (typeof etd === 'string' || typeof etd === 'number' || etd instanceof Date) ? new Date(etd).toLocaleString() : 'N/A';
+              const msg = `Vessel: ${vesselName || obj.id} | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr} | Captain: ${captain || 'N/A'} | Owner: ${owner || 'N/A'}`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.GROUND) {
+              const { numberOfAssignedStorageAreas, numberOfAssignedFixedResources, dockName, dockLocation, dockLength } = obj.metadata || {};
+              const msg = `Dock: ${dockName || obj.id} | Assigned Storage Areas: ${numberOfAssignedStorageAreas || 0} | Assigned Fixed Resources: ${numberOfAssignedFixedResources || 0} | Location: ${dockLocation || 'N/A'} | Length: ${dockLength || 'N/A'}`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.STORAGE_AREA) {
+              const { storageType, maxCapacity, currentOccupancy } = obj.metadata || {};
+              const msg = `Storage Area: ${storageType || obj.id} | Max Capacity: ${maxCapacity ?? 'N/A'} TEU | Current Occupancy: ${currentOccupancy ?? 'N/A'} TEU`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.CARGO) {
+              const { cargoType, numberOfContainers, isoCodes, color } = obj.metadata || {};
+              const iso = Array.isArray(isoCodes) ? isoCodes.filter(Boolean).map(String) : [];
+              const msg = `Cargo: ${cargoType || obj.id} | Containers: ${numberOfContainers ?? 'N/A'}${iso.length ? ` | ISO Codes: ${iso.join(', ')}` : ''}${color ? ` | Color: ${color}` : ''}`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.MOVABLE_RESOURCE) {
+              const { resourceType, vesselId } = obj.metadata || {};
+              const msg = `Resource: ${resourceType || 'MOVABLE'}${vesselId ? ` | Vessel: ${vesselId}` : ''}`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            if (obj.type === PortElementType.FIXED_RESOURCE) {
+              const { resourceType, resourceCode, description, status } = obj.metadata || {};
+              const msg = `Resource: ${resourceType || 'FIXED'} | Code: ${resourceCode || obj.id} | Status: ${status || 'N/A'}${description ? ` | ${description}` : ''}`;
+              setHoverInfo(msg);
+              onHoverInfoChange?.(msg);
+              return;
+            }
+
+            setHoverInfo(obj.id);
+            onHoverInfoChange?.(obj.id);
+          }}
         />
         
         {/* Control Panel */}
@@ -177,7 +250,7 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
               }}
               title={isMusicPlaying ? 'Stop background ambience' : 'Play background ambience'}
             >
-              {isMusicPlaying ? '🔊' : '🔇'} {isMusicPlaying ? 'Background ambience ON' : 'Background ambience OFF'}
+              {isMusicPlaying ? '🔊 Ambience sound ON' : '🔇 Ambience sound OFF'}
             </button>
 
             {/* Refresh Data Button */}
@@ -226,17 +299,20 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             pointerEvents: 'none',
           }}
         >
-          <div>🚢 {sceneInfo}</div>
+          <div>{sceneInfo}</div>
           {sceneObjectFactoryRef.current && (
             <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
               {(() => {
                 const cacheInfo = sceneObjectFactoryRef.current.getVesselCacheInfo();
-                return `Vessels: ${cacheInfo.visible}/${cacheInfo.total} visible • Cache: ${cacheInfo.isValid ? 'Valid' : 'Invalid'}`;
+                return `Vessels: ${cacheInfo.visible}/${cacheInfo.total} visible - Cache: ${cacheInfo.isValid ? 'Valid' : 'Invalid'}`;
               })()}
             </div>
           )}
+          <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.9 }}>
+            {`Mouse hover object to see details. Check details in the bottom info panel`}
+          </div>
           <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
-            Use mouse to rotate • Scroll to zoom • Right-click to pan
+            Use mouse to rotate - Scroll to zoom - Right-click to pan
           </div>
         </div>
 

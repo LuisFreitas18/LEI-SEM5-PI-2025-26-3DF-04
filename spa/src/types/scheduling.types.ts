@@ -15,6 +15,8 @@ export interface VesselSchedulingDto {
   etd?: string;
   ETA?: string;  // PascalCase from .NET backend
   ETD?: string;
+  staffMember?: string;
+  dock?: string;
 }
 
 export interface ScheduleTriplet {
