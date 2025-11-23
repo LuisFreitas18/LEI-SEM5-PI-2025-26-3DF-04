@@ -126,6 +126,29 @@ namespace PortManagement.Domain.Users
             return ToDto(user, activationLink);
         }
 
+        public async Task<UserDto> ActivateAsync(string token, string externalUserId, string email)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                throw new BusinessRuleValidationException("Activation token is required.");
+
+            var user = await _repo.GetByActivationTokenAsync(token);
+            if (user == null)
+                throw new BusinessRuleValidationException("Invalid activation link.");
+
+            if (!user.ActivationTokenExpiresAt.HasValue || user.ActivationTokenExpiresAt <= DateTime.UtcNow)
+                throw new BusinessRuleValidationException("Activation link has expired.");
+
+            if (string.IsNullOrWhiteSpace(externalUserId) || !string.Equals(user.ExternalUserId, externalUserId, StringComparison.Ordinal))
+                throw new BusinessRuleValidationException("Authenticated user does not match the activation link.");
+
+            if (!string.IsNullOrWhiteSpace(email) && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+                throw new BusinessRuleValidationException("Email does not match the activation link.");
+
+            user.Activate();
+            await _unitOfWork.CommitAsync();
+            return ToDto(user, includeActivationLink: false);
+        }
+
         private List<UserRole> ParseRoles(IEnumerable<string> roles)
         {
             var invalidRoles = new List<string>();

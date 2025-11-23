@@ -8,5 +8,6 @@ namespace PortManagement.Domain.Users
         Task<User> GetByExternalUserIdAsync(string externalUserId);
         Task<User> GetByEmailAsync(string email);
         Task<bool> ExistsWithEmailAsync(string email);
+        Task<User> GetByActivationTokenAsync(string token);
     }
 }

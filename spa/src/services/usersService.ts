@@ -8,6 +8,8 @@ export const usersService = {
     httpClient.post<InternalUser>(`${API_CONFIG.ENDPOINTS.USERS}/assign`, payload),
   resendActivation: (userId: string) =>
     httpClient.post<InternalUser>(`${API_CONFIG.ENDPOINTS.USERS}/${encodeURIComponent(userId)}/resend-activation`),
+  activate: (token: string) =>
+    httpClient.post<InternalUser>(API_CONFIG.ENDPOINTS.USER_ACTIVATE, { token }),
 };
 
 export default usersService;

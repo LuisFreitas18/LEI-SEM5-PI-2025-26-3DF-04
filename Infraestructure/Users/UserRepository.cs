@@ -49,5 +49,14 @@ namespace PortManagement.Infrastructure.Users
             var normalized = email.Trim().ToLower();
             return await _context.Users.AnyAsync(u => u.Email.ToLower() == normalized);
         }
+
+        public async Task<User> GetByActivationTokenAsync(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+                return null;
+
+            var normalized = token.Trim();
+            return await _context.Users.FirstOrDefaultAsync(u => u.ActivationToken == normalized);
+        }
     }
 }

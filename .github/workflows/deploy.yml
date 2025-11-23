@@ -57,6 +57,28 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Create production appsettings from secrets
+      run: |
+        echo "=== Generating appsettings.Production.json from GitHub Secrets ==="
+        if [ -z "${{ secrets.SMTP_HOST }}" ] || [ -z "${{ secrets.SMTP_PORT }}" ] || [ -z "${{ secrets.SMTP_USER }}" ] || [ -z "${{ secrets.SMTP_PASS }}" ] || [ -z "${{ secrets.SMTP_FROM }}" ] || [ -z "${{ secrets.ACTIVATION_BASE_URL }}" ]; then
+          echo "⚠️  Missing SMTP/Activation secrets; activation emails will NOT be sent." >&2
+        fi
+        cat > appsettings.Production.json <<EOF
+{
+  "Activation": {
+    "BaseActivationUrl": "${{ secrets.ACTIVATION_BASE_URL }}",
+    "TokenTtlHours": 72,
+    "SmtpHost": "${{ secrets.SMTP_HOST }}",
+    "SmtpPort": "${{ secrets.SMTP_PORT }}",
+    "SmtpUser": "${{ secrets.SMTP_USER }}",
+    "SmtpPassword": "${{ secrets.SMTP_PASS }}",
+    "EnableSsl": true,
+    "From": "${{ secrets.SMTP_FROM }}"
+  }
+}
+EOF
+        echo "✅ appsettings.Production.json created"
+
     - name: Setup Node.js for SPA
       uses: actions/setup-node@v4
       with:

@@ -16,6 +16,7 @@ import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
 import UserManagementPage from '@/pages/UserManagementPage';
+import ActivationPage from '@/pages/ActivationPage';
 
 /**
  * Application Routes
@@ -32,6 +33,7 @@ const AppRoutes = () => {
     <Routes>
       {/* Public route - Login */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/activate" element={<ActivationPage />} />
       
       {/* Protected routes with role-based access control */}
       <Route path="/" element={<Layout />}>

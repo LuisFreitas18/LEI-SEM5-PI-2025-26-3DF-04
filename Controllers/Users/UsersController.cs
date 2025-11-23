@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Users;
+using System;
+using System.Linq;
 
 namespace PortManagement.Controllers.Users
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Administrator")]
+    [Authorize] // authenticated for most endpoints
     public class UsersController : ControllerBase
     {
         private readonly UserService _service;
@@ -20,6 +22,7 @@ namespace PortManagement.Controllers.Users
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<IEnumerable<UserDto>>> GetAll()
         {
             var list = await _service.GetAllAsync();
@@ -37,6 +40,7 @@ namespace PortManagement.Controllers.Users
         }
 
         [HttpPost("assign")]
+        [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<UserDto>> AssignRoles([FromBody] AssignUserRolesDto dto)
         {
             try
@@ -51,6 +55,7 @@ namespace PortManagement.Controllers.Users
         }
 
         [HttpPost("{userId}/resend-activation")]
+        [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<UserDto>> ResendActivation(string userId)
         {
             var user = await _service.ResendActivationAsync(userId);
@@ -58,6 +63,29 @@ namespace PortManagement.Controllers.Users
                 return NotFound();
 
             return Ok(user);
+        }
+
+        [HttpPost("activate")]
+        public async Task<ActionResult<UserDto>> Activate([FromBody] ActivateUserDto dto)
+        {
+            var externalUserId = User.FindFirst("sub")?.Value;
+            var emailClaim = User.FindFirst("email")?.Value
+                ?? User.FindFirst("preferred_username")?.Value
+                ?? User.FindFirst("name")?.Value;
+
+            try
+            {
+                var user = await _service.ActivateAsync(dto?.Token, externalUserId, emailClaim);
+                return Ok(user);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = ex.Message });
+            }
         }
     }
 }

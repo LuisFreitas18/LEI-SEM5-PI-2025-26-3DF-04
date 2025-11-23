@@ -74,6 +74,7 @@ export const API_CONFIG = {
 
     // User Management
     USERS: '/api/users',
+    USER_ACTIVATE: '/api/users/activate',
   }
 } as const;
 
