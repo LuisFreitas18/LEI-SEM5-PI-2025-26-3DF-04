@@ -1,4 +1,4 @@
-name: Automated Deployment to DEI VM
+Ôªøname: Automated Deployment to DEI VM
 
 on:
   push:
@@ -27,721 +27,699 @@ jobs:
       - X64
 
     steps:
-      - name: Pre-deployment disk space check
-        run: |
-          echo "=== Checking available disk space ==="
+    - name: Pre-deployment disk space check
+      run: |
+        echo "=== Checking available disk space ==="
+        df -h / /home
+        AVAILABLE_ROOT=$(df / | tail -1 | awk '{print $4}')
+        AVAILABLE_HOME=$(df /home | tail -1 | awk '{print $4}')
+        echo "Available space - Root: ${AVAILABLE_ROOT}KB, Home: ${AVAILABLE_HOME}KB"
+        
+        # Warning if less than 800MB available on root (where runner now lives)
+        if [ "$AVAILABLE_ROOT" -lt 819200 ]; then
+          echo "‚ö†Ô∏è WARNING: Low disk space detected on root partition!"
+          echo "Cleaning up before deployment..."
+          
+          # Clean old build artifacts (runner now in /opt)
+          rm -rf /opt/github-runner/_work/*/*/bin /opt/github-runner/_work/*/*/obj
+          rm -rf /opt/github-runner/_work/*/*/spa/dist /opt/github-runner/_work/*/*/spa/node_modules
+          
+          # Clean caches
+          rm -rf ~/.npm ~/.cache/Cypress ~/.nuget/packages
+          
+          # Clean old logs (keep last 2 days)
+          find /opt/github-runner/_diag -name '*.log' -mtime +2 -delete
+          
+          echo "Cleanup complete. New space:"
           df -h / /home
-          AVAILABLE_ROOT=$(df / | tail -1 | awk '{print $4}')
-          AVAILABLE_HOME=$(df /home | tail -1 | awk '{print $4}')
-          echo "Available space - Root: ${AVAILABLE_ROOT}KB, Home: ${AVAILABLE_HOME}KB"
-          
-          # Warning if less than 800MB available on root (where runner now lives)
-          if [ "$AVAILABLE_ROOT" -lt 819200 ]; then
-            echo "‘‹·¥©≈ WARNING: Low disk space detected on root partition!"
-            echo "Cleaning up before deployment..."
-            
-            # Clean old build artifacts (runner now in /opt)
-            rm -rf /opt/github-runner/_work/*/*/bin /opt/github-runner/_work/*/*/obj
-            rm -rf /opt/github-runner/_work/*/*/spa/dist /opt/github-runner/_work/*/*/spa/node_modules
-            
-            # Clean caches
-            rm -rf ~/.npm ~/.cache/Cypress ~/.nuget/packages
-            
-            # Clean old logs (keep last 2 days)
-            find /opt/github-runner/_diag -name '*.log' -mtime +2 -delete
-            
-            echo "Cleanup complete. New space:"
-            df -h / /home
-          fi
-      
-      - name: Checkout code
-        uses: actions/checkout@v4
+        fi
+    
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Create production appsettings from secrets
-        run: |
-          echo "=== Generating appsettings.Production.json from GitHub Secrets ==="
-          if [ -z "${{ secrets.SMTP_HOST }}" ] || [ -z "${{ secrets.SMTP_PORT }}" ] || [ -z "${{ secrets.SMTP_USER }}" ] || [ -z "${{ secrets.SMTP_PASS }}" ] || [ -z "${{ secrets.SMTP_FROM }}" ] || [ -z "${{ secrets.ACTIVATION_BASE_URL }}" ]; then
-            echo "‘‹·¥©≈  Missing SMTP/Activation secrets; activation emails will NOT be sent." >&2
-          fi
-          cat > appsettings.Production.json <<EOF
-{
-  "Activation": {
-      "BaseActivationUrl": "${{ secrets.ACTIVATION_BASE_URL }}",
-      "TokenTtlHours": 72,
-      "SmtpHost": "${{ secrets.SMTP_HOST }}",
-      "SmtpPort": "${{ secrets.SMTP_PORT }}",
-      "SmtpUser": "${{ secrets.SMTP_USER }}",
-      "SmtpPassword": "${{ secrets.SMTP_PASS }}",
-      "EnableSsl": true,
-      "From": "${{ secrets.SMTP_FROM }}"
-  }
-}
-EOF
-          echo "‘£‡ appsettings.Production.json created"
+    - name: Setup Node.js for SPA
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+        cache-dependency-path: spa/package-lock.json
 
-      - name: Setup Node.js for SPA
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18.x'
-          cache: 'npm'
-          cache-dependency-path: spa/package-lock.json
+    - name: Build React SPA
+      run: |
+        echo "=== Building React SPA ==="
+        cd spa
+        
+        echo "Cleaning npm cache to prevent disk space issues..."
+        npm cache clean --force
+        
+        echo "Installing ONLY production dependencies (no Cypress, no dev tools)..."
+        npm ci --omit=dev --prefer-offline
+        
+        echo "Building application with increased memory limit..."
+        export NODE_OPTIONS="--max-old-space-size=1024"
+        npm run build
+        
+        echo "Cleaning up node_modules after build..."
+        rm -rf node_modules
+        
+        echo "‚úÖ SPA build completed"
+        echo ""
+        echo "Build output:"
+        ls -la dist/
+        echo ""
+        echo "Assets:"
+        ls -la dist/assets/ | head -10 || echo "No assets directory"
+        echo ""
+        echo "index.html size:"
+        du -h dist/index.html
 
-      - name: Build React SPA
-        run: |
-          echo "=== Building React SPA ==="
-          cd spa
-          
-          echo "Cleaning npm cache to prevent disk space issues..."
-          npm cache clean --force
-          
-          echo "Installing ONLY production dependencies (no Cypress, no dev tools)..."
-          npm ci --omit=dev --prefer-offline
-          
-          echo "Building application with increased memory limit..."
-          export NODE_OPTIONS="--max-old-space-size=1024"
-          npm run build
-          
-          echo "Cleaning up node_modules after build..."
-          rm -rf node_modules
-          
-          echo "‘£‡ SPA build completed"
-          echo ""
-          echo "Build output:"
-          ls -la dist/
-          echo ""
-          echo "Assets:"
-          ls -la dist/assets/ | head -10 || echo "No assets directory"
-          echo ""
-          echo "index.html size:"
-          du -h dist/index.html
+    - name: Setup .NET ${{ env.DOTNET_VERSION }}
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Setup .NET ${{ env.DOTNET_VERSION }}
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
 
-      - name: Restore dependencies
-        run: dotnet restore ${{ env.SOLUTION_FILE }}
+    - name: Build application
+      run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
 
-      - name: Build application
-        run: dotnet build ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
+    - name: Run automated tests
+      run: |
+        echo "=== Running Test Plan ==="
+        dotnet test ${{ env.SOLUTION_FILE }} \
+          --configuration ${{ env.BUILD_CONFIG }} \
+          --no-build \
+          --verbosity normal \
+          --logger "trx;LogFileName=test-results.trx" \
+          --results-directory ./TestResults
+          
+    - name: Archive test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results-${{ github.run_number }}
+        path: ./TestResults/*.trx
+        retention-days: 30
 
-      - name: Run automated tests
-        run: |
-          echo "=== Running Test Plan ==="
-          dotnet test ${{ env.SOLUTION_FILE }} \
-            --configuration ${{ env.BUILD_CONFIG }} \
-            --no-build \
-            --verbosity normal \
-            --logger "trx;LogFileName=test-results.trx" \
-            --results-directory ./TestResults
-            
-      - name: Archive test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results-${{ github.run_number }}
-          path: ./TestResults/*.trx
-          retention-days: 30
+    - name: Install EF Core tools
+      run: |
+        echo "=== Installing Entity Framework Core CLI tools ==="
+        dotnet tool install --global dotnet-ef --version 8.0.11 || dotnet tool update --global dotnet-ef --version 8.0.11
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        dotnet ef --version
+        
+    - name: Apply database migrations
+      run: |
+        echo "=== Applying Database Migrations ==="
+        
+        # Ensure dotnet-ef is in PATH
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        
+        # As migrations s√£o aplicadas ANTES do publish
+        # porque precisamos do .csproj
+        dotnet ef database update --project DDDNetCore.csproj --verbose
+        
+    - name: Publish application
+      run: |
+        echo "=== Publishing application ==="
+        dotnet publish ${{ env.SOLUTION_FILE }} \
+          --configuration ${{ env.BUILD_CONFIG }} \
+          --no-build \
+          --output ./publish
 
-      - name: Install EF Core tools
-        run: |
-          echo "=== Installing Entity Framework Core CLI tools ==="
-          dotnet tool install --global dotnet-ef --version 8.0.11 || dotnet tool update --global dotnet-ef --version 8.0.11
-          export PATH="$PATH:$HOME/.dotnet/tools"
-          dotnet ef --version
-          
-      - name: Apply database migrations
-        run: |
-          echo "=== Applying Database Migrations ==="
-          
-          # Ensure dotnet-ef is in PATH
-          export PATH="$PATH:$HOME/.dotnet/tools"
-          
-          # As migrations s+˙o aplicadas ANTES do publish
-          # porque precisamos do .csproj
-          dotnet ef database update --project DDDNetCore.csproj --verbose
-          
-      - name: Publish application
-        run: |
-          echo "=== Publishing application ==="
-          dotnet publish ${{ env.SOLUTION_FILE }} \
-            --configuration ${{ env.BUILD_CONFIG }} \
-            --no-build \
-            --output ./publish
+    - name: Build frontend (production)
+      run: |
+        echo "=== Building React frontend for production ==="
+        cd spa
+        
+        # Clean npm cache to prevent disk space issues
+        echo "Cleaning npm cache..."
+        npm cache clean --force
+        
+        # Install ONLY production dependencies (no Cypress, no dev tools)
+        echo "Installing production dependencies..."
+        npm ci --omit=dev --prefer-offline
+        
+        # Build for production
+        echo "Building frontend..."
+        npm run build
+        
+        # Clean up after build
+        echo "Cleaning up build artifacts..."
+        rm -rf node_modules
+        npm cache clean --force
+        
+        echo "‚úÖ Frontend build complete"
+        du -sh dist
 
-      - name: Build frontend (production)
-        run: |
-          echo "=== Building React frontend for production ==="
-          cd spa
-          
-          # Clean npm cache to prevent disk space issues
-          echo "Cleaning npm cache..."
-          npm cache clean --force
-          
-          # Install ONLY production dependencies (no Cypress, no dev tools)
-          echo "Installing production dependencies..."
-          npm ci --omit=dev --prefer-offline
-          
-          # Build for production
-          echo "Building frontend..."
-          npm run build
-          
-          # Clean up after build
-          echo "Cleaning up build artifacts..."
-          rm -rf node_modules
-          npm cache clean --force
-          
-          echo "‘£‡ Frontend build complete"
-          du -sh dist
+    - name: Clean development caches
+      run: |
+        echo "=== Cleaning development caches to save disk space ==="
+        
+        # Clean Cypress cache (not needed in production)
+        rm -rf ~/.cache/Cypress 2>/dev/null || true
+        
+        # Clean npm cache
+        npm cache clean --force 2>/dev/null || true
+        
+        # Clean NuGet cache (will re-download if needed)
+        rm -rf ~/.nuget/packages/* 2>/dev/null || true
+        
+        # Clean runner temp files
+        rm -rf /home/deploy/actions-runner/_work/_temp/* 2>/dev/null || true
+        
+        echo "Disk space after cleanup:"
+        df -h /home
 
-      - name: Clean development caches
-        run: |
-          echo "=== Cleaning development caches to save disk space ==="
-          
-          # Clean Cypress cache (not needed in production)
-          rm -rf ~/.cache/Cypress 2>/dev/null || true
-          
-          # Clean npm cache
-          npm cache clean --force 2>/dev/null || true
-          
-          # Clean NuGet cache (will re-download if needed)
-          rm -rf ~/.nuget/packages/* 2>/dev/null || true
-          
-          # Clean runner temp files
-          rm -rf /home/deploy/actions-runner/_work/_temp/* 2>/dev/null || true
-          
-          echo "Disk space after cleanup:"
-          df -h /home
+    - name: Create deployment package
+      run: |
+        cd publish
+        tar -czf ../deployment-package.tar.gz .
+        cd ..
+        echo "Package size: $(du -h deployment-package.tar.gz | cut -f1)"
 
-      - name: Create deployment package
-        run: |
-          cd publish
-          tar -czf ../deployment-package.tar.gz .
-          cd ..
-          echo "Package size: $(du -h deployment-package.tar.gz | cut -f1)"
+    - name: Deploy locally (self-hosted)
+      run: |
+        echo "=== Starting LOCAL deployment (self-hosted) ==="
+        
+        # PRE-DEPLOYMENT CLEANUP: Kill any zombie processes from previous failed deployments
+        echo "Pre-deployment cleanup: checking for zombie processes..."
+        if ps aux | grep -v grep | grep "dotnet.*DDDNetCore"; then
+          echo "‚ö†Ô∏è Found zombie dotnet processes from previous deployment!"
+          ps aux | grep -v grep | grep dotnet
+          sudo fuser -k 5000/tcp 2>/dev/null || true
+          sudo pkill -9 -x dotnet || true
+          sleep 3
+        fi
+        
+        # Kill anything on port 5000
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "‚ö†Ô∏è Port 5000 occupied by zombie process!"
+          sudo lsof -i :5000
+          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sleep 2
+        fi
 
-      - name: Deploy locally (self-hosted)
-        run: |
-          echo "=== Starting LOCAL deployment (self-hosted) ==="
-          
-          # PRE-DEPLOYMENT CLEANUP: Kill any zombie processes from previous failed deployments
-          echo "Pre-deployment cleanup: checking for zombie processes..."
-          if ps aux | grep -v grep | grep "dotnet.*DDDNetCore"; then
-            echo "‘‹·¥©≈ Found zombie dotnet processes from previous deployment!"
-            ps aux | grep -v grep | grep dotnet
-            sudo fuser -k 5000/tcp 2>/dev/null || true
-            sudo pkill -9 -x dotnet || true
-            sleep 3
-          fi
-          
-          # Kill anything on port 5000
+        # CRITICAL: Stop service completely - disable auto-restart during deployment
+        echo "Stopping service and disabling auto-restart..."
+        sudo systemctl stop portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
+        sudo systemctl mask portmanagement-api.service || true
+        
+        # Create override directory if it doesn't exist
+        sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
+        
+        # Create a temporary override to disable restart
+        echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        
+        # Make sure the file has correct permissions
+        sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        
+        # Reload to apply the override
+        sudo systemctl daemon-reload
+        
+        # Verify the override is active
+        if sudo systemctl show portmanagement-api | grep "Restart=no"; then
+          echo "‚úÖ Auto-restart successfully disabled"
+        else
+          echo "‚ö†Ô∏è WARNING: Override may not be active!"
+          sudo cat /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        fi
+        
+        echo "Waiting 5 seconds for graceful shutdown..."
+        sleep 5
+        
+        # Kill all dotnet processes multiple times to ensure cleanup
+        echo "Killing all dotnet processes..."
+        for i in {1..5}; do
+          sudo pkill -9 -x dotnet || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
+        
+        # Force kill anything using port 5000 with multiple retries
+        echo "Verifying port 5000 is free..."
+        for i in {1..10}; do
           if sudo lsof -ti :5000 > /dev/null 2>&1; then
-            echo "‘‹·¥©≈ Port 5000 occupied by zombie process!"
+            echo "‚ö†Ô∏è Attempt $i/10: Port 5000 in use, killing processes..."
             sudo lsof -i :5000
             sudo kill -9 $(sudo lsof -ti :5000) || true
             sleep 2
-          fi
-
-          # CRITICAL: Stop service completely - disable auto-restart during deployment
-          echo "Stopping service and disabling auto-restart..."
-          sudo systemctl stop portmanagement-api.service || true
-          sudo systemctl reset-failed portmanagement-api.service || true
-          sudo systemctl mask portmanagement-api.service || true
-          
-          # Create override directory if it doesn't exist
-          sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
-          
-          # Create a temporary override to disable restart
-          echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
-          
-          # Make sure the file has correct permissions
-          sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
-          
-          # Reload to apply the override
-          sudo systemctl daemon-reload
-          
-          # Verify the override is active
-          if sudo systemctl show portmanagement-api | grep "Restart=no"; then
-            echo "‘£‡ Auto-restart successfully disabled"
           else
-            echo "‘‹·¥©≈ WARNING: Override may not be active!"
-            sudo cat /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+            echo "‚úÖ Port 5000 is free"
+            break
           fi
           
-          echo "Waiting 5 seconds for graceful shutdown..."
-          sleep 5
-          
-          # Kill all dotnet processes multiple times to ensure cleanup
-          echo "Killing all dotnet processes..."
-          for i in {1..5}; do
-            sudo pkill -9 -x dotnet || true
-            sudo pkill -9 dotnet || true
-            sleep 1
-          done
-          
-          # Force kill anything using port 5000 with multiple retries
-          echo "Verifying port 5000 is free..."
-          for i in {1..10}; do
-            if sudo lsof -ti :5000 > /dev/null 2>&1; then
-              echo "‘‹·¥©≈ Attempt $i/10: Port 5000 in use, killing processes..."
-              sudo lsof -i :5000
-              sudo kill -9 $(sudo lsof -ti :5000) || true
-              sleep 2
-            else
-              echo "‘£‡ Port 5000 is free"
-              break
-            fi
-            
-            # If this is the last attempt, fail
-            if [ $i -eq 10 ]; then
-              echo "‘ÿÓ CRITICAL: Port 5000 STILL occupied after 10 attempts!"
-              sudo lsof -i :5000
-              sudo netstat -tulpn | grep :5000 || true
-              exit 1
-            fi
-          done
-          
-          # Extra safety wait - let kernel clean up sockets
-          echo "Extra safety wait (5 seconds) for socket cleanup..."
-          sleep 5
-          
-          # Check for lingering sockets in TIME_WAIT or CLOSE_WAIT
-          echo "Checking for lingering TCP connections on port 5000..."
-          if sudo netstat -an | grep :5000 | grep -E 'TIME_WAIT|CLOSE_WAIT'; then
-            echo "‘‹·¥©≈ Found lingering connections, waiting 10 more seconds..."
-            sleep 10
+          # If this is the last attempt, fail
+          if [ $i -eq 10 ]; then
+            echo "‚ùå CRITICAL: Port 5000 STILL occupied after 10 attempts!"
+            sudo lsof -i :5000
+            sudo netstat -tulpn | grep :5000 || true
+            exit 1
           fi
-          
-          echo "‘£‡ All processes cleaned up, port 5000 is free"
+        done
+        
+        # Extra safety wait - let kernel clean up sockets
+        echo "Extra safety wait (5 seconds) for socket cleanup..."
+        sleep 5
+        
+        # Check for lingering sockets in TIME_WAIT or CLOSE_WAIT
+        echo "Checking for lingering TCP connections on port 5000..."
+        if sudo netstat -an | grep :5000 | grep -E 'TIME_WAIT|CLOSE_WAIT'; then
+          echo "‚ö†Ô∏è Found lingering connections, waiting 10 more seconds..."
+          sleep 10
+        fi
+        
+        echo "‚úÖ All processes cleaned up, port 5000 is free"
 
-          # Backups
-          if [ -d "${{ env.DEPLOY_PATH }}" ]; then
-            echo "Creating backup..."
-            sudo cp -r ${{ env.DEPLOY_PATH }} ${{ env.DEPLOY_PATH }}.backup.$(date +%Y%m%d_%H%M%S)
-            ls -dt ${{ env.DEPLOY_PATH }}.backup.* | tail -n +4 | xargs sudo rm -rf
-          fi
+        # Backups
+        if [ -d "${{ env.DEPLOY_PATH }}" ]; then
+          echo "Creating backup..."
+          sudo cp -r ${{ env.DEPLOY_PATH }} ${{ env.DEPLOY_PATH }}.backup.$(date +%Y%m%d_%H%M%S)
+          ls -dt ${{ env.DEPLOY_PATH }}.backup.* | tail -n +4 | xargs sudo rm -rf
+        fi
 
-          sudo mkdir -p ${{ env.DEPLOY_PATH }}
+        sudo mkdir -p ${{ env.DEPLOY_PATH }}
 
-          echo "Extracting deployment package..."
-          sudo tar -xzf deployment-package.tar.gz -C ${{ env.DEPLOY_PATH }}
-          
-          # Deploy frontend to Nginx
-          echo "Deploying frontend to Nginx..."
-          if [ -d "spa/dist" ]; then
-            sudo mkdir -p /var/www/portmanagement-frontend
-            sudo cp -r spa/dist/* /var/www/portmanagement-frontend/
-            sudo chown -R www-data:www-data /var/www/portmanagement-frontend
-            sudo chmod -R 755 /var/www/portmanagement-frontend
-            echo "‘£‡ Frontend deployed to /var/www/portmanagement-frontend"
-          else
-            echo "‘‹·¥©≈ Frontend dist directory not found, skipping frontend deployment"
-          fi
+        echo "Extracting deployment package..."
+        sudo tar -xzf deployment-package.tar.gz -C ${{ env.DEPLOY_PATH }}
+        
+        # Deploy frontend to Nginx
+        echo "Deploying frontend to Nginx..."
+        if [ -d "spa/dist" ]; then
+          sudo mkdir -p /var/www/portmanagement-frontend
+          sudo cp -r spa/dist/* /var/www/portmanagement-frontend/
+          sudo chown -R www-data:www-data /var/www/portmanagement-frontend
+          sudo chmod -R 755 /var/www/portmanagement-frontend
+          echo "‚úÖ Frontend deployed to /var/www/portmanagement-frontend"
+        else
+          echo "‚ö†Ô∏è Frontend dist directory not found, skipping frontend deployment"
+        fi
 
-          sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
-          sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
+        sudo chown -R deploy:deploy ${{ env.DEPLOY_PATH }}
+        sudo chmod -R 755 ${{ env.DEPLOY_PATH }}
 
-          # DO NOT re-enable auto-restart yet - keep it disabled until after verification!
-          # (Override will be removed AFTER we verify port is free)
+        # DO NOT re-enable auto-restart yet - keep it disabled until after verification!
+        # (Override will be removed AFTER we verify port is free)
 
-          # CRITICAL: Final verification before start
-          echo "Final port verification before starting service..."
-          for i in {1..5}; do
-            if sudo lsof -ti :5000 > /dev/null 2>&1; then
-              echo "‘‹·¥©≈ WARNING: Port 5000 occupied right before start! Killing..."
-              sudo lsof -i :5000
-              sudo kill -9 $(sudo lsof -ti :5000) || true
-              sleep 3
-            fi
-          done
-          
-          # Check for zombie dotnet processes
-          if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
-            echo "‘‹·¥©≈ WARNING: Zombie dotnet processes detected! Killing..."
-            ps aux | grep -v grep | grep dotnet | grep DDDNetCore
-            sudo pkill -9 -x dotnet || true
-            sudo pkill -9 dotnet || true
+        # CRITICAL: Final verification before start
+        echo "Final port verification before starting service..."
+        for i in {1..5}; do
+          if sudo lsof -ti :5000 > /dev/null 2>&1; then
+            echo "‚ö†Ô∏è WARNING: Port 5000 occupied right before start! Killing..."
+            sudo lsof -i :5000
+            sudo kill -9 $(sudo lsof -ti :5000) || true
             sleep 3
           fi
-          
-          # NUCLEAR OPTION: Use fuser to ensure port is completely free
-          echo "Nuclear option: Ensuring port 5000 is absolutely free..."
-          sudo fuser -k 5000/tcp 2>/dev/null || true
+        done
+        
+        # Check for zombie dotnet processes
+        if ps aux | grep -v grep | grep dotnet | grep DDDNetCore; then
+          echo "‚ö†Ô∏è WARNING: Zombie dotnet processes detected! Killing..."
+          ps aux | grep -v grep | grep dotnet | grep DDDNetCore
+          sudo pkill -9 -x dotnet || true
+          sudo pkill -9 dotnet || true
           sleep 3
+        fi
+        
+        # NUCLEAR OPTION: Use fuser to ensure port is completely free
+        echo "Nuclear option: Ensuring port 5000 is absolutely free..."
+        sudo fuser -k 5000/tcp 2>/dev/null || true
+        sleep 3
+        
+        # Final final verification
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "‚ùå CRITICAL: Cannot free port 5000!"
+          sudo lsof -i :5000
+          sudo netstat -tulpn | grep :5000
+          sudo ss -tulpn | grep :5000
+          exit 1
+        fi
+        
+        echo "‚úÖ Port 5000 is guaranteed free"
+
+        # NOW re-enable auto-restart and start service
+        echo "Re-enabling auto-restart and starting service..."
+        sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        sudo systemctl daemon-reload
+        sudo systemctl unmask portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
+        sudo systemctl start portmanagement-api.service
+
+        # Wait longer for bootstrap to complete (can take 10+ seconds)
+        echo "Waiting for service to initialize (15 seconds)..."
+        sleep 15
+
+        if sudo systemctl is-active --quiet portmanagement-api.service; then
+          echo "‚úÖ Service started successfully"
+          sudo systemctl status portmanagement-api.service --no-pager
+        else
+          echo "‚ùå Service FAILED to start"
+          sudo journalctl -u portmanagement-api.service -n 50 --no-pager
+          exit 1
+        fi
+
+    - name: Deploy React SPA
+      run: |
+        echo "=== Deploying React SPA ==="
+        
+        # Define SPA deployment path
+        SPA_DEPLOY_PATH="/var/www/portmanagement-spa"
+        
+        echo "Target directory: $SPA_DEPLOY_PATH"
+        
+        # Create SPA directory if it doesn't exist
+        sudo mkdir -p $SPA_DEPLOY_PATH
+        echo "‚úÖ Directory ensured"
+        
+        # Backup existing SPA if it exists
+        if [ -d "$SPA_DEPLOY_PATH/assets" ] || [ -f "$SPA_DEPLOY_PATH/index.html" ]; then
+          echo "Creating SPA backup..."
+          BACKUP_DIR="$SPA_DEPLOY_PATH.backup.$(date +%Y%m%d_%H%M%S)"
+          sudo mkdir -p $BACKUP_DIR
+          sudo cp -r $SPA_DEPLOY_PATH/* $BACKUP_DIR/ 2>/dev/null || true
+          echo "‚úÖ Backup created: $BACKUP_DIR"
           
-          # Final final verification
+          # Keep only last 3 backups
+          ls -dt $SPA_DEPLOY_PATH.backup.* 2>/dev/null | tail -n +4 | xargs sudo rm -rf 2>/dev/null || true
+        else
+          echo "‚ÑπÔ∏è  No existing SPA found, skipping backup"
+        fi
+        
+        # Clear existing SPA files
+        echo "Cleaning target directory..."
+        sudo rm -rf $SPA_DEPLOY_PATH/*
+        echo "‚úÖ Directory cleaned"
+        
+        # Verify source files exist
+        echo "Verifying source files in spa/dist/..."
+        if [ ! -d "spa/dist" ]; then
+          echo "‚ùå ERROR: spa/dist directory not found!"
+          exit 1
+        fi
+        
+        if [ ! -f "spa/dist/index.html" ]; then
+          echo "‚ùå ERROR: spa/dist/index.html not found!"
+          exit 1
+        fi
+        
+        FILE_COUNT=$(find spa/dist -type f | wc -l)
+        echo "‚úÖ Found $FILE_COUNT files to deploy"
+        
+        # Copy new SPA build
+        echo "Copying SPA files from spa/dist/ to $SPA_DEPLOY_PATH..."
+        sudo cp -rv spa/dist/* $SPA_DEPLOY_PATH/ | head -20
+        echo "‚úÖ Files copied"
+        
+        # Verify files were copied
+        if [ ! -f "$SPA_DEPLOY_PATH/index.html" ]; then
+          echo "‚ùå ERROR: Files were not copied successfully!"
+          exit 1
+        fi
+        
+        # Set correct permissions
+        echo "Setting permissions..."
+        sudo chown -R www-data:www-data $SPA_DEPLOY_PATH
+        sudo chmod -R 755 $SPA_DEPLOY_PATH
+        echo "‚úÖ Permissions set"
+        
+        echo ""
+        echo "Deployment verification:"
+        echo "Files in $SPA_DEPLOY_PATH:"
+        ls -lah $SPA_DEPLOY_PATH
+        echo ""
+        echo "index.html details:"
+        ls -lh $SPA_DEPLOY_PATH/index.html
+        echo ""
+        
+        # Configure Nginx for SPA
+        echo "Configuring Nginx..."
+        
+        # Verify nginx config source exists
+        if [ ! -f "spa/portmanagement-frontend.conf" ]; then
+          echo "‚ùå ERROR: spa/portmanagement-frontend.conf not found!"
+          exit 1
+        fi
+        
+        # Copy Nginx configuration
+        sudo cp -v spa/portmanagement-frontend.conf /etc/nginx/sites-available/portmanagement-frontend
+        echo "‚úÖ Nginx config copied"
+        
+        # Enable site if not already enabled
+        if [ ! -L /etc/nginx/sites-enabled/portmanagement-frontend ]; then
+          sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
+          echo "‚úÖ Nginx site enabled"
+        else
+          echo "‚ÑπÔ∏è  Nginx site already enabled, updating symlink"
+          sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
+        fi
+        
+        # Show nginx config
+        echo ""
+        echo "Nginx configuration:"
+        sudo cat /etc/nginx/sites-available/portmanagement-frontend
+        echo ""
+        
+        # Test Nginx configuration
+        echo "Testing Nginx configuration..."
+        if sudo nginx -t; then
+          echo "‚úÖ Nginx configuration valid"
+          
+          # Reload Nginx
+          echo "Reloading Nginx..."
+          sudo systemctl reload nginx
+          echo "‚úÖ Nginx reloaded"
+        else
+          echo "‚ùå Nginx configuration invalid!"
+          sudo nginx -t
+          exit 1
+        fi
+        
+        # Check Nginx status
+        echo "Checking Nginx status..."
+        if sudo systemctl is-active --quiet nginx; then
+          echo "‚úÖ Nginx is running"
+        else
+          echo "‚ö†Ô∏è  Nginx is not running, starting..."
+          sudo systemctl start nginx
+          
+          if sudo systemctl is-active --quiet nginx; then
+            echo "‚úÖ Nginx started successfully"
+          else
+            echo "‚ùå Failed to start Nginx"
+            sudo systemctl status nginx
+            exit 1
+          fi
+        fi
+        
+        echo ""
+        echo "‚úÖ SPA deployment completed successfully"
+        echo ""
+        echo "Quick test:"
+        curl -s http://localhost/ | head -5 || echo "Failed to fetch"
+
+    - name: Run smoke tests
+      run: |
+        echo "=== Running Smoke Tests ==="
+        
+        echo "Testing Backend API endpoints..."
+        
+        echo "Testing /api/values endpoint..."
+        if curl -f http://localhost:5000/api/values; then
+          echo "‚úÖ /api/values OK"
+        else
+          echo "‚ùå /api/values FAILED"
+          exit 1
+        fi
+        
+        echo "Testing /api/docks endpoint..."
+        if curl -f http://localhost:5000/api/docks; then
+          echo "‚úÖ /api/docks OK"
+        else
+          echo "‚ùå /api/docks FAILED"
+          exit 1
+        fi
+        
+        echo ""
+        echo "Testing Frontend SPA..."
+        
+        # Test if frontend is accessible (case-insensitive check)
+        # Note: Using 10.9.10.33 instead of localhost because nginx server_name is set to IP
+        if curl -f -s http://10.9.10.33/ | grep -iq "<!doctype html>"; then
+          echo "‚úÖ Frontend index.html OK"
+        else
+          echo "‚ùå Frontend index.html FAILED"
+          exit 1
+        fi
+        
+        # Test if assets are accessible
+        if curl -f -I http://10.9.10.33/assets/ 2>/dev/null | grep -q "200 OK"; then
+          echo "‚úÖ Frontend assets OK"
+        else
+          echo "‚ö†Ô∏è  Frontend assets check inconclusive (may be expected)"
+        fi
+        
+        # Note: /api/vessels requires authentication, skipping in smoke tests
+        
+        echo ""
+        echo "All smoke tests passed! ‚úÖ"
+
+    - name: Archive deployment logs
+      if: always()
+      run: |
+        mkdir -p deployment-logs
+        echo "Deployment completed at $(date)" > deployment-logs/deployment-info.txt
+        echo "Commit: ${{ github.sha }}" >> deployment-logs/deployment-info.txt
+        echo "Build number: ${{ github.run_number }}" >> deployment-logs/deployment-info.txt
+        echo "Branch: ${{ github.ref_name }}" >> deployment-logs/deployment-info.txt
+        echo "Triggered by: ${{ github.event_name }}" >> deployment-logs/deployment-info.txt
+        
+        # Collect systemd logs
+        sudo journalctl -u portmanagement-api.service -n 100 --no-pager > deployment-logs/systemd-logs.txt
+        
+        # Collect application status
+        sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
+        
+    - name: Upload deployment logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-logs-${{ github.run_number }}
+        path: deployment-logs/
+        retention-days: 30
+
+
+    - name: Deployment summary
+      if: always()
+      run: |
+        echo "## üöÄ Deployment Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Time:** $(date)" >> $GITHUB_STEP_SUMMARY
+        echo "- **Runner:** Self-hosted (VM uvm033)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        if [ "${{ job.status }}" == "success" ]; then
+          echo "### ‚úÖ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "### ‚ùå Deployment FAILED" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs for details. Rollback may have been performed." >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Archived Artifacts:**" >> $GITHUB_STEP_SUMMARY
+        echo "- Test Results (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Migration Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        echo "- Deployment Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
+        
+    - name: Rollback on failure
+      if: failure()
+      run: |
+        echo "‚ö†Ô∏è Deployment failed, attempting rollback..."
+        
+        # Ensure override directory exists and create no-restart override
+        sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
+        echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
+        sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
+        sudo systemctl daemon-reload
+        
+        # Verify override is active
+        if sudo systemctl show portmanagement-api | grep "Restart=no"; then
+          echo "‚úÖ Auto-restart disabled for rollback"
+        fi
+        
+        # Aggressive cleanup
+        sudo systemctl stop portmanagement-api.service || true
+        sudo systemctl reset-failed portmanagement-api.service || true
+        sudo systemctl mask portmanagement-api.service || true
+        sleep 3
+        
+        # Kill all dotnet processes aggressively
+        for i in {1..5}; do
+          sudo pkill -9 -x dotnet || true
+          sudo pkill -9 dotnet || true
+          sleep 1
+        done
+        
+        # Nuclear option for port 5000
+        sudo fuser -k 5000/tcp 2>/dev/null || true
+        sleep 3
+        
+        # Verify port is free
+        if sudo lsof -ti :5000 > /dev/null 2>&1; then
+          echo "‚ö†Ô∏è Port still occupied, killing again..."
+          sudo kill -9 $(sudo lsof -ti :5000) || true
+          sleep 3
+        fi
+        
+        # Find most recent backup
+        BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
+        
+        if [ -n "$BACKUP" ]; then
+          echo "Rolling back to: $BACKUP"
+          sudo rm -rf ${{ env.DEPLOY_PATH }}
+          sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
+          
+          # Final port verification before starting rollback
+          echo "Final verification before rollback start..."
+          sudo fuser -k 5000/tcp 2>/dev/null || true
+          sleep 2
+          
           if sudo lsof -ti :5000 > /dev/null 2>&1; then
-            echo "‘ÿÓ CRITICAL: Cannot free port 5000!"
+            echo "‚ùå Port still occupied, cannot start rollback safely"
             sudo lsof -i :5000
-            sudo netstat -tulpn | grep :5000
-            sudo ss -tulpn | grep :5000
             exit 1
           fi
           
-          echo "‘£‡ Port 5000 is guaranteed free"
-
-          # NOW re-enable auto-restart and start service
-          echo "Re-enabling auto-restart and starting service..."
+          # NOW re-enable auto-restart and start (atomic operation)
           sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
           sudo systemctl daemon-reload
           sudo systemctl unmask portmanagement-api.service || true
           sudo systemctl reset-failed portmanagement-api.service || true
           sudo systemctl start portmanagement-api.service
-
-          # Wait longer for bootstrap to complete (can take 10+ seconds)
-          echo "Waiting for service to initialize (15 seconds)..."
-          sleep 15
-
+          
+          sleep 5
+          
           if sudo systemctl is-active --quiet portmanagement-api.service; then
-            echo "‘£‡ Service started successfully"
-            sudo systemctl status portmanagement-api.service --no-pager
+            echo "‚úÖ Rollback successful - service restored"
           else
-            echo "‘ÿÓ Service FAILED to start"
-            sudo journalctl -u portmanagement-api.service -n 50 --no-pager
+            echo "‚ùå Rollback failed - manual intervention required"
+            sudo journalctl -u portmanagement-api.service -n 30 --no-pager
             exit 1
           fi
-
-      - name: Deploy React SPA
-        run: |
-          echo "=== Deploying React SPA ==="
-          
-          # Define SPA deployment path
-          SPA_DEPLOY_PATH="/var/www/portmanagement-spa"
-          
-          echo "Target directory: $SPA_DEPLOY_PATH"
-          
-          # Create SPA directory if it doesn't exist
-          sudo mkdir -p $SPA_DEPLOY_PATH
-          echo "‘£‡ Directory ensured"
-          
-          # Backup existing SPA if it exists
-          if [ -d "$SPA_DEPLOY_PATH/assets" ] || [ -f "$SPA_DEPLOY_PATH/index.html" ]; then
-            echo "Creating SPA backup..."
-            BACKUP_DIR="$SPA_DEPLOY_PATH.backup.$(date +%Y%m%d_%H%M%S)"
-            sudo mkdir -p $BACKUP_DIR
-            sudo cp -r $SPA_DEPLOY_PATH/* $BACKUP_DIR/ 2>/dev/null || true
-            echo "‘£‡ Backup created: $BACKUP_DIR"
-            
-            # Keep only last 3 backups
-            ls -dt $SPA_DEPLOY_PATH.backup.* 2>/dev/null | tail -n +4 | xargs sudo rm -rf 2>/dev/null || true
-          else
-            echo "‘‰¶¥©≈  No existing SPA found, skipping backup"
-          fi
-          
-          # Clear existing SPA files
-          echo "Cleaning target directory..."
-          sudo rm -rf $SPA_DEPLOY_PATH/*
-          echo "‘£‡ Directory cleaned"
-          
-          # Verify source files exist
-          echo "Verifying source files in spa/dist/..."
-          if [ ! -d "spa/dist" ]; then
-            echo "‘ÿÓ ERROR: spa/dist directory not found!"
-            exit 1
-          fi
-          
-          if [ ! -f "spa/dist/index.html" ]; then
-            echo "‘ÿÓ ERROR: spa/dist/index.html not found!"
-            exit 1
-          fi
-          
-          FILE_COUNT=$(find spa/dist -type f | wc -l)
-          echo "‘£‡ Found $FILE_COUNT files to deploy"
-          
-          # Copy new SPA build
-          echo "Copying SPA files from spa/dist/ to $SPA_DEPLOY_PATH..."
-          sudo cp -rv spa/dist/* $SPA_DEPLOY_PATH/ | head -20
-          echo "‘£‡ Files copied"
-          
-          # Verify files were copied
-          if [ ! -f "$SPA_DEPLOY_PATH/index.html" ]; then
-            echo "‘ÿÓ ERROR: Files were not copied successfully!"
-            exit 1
-          fi
-          
-          # Set correct permissions
-          echo "Setting permissions..."
-          sudo chown -R www-data:www-data $SPA_DEPLOY_PATH
-          sudo chmod -R 755 $SPA_DEPLOY_PATH
-          echo "‘£‡ Permissions set"
-          
-          echo ""
-          echo "Deployment verification:"
-          echo "Files in $SPA_DEPLOY_PATH:"
-          ls -lah $SPA_DEPLOY_PATH
-          echo ""
-          echo "index.html details:"
-          ls -lh $SPA_DEPLOY_PATH/index.html
-          echo ""
-          
-          # Configure Nginx for SPA
-          echo "Configuring Nginx..."
-          
-          # Verify nginx config source exists
-          if [ ! -f "spa/portmanagement-frontend.conf" ]; then
-            echo "‘ÿÓ ERROR: spa/portmanagement-frontend.conf not found!"
-            exit 1
-          fi
-          
-          # Copy Nginx configuration
-          sudo cp -v spa/portmanagement-frontend.conf /etc/nginx/sites-available/portmanagement-frontend
-          echo "‘£‡ Nginx config copied"
-          
-          # Enable site if not already enabled
-          if [ ! -L /etc/nginx/sites-enabled/portmanagement-frontend ]; then
-            sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
-            echo "‘£‡ Nginx site enabled"
-          else
-            echo "‘‰¶¥©≈  Nginx site already enabled, updating symlink"
-            sudo ln -sf /etc/nginx/sites-available/portmanagement-frontend /etc/nginx/sites-enabled/portmanagement-frontend
-          fi
-          
-          # Show nginx config
-          echo ""
-          echo "Nginx configuration:"
-          sudo cat /etc/nginx/sites-available/portmanagement-frontend
-          echo ""
-          
-          # Test Nginx configuration
-          echo "Testing Nginx configuration..."
-          if sudo nginx -t; then
-            echo "‘£‡ Nginx configuration valid"
-            
-            # Reload Nginx
-            echo "Reloading Nginx..."
-            sudo systemctl reload nginx
-            echo "‘£‡ Nginx reloaded"
-          else
-            echo "‘ÿÓ Nginx configuration invalid!"
-            sudo nginx -t
-            exit 1
-          fi
-          
-          # Check Nginx status
-          echo "Checking Nginx status..."
-          if sudo systemctl is-active --quiet nginx; then
-            echo "‘£‡ Nginx is running"
-          else
-            echo "‘‹·¥©≈  Nginx is not running, starting..."
-            sudo systemctl start nginx
-            
-            if sudo systemctl is-active --quiet nginx; then
-              echo "‘£‡ Nginx started successfully"
-            else
-              echo "‘ÿÓ Failed to start Nginx"
-              sudo systemctl status nginx
-              exit 1
-            fi
-          fi
-          
-          echo ""
-          echo "‘£‡ SPA deployment completed successfully"
-          echo ""
-          echo "Quick test:"
-          curl -s http://localhost/ | head -5 || echo "Failed to fetch"
-
-      - name: Run smoke tests
-        run: |
-          echo "=== Running Smoke Tests ==="
-          
-          echo "Testing Backend API endpoints..."
-          
-          echo "Testing /api/values endpoint..."
-          if curl -f http://localhost:5000/api/values; then
-            echo "‘£‡ /api/values OK"
-          else
-            echo "‘ÿÓ /api/values FAILED"
-            exit 1
-          fi
-          
-          echo "Testing /api/docks endpoint..."
-          if curl -f http://localhost:5000/api/docks; then
-            echo "‘£‡ /api/docks OK"
-          else
-            echo "‘ÿÓ /api/docks FAILED"
-            exit 1
-          fi
-          
-          echo ""
-          echo "Testing Frontend SPA..."
-          
-          # Test if frontend is accessible (case-insensitive check)
-          # Note: Using 10.9.10.33 instead of localhost because nginx server_name is set to IP
-          if curl -f -s http://10.9.10.33/ | grep -iq "<!doctype html>"; then
-            echo "‘£‡ Frontend index.html OK"
-          else
-            echo "‘ÿÓ Frontend index.html FAILED"
-            exit 1
-          fi
-          
-          # Test if assets are accessible
-          if curl -f -I http://10.9.10.33/assets/ 2>/dev/null | grep -q "200 OK"; then
-            echo "‘£‡ Frontend assets OK"
-          else
-            echo "‘‹·¥©≈  Frontend assets check inconclusive (may be expected)"
-          fi
-          
-          # Note: /api/vessels requires authentication, skipping in smoke tests
-          
-          echo ""
-          echo "All smoke tests passed! ‘£‡"
-
-      - name: Archive deployment logs
-        if: always()
-        run: |
-          mkdir -p deployment-logs
-          echo "Deployment completed at $(date)" > deployment-logs/deployment-info.txt
-          echo "Commit: ${{ github.sha }}" >> deployment-logs/deployment-info.txt
-          echo "Build number: ${{ github.run_number }}" >> deployment-logs/deployment-info.txt
-          echo "Branch: ${{ github.ref_name }}" >> deployment-logs/deployment-info.txt
-          echo "Triggered by: ${{ github.event_name }}" >> deployment-logs/deployment-info.txt
-          
-          # Collect systemd logs
-          sudo journalctl -u portmanagement-api.service -n 100 --no-pager > deployment-logs/systemd-logs.txt
-          
-          # Collect application status
-          sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
-          
-      - name: Upload deployment logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: deployment-logs-${{ github.run_number }}
-          path: deployment-logs/
-          retention-days: 30
-
-
-      - name: Deployment summary
-        if: always()
-        run: |
-          echo "## ≠É‹« Deployment Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Build Number:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Time:** $(date)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Runner:** Self-hosted (VM uvm033)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          
-          if [ "${{ job.status }}" == "success" ]; then
-            echo "### ‘£‡ Deployment completed successfully!" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
-            echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
-            echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
-            echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
-            echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "### ‘ÿÓ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Check the logs for details. Rollback may have been performed." >> $GITHUB_STEP_SUMMARY
-          fi
-          
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Archived Artifacts:**" >> $GITHUB_STEP_SUMMARY
-          echo "- Test Results (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
-          echo "- Migration Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
-          echo "- Deployment Logs (retention: 30 days)" >> $GITHUB_STEP_SUMMARY
-          
-      - name: Rollback on failure
-        if: failure()
-        run: |
-          echo "‘‹·¥©≈ Deployment failed, attempting rollback..."
-          
-          # Ensure override directory exists and create no-restart override
-          sudo mkdir -p /etc/systemd/system/portmanagement-api.service.d
-          echo -e "[Service]\nRestart=no" | sudo tee /etc/systemd/system/portmanagement-api.service.d/no-restart.conf > /dev/null
-          sudo chmod 644 /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
-          sudo systemctl daemon-reload
-          
-          # Verify override is active
-          if sudo systemctl show portmanagement-api | grep "Restart=no"; then
-            echo "‘£‡ Auto-restart disabled for rollback"
-          fi
-          
-          # Aggressive cleanup
-          sudo systemctl stop portmanagement-api.service || true
-          sudo systemctl reset-failed portmanagement-api.service || true
-          sudo systemctl mask portmanagement-api.service || true
-          sleep 3
-          
-          # Kill all dotnet processes aggressively
-          for i in {1..5}; do
-            sudo pkill -9 -x dotnet || true
-            sudo pkill -9 dotnet || true
-            sleep 1
-          done
-          
-          # Nuclear option for port 5000
-          sudo fuser -k 5000/tcp 2>/dev/null || true
-          sleep 3
-          
-          # Verify port is free
-          if sudo lsof -ti :5000 > /dev/null 2>&1; then
-            echo "‘‹·¥©≈ Port still occupied, killing again..."
-            sudo kill -9 $(sudo lsof -ti :5000) || true
-            sleep 3
-          fi
-          
-          # Find most recent backup
-          BACKUP=$(ls -td ${{ env.DEPLOY_PATH }}.backup.* 2>/dev/null | head -1)
-          
-          if [ -n "$BACKUP" ]; then
-            echo "Rolling back to: $BACKUP"
-            sudo rm -rf ${{ env.DEPLOY_PATH }}
-            sudo mv "$BACKUP" ${{ env.DEPLOY_PATH }}
-            
-            # Final port verification before starting rollback
-            echo "Final verification before rollback start..."
-            sudo fuser -k 5000/tcp 2>/dev/null || true
-            sleep 2
-            
-            if sudo lsof -ti :5000 > /dev/null 2>&1; then
-              echo "‘ÿÓ Port still occupied, cannot start rollback safely"
-              sudo lsof -i :5000
-              exit 1
-            fi
-            
-            # NOW re-enable auto-restart and start (atomic operation)
-            sudo rm -f /etc/systemd/system/portmanagement-api.service.d/no-restart.conf
-            sudo systemctl daemon-reload
-            sudo systemctl unmask portmanagement-api.service || true
-            sudo systemctl reset-failed portmanagement-api.service || true
-            sudo systemctl start portmanagement-api.service
-            
-            sleep 5
-            
-            if sudo systemctl is-active --quiet portmanagement-api.service; then
-              echo "‘£‡ Rollback successful - service restored"
-            else
-              echo "‘ÿÓ Rollback failed - manual intervention required"
-              sudo journalctl -u portmanagement-api.service -n 30 --no-pager
-              exit 1
-            fi
-          else
-            echo "‘‹·¥©≈ No backup found - cannot rollback"
-          fi
-      
-      - name: Post-deployment cleanup
-        if: always()
-        run: |
-          echo "=== Post-deployment cleanup ==="
-          
-          # Clean build artifacts from workspace
-          rm -rf spa/dist spa/node_modules bin obj
-          
-          # Clean caches
-          npm cache clean --force 2>/dev/null || true
-          rm -rf ~/.npm/_cacache
-          
-          # Clean old logs (keep last 2 days)
-          find ~/actions-runner/_diag -name '*.log' -mtime +2 -delete 2>/dev/null || true
-          
-          echo "Final disk space:"
-          df -h /home
+        else
+          echo "‚ö†Ô∏è No backup found - cannot rollback"
+        fi
+    
+    - name: Post-deployment cleanup
+      if: always()
+      run: |
+        echo "=== Post-deployment cleanup ==="
+        
+        # Clean build artifacts from workspace
+        rm -rf spa/dist spa/node_modules bin obj
+        
+        # Clean caches
+        npm cache clean --force 2>/dev/null || true
+        rm -rf ~/.npm/_cacache
+        
+        # Clean old logs (keep last 2 days)
+        find ~/actions-runner/_diag -name '*.log' -mtime +2 -delete 2>/dev/null || true
+        
+        echo "Final disk space:"
+        df -h /home
