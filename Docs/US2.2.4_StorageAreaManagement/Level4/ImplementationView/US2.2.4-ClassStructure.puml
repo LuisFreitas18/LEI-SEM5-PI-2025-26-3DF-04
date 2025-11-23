@@ -8,6 +8,64 @@ skinparam class {
   BorderColor #2c5aa0
 }
 
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class StorageAreaPage {
+      - storageAreas : StorageAreaDto[]
+      - loading : boolean
+      - error : string | null
+      + componentDidMount() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class StorageAreaService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> StorageAreaService(httpClient)
+      + getAllStorageAreas() : Promise<StorageAreaDto[]>
+      + getStorageAreaById(id) : Promise<StorageAreaDto>
+      + createStorageArea(dto) : Promise<StorageAreaDto>
+      + updateStorageArea(id, dto) : Promise<StorageAreaDto>
+      + deleteStorageArea(id) : Promise<void>
+      + searchStorageAreas(areaId?, location?, type?) : Promise<StorageAreaDto[]>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface StorageAreaDto {
+      + id : string
+      + areaId : string
+      + location : string
+      + maxCapacityTEU : number
+      + currentOccupancyTEU : number
+      + storageType : string
+    }
+    
+    interface CreatingStorageAreaDto {
+      + areaId : string
+      + location : string
+      + maxCapacityTEU : number
+      + currentOccupancyTEU : number
+      + storageType : string
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+      + post<T>(url, data) : Promise<T>
+      + put<T>(url, data) : Promise<T>
+      + delete(url) : Promise<void>
+    }
+  }
+}
+
 package "Controllers (Presentation)" {
   class StorageAreasController {
     - _service : IStorageAreaService
@@ -20,24 +78,20 @@ package "Controllers (Presentation)" {
   }
 }
 
-package "Domain.StorageAreas (Business Logic)" {
+package "Domain.StorageAreas.StorageAreas (Business Logic)" {
   
   package "Aggregate" {
     class StorageArea <<Aggregate Root>> {
       - Id : StorageAreaId
-      - AreaName : string
-      - Location : string
-      - MaxCapacityTEU : double
-      - CurrentOccupancyTEU : double
-      - StorageType : string
-      - Docks : List<Dock>
-      + UpdateAreaName(name)
+      - AreaId : string
+      - Location : StorageAreaLocation
+      - MaxCapacityTEU : MaxCapacityTEU
+      - CurrentOccupancyTEU : CurrentOccupancyTEU
+      - StorageType : StorageTypeEnum
+      + UpdateAreaId(areaId)
       + UpdateLocation(location)
-      + UpdateMaxCapacityTEU(maxCapacityTEU)
-      + UpdateCurrentOccupancyTEU(currentOccupancyTEU)
+      + UpdateCapacity(maxCapacity, currentOccupancy)
       + UpdateStorageType(storageType)
-      + AddDock(dock : Dock)
-      + RemoveDock(dock : Dock)
     }
   }
   
@@ -68,11 +122,33 @@ package "Domain.StorageAreas (Business Logic)" {
       - Value : Guid
       + AsString() : string
     }
+    
+    class StorageAreaLocation {
+      + Latitude : double
+      + Longitude : double
+      + Description : string
+      + Validate()
+    }
+    
+    class MaxCapacityTEU {
+      + Value : int
+      + Validate()
+    }
+    
+    class CurrentOccupancyTEU {
+      + Value : int
+      + Validate()
+    }
+    
+    class StorageTypeEnum {
+      + Type : string
+      + Validate()
+    }
   }
   
   package "DTOs" {
     class CreatingStorageAreaDto {
-      + AreaName : string
+      + AreaId : string
       + Location : string
       + MaxCapacityTEU : double
       + CurrentOccupancyTEU : double
@@ -81,12 +157,11 @@ package "Domain.StorageAreas (Business Logic)" {
     
     class StorageAreaDto {
       + Id : string
-      + AreaName : string
+      + AreaId : string
       + Location : string
       + MaxCapacityTEU : double
       + CurrentOccupancyTEU : double
       + StorageType : string
-      + Docks : List<Dock>
     }
   }
   
@@ -100,7 +175,7 @@ package "Domain.StorageAreas (Business Logic)" {
   }
 }
 
-package "Infrastructure.StorageAreas (Data Access)" {
+package "Infrastructure.StorageAreas.StorageAreas (Data Access)" {
   class StorageAreaRepository {
     - _context : PortManagementDbContext
     + <<constructor>> StorageAreaRepository(context)
@@ -144,6 +219,15 @@ package "Base Classes" {
 
 ' ========== DEPENDENCIES ==========
 
+' Frontend dependencies
+StorageAreaPage ..> StorageAreaService : depends on
+StorageAreaPage ..> StorageAreaDto : uses
+StorageAreaPage ..> CreatingStorageAreaDto : uses
+StorageAreaService ..> HttpClient : depends on
+StorageAreaService -0)-> StorageAreasController : HTTP requests
+StorageAreaService ..> StorageAreaDto : receives/sends
+StorageAreaService ..> CreatingStorageAreaDto : sends
+
 ' Controller dependencies
 StorageAreasController ..> IStorageAreaService : depends on
 StorageAreasController ..> StorageAreaDto : uses
@@ -161,7 +245,17 @@ StorageAreaService ..> CreatingStorageAreaDto : receives
 StorageArea --|> Entity : extends
 StorageArea ..|> IAggregateRoot : implements
 StorageArea *-- StorageAreaId : identity
-StorageArea *-- Dock : has docks
+StorageArea *-- StorageAreaLocation : has
+StorageArea *-- MaxCapacityTEU : has
+StorageArea *-- CurrentOccupancyTEU : has
+StorageArea *-- StorageTypeEnum : has
+
+' Value Object implementations
+StorageAreaId ..|> IValueObject
+StorageAreaLocation ..|> IValueObject
+MaxCapacityTEU ..|> IValueObject
+CurrentOccupancyTEU ..|> IValueObject
+StorageTypeEnum ..|> IValueObject
 
 ' Repository dependencies
 StorageAreaRepository ..|> IStorageAreaRepository : implements
@@ -178,8 +272,25 @@ UnitOfWork ..> PortManagementDbContext : depends on
 PortManagementDbContext ..> StorageAreaEntityTypeConfiguration : uses
 PortManagementDbContext --> StorageArea : DbSet
 
+note right of StorageAreaPage
+  **React Component Layer**
+  - UI rendering (JSX)
+  - State management (hooks)
+  - User interactions
+  - Form validation
+  - Loading/Error states
+end note
+
+note right of StorageAreaService
+  **Frontend Service Layer**
+  - HTTP communication
+  - API error handling
+  - Type-safe requests
+  - Promise-based async operations
+end note
+
 note right of StorageAreasController
-  **Presentation Layer**
+  **Backend API Layer**
   - HTTP endpoints
   - Input validation
   - DTO transformation

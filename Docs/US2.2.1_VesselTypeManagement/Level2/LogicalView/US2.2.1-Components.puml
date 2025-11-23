@@ -12,7 +12,7 @@ package "Port Management System" {
   
   component "React SPA\n(Frontend)" as SPA
   
-  component "Vessel Type API\n(REST Controller)" as API
+  component "Port Management API\n(REST Controller)" as API
   
   component "Vessel Type Management\n(Business Logic)" as Business
   

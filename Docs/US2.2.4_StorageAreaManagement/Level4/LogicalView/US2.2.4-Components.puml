@@ -12,7 +12,7 @@ package "Domain Layer - Storage Area Management" {
   
   component "StorageArea\n<<Aggregate>>" as StorageArea
   
-  component "Value Objects\n(StorageAreaId)" as VOs
+  component "Value Objects\n(StorageAreaId,\nStorageAreaLocation,\nMaxCapacityTEU)" as VOs
   
   component "StorageAreaService\n<<Application Service>>" as Service
   
@@ -26,10 +26,12 @@ package "Infrastructure Layer" {
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "StorageAreasController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> StorageArea : creates/updates
 Service -down-> IRepo : depends on
@@ -44,9 +46,18 @@ note bottom of StorageArea
   **Domain Core**
   - Business logic & rules
   - Identity: StorageAreaId (GUID)
-  - Unique name constraint
-  - Methods: UpdateAreaName(),
-    UpdateLocation(), UpdateMaxCapacityTEU()
+  - Unique area ID constraint
+  - Methods: UpdateAreaId(),
+    UpdateLocation(), UpdateCapacity()
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation
+  - State management
 end note
 
 note bottom of Service
@@ -70,7 +81,7 @@ note top of Controller
   **Presentation**
   - REST API endpoints
   - HTTP: GET, POST, PUT, DELETE
-  - Search by name
+  - Search by area ID, location, type
 end note
 
 @enduml

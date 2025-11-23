@@ -7,37 +7,44 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Authority Officer" as User
+participant "React SPA" as Frontend
 participant "StorageAreasController" as Controller
 participant "StorageAreaService" as Service
 participant "IStorageAreaRepository" as RepoPort
 participant "StorageAreaRepository" as Repo
 participant "UnitOfWork" as UoW
+participant "StorageAreaLocation" as LocationVO
 participant "StorageArea" as Aggregate
 participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/storageareas\n{areaName, location, maxCapacityTEU, currentOccupancyTEU, storageType}
+User -> Frontend : Fill form and click "Create"\n{areaId, location, maxCapacityTEU,\ncurrentOccupancyTEU, storageType}
+Frontend -> Controller : POST /api/storageareas\n{CreatingStorageAreaDto}
 Controller -> Service : AddAsync(dto)
 
-' Validate unique storage area name
-Service -> RepoPort : ExistsWithNameAsync(dto.AreaName)
+' Validate unique area ID
+Service -> RepoPort : ExistsWithAreaIdAsync(dto.AreaId)
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT StorageAreas\nWHERE AreaName = '{areaName}'
+Repo -> DB : SELECT StorageAreas\nWHERE AreaId = '{areaId}'
 DB --> Repo : bool exists
 Repo --> RepoPort : bool exists
 RepoPort --> Service : bool exists
 
-alt name already exists
-  Service --> Controller : throws BusinessRuleValidationException\n"A storage area with name '{areaName}' already exists"
+alt areaId already exists
+  Service --> Controller : throws BusinessRuleValidationException\n"A storage area with ID '{areaId}' already exists"
   Controller --> Client : HTTP 400 Bad Request\n{error, message, details}
-else name available
+else areaId available
+  
+  ' Create StorageAreaLocation Value Object
+  Service -> LocationVO : new StorageAreaLocation(\ndto.Location)
+  LocationVO --> Service : locationVO
   ' Create StorageArea Aggregate
-  Service -> Aggregate : new StorageArea(\ndto.AreaName,\ndto.Location,\ndto.MaxCapacityTEU,\ndto.CurrentOccupancyTEU,\ndto.StorageType)
+  Service -> Aggregate : new StorageArea(\ndto.AreaId,\nlocationVO,\ndto.MaxCapacityTEU,\ndto.CurrentOccupancyTEU,\ndto.StorageType)
   
   ' Validate in constructor
-  Aggregate -> Aggregate : validate name not null/empty
-  alt name null or empty
-    Aggregate --> Service : throws ArgumentException\n"Storage area name is required"
+  Aggregate -> Aggregate : validate areaId not null/empty
+  alt areaId null or empty
+    Aggregate --> Service : throws ArgumentException\n"Storage area ID is required"
     Service --> Controller : exception
     Controller --> Client : HTTP 400 Bad Request
   end
@@ -49,12 +56,24 @@ else name available
     Controller --> Client : HTTP 400 Bad Request
   end
   
-  Aggregate -> Aggregate : validate location not null/empty
-  alt location null or empty
-    Aggregate --> Service : throws ArgumentException\n"Storage area location is required"
+  Aggregate -> LocationVO : Validate()
+  LocationVO -> LocationVO : validate coordinates
+  alt invalid coordinates
+    LocationVO --> Aggregate : throws ArgumentException\n"Invalid location coordinates"
+    Aggregate --> Service : exception
     Service --> Controller : exception
     Controller --> Client : HTTP 400 Bad Request
   end
+  
+  LocationVO -> LocationVO : validate description not empty
+  alt description empty
+    LocationVO --> Aggregate : throws ArgumentException\n"Location description is required"
+    Aggregate --> Service : exception
+    Service --> Controller : exception
+    Controller --> Client : HTTP 400 Bad Request
+  end
+  
+  LocationVO --> Aggregate : validation OK
   
   Aggregate -> Aggregate : validate storageType not null/empty
   alt storageType null or empty
@@ -65,11 +84,11 @@ else name available
   
   Aggregate -> Aggregate : generate new StorageAreaId(Guid)
   Aggregate --> Service : storageArea
-  
+
   ' Persist
   Service -> RepoPort : AddAsync(storageArea)
   RepoPort -> Repo : delegate add
-  Repo -> DB : INSERT INTO StorageAreas\n(Id, AreaName, Location, MaxCapacityTEU, CurrentOccupancyTEU, StorageType)
+  Repo -> DB : INSERT INTO StorageAreas\n(Id, AreaId, Location, MaxCapacityTEU, CurrentOccupancyTEU, StorageType)
   DB --> Repo : created entity
   Repo --> RepoPort : storageArea
   RepoPort --> Service : storageArea
@@ -81,24 +100,26 @@ else name available
   
   Service -> Service : map to StorageAreaDto
   Service --> Controller : StorageAreaDto
-  Controller --> Client : HTTP 201 Created\nLocation: /api/storageareas/{id}\n{StorageAreaDto}
+  Controller --> Frontend : HTTP 201 Created\nLocation: /api/storageareas/{id}\n{StorageAreaDto}
+  Frontend --> User : Show success message\nand refresh storage areas list
 end
 
 note right of Aggregate
   **Invariants Enforced:**
-  - Name: required, not empty
+  - AreaId: required, not empty
   - Capacity: must be > 0
-  - Location: required, not empty
+  - Location: coordinates and description required
   - StorageType: required, not empty
-  - Unique name across system
+  - Unique area ID across system
 end note
 
-note right of StorageArea
-  **Storage Area Validation:**
+note right of LocationVO
+  **Value Object Validation:**
   - Self-validating on creation
+  - Coordinates validation
+  - Description required
   - Immutable after creation
-  - Used for operational data (capacity, location, storage type)
-  - Directly responsible for data consistency
+  - Used for geographic positioning
 end note
 
 @enduml

@@ -2,22 +2,39 @@
 title US 2.2.4 - Manage Physical Storage Area (Level 1 SSD)
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
 == Create Storage Area ==
-Officer -> PMS : Request "New Storage Area" form
-PMS --> Officer : Show fields (area ID, max capacity TEU, current occupancy TEU, location, storage type)
-Officer -> PMS : Submit storage area data
-PMS --> Officer : Confirm storage area created
+Officer -> Frontend : Click "New Storage Area"
+Frontend --> Officer : Show form (area ID, max capacity TEU, current occupancy TEU, location, storage type)
+Officer -> Frontend : Fill form and submit
+Frontend --> API : POST /api/storageareas
+API --> Frontend : HTTP 201 Created
+Frontend --> Officer : Show success confirmation
 
 == Update Storage Area ==
-Officer -> PMS : Open storage area record by area ID
-PMS --> Officer : Display current details
-Officer -> PMS : Edit storage area properties
-PMS --> Officer : Confirm update or validation error
+Officer -> Frontend : Click storage area row
+Frontend --> API : GET /api/storageareas/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Display editable form
+Officer -> Frontend : Edit storage area properties and save
+Frontend --> API : PUT /api/storageareas/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Officer : Show result
+
+== Delete Storage Area ==
+Officer -> Frontend : Click delete button
+Frontend --> Officer : Show confirmation dialog
+Officer -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/storageareas/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Officer : Remove from list
 
 == Search Storage Areas ==
-Officer -> PMS : Search by area ID, location, or storage type
-PMS --> Officer : Return filtered storage area list
+Officer -> Frontend : Type in search box or use filters
+Frontend --> API : GET /api/storageareas?areaId=X&location=Y&storageType=Z
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display filtered results
 
 @enduml

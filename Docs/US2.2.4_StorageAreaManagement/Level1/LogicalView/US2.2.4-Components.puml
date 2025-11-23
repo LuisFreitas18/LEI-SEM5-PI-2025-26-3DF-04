@@ -1,42 +1,51 @@
 @startuml Components_Level1
-title US 2.2.4 - Storage Area Management\nLogical View - Components - Level 1
+title US 2.2.1 - Storage Area Management\nLogical View - Components - Level 1
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
   FontSize 14
 }
 
-actor "Port Authority Officer" as Officer
-
 package "Port Management System" {
-  component "Storage Area Management" as DM
+  component "React SPA\n(Frontend)" as SPA
+  component "Storage Area Management\n(Backend API)" as VTM
+  actor "Port Authority Officer" as Officer
+  database "Database" as DB
 }
 
-database "Database" as DB
+Officer -down-> SPA : Use Web Interface
+VTM -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search)
+VTM -down-> DB : Store/Retrieve\nStorage Area Data
 
-Officer -down-> DM : Manage Storage Areas\n(Create, Update)
+note right of SPA
+  **React SPA Frontend**
+  User interface for Storage Area management:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
 
-DM -down-> DB : Store/Retrieve\nStorage Area Data
-
-note right of DM
-  **Storage Area Management**
-  Handles all operations related to
-  physical storage areas in the port:
-  - Creation with validations
-  - Updates to properties
-  - Deletion
-  - Business rule enforcement
+note right of VTM
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
 end note
 
 note right of DB
   **Database**
   Persistent storage for:
-  - StorageAreas
-  - StorageAreaTypes
-  - Docks
+  - Storage Areas
+  - Operational Constraints
+  - Vessels
   - Relationships
 end note
 

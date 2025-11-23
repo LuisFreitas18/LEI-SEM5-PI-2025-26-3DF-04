@@ -1,98 +1,87 @@
-@startuml StorageAreaPhysicalView_Level3 
-title US 2.2.4 - Storage Area Management\nPhysical View - Level 3 (Deployment Architecture)
+@startuml PhysicalView_Level3
+title US 2.2.4 - Storage Area Management\nPhysical View - Level 3
 
-skinparam nodeStyle rectangle
 skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1b4b5a
+skinparam backgroundColor #f2f8ff
+skinparam defaultFontSize 13
 
-node "Client Workstation" {
-  [Web Browser] as Browser
-  [HTTP Client\n(Postman/cURL)] as HTTPClient
-}
-
-node "Application Server\n<<IIS / Kestrel>>" {
-  component "ASP.NET Core Application" {
-    [Controllers\n(REST API)] as Controllers
-    [Application Services\n(Business Logic)] as Services
-    [Domain Layer\n(Aggregates & VOs)] as Domain
-    [Infrastructure\n(Repositories)] as Infrastructure
+node "Port Authority Officer Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>StorageAreaPage</size>**\ncomponents/StorageAreaPage.tsx" as STORAGE_PAGE #f8f8f8
+    component "**<size:14>StorageAreaService</size>**\nservices/StorageAreaService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
   }
 }
 
-node "Database Server\n<<SQL Server>>" {
-  database "PortManagementDB\n(192.168.1.66:1433)" {
-    [StorageAreas Table] as StorageAreasTable
-    [Docks Table] as DocksTable
-    [VesselTypes Table] as VesselTypesTable
-    [StorageArea_Docks\n(Junction)] as StorageAreaDocks
-    [StorageArea_VesselTypes\n(Junction)] as StorageAreaVesselTypes
+node "Application Host (Kestrel)" as APP #8bd0ff {
+  component "ASP.NET Core API Process" as API_PROC #d6efff {
+    component "**<size:14>StorageAreasController</size>**\nControllers/StorageAreas/StorageAreasController.cs" as CTRL #ffffff
+    component "**<size:14>StorageAreaService</size>**\nDomain/StorageAreas/StorageAreaService.cs" as APP_SVC #ffffff
+    component "**<size:14>StorageAreaRepository</size>**\nInfraestructure/StorageAreas/StorageAreaRepository.cs" as REPO #ffffff
   }
+  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
+  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-' Connections
-Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
-HTTPClient -down-> Controllers : REST API Calls
 
-Controllers -down-> Services : Service Layer Calls
-Services --> Domain : Domain Operations
-Services --> Infrastructure : Repository Calls
+STORAGE_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IStorageAreaRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
+DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
 
-Infrastructure -down-> StorageAreasTable : EF Core\nSQL Commands
-Infrastructure --> DocksTable : Foreign Keys
-Infrastructure --> VesselTypesTable : Foreign Keys
-Infrastructure --> StorageAreaDocks : Many-to-Many
-Infrastructure --> StorageAreaVesselTypes : Many-to-Many
-
-StorageAreasTable --> StorageAreaDocks : 1:N
-StorageAreasTable --> StorageAreaVesselTypes : 1:N
-DocksTable --> StorageAreaDocks : 1:N
-VesselTypesTable --> StorageAreaVesselTypes : 1:N
-
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - External integrations
+note right of STORAGE_PAGE
+  **React Component**
+  - StorageArea list/table
+  - Create/Edit forms
+  - Delete confirmation
+  - Search functionality
+  - State management (hooks)
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - StorageAreasController
-  - HTTP endpoints
-  - JSON serialization
-  - Error handling
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - createStorageArea(dto)
+  - updateStorageArea(id, dto)
+  - deleteStorageArea(id)
+  - getStorageAreas()
+  - searchStorageAreas(areaId, location, type)
+  - HTTP error handling
 end note
 
-note right of Services
-  **Application Layer**
-  - StorageAreaService
-  - Transaction coordination
-  - Business rules
-  - DTO mapping
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/storageareas?areaId=&location=&type=
+  - GET /api/storageareas/{id}
+  - POST /api/storageareas
+  - PUT /api/storageareas/{id}
+  - DELETE /api/storageareas/{id}
 end note
 
-note right of Domain
-  **Domain Layer**
-  - StorageArea Aggregate
-  - Value Objects (e.g., StorageAreaId, MaxCapacityTEU)
-  - Business invariants
-  - No infrastructure dependencies
+note right of APP_SVC
+  **Business Logic**
+  - AddAsync(CreatingStorageAreaDto)
+  - UpdateAsync(id, dto)
+  - DeleteAsync(id)
+  - GetAllAsync()
+  - GetByIdAsync(id)
+  - SearchAsync(areaId, location, type)
+  - Validates area ID uniqueness
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - StorageAreaRepository
-  - DbContext
-  - UnitOfWork
-  - EF Core queries
-end note
-
-note right of StorageAreasTable
-  **Database Schema**
-  - Id (PK, nvarchar)
-  - Location (nvarchar)
-  - MaxCapacityTEU (int)
-  - CurrentOccupancyTEU (int)
-  - StorageType (nvarchar)
+note right of DB
+  **Database Tables**
+  - StorageAreas (Id, AreaId, Location, MaxCapacityTEU, CurrentOccupancyTEU, StorageType)
+  - StorageArea_Docks (many-to-many junction)
+  - StorageArea_VesselTypes (many-to-many junction)
+  - Docks (compatible docks)
+  - VesselTypes (compatible vessel types)
 end note
 
 @enduml
