@@ -6,6 +6,9 @@ skinparam ArrowColor #2b5173
 skinparam LifeLineBackgroundColor #f5faff
 
 actor "Port Authority Officer" as Client
+participant "React SPA" as Frontend
+participant "VesselVisitService\n(Frontend)" as FrontendSvc
+participant "HTTP Client" as HttpClient
 participant "VesselVisitsController" as Controller
 participant "VesselVisitService" as Service
 participant "IVesselVisitRepository" as Repo
@@ -13,7 +16,13 @@ participant "VesselVisit" as Entity
 participant "DecisionLog" as DecLog
 participant "IUnitOfWork" as UoW
 
-Client -> Controller : PUT /api/vesselvisits/{id}/reject\n{reason, officerId}
+Client -> Frontend : Click "Reject" + enter reason
+activate Frontend
+Frontend -> FrontendSvc : rejectVesselVisit(visitId, reason)
+activate FrontendSvc
+FrontendSvc -> HttpClient : PUT /api/vesselvisits/{id}/reject
+activate HttpClient
+HttpClient -> Controller : HTTPS {reason, officerId}
 activate Controller
 
 Controller -> Service : RejectVisitAsync(visitId, reason, officerId)
@@ -22,7 +31,10 @@ activate Service
 alt Rejection reason is null or empty
   Service -> Service : throw ArgumentException\n"Rejection reason is required"
   Service --> Controller : exception
-  Controller --> Client : HTTP 400 Bad Request\n"Rejection reason required"
+  Controller --> HttpClient : HTTP 400 Bad Request\n"Rejection reason required"
+  HttpClient --> FrontendSvc : Error response
+  FrontendSvc --> Frontend : Error result
+  Frontend --> Client : Show error: Rejection reason required
 else Reason provided
 
   Service -> Repo : GetByIdAsync(visitId)
@@ -32,13 +44,19 @@ else Reason provided
 
   alt Visit not found
     Service --> Controller : null
-    Controller --> Client : HTTP 404 Not Found
+    Controller --> HttpClient : HTTP 404 Not Found
+    HttpClient --> FrontendSvc : Error response
+    FrontendSvc --> Frontend : Error result
+    Frontend --> Client : Show error: Visit not found
   else Visit found
 
     alt VisitStatus != Submitted
       Service -> Service : throw BusinessRuleValidationException\n"Only Submitted visits can be rejected"
       Service --> Controller : exception
-      Controller --> Client : HTTP 400 Bad Request
+      Controller --> HttpClient : HTTP 400 Bad Request
+      HttpClient --> FrontendSvc : Error response
+      FrontendSvc --> Frontend : Error result
+      Frontend --> Client : Show error: Invalid status
     else Status is Submitted
       
       Service -> Entity : ChangeVisitStatus(VisitStatusEnum.Rejected, reason)
@@ -69,8 +87,14 @@ else Reason provided
       Service --> Controller : VesselVisitDto
       deactivate Service
       
-      Controller --> Client : HTTP 200 OK\n{id, status: Rejected, rejectionReason, ...}
+      Controller --> HttpClient : HTTP 200 OK\n{id, status: Rejected, rejectionReason, ...}
       deactivate Controller
+      HttpClient --> FrontendSvc : Response data
+      deactivate HttpClient
+      FrontendSvc --> Frontend : Success result
+      deactivate FrontendSvc
+      Frontend --> Client : Show rejection confirmation
+      deactivate Frontend
     end
   end
 end

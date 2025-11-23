@@ -1,11 +1,80 @@
 @startuml ClassStructure_Level4
-title US 2.2.7 - Vessel Visit Review\nImplementation View - Level 4 (Class Structure with Ports & Adapters)
+title US 2.2.7 - Vessel Visit Review\nImplementation View - Level 4 (Class Structure & Dependencies)
 
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam class {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class VesselVisitReviewPage {
+      - pendingVisits : VesselVisitDto[]
+      - loading : boolean
+      - error : string | null
+      - selectedVisit : VesselVisitDto | null
+      + componentDidMount() : void
+      + handleApprove(visitId, dockId) : Promise<void>
+      + handleReject(visitId, reason) : Promise<void>
+      + handleRefresh() : void
+      + showApprovalForm(visit) : void
+      + showRejectionForm(visit) : void
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class VesselVisitService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> VesselVisitService(httpClient)
+      + getPendingVesselVisits() : Promise<VesselVisitDto[]>
+      + getVesselVisitById(id) : Promise<VesselVisitDto>
+      + approveVesselVisit(id, approvalDto) : Promise<VesselVisitDto>
+      + rejectVesselVisit(id, rejectionDto) : Promise<VesselVisitDto>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface VesselVisitDto {
+      + id : string
+      + visitId : string
+      + eta : Date
+      + etd : Date
+      + visitStatus : VisitStatusEnum
+      + rejectionReason : string | null
+      + decisionLogs : DecisionLogDto[]
+      + vesselId : string
+      + dockId : string | null
+    }
+    
+    interface ApprovalDto {
+      + dockId : string
+      + officerId : string
+    }
+    
+    interface RejectionDto {
+      + reason : string
+      + officerId : string
+    }
+    
+    interface DecisionLogDto {
+      + timestamp : Date
+      + decisionStatus : VisitStatusEnum
+      + officerId : string
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+      + post<T>(url, data) : Promise<T>
+      + put<T>(url, data) : Promise<T>
+      + delete(url) : Promise<void>
+    }
+  }
 }
 
 ' ========== PRESENTATION LAYER ==========
@@ -200,6 +269,17 @@ package "Domain.Shared (Base)" as BASE {
 
 ' ========== DEPENDENCIES ==========
 
+' Frontend dependencies
+VesselVisitReviewPage ..> VesselVisitService : depends on
+VesselVisitReviewPage ..> VesselVisitDto : uses
+VesselVisitReviewPage ..> ApprovalDto : uses
+VesselVisitReviewPage ..> RejectionDto : uses
+VesselVisitService ..> HttpClient : depends on
+VesselVisitService -0)-> VesselVisitsController : HTTP requests
+VesselVisitService ..> VesselVisitDto : receives/sends
+VesselVisitService ..> ApprovalDto : sends
+VesselVisitService ..> RejectionDto : sends
+
 ' Presentation -> Application
 VesselVisitsController ..> VesselVisitService : uses
 VesselVisitsController ..> VesselVisitDto : uses
@@ -260,6 +340,34 @@ note top of IVesselVisitRepository
   Infrastructure implements it
 end note
 
+note right of VesselVisitReviewPage
+  **React Component Layer**
+  - UI rendering (JSX)
+  - State management (hooks)
+  - User interactions
+  - Form validation
+  - Loading/Error states
+  - Approval/Rejection workflows
+end note
+
+note right of VesselVisitService
+  **Frontend Service Layer**
+  - HTTP communication
+  - API error handling
+  - Type-safe requests
+  - Promise-based async operations
+  - Vessel visit specific endpoints
+end note
+
+note right of VesselVisitsController
+  **Backend API Layer**
+  - HTTP endpoints
+  - Input validation
+  - DTO transformation
+  - Error handling
+  - Authentication & authorization
+end note
+
 note top of VesselVisitRepository
   **Adapter (Implementation)**
   Implements the port using
@@ -269,7 +377,7 @@ note top of VesselVisitRepository
   WHERE VisitStatus = Submitted
 end note
 
-note right of VesselVisitService
+note right of APPLICATION.VesselVisitService
   **Application Service (US 2.2.7)**
   Review & Approval Workflow:
   - GetPendingAsync() filters Submitted visits

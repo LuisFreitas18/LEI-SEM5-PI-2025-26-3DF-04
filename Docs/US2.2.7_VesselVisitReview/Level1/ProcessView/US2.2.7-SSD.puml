@@ -4,26 +4,45 @@ title US 2.2.7 - Review Vessel Visit Notifications (Level 1 SSD)
 skinparam defaultFontName Arial
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
 == List Pending Visits ==
-Officer -> PMS : Request pending notifications
-PMS --> Officer : Display list (Submitted visits)
+Officer -> Frontend : Load visits dashboard
+Frontend --> API : GET /api/vesselvisits?status=Submitted
+API --> Frontend : HTTP 200 OK with pending visits
+Frontend --> Officer : Display pending visits list
 
 == Review and Approve ==
-Officer -> PMS : Select visit to review
-PMS --> Officer : Show visit details\n(vessel, cargo, ETA/ETD, dock)
-Officer -> PMS : Approve visit + assign dock
-PMS --> Officer : Confirm approval\nstatus = Approved
+Officer -> Frontend : Click visit row to review
+Frontend --> API : GET /api/vesselvisits/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Show visit details\n(vessel, cargo, ETA/ETD, dock options)
+Officer -> Frontend : Select dock and approve
+Frontend --> API : PUT /api/vesselvisits/{id}/approve
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Show approval confirmation\nstatus = Approved
 
 == Review and Reject ==
-Officer -> PMS : Select visit to review
-PMS --> Officer : Show visit details
-Officer -> PMS : Reject visit + provide reason
-PMS --> Officer : Confirm rejection\nstatus = Rejected
+Officer -> Frontend : Click visit row to review
+Frontend --> API : GET /api/vesselvisits/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Show visit details
+Officer -> Frontend : Provide rejection reason and reject
+Frontend --> API : PUT /api/vesselvisits/{id}/reject
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Show rejection confirmation\nstatus = Rejected
 
 == View Decision History ==
-Officer -> PMS : Request decision logs
-PMS --> Officer : Display audit trail\n(timestamp, officer, decision)
+Officer -> Frontend : Navigate to decision logs
+Frontend --> API : GET /api/vesselvisits/decisions
+API --> Frontend : HTTP 200 OK with audit trail
+Frontend --> Officer : Display decision history\n(timestamp, officer, decision, reason)
+
+== Search/Filter Visits ==
+Officer -> Frontend : Use search filters
+Frontend --> API : GET /api/vesselvisits?vessel=X&status=Y&date=Z
+API --> Frontend : HTTP 200 OK with filtered results
+Frontend --> Officer : Display filtered visit list
 
 @enduml

@@ -10,56 +10,102 @@ skinparam sequence {
 }
 
 actor "Port Authority Officer" as Officer
-participant "Port Management Web UI" as UI
-participant "Vessel Visit API\n(ASP.NET Core)" as API
-participant "PortManagementDbContext" as DbContext
+participant "React SPA" as Frontend
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisit" as Aggregate
+participant "IVesselVisitRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
 
 == List Pending Visits ==
-Officer -> UI : Open "Pending Notifications"
-UI -> API : GET /api/vesselvisits?status=Submitted
-API -> DbContext : SELECT VesselVisits WHERE Status = Submitted
-DbContext --> API : pending visits
-API --> UI : 200 OK (list of visits)
-UI --> Officer : Display pending visits table
+Officer -> Frontend : Open "Pending Notifications"
+Frontend -> Controller : GET /api/vesselvisits?status=Submitted
+activate Controller
+Controller -> Service : GetPendingVisitsAsync()
+activate Service
+Service -> Repo : GetByStatusAsync(Submitted)
+Repo -> DB : SELECT * WHERE Status = Submitted
+DB --> Repo : List<VesselVisit>
+Service --> Controller : List<VesselVisitDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> Officer : Display pending visits table
+deactivate Service
+deactivate Controller
 
 == Approve Visit ==
-Officer -> UI : Select visit + click "Approve"
-UI --> Officer : Show approval form (dock selection)
-Officer -> UI : Confirm dock + submit approval
-UI -> API : PUT /api/vesselvisits/{id}/approve\n{dockId, officerId}
-API -> DbContext : SELECT VesselVisit by Id
-DbContext --> API : current visit
+Officer -> Frontend : Select visit + click "Approve"
+Frontend --> Officer : Show approval form (dock selection)
+Officer -> Frontend : Confirm dock + submit approval
+Frontend -> Controller : PUT /api/vesselvisits/{id}/approve\n{dockId, officerId}
+activate Controller
+Controller -> Service : ApproveAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vesselVisit
 alt Visit not found
-  API --> UI : 404 Not Found
-  UI --> Officer : Error: Visit not found
+  Service --> Controller : null
+  Controller --> Frontend : 404 Not Found
+  Frontend --> Officer : Error: Visit not found
 else Visit not in Submitted status
-  API --> UI : 400 Bad Request\n"Only Submitted visits can be approved"
-  UI --> Officer : Error: Invalid status
+  Service -> Aggregate : Approve(dockId, officerId)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateStatus()
+  Aggregate --> Service : BusinessException
+  deactivate Aggregate
+  Service --> Controller : 400 Bad Request
+  Controller --> Frontend : Error: Invalid status
+  Frontend --> Officer : Error: Only Submitted visits can be approved
 else Success
-  API -> DbContext : UPDATE VesselVisit\nSET Status = Approved, DockId = {dockId}\nADD DecisionLog (timestamp, Approved, officerId)
-  DbContext --> API : updated visit
-  API --> UI : 200 OK (updated visit)
-  UI --> Officer : Confirm approval + update list
+  Service -> Aggregate : Approve(dockId, officerId)
+  activate Aggregate
+  Aggregate -> Aggregate : SetStatus(Approved)
+  Aggregate -> Aggregate : AssignDock(dockId)
+  Aggregate -> Aggregate : AddDecisionLog()
+  deactivate Aggregate
+  Service -> UoW : CommitAsync()
+  UoW -> DB : UPDATE VesselVisits + INSERT DecisionLog
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : 200 OK + VesselVisitDto
+  Frontend --> Officer : Confirm approval + update list
 end
+deactivate Service
+deactivate Controller
 
 == Reject Visit ==
-Officer -> UI : Select visit + click "Reject"
-UI --> Officer : Show rejection form
-Officer -> UI : Enter rejection reason + submit
-UI -> API : PUT /api/vesselvisits/{id}/reject\n{reason, officerId}
-API -> DbContext : SELECT VesselVisit by Id
-DbContext --> API : current visit
+Officer -> Frontend : Select visit + click "Reject"
+Frontend --> Officer : Show rejection form
+Officer -> Frontend : Enter rejection reason + submit
+Frontend -> Controller : PUT /api/vesselvisits/{id}/reject\n{reason, officerId}
+activate Controller
+Controller -> Service : RejectAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : vesselVisit
 alt Visit not found
-  API --> UI : 404 Not Found
-  UI --> Officer : Error: Visit not found
+  Service --> Controller : null
+  Controller --> Frontend : 404 Not Found
+  Frontend --> Officer : Error: Visit not found
 else Reason not provided
-  API --> UI : 400 Bad Request\n"Rejection reason required"
-  UI --> Officer : Error: Reason required
+  Controller -> Controller : ValidateDto(dto)
+  Controller --> Frontend : 400 Bad Request
+  Frontend --> Officer : Error: Rejection reason required
 else Success
-  API -> DbContext : UPDATE VesselVisit\nSET Status = Rejected, RejectionReason = {reason}\nADD DecisionLog (timestamp, Rejected, officerId)
-  DbContext --> API : updated visit
-  API --> UI : 200 OK (updated visit)
-  UI --> Officer : Confirm rejection + update list
+  Service -> Aggregate : Reject(reason, officerId)
+  activate Aggregate
+  Aggregate -> Aggregate : SetStatus(Rejected)
+  Aggregate -> Aggregate : SetRejectionReason(reason)
+  Aggregate -> Aggregate : AddDecisionLog()
+  deactivate Aggregate
+  Service -> UoW : CommitAsync()
+  UoW -> DB : UPDATE VesselVisits + INSERT DecisionLog
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : 200 OK + VesselVisitDto
+  Frontend --> Officer : Confirm rejection + update list
 end
+deactivate Service
+deactivate Controller
 
 @enduml

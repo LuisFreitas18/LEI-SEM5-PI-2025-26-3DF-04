@@ -6,12 +6,21 @@ skinparam ArrowColor #2b5173
 skinparam LifeLineBackgroundColor #f5faff
 
 actor "Port Authority Officer" as Client
+participant "React SPA" as Frontend
+participant "VesselVisitService\n(Frontend)" as FrontendSvc
+participant "HTTP Client" as HttpClient
 participant "VesselVisitsController" as Controller
 participant "VesselVisitService" as Service
 participant "IVesselVisitRepository" as Repo
 participant "PortManagementDbContext" as DbContext
 
-Client -> Controller : GET /api/vesselvisits?status=Submitted
+Client -> Frontend : Open "Pending Visits" dashboard
+activate Frontend
+Frontend -> FrontendSvc : getPendingVesselVisits()
+activate FrontendSvc
+FrontendSvc -> HttpClient : GET /api/vesselvisits?status=Submitted
+activate HttpClient
+HttpClient -> Controller : HTTPS request
 activate Controller
 
 Controller -> Service : GetPendingAsync()
@@ -37,7 +46,13 @@ Service -> Service : ConvertAll(v => ToDto(v))
 Service --> Controller : List<VesselVisitDto>
 deactivate Service
 
-Controller --> Client : HTTP 200 OK\n[{visitId, vessel, ETA, ETD, ...}]
+Controller --> HttpClient : HTTP 200 OK\n[{visitId, vessel, ETA, ETD, ...}]
 deactivate Controller
+HttpClient --> FrontendSvc : Response data
+deactivate HttpClient
+FrontendSvc --> Frontend : List<VesselVisitDto>
+deactivate FrontendSvc
+Frontend --> Client : Display pending visits table
+deactivate Frontend
 
 @enduml

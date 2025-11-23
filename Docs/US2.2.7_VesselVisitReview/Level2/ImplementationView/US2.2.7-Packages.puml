@@ -9,6 +9,13 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [VesselVisitComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [VesselVisitsController]
 }
@@ -34,12 +41,25 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[VesselVisitsController] -0)-> [VesselVisitComponents] : HTTP/REST API
+[HTTP Client Services] --> [VesselVisitComponents] : provides data
+[State Management] --> [VesselVisitComponents] : manages state
+[Auth0 Integration] --> [VesselVisitComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [VesselVisitsController] --> [VesselVisitService] : uses
 [VesselVisitsController] --> [DTOs] : uses
 [VesselVisitsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[VesselVisitsController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[VesselVisitService] --> [VesselVisit <<Aggregate>>] : creates/updates
+[VesselVisitService] -0)-> [VesselVisit <<Aggregate>>] : creates/updates
 [VesselVisitService] --> [Value Objects] : creates
 [VesselVisitService] --> [IVesselVisitRepository <<Interface>>] : uses
 [VesselVisitService] --> [IDockRepository <<Interface>>] : uses
@@ -78,6 +98,24 @@ note right of "PortManagement.Infrastructure"
   - EF Core implementation
   - SQL Server persistence
   - DecisionLogs as JSON column
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript
+  - HTTP client (Axios)
+  - Auth0 React SDK
+  - Visit review dashboard
+  - Approval/rejection forms
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
+  - Port officer permissions
 end note
 
 @enduml

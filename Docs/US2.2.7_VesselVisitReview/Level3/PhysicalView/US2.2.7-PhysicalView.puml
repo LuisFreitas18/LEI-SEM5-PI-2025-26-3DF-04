@@ -10,24 +10,67 @@ skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
 node "Port Authority Officer Workstation" as CLIENT #b9e6ff {
-  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselVisitReviewPage</size>**\ncomponents/VesselVisitReviewPage.tsx" as VISIT_PAGE #f8f8f8
+    component "**<size:14>VesselVisitService</size>**\nservices/VesselVisitService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+  }
 }
 
 node "Application Host (Kestrel)" as APP #8bd0ff {
   component "ASP.NET Core API Process" as API_PROC #d6efff {
     component "**<size:14>VesselVisitsController</size>**\nControllers/Vessels/VesselVisitsController.cs" as CTRL #ffffff
     component "**<size:14>VesselVisitService</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as APP_SVC #ffffff
-    component "**<size:14>Repository Adapter</size>**\nInfraestructure/Vessels/VesselVisitRepository.cs" as REPO_ADAPTER #ffffff
+    component "**<size:14>VesselVisitRepository</size>**\nInfraestructure/Vessels/VesselVisits/VesselVisitRepository.cs" as REPO #ffffff
   }
   component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
   database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests\n(GET pending, PUT approve/reject)
-CTRL -[#1b4b5a]-> APP_SVC : invoke commands
-APP_SVC -[#1b4b5a]-> REPO_ADAPTER : repository port
-REPO_ADAPTER -[#1b4b5a]-> DBCONTEXT : EF Core
+VISIT_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET pending, PUT approve/reject)
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : IVesselVisitRepository
+REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
 DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+note right of VISIT_PAGE
+  **React Component**
+  - Pending visits list/table
+  - Approval forms
+  - Rejection forms
+  - Dock selection
+  - Decision confirmation
+  - State management (hooks)
+end note
+
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - getPendingVesselVisits()
+  - approveVesselVisit(id, dockId)
+  - rejectVesselVisit(id, reason)
+  - HTTP error handling
+  - Response validation
+end note
+
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/vesselvisits?status=Submitted
+  - PUT /api/vesselvisits/{id}/approve
+  - PUT /api/vesselvisits/{id}/reject
+  - Authentication & authorization
+end note
+
+note right of APP_SVC
+  **Business Logic**
+  - GetPendingVisitsAsync()
+  - ApproveVisitAsync(id, dto)
+  - RejectVisitAsync(id, dto)
+  - Validates status transitions
+  - Creates decision logs
+  - Dock assignment validation
+end note
 
 note right of DB
   **Database Tables**

@@ -16,13 +16,22 @@ skinparam sequence {
 
 actor "Port Authority Officer" as Officer
 
+participant "React SPA\n(Frontend)" as Frontend
+participant "VesselVisitService\n(Frontend Service)" as FrontendSvc
+participant "HTTP Client\n(Axios)" as HttpClient
 participant "VesselVisitsController\n(Presentation Layer)" as Ctrl
 participant "VesselVisitService\n(Application Layer)" as Svc
 participant "VesselVisitRepository\n(Infrastructure Layer)" as Repo
 participant "VesselVisit\n(Domain Entity)" as Entity
 
 == Reject visit request ==
-Officer -> Ctrl : rejectVisit(visitId, reason, officerId)
+Officer -> Frontend : Click "Reject" + enter reason
+activate Frontend
+Frontend -> FrontendSvc : rejectVesselVisit(visitId, reason)
+activate FrontendSvc
+FrontendSvc -> HttpClient : PUT /api/vesselvisits/{id}/reject
+activate HttpClient
+HttpClient -> Ctrl : HTTPS request {visitId, reason, officerId}
 activate Ctrl
 Ctrl -> Svc : rejectVisitAsync(visitId, reason, officerId)
 activate Svc
@@ -35,13 +44,22 @@ deactivate Repo
 
 alt Visit not found
   Svc --> Ctrl : null/exception
-  Ctrl --> Officer : HTTP 404 Not Found
+  Ctrl --> HttpClient : HTTP 404 Not Found
+  HttpClient --> FrontendSvc : Error response
+  FrontendSvc --> Frontend : Error result
+  Frontend --> Officer : Show error: Visit not found
 else Rejection reason missing
   Svc --> Ctrl : BusinessRuleValidationException
-  Ctrl --> Officer : HTTP 400 Bad Request\n"Rejection reason required"
+  Ctrl --> HttpClient : HTTP 400 Bad Request\n"Rejection reason required"
+  HttpClient --> FrontendSvc : Error response
+  FrontendSvc --> Frontend : Error result
+  Frontend --> Officer : Show error: Rejection reason required
 else Visit not in Submitted status
   Svc --> Ctrl : BusinessRuleValidationException
-  Ctrl --> Officer : HTTP 400 Bad Request\n"Only Submitted visits can be rejected"
+  Ctrl --> HttpClient : HTTP 400 Bad Request\n"Only Submitted visits can be rejected"
+  HttpClient --> FrontendSvc : Error response
+  FrontendSvc --> Frontend : Error result
+  Frontend --> Officer : Show error: Only Submitted visits can be rejected
 else Success
   Svc -> Entity : changeVisitStatus(Rejected, reason)
   activate Entity
@@ -62,8 +80,14 @@ else Success
   == Response ==
   Svc --> Ctrl : confirmationDTO
   deactivate Svc
-  Ctrl --> Officer : HTTP 200 OK
+  Ctrl --> HttpClient : HTTP 200 OK + VesselVisitDto
   deactivate Ctrl
+  HttpClient --> FrontendSvc : Response data
+  deactivate HttpClient
+  FrontendSvc --> Frontend : Success result
+  deactivate FrontendSvc
+  Frontend --> Officer : Show rejection confirmation + refresh list
+  deactivate Frontend
 end
 
 @enduml

@@ -1,57 +1,177 @@
 @startuml ImplementationView_Level3
-title US 2.2.7 - Vessel Visit Review\nImplementation View - Level 3
+title US 2.2.7 - Vessel Visit Review\nImplementation View - Level 3 (Packages & Classes)
 
+skinparam packageStyle rectangle
 skinparam defaultFontName Arial
-skinparam shadowing false
-skinparam rectangle {
-  BackgroundColor #8bd0ff
-  BorderColor #0f4c75
-  FontColor #10253d
-  RoundCorner 12
-}
-skinparam ArrowColor #0f4c75
-skinparam backgroundColor #b9e6ff
-skinparam defaultFontSize 13
-top to bottom direction
-
-rectangle "System" as system #8bd0ff {
-
-  rectangle "Infrastructure" as infrastructure #8bd0ff {
-    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs\nInfraestructure/Configuration/DependencyInjection.cs" as hosting #bfe4ff
-    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nVesselVisitRepository\nDockRepository\nVesselVisitEntityTypeConfiguration\nBaseRepository" as persistence #bfe4ff
-  }
-
-  rectangle "Interface Adapters" as adapters #8bd0ff {
-    rectangle "**<size:14>Controllers</size>**\nControllers/Vessels/VesselVisitsController.cs" as controllers #bfe4ff
-    rectangle "**<size:14>Repository Ports</size>**\nDomain/Vessels/VesselVisits/IVesselVisitRepository.cs\nDomain/Docks/IDockRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
-  }
-
-  rectangle "Application Services / Use Cases" as application #8bd0ff {
-    rectangle "**<size:14>Services</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as services #bfe4ff
-    rectangle "**<size:14>DTOs</size>**\nDomain/Vessels/VesselVisits/VesselVisitDto.cs\nDomain/Vessels/VesselVisits/ApprovalDto.cs" as dtos #bfe4ff
-  }
-
-  rectangle "Domain / Core" as domain #8bd0ff {
-    rectangle "**<size:14>Aggregate</size>**\nVesselVisit (Entity<VesselVisitId>)" as aggregate #bfe4ff
-    rectangle "**<size:14>Value Objects</size>**\nVesselVisitId\nDecisionLog\nCargoManifest\nVisitStatusEnum" as valueObjects #bfe4ff
-    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
-  }
-
-  infrastructure -down[hidden]-> adapters
-  adapters -down[hidden]-> application
-  application -down[hidden]-> domain
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-hosting ..> controllers
-controllers ..> services
-services ..> ports
-services ..> dtos
-services ..> aggregate
-services ..> valueObjects
-ports ..> persistence
-aggregate ..> valueObjects
-aggregate ..> shared
-valueObjects ..> shared
-persistence ..> shared
+package "Frontend" {
+  package "Components" {
+    class VesselVisitReviewPage {
+      - pendingVisits : VesselVisitDto[]
+      - loading : boolean
+      + handleApprove()
+      + handleReject()
+      + refreshList()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class VesselVisitService {
+      - httpClient : HttpClient
+      + getPendingVisits()
+      + approveVesselVisit()
+      + rejectVesselVisit()
+    }
+  }
+  
+  package "Types" {
+    interface VesselVisitDto
+    interface ApprovalDto
+    interface RejectionDto
+    interface HttpClient
+  }
+}
+
+package "Controllers" {
+  package "Vessels" {
+    class VesselVisitsController {
+      - _service : IVesselVisitService
+      + GetPending()
+      + Approve()
+      + Reject()
+    }
+  }
+}
+
+package "Domain.Vessels" {
+  package "VesselVisits" {
+    class VesselVisit <<Aggregate Root>> {
+      + Id : VesselVisitId
+      + Status : VisitStatusEnum
+      + DecisionLogs : List<DecisionLog>
+      + CargoManifest : CargoManifest
+      + Approve()
+      + Reject()
+    }
+    
+    class VesselVisitService {
+      - _repo : IVesselVisitRepository
+      - _unitOfWork : IUnitOfWork
+      + GetPendingAsync()
+      + ApproveAsync()
+      + RejectAsync()
+    }
+    
+    class DecisionLog <<Value Object>> {
+      + Timestamp : DateTime
+      + Decision : string
+      + OfficerId : string
+      + Reason : string
+    }
+    
+    class VisitStatusEnum <<Value Object>> {
+      + Submitted
+      + Approved
+      + Rejected
+    }
+    
+    interface IVesselVisitRepository
+    
+    class BackendVesselVisitDto
+    class BackendApprovalDto
+    class BackendRejectionDto
+  }
+}
+
+package "Infrastructure.Vessels" {
+  package "VesselVisits" {
+    class VesselVisitRepository {
+      - _context : DbContext
+      + GetPendingAsync()
+      + GetByIdAsync()
+      + UpdateAsync()
+    }
+    
+    class VesselVisitEntityTypeConfiguration {
+      + Configure()
+    }
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + VesselVisits : DbSet<VesselVisit>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
+}
+
+' Dependencies
+' Frontend dependencies
+VesselVisitReviewPage --> VesselVisitService
+VesselVisitService --> HttpClient
+VesselVisitsController -0)-> VesselVisitService : HTTP requests
+VesselVisitReviewPage --> VesselVisitDto
+VesselVisitService --> VesselVisitDto
+VesselVisitService --> ApprovalDto
+VesselVisitService --> RejectionDto
+
+' Backend dependencies
+VesselVisitsController --> Domain.Vessels.VesselVisits.VesselVisitService
+Domain.Vessels.VesselVisits.VesselVisitService --> VesselVisit
+Domain.Vessels.VesselVisits.VesselVisitService --> IVesselVisitRepository
+VesselVisit *-- DecisionLog
+VesselVisit *-- VisitStatusEnum
+
+VesselVisitRepository ..|> IVesselVisitRepository
+VesselVisitRepository --> PortManagementDbContext
+VesselVisitRepository --> VesselVisit
+
+PortManagementDbContext --> VesselVisitEntityTypeConfiguration
+
+UnitOfWork --> PortManagementDbContext
+
+note right of VesselVisitReviewPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Approval/rejection forms
+  - User experience
+end note
+
+note right of Frontend.Services.VesselVisitService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+end note
+
+note right of VesselVisit
+  **Aggregate Root**
+  - Status transition validation
+  - Decision log management
+  - Business invariants
+end note
+
+note right of Domain.Vessels.VesselVisits.VesselVisitService
+  **Backend Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+end note
+
+note right of VesselVisitRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
+end note
 
 @enduml

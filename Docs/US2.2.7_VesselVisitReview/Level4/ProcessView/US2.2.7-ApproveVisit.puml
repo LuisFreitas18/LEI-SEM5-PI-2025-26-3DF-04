@@ -6,6 +6,9 @@ skinparam ArrowColor #2b5173
 skinparam LifeLineBackgroundColor #f5faff
 
 actor "Port Authority Officer" as Client
+participant "React SPA" as Frontend
+participant "VesselVisitService\n(Frontend)" as FrontendSvc
+participant "HTTP Client" as HttpClient
 participant "VesselVisitsController" as Controller
 participant "VesselVisitService" as Service
 participant "IVesselVisitRepository" as Repo
@@ -14,7 +17,13 @@ participant "VesselVisit" as Entity
 participant "DecisionLog" as DecLog
 participant "IUnitOfWork" as UoW
 
-Client -> Controller : PUT /api/vesselvisits/{id}/approve\n{dockId, officerId}
+Client -> Frontend : Click "Approve" + select dock
+activate Frontend
+Frontend -> FrontendSvc : approveVesselVisit(visitId, dockId)
+activate FrontendSvc
+FrontendSvc -> HttpClient : PUT /api/vesselvisits/{id}/approve
+activate HttpClient
+HttpClient -> Controller : HTTPS {dockId, officerId}
 activate Controller
 
 Controller -> Service : ApproveVisitAsync(visitId, dockId, officerId)
@@ -27,13 +36,19 @@ deactivate Repo
 
 alt Visit not found
   Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found
+  Controller --> HttpClient : HTTP 404 Not Found
+  HttpClient --> FrontendSvc : Error response
+  FrontendSvc --> Frontend : Error result
+  Frontend --> Client : Show error: Visit not found
 else Visit found
 
   alt VisitStatus != Submitted
     Service -> Service : throw BusinessRuleValidationException\n"Only Submitted visits can be approved"
     Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
+    Controller --> HttpClient : HTTP 400 Bad Request
+    HttpClient --> FrontendSvc : Error response
+    FrontendSvc --> Frontend : Error result
+    Frontend --> Client : Show error: Invalid status
   else Status is Submitted
     
     Service -> DockRepo : GetByIdAsync(dockId)
@@ -43,7 +58,10 @@ else Visit found
     
     alt Dock not found
       Service --> Controller : exception
-      Controller --> Client : HTTP 404 Not Found (Dock)
+      Controller --> HttpClient : HTTP 404 Not Found (Dock)
+      HttpClient --> FrontendSvc : Error response
+      FrontendSvc --> Frontend : Error result
+      Frontend --> Client : Show error: Dock not found
     else Dock found
       
       Service -> Entity : ChangeVisitStatus(VisitStatusEnum.Approved, null)
@@ -80,8 +98,14 @@ else Visit found
       Service --> Controller : VesselVisitDto
       deactivate Service
       
-      Controller --> Client : HTTP 200 OK\n{id, status: Approved, dockId, ...}
+      Controller --> HttpClient : HTTP 200 OK\n{id, status: Approved, dockId, ...}
       deactivate Controller
+      HttpClient --> FrontendSvc : Response data
+      deactivate HttpClient
+      FrontendSvc --> Frontend : Success result
+      deactivate FrontendSvc
+      Frontend --> Client : Show approval confirmation
+      deactivate Frontend
     end
   end
 end
