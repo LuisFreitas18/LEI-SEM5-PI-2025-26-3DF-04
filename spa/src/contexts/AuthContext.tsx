@@ -3,6 +3,8 @@ import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderP
 import { User } from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
 
+const POST_LOGIN_REDIRECT_KEY = 'postLoginRedirect';
+
 // Auth0 Configuration
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || 'YOUR_AUTH0_DOMAIN.auth0.com';
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || 'YOUR_AUTH0_CLIENT_ID';
@@ -55,9 +57,38 @@ const oidcConfig: AuthProviderProps = {
   automaticSilentRenew: true,
   loadUserInfo: true,
 
-  onSigninCallback: () => {
-    // Navigate to the page the user was on before signing in
-    window.history.replaceState({}, document.title, window.location.pathname);
+  onSigninCallback: (user) => {
+    const storedRedirect = (() => {
+      try {
+        return sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+      } catch {
+        return null;
+      }
+    })();
+
+    const requestedUrl = (typeof user?.state === 'string' && user.state) || storedRedirect;
+    let safeUrl = window.location.origin + '/';
+
+    if (requestedUrl) {
+      try {
+        const candidate = new URL(requestedUrl, window.location.origin);
+        // Prevent open redirect by ensuring same origin
+        if (candidate.origin === window.location.origin) {
+          safeUrl = candidate.href;
+        }
+      } catch {
+        // Ignore malformed URLs and fall back to home
+      }
+    }
+
+    try {
+      sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    } catch {
+      // non-blocking cleanup
+    }
+
+    // Force navigation so routes like /activate?token=... resume after login
+    window.location.replace(safeUrl);
   },
 };
 
@@ -264,12 +295,20 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     isAuthenticated: auth.isAuthenticated,
     isLoading: auth.isLoading,
     login: async () => {
-      console.log('🔑 Login called, using OIDC redirect...');
+      console.log('Login called, using OIDC redirect...');
       try {
+        // Preserve the current route (e.g., /activate?token=...) so we can resume after IAM login
+        const currentUrl = window.location.href;
+        try {
+          sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, currentUrl);
+        } catch {
+          // ignore storage issues; state parameter still carries the URL
+        }
+
         // Use the proper OIDC flow which handles state management
-        await auth.signinRedirect();
+        await auth.signinRedirect({ state: currentUrl });
       } catch (error) {
-        console.error('❌ Error during redirect:', error);
+        console.error('Error during redirect:', error);
       }
     },
     logout: () => {
