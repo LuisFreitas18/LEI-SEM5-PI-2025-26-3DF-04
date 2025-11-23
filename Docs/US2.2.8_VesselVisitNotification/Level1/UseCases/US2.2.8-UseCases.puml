@@ -1,21 +1,24 @@
 @startuml UseCases_US228
-title US 2.2.8 - Vessel Visit Notification Creation\nUse Cases - Level 1
+title US 2.2.8 - Vessel Visit Notification\nUse Cases - Level 1
 
 left to right direction
 skinparam defaultFontName Arial
 skinparam actorStyle awesome
 
 actor "Shipping Agent Representative" as Agent
+actor "Port Authority Officer" as Officer
 
 rectangle "Port Management System" {
   usecase (UC1: Create Vessel Visit) as UC1
-  usecase (UC2: Add Cargo Manifest) as UC2
-  usecase (UC3: Request Staff Assignment) as UC3
-  usecase (UC4: Request Resources) as UC4
-  usecase (UC5: Update Visit Details) as UC5
-  usecase (UC6: Submit for Approval) as UC6
-  usecase (UC7: View Visit Details) as UC7
-  usecase (UC8: List My Notifications) as UC8
+  usecase (UC2: Update Vessel Visit) as UC2
+  usecase (UC3: Delete Vessel Visit) as UC3
+  usecase (UC4: Submit Visit for Approval) as UC4
+  usecase (UC5: View My Organization Visits) as UC5
+  usecase (UC6: Approve Vessel Visit) as UC6
+  usecase (UC7: Reject Vessel Visit) as UC7
+  usecase (UC8: View All Visits) as UC8
+  usecase (UC9: Search Vessel Visits) as UC9
+  usecase (UC10: Restore Deleted Visit) as UC10
 }
 
 Agent --> UC1
@@ -23,82 +26,91 @@ Agent --> UC2
 Agent --> UC3
 Agent --> UC4
 Agent --> UC5
-Agent --> UC6
-Agent --> UC7
-Agent --> UC8
+Agent --> UC9
+
+Officer --> UC6
+Officer --> UC7
+Officer --> UC8
+Officer --> UC9
+Officer --> UC10
 
 note right of UC1
   **Create Vessel Visit**
-  - Select vessel from catalog
-  - Specify agent representative
-  - Define ETA (Estimated Time Arrival)
-  - Define ETD (Estimated Time Departure)
-  - Validate: ETA in future, ETA < ETD
-  - Initial status: InProgress (draft)
+  - Select vessel (from registry)
+  - Set ETA and ETD (ETA < ETD)
+  - Assign dock (optional initially)
+  - Add cargo manifest loading (ISO 6346)
+  - Add cargo manifest unloading (ISO 6346)
+  - Assign staff members (Many-to-Many)
+  - Assign resources (Many-to-Many)
+  - Status: InProgress (initial)
 end note
 
 note right of UC2
-  **Add Cargo Manifest**
-  - Add loading cargo items (optional)
-  - Add unloading cargo items (optional)
-  - Specify item name, quantity, weight, type
-  - Calculate total weight automatically
-  - Only allowed for InProgress visits
+  **Update Vessel Visit**
+  - Modify ETA/ETD (maintain ETA < ETD)
+  - Update cargo manifests
+  - Change staff/resource assignments
+  - Only allowed if status = InProgress
+  - Only agent can update own visits
 end note
 
 note right of UC3
-  **Request Staff Assignment**
-  - Select required staff members
-  - Specify staff by ID
-  - Request multiple staff if needed
-  - Based on visit operational requirements
-  - Only allowed for InProgress visits
+  **Delete Vessel Visit**
+  - Soft delete (mark as deleted)
+  - Can be restored later
+  - Only allowed if status = InProgress
 end note
 
 note right of UC4
-  **Request Resources**
-  - Select required equipment (cranes, forklifts, etc.)
-  - Specify resource code
-  - Define quantity needed
-  - Based on cargo handling requirements
-  - Only allowed for InProgress visits
+  **Submit Visit for Approval**
+  - Change status: InProgress → Submitted
+  - Agent can no longer edit
+  - Notifies Port Authority Officers
+  - Only agent can submit own visits
 end note
 
 note right of UC5
-  **Update Visit Details**
-  - Modify ETA/ETD
-  - Update cargo manifests
-  - Adjust staff requests
-  - Adjust resource requests
-  - Only allowed for InProgress visits
+  **View My Organization Visits**
+  - Agent sees only own organization's visits
+  - Filter by status, date range
+  - Includes InProgress, Submitted, Approved, Rejected
 end note
 
 note right of UC6
-  **Submit for Approval**
-  - Change status from InProgress to Submitted
-  - Send to Port Authority review (US 2.2.7)
-  - Cannot modify after submission
-  - Awaits approval/rejection decision
-  - Only visit owner can submit
+  **Approve Vessel Visit**
+  - Officer reviews submitted visit
+  - Assigns final dock (mandatory)
+  - Provides approval reason
+  - Change status: Submitted → Approved
+  - Creates decision log (timestamp, officer, reason)
 end note
 
 note right of UC7
-  **View Visit Details**
-  - Display visit information
-  - Show vessel details
-  - Display cargo manifests
-  - Show requested staff and resources
-  - View current status
-  - See timestamps (created/updated)
+  **Reject Vessel Visit**
+  - Officer provides rejection reason
+  - Change status: Submitted → Rejected
+  - Creates decision log (timestamp, officer, reason)
+  - Agent can create new visit
 end note
 
 note right of UC8
-  **List My Notifications**
-  - List all visits created by agent
-  - Filter by status (InProgress, Submitted, Approved, Rejected)
-  - Filter by vessel
-  - Filter by date range (ETA)
-  - Sort by creation date or ETA
+  **View All Visits**
+  - Officer sees all visits (all agents)
+  - Filter by status, date, vessel, agent
+end note
+
+note right of UC9
+  **Search Vessel Visits**
+  - Filter by visit ID, status, date range
+  - Filter by vessel, agent organization
+  - Filter by cargo type
+end note
+
+note right of UC10
+  **Restore Deleted Visit**
+  - Officer can restore soft-deleted visits
+  - Restores to InProgress status
 end note
 
 @enduml

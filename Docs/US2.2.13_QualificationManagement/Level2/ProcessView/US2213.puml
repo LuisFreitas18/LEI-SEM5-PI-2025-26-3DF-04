@@ -1,5 +1,5 @@
-@startuml US2213_Sequence_Level2
-title US 2.2.13 - Manage Qualifications (Level 2 Sequence)
+@startuml ProcessView_Level2
+title US 2.2.13 - Manage Qualifications (Level 2 SSD)
 
 skinparam defaultFontName Arial
 skinparam sequence {
@@ -10,50 +10,82 @@ skinparam sequence {
 }
 
 actor "HR Administrator" as Admin
-participant "Port Management Web UI" as UI
+participant "React SPA\n(Frontend)" as SPA
 participant "Qualification API\n(ASP.NET Core)" as API
-participant "PortManagementDbContext" as DbContext
+participant "SQL Server Database" as DB
 
-== Create qualification ==
-Admin -> UI : Open "New Qualification"
-UI -> API : GET /api/qualifications?search=
-API -> DbContext : SELECT Qualifications
-DbContext --> API : existing records
-API --> UI : qualification list
-Admin -> UI : Submit code + name
-UI -> API : POST /api/qualifications {dto}
-API -> DbContext : SELECT Qualification by code
-DbContext --> API : record?
+== Create Qualification ==
+Admin -> SPA : Open "New Qualification"
+SPA --> API : GET /api/qualifications
+API -> DB : SELECT Qualifications
+DB --> API : existing records
+API --> SPA : qualification list
+Admin -> SPA : Submit qualification data\n(code, name)
+SPA -> API : POST /api/qualifications {dto}
+API -> DB : SELECT Qualification by code
+DB --> API : record?
 alt Code already exists
-  API --> UI : 409 Conflict (duplicate code)
-  UI --> Admin : show validation error
-else New qualification
-  API -> DbContext : INSERT Qualification (code, name)
-  DbContext --> API : created entity
-  API --> UI : 201 Created (summary)
-  UI --> Admin : confirm creation
+  API --> SPA : 400 Bad Request (duplicate code)
+  SPA --> Admin : show validation error
+else Code available
+  alt Invalid data (empty code or name)
+    API --> SPA : 400 Bad Request (invalid data)
+    SPA --> Admin : show validation error
+  else Valid data
+    API -> DB : INSERT Qualification\n(code, name)
+    DB --> API : created entity
+    API --> SPA : 201 Created (qualification dto)
+    SPA --> Admin : confirm creation
+  end
 end
 
-== Update qualification ==
-Admin -> UI : Edit qualification
-UI -> API : PUT /api/qualifications/{code} {dto}
-API -> DbContext : SELECT Qualification by code
-DbContext --> API : current entity
+== Update Qualification ==
+Admin -> SPA : Edit qualification by code
+SPA -> API : PUT /api/qualifications/{code} {dto}
+API -> DB : SELECT Qualification by code
+DB --> API : current entity
 alt No qualification found
-  API --> UI : 404 Not Found
-  UI --> Admin : notify missing record
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify missing record
 else Qualification found
-  API -> DbContext : UPDATE Qualification (code, name)
-  DbContext --> API : updated entity
-  API --> UI : 200 OK (updated summary)
-  UI --> Admin : confirm update
+  alt Code changed and duplicate exists
+    API -> DB : SELECT Qualification by code (except current)
+    DB --> API : duplicate found
+    API --> SPA : 400 Bad Request (duplicate code)
+    SPA --> Admin : show validation error
+  else Code unique or unchanged
+    alt Invalid data (empty code or name)
+      API --> SPA : 400 Bad Request (invalid data)
+      SPA --> Admin : show validation error
+    else Valid data
+      API -> DB : UPDATE Qualification\n(code, name)
+      DB --> API : updated entity
+      API --> SPA : 200 OK (updated dto)
+      SPA --> Admin : confirm update
+    end
+  end
 end
 
-== Search catalogue ==
-Admin -> UI : Search by code or name
-UI -> API : GET /api/qualifications?search=term
-API -> DbContext : SELECT Qualifications WHERE code/name LIKE term
-DbContext --> API : filtered list
-API --> UI : 200 OK (list)
-UI --> Admin : render table
+== Delete Qualification ==
+Admin -> SPA : Request delete qualification
+SPA -> API : DELETE /api/qualifications/{code}
+API -> DB : SELECT Qualification by code
+DB --> API : qualification
+alt Qualification not found
+  API --> SPA : 404 Not Found
+  SPA --> Admin : notify error
+else Qualification found
+  API -> DB : DELETE Qualification
+  DB --> API : deleted entity
+  API --> SPA : 200 OK (deleted dto)
+  SPA --> Admin : confirm deletion
+end
+
+== Search Qualifications ==
+Admin -> SPA : Search by code and/or name
+SPA -> API : GET /api/qualifications?code=term&name=term
+API -> DB : SELECT Qualifications\nWHERE code LIKE '%term%'\n   OR name LIKE '%term%'
+DB --> API : filtered list
+API --> SPA : 200 OK (qualification list)
+SPA --> Admin : render filtered table
 @enduml

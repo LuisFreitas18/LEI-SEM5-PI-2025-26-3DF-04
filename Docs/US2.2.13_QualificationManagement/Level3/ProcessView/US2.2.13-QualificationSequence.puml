@@ -1,53 +1,96 @@
-@startuml QualificationSequence_Level3
-title N3-VP — Create Qualification (US 2.2.13) — Vista de Processo
-
-skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam ArrowColor #2b5173
-skinparam LifeLineBorderColor #2b5173
-skinparam LifeLineBackgroundColor #f5faff
-skinparam ParticipantBorderColor #2b5173
-skinparam ParticipantBackgroundColor #e8f0ff
-skinparam sequence {
-  ArrowThickness 1
-  ParticipantPadding 20
-  BoxPadding 10
-}
+@startuml ProcessView_Level3
+title US 2.2.13 - Qualification Management\nProcess View - Level 3 (Sequence Diagram)
 
 actor "HR Administrator" as Admin
+participant "React SPA" as Frontend
+participant "QualificationsController" as Controller
+participant "QualificationService" as Service
+participant "Qualification" as Aggregate
+participant "IQualificationRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
 
-participant "QualificationsController\n(Presentation Layer)" as Controller
-participant "QualificationService\n(Application Layer)" as Service
-participant "QualificationRepository\n(Infrastructure Layer)" as Repository
-participant "Qualification\n(Domain Entity)" as Entity
-
-== Qualification creation request ==
-Admin -> Controller : submitQualificationForm(data)
+== Create Qualification ==
+Admin -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/qualifications
 activate Controller
-Controller -> Service : createQualification(dto)
+Controller -> Service : AddAsync(dto)
 activate Service
-
-== Business validation ==
-Service -> Repository : existsWithCode(code)
-activate Repository
-Repository --> Service : false (not found)
-deactivate Repository
-
-Service -> Entity : new Qualification(code, name)
-activate Entity
-Entity --> Service : validated qualification
-deactivate Entity
-
-== Persistence ==
-Service -> Repository : save(qualification)
-activate Repository
-Repository --> Service : persisted(qualification)
-deactivate Repository
-
-== Response ==
-Service --> Controller : confirmationDTO
+Service -> Repo : ExistsByCodeAsync(code)
+Repo -> DB : SELECT * WHERE Code = ?
+DB --> Repo : false
+Service -> Aggregate : new Qualification(code, name)
+activate Aggregate
+Aggregate -> Aggregate : ValidateCode()
+Aggregate --> Service : qualification
+deactivate Aggregate
+Service -> Repo : AddAsync(qualification)
+Repo -> DB : INSERT INTO Qualifications
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : QualificationDto
+Controller --> Frontend : 201 Created + QualificationDto
+Frontend --> Admin : Show success message
 deactivate Service
-Controller --> Admin : HTTP 201 Created
+deactivate Controller
+
+== Update Qualification ==
+Admin -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/qualifications/{code}
+activate Controller
+Controller -> Service : UpdateAsync(code, dto)
+activate Service
+Service -> Repo : GetByCodeAsync(code)
+Repo -> DB : SELECT * WHERE Code = ?
+DB --> Repo : qualification
+Service -> Aggregate : UpdateCode(code)
+activate Aggregate
+Aggregate -> Aggregate : ValidateCode()
+deactivate Aggregate
+Service -> Aggregate : UpdateName(name)
+activate Aggregate
+Aggregate -> Aggregate : ValidateName()
+deactivate Aggregate
+Service -> UoW : CommitAsync()
+UoW -> DB : UPDATE Qualifications
+Service --> Controller : QualificationDto
+Controller --> Frontend : 200 OK + QualificationDto
+Frontend --> Admin : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Qualification ==
+Admin -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/qualifications/{code}
+activate Controller
+Controller -> Service : DeleteAsync(code)
+activate Service
+Service -> Repo : GetByCodeAsync(code)
+Repo -> DB : SELECT * WHERE Code = ?
+DB --> Repo : qualification
+Service -> Repo : Remove(qualification)
+Repo -> DB : DELETE FROM Qualifications
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> Admin : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Qualifications ==
+Admin -> Frontend : Type search term
+Frontend --> Controller : GET /api/qualifications?code=CRANE
+activate Controller
+Controller -> Service : SearchAsync(code)
+activate Service
+Service -> Repo : SearchByCodeAsync(code)
+Repo -> DB : SELECT * WHERE Code LIKE ?
+DB --> Repo : List<Qualification>
+Service --> Controller : List<QualificationDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> Admin : Display filtered results
+deactivate Service
 deactivate Controller
 
 @enduml

@@ -1,0 +1,84 @@
+@startuml Components_Level1
+title US 2.2.8 - Vessel Visit Notification\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+  FontSize 14
+}
+
+package "Port Management System" {
+  component "React SPA\n(Frontend)" as SPA
+  component "Vessel Visit Management\n(Backend API)" as VVM
+  actor "Shipping Agent Representative" as Agent
+  actor "Port Authority Officer" as Officer
+  database "Database" as DB
+}
+
+Agent -down-> SPA : Use Web Interface
+Officer -down-> SPA : Review & Approve/Reject
+VVM -0)-> SPA : HTTP/REST API\n(Create, Update, Submit,\nApprove, Reject, Search)
+VVM -down-> DB : Store/Retrieve\nVessel Visit Data
+
+note right of SPA
+  **React SPA Frontend**
+  User interface for vessel visit management:
+  - Interactive visit creation forms
+  - Cargo manifest editor (ISO 6346 validation)
+  - Staff and resource assignment
+  - Submit workflow for agents
+  - Approval/rejection workflow for officers
+  - Real-time status updates
+  - Search and filtering UI
+  - Responsive design with Bootstrap 5
+  - Auth0 authentication integration
+end note
+
+note right of VVM
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints (CRUD + Submit/Approve/Reject)
+  - Business logic (ETA < ETD, status transitions)
+  - ISO 6346 container code validation
+  - JWT Bearer authentication (Auth0)
+  - Role-based authorization
+  - Database operations with EF Core
+  - Transaction management
+  - Soft delete support
+end note
+
+note right of DB
+  **Database**
+  Persistent storage for:
+  - Vessel Visits (status, dates, cargo)
+  - Vessels, Docks, Agents
+  - Staff assignments (Many-to-Many)
+  - Resource assignments (Many-to-Many)
+  - Decision logs (audit trail)
+  - JSON cargo manifests
+end note
+
+note left of Agent
+  **Shipping Agent Representative**
+  Responsibilities:
+  - Create vessel visit notifications
+  - Fill cargo manifests (loading/unloading)
+  - Assign staff and resources
+  - Submit visits for approval
+  - Update visits (only InProgress status)
+  - View own organization's visits
+end note
+
+note left of Officer
+  **Port Authority Officer**
+  Responsibilities:
+  - Review submitted visits
+  - Approve visits (assign dock)
+  - Reject visits (provide reason)
+  - View all visits
+  - Create decision logs
+end note
+
+@enduml

@@ -1,0 +1,133 @@
+@startuml GetSearchStaffMembers
+title US 2.2.11 - Get and Search Staff Members (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Logistics Operator" as User
+participant "React SPA" as Frontend
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "IStaffMemberRepository" as RepoPort
+participant "StaffMemberRepository" as Repo
+participant "SQL Server DB" as DB
+
+== Get All Staff Members ==
+User -> Frontend : Load staff members page
+Frontend -> Controller : GET /api/staffmembers
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nINCLUDE Qualifications
+DB --> Repo : List<StaffMember>
+Repo --> RepoPort : List<StaffMember>
+RepoPort --> Service : List<StaffMember>
+
+loop for each staff member
+  Service -> Service : map to StaffMemberDto\n(id, name, email, phone,\noperational window,\nstatus, qualifications)
+end
+
+Service --> Controller : List<StaffMemberDto>
+Controller --> Frontend : HTTP 200 OK\n[{StaffMemberDto}, ...]
+Frontend --> User : Display staff members table
+
+|||
+
+== Get Staff Member by ID ==
+User -> Frontend : Click staff member row
+Frontend -> Controller : GET /api/staffmembers/{id}
+Controller -> Service : GetByIdAsync(new StaffId(id))
+
+Service -> RepoPort : GetByIdAsync(staffId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nWHERE Id = '{id}'\nINCLUDE Qualifications
+DB --> Repo : StaffMember or null
+Repo --> RepoPort : StaffMember or null
+RepoPort --> Service : StaffMember or null
+
+alt staff member not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
+else staff member found
+  Service -> Service : map to StaffMemberDto
+  Service --> Controller : StaffMemberDto
+  Controller --> Frontend : HTTP 200 OK\n{StaffMemberDto}
+  Frontend --> User : Show staff member details
+end
+
+|||
+
+== Search Staff Members ==
+User -> Frontend : Type in search box and click search
+Frontend -> Controller : GET /api/staffmembers\n?name=term&status=status
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - name (optional)
+  - status (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\nname: name,\nstatus: status)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM StaffMembers\nINCLUDE Qualifications
+DB --> Repo : List<StaffMember> (all)
+Repo --> RepoPort : List<StaffMember>
+RepoPort --> Service : allStaffMembers
+
+Service -> Service : filtered = allStaffMembers
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.ShortName != null &&\ns.ShortName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt status filter provided
+  Service -> Service : filtered = filtered.FindAll(\ns => s.Status == status)
+end
+
+loop for each filtered staff member
+  Service -> Service : map to StaffMemberDto
+end
+
+Service --> Controller : List<StaffMemberDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{filtered StaffMemberDto}, ...]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - Both filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/staffmembers
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/staffmembers/{id}
+    → GetByIdAsync(id)
+  
+  GET /api/staffmembers?name=X&status=Y
+    → SearchAsync(name, status)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
+@enduml

@@ -1,44 +1,51 @@
 @startuml Components_Level1
-title US 2.2.13 - Qualification Management\nLogical View - Context - Level 1
+title US 2.2.13 - Qualification Management\nLogical View - Components - Level 1
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
   FontSize 14
 }
 
-actor "HR Administrator" as HR
-
 package "Port Management System" {
-  component "Qualification Management" as QM
+  component "React SPA\n(Frontend)" as SPA
+  component "Qualification Management\n(Backend API)" as QM
+  actor "HR Administrator" as HR
+  database "Database" as DB
 }
 
-database "Database" as DB
-
-HR -down-> QM : Manage Qualifications\n(Create, Update,\nSearch)
-
+HR -down-> SPA : Use Web Interface
+QM -0)-> SPA : HTTP/REST API\n(Create, Update,\nSearch)
 QM -down-> DB : Store/Retrieve\nQualification Data
 
+note right of SPA
+  **React SPA Frontend**
+  User interface for qualification management:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
+
 note right of QM
-  **Qualification Management**
-  Handles all operations related to
-  staff qualifications and certifications:
-  - Creation with unique codes
-  - Updates to qualification details
-  - Search and filtering by code/name
-  - Business rule enforcement
-  - Code format validation (e.g., "CRANE_OP", "FORKLIFT")
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
 end note
 
 note right of DB
   **Database**
   Persistent storage for:
-  - Qualifications (code, name)
+  - Qualifications
   - Staff Members
-  - Relationships (staff-qualifications)
-  - Audit logs
+  - Relationships
 end note
 
 @enduml

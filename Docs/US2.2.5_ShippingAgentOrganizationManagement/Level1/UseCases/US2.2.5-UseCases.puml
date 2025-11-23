@@ -9,35 +9,77 @@ actor "Port Authority Officer" as Officer
 
 rectangle "Port Management System" {
   usecase (UC1: Create Shipping Agent Organization) as UC1
-  usecase (UC2: Search Organizations) as UC2
-  usecase (UC3: View Organization Details) as UC3
+  usecase (UC2: Update Organization) as UC2
+  usecase (UC3: Delete Organization) as UC3
+  usecase (UC4: Add Representative) as UC4
+  usecase (UC5: Search Organizations) as UC5
+  usecase (UC6: View Organization Details) as UC6
 }
 
 Officer --> UC1
 Officer --> UC2
 Officer --> UC3
+Officer --> UC4
+Officer --> UC5
+Officer --> UC6
 
 note right of UC1
   **Create Shipping Agent Organization**
-  - Provide: Legal Name, Alternative Name, Address, Tax Number
-  - Must include at least one Representative at registration
-  - Each Representative requires: Name, Citizen ID, Nationality, Email, Phone
-  - Email and Phone used for notifications and auth
-  - Enforce: Representative is assigned to exactly one organization
-  - Validate: Unique Tax Number; unique Rep email/phone
+  - Define unique TaxNumber (max 50 chars)
+  - Provide legal and alternative names
+  - Specify address
+  - Must include at least one representative
+  - Representative fields:
+    * Name (RepresentativeName VO)
+    * CitizenId, Nationality
+    * Email (unique across system)
+    * Phone (unique across system)
+  - Validates: TaxNumber uniqueness,
+    Email uniqueness, Phone uniqueness
 end note
 
 note right of UC2
-  **Search Organizations**
-  - Filter by Legal Name
-  - Filter by Alternative Name
-  - Filter by Tax Number
+  **Update Organization**
+  - Modify legal name
+  - Modify alternative name
+  - Update address
+  - Cannot change TaxNumber (identity)
+  - Representatives managed separately
 end note
 
 note right of UC3
+  **Delete Organization**
+  - Hard delete (permanent removal)
+  - Cascade delete all representatives
+  - Remove from database completely
+end note
+
+note right of UC4
+  **Add Representative**
+  - Add to existing organization
+  - Validate email uniqueness
+  - Validate phone uniqueness
+  - Assign to one organization only
+  - Representative becomes active
+end note
+
+note right of UC5
+  **Search Organizations**
+  - Filter by legal name (partial, case-insensitive)
+  - Filter by alternative name (partial, case-insensitive)
+  - Filter by tax number (partial, case-insensitive)
+  - Multiple filters (AND logic)
+  - Repository-level filtering
+end note
+
+note right of UC6
   **View Organization Details**
-  - Show: Id, Legal/Alternative Name, Address, Tax Number
-  - List Representatives (Name, CitizenId, Nationality, Email, Phone, Active)
+  - Show all organization properties
+  - List all representatives with:
+    * Name, CitizenId, Nationality
+    * Email, Phone
+    * Active status
+  - Eager loading of representatives
 end note
 
 @enduml

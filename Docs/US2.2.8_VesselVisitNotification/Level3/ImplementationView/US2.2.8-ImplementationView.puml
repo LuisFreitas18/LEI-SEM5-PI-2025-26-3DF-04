@@ -1,57 +1,231 @@
 @startuml ImplementationView_Level3
-title US 2.2.8 - Vessel Visit Notification\nImplementation View - Level 3
+title US 2.2.8 - Vessel Visit Notification\nImplementation View - Level 3 (Packages & Classes)
 
+skinparam packageStyle rectangle
 skinparam defaultFontName Arial
-skinparam shadowing false
-skinparam rectangle {
-  BackgroundColor #8bd0ff
-  BorderColor #0f4c75
-  FontColor #10253d
-  RoundCorner 12
-}
-skinparam ArrowColor #0f4c75
-skinparam backgroundColor #b9e6ff
-skinparam defaultFontSize 13
-top to bottom direction
-
-rectangle "System" as system #8bd0ff {
-
-  rectangle "Infrastructure" as infrastructure #8bd0ff {
-    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs\nInfraestructure/Configuration/DependencyInjection.cs" as hosting #bfe4ff
-    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nVesselVisitRepository\nVesselRepository\nShippingAgentRepository\nVesselVisitEntityTypeConfiguration\nBaseRepository" as persistence #bfe4ff
-  }
-
-  rectangle "Interface Adapters" as adapters #8bd0ff {
-    rectangle "**<size:14>Controllers</size>**\nControllers/Vessels/VesselVisitsController.cs" as controllers #bfe4ff
-    rectangle "**<size:14>Repository Ports</size>**\nDomain/Vessels/VesselVisits/IVesselVisitRepository.cs\nDomain/Vessels/IVesselRepository.cs\nDomain/ShippingAgents/IShippingAgentRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
-  }
-
-  rectangle "Application Services / Use Cases" as application #8bd0ff {
-    rectangle "**<size:14>Services</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as services #bfe4ff
-    rectangle "**<size:14>DTOs</size>**\nDomain/Vessels/VesselVisits/CreatingVesselVisitDto.cs\nDomain/Vessels/VesselVisits/VesselVisitDto.cs\nDomain/Vessels/VesselVisits/CargoManifestDto.cs" as dtos #bfe4ff
-  }
-
-  rectangle "Domain / Core" as domain #8bd0ff {
-    rectangle "**<size:14>Aggregate</size>**\nVesselVisit (Entity<VesselVisitId>)" as aggregate #bfe4ff
-    rectangle "**<size:14>Value Objects</size>**\nVesselVisitId\nCargoManifest\nVisitStatusEnum" as valueObjects #bfe4ff
-    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
-  }
-
-  infrastructure -down[hidden]-> adapters
-  adapters -down[hidden]-> application
-  application -down[hidden]-> domain
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-hosting ..> controllers
-controllers ..> services
-services ..> ports
-services ..> dtos
-services ..> aggregate
-services ..> valueObjects
-ports ..> persistence
-aggregate ..> valueObjects
-aggregate ..> shared
-valueObjects ..> shared
-persistence ..> shared
+package "Frontend" {
+  package "Components" {
+    class VesselVisitPage {
+      - vesselVisits : VesselVisitDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleSubmit()
+      + handleApprove()
+      + handleReject()
+      + render()
+    }
+    
+    class CargoManifestEditor {
+      - containers : string[]
+      + validateISO6346()
+      + addContainer()
+      + removeContainer()
+    }
+  }
+  
+  package "Services" {
+    class VesselVisitService {
+      - httpClient : HttpClient
+      + getAllVesselVisits()
+      + createVesselVisit()
+      + updateVesselVisit()
+      + submitVesselVisit()
+      + approveVesselVisit()
+      + rejectVesselVisit()
+    }
+  }
+  
+  package "Types" {
+    interface VesselVisitDto
+    interface CreatingVesselVisitDto
+    interface CargoManifestDto
+    interface HttpClient
+  }
+}
+
+package "Controllers" {
+  package "Vessels" {
+    class VesselVisitsController {
+      - _service : IVesselVisitService
+      + GetAll()
+      + GetById()
+      + GetMyOrganizationVisits()
+      + Create()
+      + Update()
+      + Submit()
+      + Approve()
+      + Reject()
+      + Delete()
+      + Restore()
+    }
+  }
+}
+
+package "Domain.Vessels" {
+  package "VesselVisits" {
+    class VesselVisit <<Aggregate Root>> {
+      + Id : VesselVisitId
+      + VisitId : string
+      + ETA : DateTime
+      + ETD : DateTime
+      + VisitStatus : VisitStatusEnum
+      + CargoManifestLoading : CargoManifest
+      + CargoManifestUnloading : CargoManifest
+      + DecisionLogs : List<DecisionLog>
+      + StaffMembers : List<StaffMember>
+      + Resources : List<Resource>
+    }
+    
+    class VesselVisitService {
+      - _repo : IVesselVisitRepository
+      - _vesselRepo : IVesselRepository
+      - _dockRepo : IDockRepository
+      - _agentRepo : IShippingAgentRepository
+      - _staffRepo : IStaffMemberRepository
+      - _resourceRepo : IResourceRepository
+      - _unitOfWork : IUnitOfWork
+    }
+    
+    class CargoManifest <<Value Object>> {
+      + ContainerISO : List<string>
+      + NumberOfContainers : int
+      + IsDangerousCargo : bool
+      + CargoType : CargoTypeEnum
+      + Validate()
+      + ValidateSingleContainerISO()
+      + CalculateCheckDigit()
+    }
+    
+    class DecisionLog <<Value Object>> {
+      + Timestamp : DateTime
+      + DecisionStatus : VisitStatusEnum
+      + OfficerId : string
+    }
+    
+    enum VisitStatusEnum {
+      InProgress
+      Submitted
+      Approved
+      Rejected
+    }
+    
+    interface IVesselVisitRepository
+    interface IVesselRepository
+    interface IDockRepository
+    interface IShippingAgentRepository
+    interface IStaffMemberRepository
+    interface IResourceRepository
+    
+    class BackendVesselVisitDto
+    class BackendCreatingVesselVisitDto
+    class BackendApproveVesselVisitDto
+    class BackendRejectVesselVisitDto
+  }
+}
+
+package "Infrastructure.Vessels" {
+  package "VesselVisits" {
+    class VesselVisitRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByIdAsync()
+      + GetByIdWithDetailsAsync()
+      + GetByAgentOrganizationAsync()
+      + AddAsync()
+      + Update()
+      + Remove()
+    }
+    
+    class VesselVisitEntityTypeConfiguration {
+      + Configure()
+    }
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + VesselVisits : DbSet<VesselVisit>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
+}
+
+' Dependencies
+' Frontend dependencies
+VesselVisitPage --> VesselVisitService
+VesselVisitPage --> CargoManifestEditor
+VesselVisitService --> HttpClient
+VesselVisitsController -0)-> VesselVisitService : HTTP requests
+VesselVisitPage --> VesselVisitDto
+VesselVisitService --> VesselVisitDto
+VesselVisitService --> CreatingVesselVisitDto
+
+' Backend dependencies
+VesselVisitsController --> Domain.Vessels.VesselVisits.VesselVisitService
+Domain.Vessels.VesselVisits.VesselVisitService --> VesselVisit
+Domain.Vessels.VesselVisits.VesselVisitService --> IVesselVisitRepository
+Domain.Vessels.VesselVisits.VesselVisitService --> IVesselRepository
+Domain.Vessels.VesselVisits.VesselVisitService --> IDockRepository
+Domain.Vessels.VesselVisits.VesselVisitService --> IShippingAgentRepository
+Domain.Vessels.VesselVisits.VesselVisitService --> IStaffMemberRepository
+Domain.Vessels.VesselVisits.VesselVisitService --> IResourceRepository
+VesselVisit *-- CargoManifest
+VesselVisit *-- DecisionLog
+VesselVisit --> VisitStatusEnum
+
+VesselVisitRepository ..|> IVesselVisitRepository
+VesselVisitRepository --> PortManagementDbContext
+VesselVisitRepository --> VesselVisit
+
+PortManagementDbContext --> VesselVisitEntityTypeConfiguration
+
+UnitOfWork --> PortManagementDbContext
+
+note right of VesselVisitPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling
+  - Submit/Approve/Reject workflows
+end note
+
+note right of CargoManifestEditor
+  **React Component**
+  - ISO 6346 validation UI
+  - Container code editor
+  - Real-time validation feedback
+end note
+
+note right of Frontend.Services.VesselVisitService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - JWT token management
+  - Error handling
+end note
+
+note right of VesselVisit
+  **Aggregate Root**
+  - ETA < ETD validation
+  - Status transition control
+  - ISO 6346 cargo validation
+  - Ownership validation
+  - Business invariants
+end note
+
+note right of CargoManifest
+  **Value Object**
+  - ISO 6346 format validation
+  - Check digit calculation
+  - Immutability
+end note
 
 @enduml

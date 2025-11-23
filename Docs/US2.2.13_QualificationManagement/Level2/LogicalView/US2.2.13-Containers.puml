@@ -1,16 +1,16 @@
-@startuml
-title US 2.2.13 - Qualification Management\nLogical View - Level 2 (Containers)
+@startuml Components_Level2
+title US 2.2.13 - Qualification Management\nLogical View - Components - Level 2
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
 package "Port Management System" {
   
-  component "Web UI\n(Browser/Client)" as UI
+  component "React SPA\n(Frontend)" as SPA
   
   component "Qualification API\n(REST Controller)" as API
   
@@ -21,31 +21,32 @@ package "Port Management System" {
   database "Database\n(SQL Server)" as DB
 }
 
-UI --> API : HTTP/HTTPS\nREST calls
+API -0)-> SPA : HTTP/HTTPS\nREST calls
 API --> Business : Service calls
 Business --> DataAccess : Repository operations
 DataAccess --> DB : EF Core\nLINQ queries
 
-note right of UI
-  **Client Layer**
-  - HR Administrator interface
-  - API testing tools (Postman/Swagger)
-  - HTTP communication
+note right of SPA
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript
+  - HTTP client (Axios)
+  - State management
+  - Form validation
 end note
 
 note right of API
   **Presentation Layer**
   - QualificationsController
-  - DTOs (CreatingQualificationDto)
-  - HTTP endpoints (GET, POST, PUT)
-  - Error handling & validation
+  - DTOs (input/output)
+  - HTTP endpoints
+  - Error handling
 end note
 
 note right of Business
   **Application Layer**
   - QualificationService
   - Business validations
-  - Code uniqueness checks
   - Use case orchestration
   - Transaction coordination
 end note
@@ -55,14 +56,13 @@ note right of DataAccess
   - QualificationRepository
   - Database queries
   - Entity mapping
-  - Unit of Work pattern
 end note
 
 note right of DB
   **Data Storage**
   - Qualifications table
-  - (Code PK, Name)
-  - Unique constraints
+  - Unique codes
   - Relationships
 end note
+
 @enduml

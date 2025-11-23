@@ -1,57 +1,195 @@
 ﻿@startuml ImplementationView_Level3
-title US 2.2.5 - Shipping Agent Organization Management\nImplementation View - Level 3
+title US 2.2.5 - Shipping Agent Organization Management\nImplementation View - Level 3 (Packages & Classes)
 
+skinparam packageStyle rectangle
 skinparam defaultFontName Arial
-skinparam shadowing false
-skinparam rectangle {
-  BackgroundColor #8bd0ff
-  BorderColor #0f4c75
-  FontColor #10253d
-  RoundCorner 12
-}
-skinparam ArrowColor #0f4c75
-skinparam backgroundColor #b9e6ff
-skinparam defaultFontSize 13
-top to bottom direction
-
-rectangle "System" as system #8bd0ff {
-
-  rectangle "Infrastructure" as infrastructure #8bd0ff {
-    rectangle "**<size:14>Hosting & Configuration</size>**\nProgram.cs\nStartup.cs" as hosting #bfe4ff
-    rectangle "**<size:14>Persistence</size>**\nPortManagementDbContext\nShippingAgentOrganizationRepository\nShippingAgentRepresentativeRepository\nBaseRepository" as persistence #bfe4ff
-  }
-
-  rectangle "Interface Adapters" as adapters #8bd0ff {
-    rectangle "**<size:14>Controllers</size>**\nControllers/ShippingAgents/ShippingAgentOrganizationsController.cs" as controllers #bfe4ff
-    rectangle "**<size:14>Repository Ports</size>**\nDomain/ShippingAgents/ShippingAgentOrganization/IShippingAgentOrganizationRepository.cs\nDomain/ShippingAgents/ShippingAgentRepresentative/IShippingAgentRepresentativeRepository.cs\nDomain/Shared/IUnitOfWork.cs" as ports #bfe4ff
-  }
-
-  rectangle "Application Services / Use Cases" as application #8bd0ff {
-    rectangle "**<size:14>Services</size>**\nDomain/ShippingAgents/ShippingAgentOrganization/ShippingAgentOrganizationService.cs" as services #bfe4ff
-    rectangle "**<size:14>DTOs</size>**\nDomain/ShippingAgents/ShippingAgentOrganization/ShippingAgentOrganizationDto.cs\nDomain/ShippingAgents/ShippingAgentRepresentative/CreatingShippingAgentRepresentativeDto.cs\nDomain/ShippingAgents/ShippingAgentRepresentative/ShippingAgentRepresentativeDto.cs" as dtos #bfe4ff
-  }
-
-  rectangle "Domain / Core" as domain #8bd0ff {
-    rectangle "**<size:14>Aggregate</size>**\nShippingAgentOrganization (Entity<ShippingAgentOrganizationId>)" as aggregate #bfe4ff
-    rectangle "**<size:14>Value Objects</size>**\nShippingAgentOrganizationId\nRepresentativeName\nCredentialReference" as valueObjects #bfe4ff
-    rectangle "**<size:14>Shared Kernel</size>**\nBusinessRuleValidationException\nEntity\nEntityId\nIValueObject\nIAggregateRoot" as shared #bfe4ff
-  }
-
-  infrastructure -down[hidden]-> adapters
-  adapters -down[hidden]-> application
-  application -down[hidden]-> domain
+skinparam package {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-hosting ..> controllers
-controllers ..> services
-services ..> ports
-services ..> dtos
-services ..> aggregate
-services ..> valueObjects
-ports ..> persistence
-aggregate ..> valueObjects
-aggregate ..> shared
-valueObjects ..> shared
-persistence ..> shared
+package "Frontend" {
+  package "Components" {
+    class OrganizationPage {
+      - organizations : OrganizationDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + handleAddRepresentative()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class OrganizationService {
+      - httpClient : HttpClient
+      + getAllOrganizations()
+      + createOrganization()
+      + updateOrganization()
+      + deleteOrganization()
+      + addRepresentative()
+      + searchOrganizations()
+    }
+  }
+  
+  package "Types" {
+    interface OrganizationDto
+    interface CreatingOrganizationDto
+    interface RepresentativeDto
+    interface HttpClient
+  }
+}
+
+package "Controllers" {
+  package "ShippingAgents" {
+    class ShippingAgentOrganizationsController {
+      - _service : IOrganizationService
+      + GetAll()
+      + GetById()
+      + Create()
+      + Update()
+      + Delete()
+      + AddRepresentative()
+      + Search()
+    }
+  }
+}
+
+package "Domain.ShippingAgents" {
+  package "Organizations" {
+    class ShippingAgentOrganization <<Aggregate Root>> {
+      + Id : OrganizationId
+      + LegalName : string
+      + AlternativeName : string
+      + TaxNumber : string
+      + Address : string
+      + Representatives : List<Representative>
+    }
+    
+    class OrganizationService {
+      - _repo : IOrganizationRepository
+      - _unitOfWork : IUnitOfWork
+    }
+    
+    class ShippingAgentRepresentative <<Entity>> {
+      + Id : RepresentativeId
+      + Name : RepresentativeName
+      + Credentials : CredentialReference
+      + OrganizationId : OrganizationId
+    }
+    
+    class OrganizationId <<Value Object>>
+    class RepresentativeId <<Value Object>>
+    class RepresentativeName <<Value Object>>
+    class CredentialReference <<Value Object>> {
+      + CitizenId : string
+      + Nationality : string
+      + Email : string
+      + PhoneNumber : string
+    }
+    
+    interface IOrganizationRepository
+    
+    class BackendOrganizationDto
+    class BackendCreatingOrganizationDto
+    class BackendRepresentativeDto
+  }
+}
+
+package "Infrastructure.ShippingAgents" {
+  package "Organizations" {
+    class OrganizationRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + SearchAsync()
+    }
+    
+    class OrganizationEntityTypeConfiguration {
+      + Configure()
+    }
+  }
+}
+
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + ShippingAgentOrganizations : DbSet<Organization>
+    + ShippingAgentRepresentatives : DbSet<Representative>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
+}
+
+' Dependencies
+' Frontend dependencies
+OrganizationPage --> OrganizationService
+OrganizationService --> HttpClient
+ShippingAgentOrganizationsController -0)-> OrganizationService : HTTP requests
+OrganizationPage --> OrganizationDto
+OrganizationService --> OrganizationDto
+OrganizationService --> CreatingOrganizationDto
+OrganizationService --> RepresentativeDto
+
+' Backend dependencies
+ShippingAgentOrganizationsController --> Domain.ShippingAgents.Organizations.OrganizationService
+Domain.ShippingAgents.Organizations.OrganizationService --> ShippingAgentOrganization
+Domain.ShippingAgents.Organizations.OrganizationService --> IOrganizationRepository
+ShippingAgentOrganization *-- OrganizationId
+ShippingAgentOrganization *-- ShippingAgentRepresentative
+ShippingAgentRepresentative *-- RepresentativeId
+ShippingAgentRepresentative *-- RepresentativeName
+ShippingAgentRepresentative *-- CredentialReference
+
+OrganizationRepository ..|> IOrganizationRepository
+OrganizationRepository --> PortManagementDbContext
+OrganizationRepository --> ShippingAgentOrganization
+
+PortManagementDbContext --> OrganizationEntityTypeConfiguration
+
+UnitOfWork --> PortManagementDbContext
+
+note right of OrganizationPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling (org + reps)
+  - User experience
+end note
+
+note right of Frontend.Services.OrganizationService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+end note
+
+note right of ShippingAgentOrganization
+  **Aggregate Root**
+  - TaxNumber unique validation
+  - At least 1 representative
+  - Email/Phone unique validation
+  - Business invariants
+  - Cascade delete representatives
+end note
+
+note right of Domain.ShippingAgents.Organizations.OrganizationService
+  **Backend Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+  - Business rule enforcement
+end note
+
+note right of OrganizationRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
+  - Eager loading (Include)
+end note
 
 @enduml

@@ -1,0 +1,199 @@
+@startuml ProcessView_Level3
+title US 2.2.8 - Vessel Visit Notification\nProcess View - Level 3 (Sequence Diagram)
+
+actor "Shipping Agent" as Agent
+actor "Port Officer" as Officer
+participant "React SPA" as Frontend
+participant "VesselVisitsController" as Controller
+participant "JWT Middleware" as JWT
+participant "VesselVisitService" as Service
+participant "VesselVisit" as Aggregate
+participant "CargoManifest" as Cargo
+participant "DecisionLog" as DecLog
+participant "IVesselVisitRepository" as Repo
+participant "IVesselRepository" as VRepo
+participant "IDockRepository" as DRepo
+participant "IAgentRepository" as ARepo
+participant "UnitOfWork" as UoW
+database "Database" as DB
+
+== Create Vessel Visit ==
+Agent -> Frontend : Fill form and submit
+Frontend -> Frontend : validateISO6346Codes()
+Frontend --> Controller : POST /api/vesselvisits + JWT token
+activate Controller
+Controller -> JWT : ValidateToken()
+JWT --> Controller : ClaimsPrincipal (agentId, roles)
+Controller -> Service : CreateAsync(dto)
+activate Service
+Service -> VRepo : GetByIdAsync(vesselId)
+VRepo -> DB : SELECT Vessel WHERE Id = ?
+DB --> VRepo : vessel
+Service -> DRepo : GetByIdAsync(dockId)
+DRepo -> DB : SELECT Dock WHERE Id = ?
+DB --> DRepo : dock
+Service -> ARepo : GetByIdAsync(agentId)
+ARepo -> DB : SELECT Agent WHERE Id = ?
+DB --> ARepo : agent
+alt Vessel/Dock/Agent not found
+  Service --> Controller : throw NotFoundException
+  Controller --> Frontend : 404 Not Found
+  Frontend --> Agent : Show error
+else ETA >= ETD
+  Service --> Controller : throw ArgumentException
+  Controller --> Frontend : 400 Bad Request
+  Frontend --> Agent : Show validation error
+else Valid
+  Service -> Cargo : new CargoManifest(containerISO, count, dangerous, type)
+  activate Cargo
+  Cargo -> Cargo : Validate()
+  Cargo -> Cargo : ValidateSingleContainerISO(code)
+  Cargo -> Cargo : CalculateCheckDigit(code)
+  alt Invalid ISO 6346
+    Cargo --> Service : throw ArgumentException
+    Service --> Controller : exception
+    Controller --> Frontend : 400 Bad Request (invalid container code)
+    Frontend --> Agent : Highlight invalid code
+  else Valid codes
+    Cargo --> Service : cargoManifest
+    deactivate Cargo
+    Service -> Aggregate : new VesselVisit(visitId, eta, etd, status, cargo, vessel, dock, agent)
+    activate Aggregate
+    Aggregate -> Aggregate : ValidateInvariants()
+    Aggregate --> Service : vesselVisit
+    deactivate Aggregate
+    Service -> Repo : AddAsync(vesselVisit)
+    Repo -> DB : INSERT INTO VesselVisits
+    Repo -> DB : INSERT INTO Staff_VesselVisits (if staff assigned)
+    Repo -> DB : INSERT INTO Resource_VesselVisits (if resources assigned)
+    Service -> UoW : CommitAsync()
+    UoW -> DB : COMMIT TRANSACTION
+    Service --> Controller : VesselVisitDto
+    Controller --> Frontend : 201 Created + VesselVisitDto
+    Frontend --> Agent : Show success message
+  end
+end
+deactivate Service
+deactivate Controller
+
+== Submit for Approval ==
+Agent -> Frontend : Click "Submit"
+Frontend --> Controller : PATCH /api/vesselvisits/{id}/submit + JWT
+activate Controller
+Controller -> JWT : ValidateToken()
+JWT --> Controller : ClaimsPrincipal (agentId)
+Controller -> Service : SubmitAsync(id, agentId)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT VesselVisit WHERE Id = ?
+DB --> Repo : vesselVisit
+alt Visit not found
+  Service --> Controller : return null
+  Controller --> Frontend : 404 Not Found
+else Not agent's visit
+  Service --> Controller : throw UnauthorizedException
+  Controller --> Frontend : 403 Forbidden
+else Status != InProgress
+  Service --> Controller : throw BusinessRuleException
+  Controller --> Frontend : 400 Bad Request
+else Valid
+  Service -> Aggregate : ChangeVisitStatus(Submitted, null)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateStatusTransition(InProgress, Submitted)
+  Aggregate --> Service : void
+  deactivate Aggregate
+  Service -> Repo : Update(vesselVisit)
+  Service -> UoW : CommitAsync()
+  UoW -> DB : UPDATE VesselVisits SET VisitStatus = Submitted
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : 200 OK
+  Frontend --> Agent : Disable editing, show success
+end
+deactivate Service
+deactivate Controller
+
+== Approve Visit ==
+Officer -> Frontend : View submitted visits
+Frontend --> Controller : GET /api/vesselvisits?status=Submitted + JWT
+Controller -> Service : GetAllAsync()
+Service -> Repo : GetAllAsync() WHERE VisitStatus = Submitted
+Repo -> DB : SELECT * WHERE VisitStatus = Submitted
+DB --> Repo : List<VesselVisit>
+Service --> Controller : List<VesselVisitDto>
+Controller --> Frontend : 200 OK + list
+Frontend --> Officer : Display list
+Officer -> Frontend : Click "Approve" (select dock, reason)
+Frontend --> Controller : POST /api/vesselvisits/{id}/approve {dockId, reason} + JWT
+activate Controller
+Controller -> JWT : ValidateToken()
+JWT --> Controller : ClaimsPrincipal (officerId, roles)
+Controller -> Service : ApproveAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT VesselVisit WHERE Id = ?
+DB --> Repo : vesselVisit
+Service -> DRepo : GetByIdAsync(dto.DockId)
+DRepo -> DB : SELECT Dock WHERE Id = ?
+DB --> DRepo : dock
+alt Status != Submitted
+  Service --> Controller : throw BusinessRuleException
+  Controller --> Frontend : 400 Bad Request
+else Valid
+  Service -> Aggregate : ChangeVisitStatus(Approved, null)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateStatusTransition(Submitted, Approved)
+  Aggregate --> Service : void
+  deactivate Aggregate
+  Service -> Aggregate : AssignDock(dock)
+  Service -> DecLog : new DecisionLog(DateTime.UtcNow, Approved, officerId)
+  activate DecLog
+  DecLog -> DecLog : Validate()
+  DecLog --> Service : decisionLog
+  deactivate DecLog
+  Service -> Aggregate : AddDecisionLog(decisionLog)
+  Service -> Repo : Update(vesselVisit)
+  Service -> UoW : CommitAsync()
+  UoW -> DB : UPDATE VesselVisits SET VisitStatus = Approved, DockId = X, DecisionLogs = JSON
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : 200 OK
+  Frontend --> Officer : Show approval confirmation
+end
+deactivate Service
+deactivate Controller
+
+== Reject Visit ==
+Officer -> Frontend : Click "Reject" (provide reason)
+Frontend --> Controller : POST /api/vesselvisits/{id}/reject {reason} + JWT
+activate Controller
+Controller -> JWT : ValidateToken()
+JWT --> Controller : ClaimsPrincipal (officerId)
+Controller -> Service : RejectAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT VesselVisit WHERE Id = ?
+DB --> Repo : vesselVisit
+alt Status != Submitted
+  Service --> Controller : throw BusinessRuleException
+  Controller --> Frontend : 400 Bad Request
+else Valid
+  Service -> Aggregate : ChangeVisitStatus(Rejected, dto.Reason)
+  activate Aggregate
+  Aggregate -> Aggregate : ValidateStatusTransition(Submitted, Rejected)
+  Aggregate --> Service : void
+  deactivate Aggregate
+  Service -> DecLog : new DecisionLog(DateTime.UtcNow, Rejected, officerId)
+  activate DecLog
+  DecLog --> Service : decisionLog
+  deactivate DecLog
+  Service -> Aggregate : AddDecisionLog(decisionLog)
+  Service -> Repo : Update(vesselVisit)
+  Service -> UoW : CommitAsync()
+  UoW -> DB : UPDATE VesselVisits SET VisitStatus = Rejected, RejectionReason = X, DecisionLogs = JSON
+  Service --> Controller : VesselVisitDto
+  Controller --> Frontend : 200 OK
+  Frontend --> Officer : Show rejection confirmation
+end
+deactivate Service
+deactivate Controller
+
+@enduml

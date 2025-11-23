@@ -26,10 +26,12 @@ package "Infrastructure Layer" {
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "QualificationsController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> Qualification : creates/updates
 Service -down-> IRepo : depends on
@@ -44,11 +46,18 @@ note bottom of Qualification
   **Domain Core**
   - Business logic & rules
   - Identity: QualificationCode
-  - Properties: Code, Name
+  - Unique code constraint
   - Methods: UpdateCode(),
     UpdateName()
-  - Invariants: unique code,
-    valid format, name ≤150 chars
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation
+  - State management
 end note
 
 note bottom of Service
@@ -57,9 +66,8 @@ note bottom of Service
   - Transaction management
   - DTO mapping
   - Methods: GetAllAsync(),
-    GetByCodeAsync(),
     AddAsync(), UpdateAsync(),
-    SearchByCodeOrNameAsync()
+    DeleteAsync(), SearchAsync()
 end note
 
 note bottom of Repo
@@ -67,15 +75,13 @@ note bottom of Repo
   - Data persistence
   - EF Core queries
   - Implements domain interface
-  - Code uniqueness checks
 end note
 
 note top of Controller
   **Presentation**
   - REST API endpoints
-  - HTTP: GET, POST, PUT
-  - Query parameter: search
-  - Route parameter: {code}
+  - HTTP: GET, POST, PUT, DELETE
+  - Search by code/name
 end note
 
 @enduml

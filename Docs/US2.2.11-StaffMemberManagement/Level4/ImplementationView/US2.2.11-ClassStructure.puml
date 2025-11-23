@@ -1,0 +1,313 @@
+@startuml ClassStructure_Level4
+title US 2.2.11 - Staff Member Management\nImplementation View - Class Structure - Level 4
+
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam linetype ortho
+
+package "Frontend (React/TypeScript)" {
+  class StaffMemberPage {
+    -staffMembers: StaffMemberDto[]
+    -selectedStaff: StaffMemberDto
+    -filters: FilterState
+    +loadStaffMembers()
+    +handleCreate()
+    +handleEdit(id)
+    +handleDelete(id)
+    +handleDeactivate(id, reason)
+    +handleReactivate(id)
+    +handleSearch(filters)
+    +render()
+  }
+  
+  class QualificationSelector {
+    -availableQualifications: Qualification[]
+    -selectedQualifications: string[]
+    -matchAll: boolean
+    +loadQualifications()
+    +handleSelect(qualCode)
+    +handleRemove(qualCode)
+    +toggleMatchAll()
+    +render()
+  }
+  
+  class StaffMemberService {
+    -baseUrl: string
+    -httpClient: AxiosInstance
+    +getAllAsync(): Promise<StaffMemberDto[]>
+    +getByIdAsync(id): Promise<StaffMemberDto>
+    +createAsync(dto): Promise<StaffMemberDto>
+    +updateAsync(id, dto): Promise<StaffMemberDto>
+    +deleteAsync(id): Promise<void>
+    +deactivateAsync(id, reason): Promise<StaffMemberDto>
+    +reactivateAsync(id): Promise<StaffMemberDto>
+    +setAvailableAsync(id): Promise<StaffMemberDto>
+    +setUnavailableAsync(id): Promise<StaffMemberDto>
+    +searchAsync(filters): Promise<StaffMemberDto[]>
+  }
+  
+  class StaffMemberDto {
+    +id: string
+    +shortName: string
+    +email: string
+    +phone: string
+    +startDay: number
+    +endDay: number
+    +startHour: number
+    +endHour: number
+    +status: string
+    +qualifications: string[]
+    +auditRecord?: { timestamp: Date, reason: string }
+  }
+  
+  class CreatingStaffMemberDto {
+    +shortName: string
+    +email: string
+    +phone: string
+    +startDay: number
+    +endDay: number
+    +startHour: number
+    +endHour: number
+    +qualifications: string[]
+  }
+  
+  class EditingStaffMemberDto {
+    +id: string
+    +shortName: string
+    +email: string
+    +phone: string
+    +startDay: number
+    +endDay: number
+    +startHour: number
+    +endHour: number
+    +qualifications: string[]
+  }
+}
+
+package "Controllers" {
+  class StaffMembersController <<REST API>> {
+    -_service: StaffMemberService
+    +GetAll(id, name, status, qualification, qualifications, matchAll, shortName): Task<ActionResult<IEnumerable<StaffMemberDto>>>
+    +GetById(id): Task<ActionResult<StaffMemberDto>>
+    +Create(dto): Task<ActionResult<StaffMemberDto>>
+    +Update(id, dto): Task<ActionResult<StaffMemberDto>>
+    +Delete(id): Task<ActionResult>
+    +Deactivate(id, dto): Task<ActionResult<StaffMemberDto>>
+    +Reactivate(id): Task<ActionResult<StaffMemberDto>>
+    +SetAvailable(id): Task<ActionResult<StaffMemberDto>>
+    +SetUnavailable(id): Task<ActionResult<StaffMemberDto>>
+  }
+}
+
+package "Domain" {
+  class StaffMember <<Aggregate Root>> {
+    +Id: StaffId
+    +ShortName: ShortName
+    +Email: StaffEmail
+    +Phone: StaffPhone
+    +OperationalWindow: OperationalWindow
+    +Status: StaffStatus
+    +Qualifications: ICollection<Qualification>
+    +VesselVisits: List<VesselVisit>
+    +AuditRecord: AuditRecord
+    +StaffMember(id, name, email, phone, window)
+    +SetUnavailable(): void
+    +SetAvailable(): void
+    +ChangeShortName(name): void
+    +ChangeEmail(email): void
+    +ChangePhone(phone): void
+    +ChangeOperationalWindow(window): void
+    +Deactivate(reason): void
+    +Reactivate(): void
+    +AddQualification(qualification): void
+    +RemoveQualification(qualificationCode): void
+  }
+  
+  class StaffMemberService <<Application Service>> {
+    -_unitOfWork: IUnitOfWork
+    -_repo: IStaffMemberRepository
+    -_qualRepo: IQualificationRepository
+    +StaffMemberService(unitOfWork, repo, qualRepo)
+    +GetAllAsync(): Task<List<StaffMemberDto>>
+    +GetByIdAsync(id): Task<StaffMemberDto>
+    +AddAsync(dto): Task<StaffMemberDto>
+    +UpdateAsync(dto): Task<StaffMemberDto>
+    +DeleteAsync(id): Task<StaffMemberDto>
+    +DeactivateAsync(id, dto): Task<StaffMemberDto>
+    +ReactivateAsync(id): Task<StaffMemberDto>
+    +SetAvailableAsync(id): Task<StaffMemberDto>
+    +SetUnavailableAsync(id): Task<StaffMemberDto>
+    +SearchAsync(shortName): Task<List<StaffMemberDto>>
+    +SearchByFiltersAsync(id, name, status, qualification): Task<List<StaffMemberDto>>
+    +SearchByMultipleQualificationsAsync(id, name, status, qualCodes, matchAll): Task<List<StaffMemberDto>>
+    -ToDto(staff): StaffMemberDto
+  }
+  
+  class StaffId <<Value Object>> {
+    +Value: string
+    +StaffId(value)
+    +Equals(other): bool
+    +GetHashCode(): int
+  }
+  
+  class ShortName <<Value Object>> {
+    +Value: string
+    +ShortName(value)
+    +Validate(): void
+  }
+  
+  class StaffEmail <<Value Object>> {
+    +Value: string
+    +StaffEmail(value)
+    +Validate(): void
+  }
+  
+  class StaffPhone <<Value Object>> {
+    +Value: string
+    +StaffPhone(value)
+    +Validate(): void
+  }
+  
+  class OperationalWindow <<Value Object>> {
+    +StartDay: int
+    +EndDay: int
+    +StartHour: int
+    +EndHour: int
+    +OperationalWindow(startDay, endDay, startHour, endHour)
+    +Validate(): void
+  }
+  
+  class AuditRecord <<Value Object>> {
+    +Timestamp: DateTime
+    +Reason: string
+    +AuditRecord(timestamp, reason)
+  }
+  
+  enum StaffStatus {
+    Available = 1
+    Unavailable = 2
+    Inactive = 3
+  }
+  
+  class StaffMemberDto {
+    +Id: string
+    +ShortName: string
+    +Email: string
+    +Phone: string
+    +StartDay: int
+    +EndDay: int
+    +StartHour: int
+    +EndHour: int
+    +Status: string
+    +Qualifications: List<string>
+    +AuditRecord: AuditRecordDto
+  }
+  
+  class CreatingStaffMemberDto {
+    +ShortName: string
+    +Email: string
+    +Phone: string
+    +StartDay: int
+    +EndDay: int
+    +StartHour: int
+    +EndHour: int
+    +Qualifications: List<string>
+  }
+  
+  class EditingStaffMemberDto {
+    +Id: string
+    +ShortName: string
+    +Email: string
+    +Phone: string
+    +StartDay: int
+    +EndDay: int
+    +StartHour: int
+    +EndHour: int
+    +Qualifications: List<string>
+  }
+  
+  class DeactivateStaffMemberDto {
+    +Reason: string
+  }
+  
+  interface IStaffMemberRepository {
+    +GetAllAsync(): Task<List<StaffMember>>
+    +GetByIdAsync(id): Task<StaffMember>
+    +AddAsync(staff): Task<StaffMember>
+    +Update(staff): void
+    +Remove(staff): void
+    +ExistsWithEmailAsync(email): Task<bool>
+    +ExistsWithEmailExceptIdAsync(email, id): Task<bool>
+    +SearchAsync(shortName): Task<List<StaffMember>>
+    +SearchByFiltersAsync(id, name, status, qualification): Task<List<StaffMember>>
+    +SearchByMultipleQualificationsAsync(id, name, status, qualCodes, matchAll): Task<List<StaffMember>>
+  }
+  
+  interface IQualificationRepository {
+    +GetByIdAsync(id): Task<Qualification>
+    +GetByCodeAsync(code): Task<Qualification>
+  }
+}
+
+package "Infrastructure" {
+  class StaffMemberRepository {
+    -_context: PortManagementDbContext
+    +StaffMemberRepository(context)
+    +GetAllAsync(): Task<List<StaffMember>>
+    +GetByIdAsync(id): Task<StaffMember>
+    +AddAsync(staff): Task<StaffMember>
+    +Update(staff): void
+    +Remove(staff): void
+    +ExistsWithEmailAsync(email): Task<bool>
+    +ExistsWithEmailExceptIdAsync(email, id): Task<bool>
+    +SearchAsync(shortName): Task<List<StaffMember>>
+    +SearchByFiltersAsync(id, name, status, qualification): Task<List<StaffMember>>
+    +SearchByMultipleQualificationsAsync(id, name, status, qualCodes, matchAll): Task<List<StaffMember>>
+  }
+  
+  class StaffMemberEntityTypeConfiguration {
+    +Configure(builder): void
+  }
+  
+  class PortManagementDbContext {
+    +StaffMembers: DbSet<StaffMember>
+    +Qualifications: DbSet<Qualification>
+    +OnModelCreating(modelBuilder): void
+  }
+  
+  class UnitOfWork {
+    -_context: PortManagementDbContext
+    +CommitAsync(): Task<int>
+  }
+  
+  interface IUnitOfWork {
+    +CommitAsync(): Task<int>
+  }
+}
+
+' Relationships
+StaffMemberPage --> StaffMemberService
+StaffMemberPage --> QualificationSelector
+QualificationSelector --> StaffMemberService
+
+StaffMembersController --> StaffMemberService
+StaffMemberService --> StaffMember
+StaffMemberService --> IStaffMemberRepository
+StaffMemberService --> IQualificationRepository
+StaffMemberService --> IUnitOfWork
+StaffMemberService --> StaffMemberDto
+
+StaffMember *-- StaffId
+StaffMember *-- ShortName
+StaffMember *-- StaffEmail
+StaffMember *-- StaffPhone
+StaffMember *-- OperationalWindow
+StaffMember *-- StaffStatus
+StaffMember *-- AuditRecord
+
+StaffMemberRepository ..|> IStaffMemberRepository
+UnitOfWork ..|> IUnitOfWork
+StaffMemberRepository --> PortManagementDbContext
+StaffMemberEntityTypeConfiguration --> PortManagementDbContext
+
+@enduml

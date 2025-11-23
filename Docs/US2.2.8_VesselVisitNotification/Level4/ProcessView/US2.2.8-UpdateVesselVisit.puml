@@ -1,0 +1,289 @@
+@startuml UpdateVesselVisit
+title US 2.2.8 - Update Vessel Visit (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Shipping Agent\nRepresentative" as User
+participant "React SPA" as Frontend
+participant "JWT Bearer\nMiddleware" as JWT
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as VVRepoPort
+participant "IVesselRepository" as VRepoPort
+participant "IDockRepository" as DRepoPort
+participant "IStaffMemberRepository" as SRepoPort
+participant "IResourceRepository" as RRepoPort
+participant "IShippingAgentRepRepository" as ARepoPort
+participant "CargoManifest" as CargoManifestVO
+participant "VesselVisit" as Aggregate
+participant "IUnitOfWork" as UoW
+participant "SQL Server DB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> JWT : PUT /api/vesselvisits/{id}\nBearer {JWT token}\n{updated dto}
+JWT -> JWT : Validate JWT token
+JWT --> Frontend : 401 Unauthorized [if invalid]
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Controller : check [Authorize(Roles="ShippingAgentRepresentative")]
+alt user not Agent
+  Controller --> Frontend : HTTP 403 Forbidden
+  Frontend --> User : Show error notification
+end
+
+Controller -> Service : UpdateAsync(id, dto)
+
+' Get existing vessel visit
+Service -> VVRepoPort : GetByIdWithDetailsAsync(new VesselVisitId(id))
+VVRepoPort --> Service : vesselVisit or null
+
+alt vessel visit not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n"No vessel visit found with ID: {id}"
+  Frontend --> User : Show error notification
+end
+
+' Validate ownership (agent can only edit own organization's visits)
+Service -> Service : ValidateOwnership(vesselVisit, userId from ClaimsPrincipal)
+Service -> ARepoPort : GetByIdAsync(\nvestelVisit.ShippingAgentRepresentativeId)
+ARepoPort --> Service : agent
+alt agent.OrganizationId != currentUserOrganizationId
+  Service --> Controller : throws UnauthorizedAccessException\n"You can only edit visits for your own organization"
+  Controller --> Frontend : HTTP 403 Forbidden
+  Frontend --> User : Show error notification
+end
+
+' Validate status (only InProgress can be edited)
+Service -> Service : ValidateStatusTransition(vesselVisit.VisitStatus)
+alt vesselVisit.VisitStatus != InProgress
+  Service --> Controller : throws BusinessRuleValidationException\n"Only visits with status 'InProgress' can be edited"
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+' Validate ETA < ETD
+Service -> Service : validate dto.ETA < dto.ETD
+alt ETA >= ETD
+  Service --> Controller : throws BusinessRuleValidationException\n"ETA must be before ETD"
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+' Validate Vessel exists (if changed)
+opt dto.VesselId != vesselVisit.Vessel.Id
+  Service -> VRepoPort : GetByIdAsync(new VesselId(dto.VesselId))
+  VRepoPort --> Service : vessel or null
+  alt vessel not found
+    Service --> Controller : throws BusinessRuleValidationException\n"Vessel with ID '{id}' not found"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+end
+
+' Validate Dock exists (if changed)
+opt dto.DockId != null && dto.DockId != vesselVisit.Dock?.Id
+  Service -> DRepoPort : GetByIdAsync(new DockId(dto.DockId))
+  DRepoPort --> Service : dock or null
+  alt dock not found
+    Service --> Controller : throws BusinessRuleValidationException\n"Dock with ID '{id}' not found"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+end
+
+' Update ETA
+Service -> Aggregate : ChangeETA(dto.ETA)
+Aggregate -> Aggregate : validate ETA < ETD
+alt ETA >= this.ETD
+  Aggregate --> Service : throws BusinessRuleValidationException\n"ETA must be before ETD"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else ETA valid
+  Aggregate -> Aggregate : this.ETA = eta
+  Aggregate --> Service : ok
+end
+
+' Update ETD
+Service -> Aggregate : ChangeETD(dto.ETD)
+Aggregate -> Aggregate : validate ETA < ETD
+alt this.ETA >= ETD
+  Aggregate --> Service : throws BusinessRuleValidationException\n"ETA must be before ETD"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+else ETD valid
+  Aggregate -> Aggregate : this.ETD = etd
+  Aggregate --> Service : ok
+end
+
+' Update Vessel
+opt dto.VesselId changed
+  Service -> Aggregate : ChangeVessel(vessel)
+  Aggregate -> Aggregate : validate vessel not null
+  alt vessel null
+    Aggregate --> Service : throws ArgumentException\n"Vessel is required"
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  else vessel valid
+    Aggregate -> Aggregate : this.Vessel = vessel
+    Aggregate --> Service : ok
+  end
+end
+
+' Update Dock
+opt dto.DockId changed
+  Service -> Aggregate : ChangeDock(dock)
+  Aggregate -> Aggregate : this.Dock = dock (nullable)
+  Aggregate --> Service : ok
+end
+
+' Update CargoManifest Loading (with ISO 6346 validation)
+opt dto.CargoManifestLoading changed
+  Service -> CargoManifestVO : new CargoManifest(dto.CargoManifestLoading)
+  CargoManifestVO -> CargoManifestVO : Validate() with ISO 6346
+  
+  loop for each container in ContainerISO array
+    CargoManifestVO -> CargoManifestVO : ValidateSingleContainerISO(iso)
+    CargoManifestVO -> CargoManifestVO : validate format (11 chars)
+    alt format invalid
+      CargoManifestVO --> Service : throws ArgumentException\n"Invalid ISO 6346 format"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    
+    CargoManifestVO -> CargoManifestVO : CalculateCheckDigit(iso.Substring(0, 10))
+    CargoManifestVO -> CargoManifestVO : validate calculatedCheckDigit == iso[10]
+    alt check digit mismatch
+      CargoManifestVO --> Service : throws ArgumentException\n"Invalid check digit for container '{iso}'"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+  end
+  
+  CargoManifestVO -> CargoManifestVO : validate NumberOfContainers > 0
+  alt NumberOfContainers <= 0
+    CargoManifestVO --> Service : throws ArgumentException\n"NumberOfContainers must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+  
+  CargoManifestVO --> Service : cargoManifestLoading
+  Service -> Aggregate : ChangeCargoManifestLoading(cargoManifestLoading)
+  Aggregate -> Aggregate : this.CargoManifestLoading = cargoManifestLoading
+  Aggregate --> Service : ok
+end
+
+' Update CargoManifest Unloading (with ISO 6346 validation)
+opt dto.CargoManifestUnloading changed
+  Service -> CargoManifestVO : new CargoManifest(dto.CargoManifestUnloading)
+  CargoManifestVO -> CargoManifestVO : Validate() with ISO 6346
+  note right: Same validation as Loading
+  CargoManifestVO --> Service : cargoManifestUnloading
+  Service -> Aggregate : ChangeCargoManifestUnloading(cargoManifestUnloading)
+  Aggregate -> Aggregate : this.CargoManifestUnloading = cargoManifestUnloading
+  Aggregate --> Service : ok
+end
+
+' Update StaffMembers (Many-to-Many)
+opt dto.StaffMemberIds changed
+  ' Validate all staff members exist
+  loop for each staffId in dto.StaffMemberIds
+    Service -> SRepoPort : GetByIdAsync(new StaffMemberId(staffId))
+    SRepoPort --> Service : staff or null
+    alt staff not found
+      Service --> Controller : throws BusinessRuleValidationException\n"StaffMember with ID '{staffId}' not found"
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+  end
+  
+  ' Clear existing staff members
+  Service -> Aggregate : ClearStaffMembers()
+  Aggregate -> Aggregate : this.StaffMembers.Clear()
+  Aggregate --> Service : ok
+  
+  ' Add new staff members
+  loop for each staff in newStaffMembers
+    Service -> Aggregate : AddStaffMember(staff)
+    Aggregate -> Aggregate : validate staff not null
+    alt staff null
+      Aggregate --> Service : throws ArgumentException\n"StaffMember cannot be null"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    Aggregate -> Aggregate : this.StaffMembers.Add(staff)
+    Aggregate --> Service : ok
+  end
+end
+
+' Update Resources (Many-to-Many)
+opt dto.ResourceIds changed
+  ' Validate all resources exist
+  loop for each resourceId in dto.ResourceIds
+    Service -> RRepoPort : GetByIdAsync(new ResourceId(resourceId))
+    RRepoPort --> Service : resource or null
+    alt resource not found
+      Service --> Controller : throws BusinessRuleValidationException\n"Resource with ID '{resourceId}' not found"
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+  end
+  
+  ' Clear existing resources
+  Service -> Aggregate : ClearResources()
+  Aggregate -> Aggregate : this.Resources.Clear()
+  Aggregate --> Service : ok
+  
+  ' Add new resources
+  loop for each resource in newResources
+    Service -> Aggregate : AddResource(resource)
+    Aggregate -> Aggregate : validate resource not null
+    alt resource null
+      Aggregate --> Service : throws ArgumentException\n"Resource cannot be null"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    Aggregate -> Aggregate : this.Resources.Add(resource)
+    Aggregate --> Service : ok
+  end
+end
+
+' Persist changes
+Service -> Service : vesselVisitRepository.Update(vesselVisit)
+Service -> UoW : CommitAsync()
+UoW -> DB : SaveChangesAsync()\nUPDATE VesselVisits\nSET VesselId = '{vesselId}',\n    DockId = '{dockId}',\n    ETA = '{eta}',\n    ETD = '{etd}',\n    CargoManifestLoading = '{jsonLoading}',\n    CargoManifestUnloading = '{jsonUnloading}'\nWHERE Id = '{id}'
+
+opt StaffMembers changed
+  UoW -> DB : DELETE FROM Staff_VesselVisits\nWHERE VesselVisitId = '{id}'
+  loop for each staff in newStaffMembers
+    UoW -> DB : INSERT INTO Staff_VesselVisits\n(StaffMemberId, VesselVisitId)\nVALUES ('{staffId}', '{id}')
+  end
+end
+
+opt Resources changed
+  UoW -> DB : DELETE FROM Resource_VesselVisits\nWHERE VesselVisitId = '{id}'
+  loop for each resource in newResources
+    UoW -> DB : INSERT INTO Resource_VesselVisits\n(ResourceId, VesselVisitId)\nVALUES ('{resourceId}', '{id}')
+  end
+end
+
+DB --> UoW : rowsAffected
+UoW --> Service : ok
+
+Service -> Service : map vesselVisit to VesselVisitDto
+Service --> Controller : VesselVisitDto
+Controller --> Frontend : HTTP 200 OK\n{VesselVisitDto}
+Frontend --> User : Show success notification\nRefresh visit details
+
+@enduml

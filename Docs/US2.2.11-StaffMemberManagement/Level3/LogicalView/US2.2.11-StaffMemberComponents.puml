@@ -1,0 +1,108 @@
+@startuml   Components_Level3
+title US 2.2.11 - Staff Member Management\nOnion Architecture - Component View (Level 3)
+
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+actor "Logistics Operator" as User
+
+' ===== Frontend Layer =====
+package "Frontend Layer" #e6f3ff {
+  component "React SPA\n(Staff Member Management)" as Frontend
+  component "HTTP Client\n(Axios)" as HttpClient
+}
+
+' ===== Layer 4 - Infrastructure (outer) =====
+package "Infrastructure Layer" #dcfffb {
+  component "StaffMemberRepository" as Repo
+  component "QualificationRepository" as QualRepo
+  database "SQL Server\nPortManagementDB" as DB
+}
+
+' ===== Layer 3 - Interface Adapters =====
+package "Interface Adapters" #e7ffe7 {
+  component "StaffMembersController\n(REST API)" as Controller
+  component "DTOs\n(CreatingStaffMemberDto,\nStaffMemberDto)" as DTOs
+  interface "IStaffMemberRepository" as IStaffRepo
+  interface "IQualificationRepository" as IQualRepo
+}
+
+' ===== Layer 2 - Application =====
+package "Application Layer" #ffdfe0 {
+  component "StaffMemberService" as Service
+  interface "IUnitOfWork" as IUoW
+}
+
+' ===== Layer 1 - Domain (core/center) =====
+package "Domain Layer (Core)" #fde9d9 {
+  component "StaffMember\n<<Aggregate Root>>" as Aggregate
+  component "Value Objects\n(StaffId, ShortName,\nEmail, Phone,\nOperationalWindow)" as VOs
+  component "StaffStatus\n<<Enumeration>>" as Enum
+}
+
+' ===== Dependencies =====
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service -down-> VOs : creates
+Service .up.> IStaffRepo : depends on
+Service .up.> IQualRepo : depends on
+Service .up.> IUoW : depends on
+
+Aggregate *-down- VOs : has
+Aggregate -down-> Enum : uses status
+
+Controller .up.> IStaffRepo : injects
+Controller .up.> IQualRepo : injects
+
+Repo .up.|> IStaffRepo : implements
+QualRepo .up.|> IQualRepo : implements
+Repo -down-> DB : persists to
+QualRepo -down-> DB : reads from
+
+note right of Aggregate
+  **Business Rules:**
+  - Unique email required
+  - Email format validation
+  - Phone format validation
+  - Operational window required
+  - Many-to-many: Qualifications
+  - Many-to-many: VesselVisits
+end note
+
+note left of Frontend
+  **React Components:**
+  - StaffMemberList
+  - StaffMemberForm
+  - QualificationSelector
+  - SearchBar
+  - State management with hooks
+end note
+
+note left of Service
+  **Use Cases:**
+  - Create, Update, Delete
+  - Search by name/status/qualification
+  - Validates email uniqueness
+  - Manages qualifications
+end note
+
+note bottom of DB
+  Tables: StaffMembers, Qualifications,
+  StaffMemberQualifications (junction),
+  VesselVisits (junction)
+end note
+@enduml

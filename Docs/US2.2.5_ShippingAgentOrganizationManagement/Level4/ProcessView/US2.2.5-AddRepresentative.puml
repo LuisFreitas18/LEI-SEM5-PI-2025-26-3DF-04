@@ -1,73 +1,107 @@
-﻿@startuml AddRepresentative_Level4
-title US 2.2.5 - Add Representative to Organization (Level 4 Detailed Process)
+﻿@startuml AddRepresentative
+title US 2.2.5 - Add Representative to Organization (Level 4 Process)
 
 skinparam defaultFontName Arial
-skinparam ArrowColor #2b5173
-skinparam LifeLineBackgroundColor #f5faff
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
 
-actor "Port Authority Officer" as Client
+actor "Administrator" as User
+participant "React SPA" as Frontend
 participant "ShippingAgentOrganizationsController" as Controller
-participant "ShippingAgentOrganizationService" as Service
-participant "IShippingAgentOrganizationRepository" as OrgRepo
-participant "IShippingAgentRepresentativeRepository" as RepRepo
-participant "ShippingAgentOrganization" as Org
-participant "ShippingAgentRepresentative" as Rep
-participant "IUnitOfWork" as UoW
+participant "OrganizationService" as Service
+participant "IOrganizationRepository" as RepoPort
+participant "OrganizationRepository" as Repo
+participant "UnitOfWork" as UoW
+participant "ShippingAgentOrganization" as Aggregate
+participant "ShippingAgentRepresentative" as RepEntity
+participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/ShippingAgentOrganizations/{id}/representatives\n{ name, citizenId, nationality, email, phone }
-activate Controller
-
+User -> Frontend : Add representative form
+Frontend -> Controller : POST /api/shippingagentorganizations/{id}/representatives\n{RepresentativeDto}
 Controller -> Service : AddRepresentativeAsync(orgId, repDto)
-activate Service
 
-Service -> OrgRepo : GetByIdAsync(orgId)
-activate OrgRepo
-OrgRepo --> Service : org (or null)
-deactivate OrgRepo
+' Get organization
+Service -> RepoPort : GetByIdAsync(orgId)
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT Organizations\nWHERE Id = '{orgId}'\nINCLUDE Representatives
+DB --> Repo : Organization or null
+Repo --> RepoPort : Organization or null
+RepoPort --> Service : Organization or null
 
 alt Organization not found
-  Service --> Controller : null
-  Controller --> Client : HTTP 400 Bad Request
+  Service --> Controller : throws ArgumentException\n"Organization not found with ID: {orgId}"
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : "Organization not found"
 else Organization found
-  Service -> RepRepo : ExistsWithEmailAsync(repDto.email)
-  activate RepRepo
-  RepRepo --> Service : emailExists (true/false)
-  deactivate RepRepo
-  alt Duplicate email
-    Service -> Service : throw BusinessRuleValidationException
-    Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request\n"Representative email already registered"
-  else Email OK
-    Service -> RepRepo : ExistsWithPhoneNumberAsync(repDto.phoneNumber)
-    activate RepRepo
-    RepRepo --> Service : phoneExists (true/false)
-    deactivate RepRepo
-    alt Duplicate phone
-      Service -> Service : throw BusinessRuleValidationException
-      Service --> Controller : exception
-      Controller --> Client : HTTP 400 Bad Request\n"Representative phone already registered"
-    else OK
-      Service -> Rep : new ShippingAgentRepresentative(name, credential)
-      activate Rep
-      Rep --> Service : rep
-      deactivate Rep
-
-      Service -> Org : AddRepresentative(rep)
-      activate Org
-      Org --> Service : added
-      deactivate Org
-
+  ' Validate email uniqueness
+  Service -> RepoPort : ExistsByEmailAsync(repDto.Email)
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT Representatives\nWHERE Email = '{email}'
+  DB --> Repo : bool emailExists
+  Repo --> RepoPort : bool emailExists
+  RepoPort --> Service : bool emailExists
+  
+  alt Email already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"Representative email '{email}' already registered"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show validation error
+  else Email unique
+    ' Validate phone uniqueness
+    Service -> RepoPort : ExistsByPhoneAsync(repDto.PhoneNumber)
+    RepoPort -> Repo : delegate call
+    Repo -> DB : SELECT Representatives\nWHERE PhoneNumber = '{phone}'
+    DB --> Repo : bool phoneExists
+    Repo --> RepoPort : bool phoneExists
+    RepoPort --> Service : bool phoneExists
+    
+    alt Phone already exists
+      Service --> Controller : throws BusinessRuleValidationException\n"Representative phone '{phone}' already registered"
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show validation error
+    else Phone unique
+      ' Create representative entity
+      Service -> RepEntity : new ShippingAgentRepresentative(\nRepresentativeName(repDto.Name),\nCredentialReference(citizenId, nationality,\n                    email, phone),\norganizationId)
+      
+      RepEntity -> RepEntity : validate Name not null/empty
+      RepEntity -> RepEntity : validate Email format
+      RepEntity -> RepEntity : validate PhoneNumber format
+      RepEntity --> Service : representative
+      
+      ' Add to organization aggregate
+      Service -> Aggregate : AddRepresentative(representative)
+      Aggregate -> Aggregate : Representatives.Add(representative)
+      Aggregate --> Service : added
+      
+      ' Persist
       Service -> UoW : CommitAsync()
-      activate UoW
-      UoW --> Service : changes saved
-      deactivate UoW
-
-      Service --> Controller : NoContent
-      deactivate Service
-      Controller --> Client : HTTP 204 No Content
-      deactivate Controller
+      UoW -> DB : SaveChangesAsync()\nINSERT INTO Representatives\n(Id, OrganizationId, Name,\nCitizenId, Nationality,\nEmail, PhoneNumber)
+      DB --> UoW : committed
+      UoW --> Service : ok
+      
+      Service -> Service : map to RepresentativeDto
+      Service --> Controller : RepresentativeDto
+      Controller --> Frontend : HTTP 201 Created\n{RepresentativeDto}
+      Frontend --> User : Show success message\nand refresh representative list
     end
   end
 end
 
+note right of RepEntity
+  **Representative Validation:**
+  - Name: required, not empty
+  - Email: valid format, unique globally
+  - PhoneNumber: valid format, unique globally
+  - CitizenId, Nationality: required
+  - One-organization assignment enforced
+end note
+
+note right of Aggregate
+  **Business Rules:**
+  - Organization must exist
+  - Representative email unique across all
+  - Representative phone unique across all
+  - Representative linked to one organization
+end note
 @enduml

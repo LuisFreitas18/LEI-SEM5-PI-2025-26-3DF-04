@@ -8,13 +8,11 @@ skinparam actorStyle awesome
 actor "Logistics Operator" as LO
 
 rectangle "Port Management System" {
-  usecase (UC1: Register Staff Member) as UC1
+  usecase (UC1: Create Staff Member) as UC1
   usecase (UC2: Update Staff Member) as UC2
-  usecase (UC3: Manage Staff Status) as UC3
-  usecase (UC4: Assign Qualification) as UC4
-  usecase (UC5: Remove Qualification) as UC5
-  usecase (UC6: Search Staff Members) as UC6
-  usecase (UC7: View Staff Details) as UC7
+  usecase (UC3: Delete Staff Member) as UC3
+  usecase (UC4: Search Staff Members) as UC4
+  usecase (UC5: View Staff Member Details) as UC5
 }
 
 LO --> UC1
@@ -22,65 +20,46 @@ LO --> UC2
 LO --> UC3
 LO --> UC4
 LO --> UC5
-LO --> UC6
-LO --> UC7
 
 note right of UC1
-  **Register Staff Member**
-  - Generate unique ID
-  - Define short name
-  - Specify unique email
+  **Create Staff Member**
+  - Define unique email
+  - Set short name (first + last)
   - Set phone number
-  - Define operational window (days/hours)
-  - Assign initial qualifications
+  - Define operational window:
+    * Start day/hour
+    * End day/hour
+  - Assign qualifications
 end note
 
 note right of UC2
   **Update Staff Member**
-  - Modify short name
-  - Update email (must remain unique)
-  - Change phone number
-  - Update operational window
+  - Modify name
+  - Update email (unique validation)
+  - Update phone
+  - Adjust operational window
+  - Modify qualifications
 end note
 
 note right of UC3
-  **Manage Staff Status**
-  - Set status to Available
-  - Set status to Unavailable
-  - Deactivate (with audit reason)
-  - Reactivate from inactive
+  **Delete Staff Member**
+  - Check if staff is assigned
+  - Prevent deletion if in use
+  - Soft delete (mark as deleted)
 end note
 
 note right of UC4
-  **Assign Qualification**
-  - Add qualification to staff member
-  - Validate qualification exists
-  - Prevent duplicate assignments
+  **Search Staff Members**
+  - Filter by name
+  - Filter by status
+  - Filter by qualifications
+  - List all staff
 end note
 
 note right of UC5
-  **Remove Qualification**
-  - Remove qualification from staff
-  - Validate staff has qualification
-end note
-
-note right of UC6
-  **Search Staff Members**
-  - Filter by ID
-  - Filter by name (partial match)
-  - Filter by email
-  - Filter by status
-  - Filter by single qualification
-  - Filter by multiple qualifications (AND/OR)
-end note
-
-note right of UC7
-  **View Staff Details**
+  **View Staff Member Details**
   - See all properties
-  - View assigned qualifications
   - View operational window
-  - See status and audit info
-  - View vessel visit assignments
-end note
+  - View assigned qualifications
 
 @enduml

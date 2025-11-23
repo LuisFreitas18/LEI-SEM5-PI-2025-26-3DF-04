@@ -1,0 +1,155 @@
+@startuml ImplementationView_Level3
+title US 2.2.11 - Staff Member Management\nImplementation View - Level 3 (Detailed Package Structure)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+
+package "Frontend (React SPA)" {
+  package "Components" {
+    class StaffMemberPage
+    class StaffMemberForm
+    class StaffMemberTable
+    class QualificationSelector
+  }
+  
+  package "Services" {
+    class StaffMemberService
+    class HttpClient
+  }
+  
+  package "Types" {
+    class StaffMemberDto
+    class CreatingStaffMemberDto
+    class EditingStaffMemberDto
+  }
+}
+
+package "Controllers" {
+  class StaffMembersController {
+    +GetAll()
+    +GetById(id)
+    +Create(dto)
+    +Update(id, dto)
+    +Delete(id)
+    +Deactivate(id, dto)
+    +Reactivate(id)
+    +SetAvailable(id)
+    +SetUnavailable(id)
+  }
+}
+
+package "Domain" {
+  package "StaffMembers" {
+    class StaffMember <<Aggregate>> {
+      +Id: StaffId
+      +ShortName: ShortName
+      +Email: StaffEmail
+      +Phone: StaffPhone
+      +OperationalWindow: OperationalWindow
+      +Status: StaffStatus
+      +Qualifications: List<Qualification>
+      +VesselVisits: List<VesselVisit>
+      +AuditRecord: AuditRecord
+      +ChangeShortName(name)
+      +ChangeEmail(email)
+      +ChangePhone(phone)
+      +ChangeOperationalWindow(window)
+      +SetAvailable()
+      +SetUnavailable()
+      +Deactivate(reason)
+      +Reactivate()
+      +AddQualification(qual)
+      +RemoveQualification(qualCode)
+    }
+    
+    class StaffMemberService {
+      +GetAllAsync()
+      +GetByIdAsync(id)
+      +AddAsync(dto)
+      +UpdateAsync(dto)
+      +DeleteAsync(id)
+      +DeactivateAsync(id, dto)
+      +ReactivateAsync(id)
+      +SearchAsync(shortName)
+      +SearchByFiltersAsync(...)
+      +SearchByMultipleQualificationsAsync(...)
+    }
+    
+    class ShortName <<ValueObject>>
+    class StaffEmail <<ValueObject>>
+    class StaffPhone <<ValueObject>>
+    class OperationalWindow <<ValueObject>>
+    class StaffId <<ValueObject>>
+    class AuditRecord <<ValueObject>>
+    
+    enum StaffStatus {
+      Available
+      Unavailable
+      Inactive
+    }
+    
+    class StaffMemberDto
+    class CreatingStaffMemberDto
+    class EditingStaffMemberDto
+    class DeactivateStaffMemberDto
+    
+    interface IStaffMemberRepository
+  }
+  
+  package "Qualifications" {
+    class Qualification <<Aggregate>>
+    class QualificationCode <<ValueObject>>
+    interface IQualificationRepository
+  }
+}
+
+package "Infrastructure" {
+  class StaffMemberRepository {
+    +GetAllAsync()
+    +GetByIdAsync(id)
+    +AddAsync(staff)
+    +Update(staff)
+    +Remove(staff)
+    +ExistsWithEmailAsync(email)
+    +ExistsWithEmailExceptIdAsync(email, id)
+    +SearchAsync(shortName)
+    +SearchByFiltersAsync(...)
+    +SearchByMultipleQualificationsAsync(...)
+  }
+  
+  class QualificationRepository {
+    +GetByIdAsync(id)
+    +GetByCodeAsync(code)
+  }
+  
+  class StaffMemberEntityTypeConfiguration
+  class PortManagementDbContext
+}
+
+StaffMemberPage --> StaffMemberForm
+StaffMemberPage --> StaffMemberTable
+StaffMemberForm --> QualificationSelector
+StaffMemberPage --> StaffMemberService
+StaffMemberService --> HttpClient
+
+StaffMembersController --> StaffMemberService
+StaffMemberService --> StaffMember
+StaffMemberService --> IStaffMemberRepository
+StaffMemberService --> IQualificationRepository
+StaffMember --> ShortName
+StaffMember --> StaffEmail
+StaffMember --> StaffPhone
+StaffMember --> OperationalWindow
+StaffMember --> StaffId
+StaffMember --> StaffStatus
+StaffMember --> AuditRecord
+StaffMember --> Qualification
+
+StaffMemberRepository ..|> IStaffMemberRepository
+QualificationRepository ..|> IQualificationRepository
+StaffMemberRepository --> PortManagementDbContext
+QualificationRepository --> PortManagementDbContext
+StaffMemberEntityTypeConfiguration --> PortManagementDbContext
+
+@enduml

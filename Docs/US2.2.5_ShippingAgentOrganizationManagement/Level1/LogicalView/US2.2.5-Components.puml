@@ -1,42 +1,58 @@
-﻿@startuml Context_Level1
-title US 2.2.5 - Shipping Agent Organization Management\nLogical View - Context - Level 1
+﻿@startuml Components_Level1
+title US 2.2.5 - Shipping Agent Organization Management\nLogical View - Components - Level 1
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
   FontSize 14
 }
 
-actor "Port Authority Officer" as Officer
-
 package "Port Management System" {
-  component "Shipping Agent Organization\nManagement" as OrgMgmt
+  component "React SPA\n(Frontend)" as SPA
+  component "Shipping Agent Organization Management\n(Backend API)" as SAOM
+  actor "Port Authority Officer" as PAO
+  database "Database" as DB
 }
 
-database "Database" as DB
+PAO -down-> SPA : Use Web Interface
+SAOM -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search,\nAdd Representative)
+SAOM -down-> DB : Store/Retrieve\nOrganization &\nRepresentative Data
 
-Officer -down-> OrgMgmt : Register/Manage\nShipping Agent Organizations
+note right of SPA
+  **React SPA Frontend (Sprint 2)**
+  User interface for organization management:
+  - Interactive forms and tables
+  - Representative management UI
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Auth0 authentication
+  - Responsive design
+end note
 
-OrgMgmt -down-> DB : Store/Retrieve\nOrganization and Representative data
-
-note right of OrgMgmt
-  **Shipping Agent Organization Management**
-  Manages shipping agent organizations:
-  - Create organization with at least one representative
-  - Update organization details
-  - Include representatives (name, citizenId, nationality, email, phone)
-  - Ensure representative is associated with exactly one organization
-  - Notify representatives via email/phone for approvals and authentication
+note right of SAOM
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation (TaxNumber,
+    Email, Phone uniqueness)
+  - Representative assignment
+  - Database operations
+  - JWT Bearer authentication
+  - Role-based authorization
 end note
 
 note right of DB
-  **Database**
+  **Database (SQL Server)**
   Persistent storage for:
-  - ShippingAgentOrganizations (legal/alternative name, address, tax number)
-  - ShippingAgentRepresentatives (credential, active flag, organizationId)
-  - Audit logs and notifications
+  - Shipping Agent Organizations
+  - Representatives (one-to-many)
+  - Credential Reference data
+  - VesselVisits (Representatives)
+  - Relationships
 end note
 
 @enduml

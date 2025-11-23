@@ -1,4 +1,4 @@
-@startuml
+@startuml Packages_Level2
 title US 2.2.13 - Qualification Management\nImplementation View - Level 2 (Packages)
 
 skinparam packageStyle rectangle
@@ -7,6 +7,13 @@ skinparam package {
   BackgroundColor #f0f8ff
   BorderColor #1b4b5a
   FontStyle bold
+}
+
+package "Frontend (React SPA)" {
+  [QualificationComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
 }
 
 package "PortManagement.Controllers" {
@@ -32,12 +39,25 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[QualificationsController] -0)-> [QualificationComponents] : HTTP/REST API
+[HTTP Client Services] --> [QualificationComponents] : provides data
+[State Management] --> [QualificationComponents] : manages state
+[Auth0 Integration] --> [QualificationComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [QualificationsController] --> [QualificationService] : uses
 [QualificationsController] --> [DTOs] : uses
 [QualificationsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[QualificationsController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[QualificationService] --> [Qualification <<Aggregate>>] : creates/updates
+[QualificationService] -0)-> [Qualification <<Aggregate>>] : creates/updates
 [QualificationService] --> [Value Objects] : creates
 [QualificationService] --> [IQualificationRepository <<Interface>>] : uses
 [QualificationService] --> [DTOs] : maps to/from
@@ -53,24 +73,32 @@ package "External Frameworks" {
 note right of "PortManagement.Controllers"
   **Presentation Layer**
   REST API endpoints
-  - GET /api/qualifications
-  - GET /api/qualifications/{code}
-  - POST /api/qualifications
-  - PUT /api/qualifications/{code}
 end note
 
 note right of "PortManagement.Domain"
   **Domain Layer**
   Business logic and rules
-  - Code validation (uppercase, underscores)
-  - Uniqueness enforcement
-  - No infrastructure dependencies
+  No infrastructure dependencies
 end note
 
 note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access
-  - EF Core implementation
-  - SQL Server persistence
+  External services
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
 end note
 @enduml

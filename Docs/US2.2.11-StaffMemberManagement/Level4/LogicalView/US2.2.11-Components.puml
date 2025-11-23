@@ -1,0 +1,88 @@
+@startuml Components_Level4
+title US 2.2.11 - Staff Member Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Domain Layer - Staff Member Management" {
+  
+  component "StaffMember\n<<Aggregate>>" as StaffMember
+  
+  component "Value Objects\n(StaffId, ShortName,\nEmail, Phone,\nOperationalWindow)" as VOs
+  
+  component "StaffMemberService\n<<Application Service>>" as Service
+  
+  component "IStaffMemberRepository\n<<Interface>>" as IRepo
+}
+
+package "Infrastructure Layer" {
+  component "StaffMemberRepository\n<<Concrete Repository>>" as Repo
+  
+  component "PortManagementDbContext\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
+  component "StaffMembersController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -0)-> Frontend : HTTP/REST API
+Controller -down-> Service : uses
+Service -down-> StaffMember : creates/updates
+Service -down-> IRepo : depends on
+Service --> VOs : creates
+StaffMember *-right- VOs : composed of
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> StaffMember : queries/persists
+
+note bottom of StaffMember
+  **Domain Core**
+  - Business logic & rules
+  - Identity: StaffId (GUID)
+  - Unique email constraint
+  - Methods: ChangeShortName(),
+    ChangeEmail(), ChangePhone(),
+    ChangeOperationalWindow()
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation
+  - State management
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: GetAllAsync(),
+    AddAsync(), UpdateAsync(),
+    DeleteAsync(), SearchAsync()
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - EF Core queries
+  - Implements domain interface
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET, POST, PUT, DELETE
+  - Search by name/status/qualification
+end note
+
+@enduml

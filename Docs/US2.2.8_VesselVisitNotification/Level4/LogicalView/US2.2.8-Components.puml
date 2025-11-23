@@ -4,94 +4,134 @@ title US 2.2.8 - Vessel Visit Notification\nLogical View - Components - Level 4
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
 package "Domain Layer - Vessel Visit Management" {
   
   component "VesselVisit\n<<Aggregate>>" as VesselVisit
   
-  component "Value Objects\n(VesselVisitId, CargoManifest,\nVisitStatusEnum)" as VOs
+  component "Value Objects\n(VesselVisitId,\nCargoManifest,\nDecisionLog)" as VOs
   
   component "VesselVisitService\n<<Application Service>>" as Service
   
-  component "IVesselVisitRepository\n<<Interface>>" as IRepo
-  
-  component "IVesselRepository\n<<Interface>>" as IVesselRepo
-  
-  component "IShippingAgentRepository\n<<Interface>>" as IAgentRepo
+  component "Repository Interfaces" as Repos {
+    component "IVesselVisitRepository" as IVVRepo
+    component "IVesselRepository" as IVRepo
+    component "IDockRepository" as IDRepo
+    component "IShippingAgentRepRepository" as IARepo
+    component "IStaffMemberRepository" as ISRepo
+    component "IResourceRepository" as IRRepo
+  }
 }
 
 package "Infrastructure Layer" {
-  component "VesselVisitRepository\n<<Concrete Repository>>" as Repo
+  component "VesselVisitRepository\n<<Concrete Repository>>" as VVRepo
   
-  component "VesselRepository\n<<Concrete Repository>>" as VesselRepo
-  
-  component "ShippingAgentRepository\n<<Concrete Repository>>" as AgentRepo
+  component "Other Repositories\n(Vessel, Dock,\nAgent, Staff, Resource)" as OtherRepos
   
   component "PortManagementDbContext\n<<Database Context>>" as DB
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "VesselVisitsController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> VesselVisit : creates/updates
-Service -down-> IRepo : depends on
-Service -down-> IVesselRepo : depends on
-Service -down-> IAgentRepo : depends on
+Service -down-> IVVRepo : depends on
+Service -down-> IVRepo : depends on
+Service -down-> IDRepo : depends on
+Service -down-> IARepo : depends on
+Service -down-> ISRepo : depends on
+Service -down-> IRRepo : depends on
 Service --> VOs : creates
 VesselVisit *-right- VOs : composed of
 
-Repo .up.|> IRepo : implements
-VesselRepo .up.|> IVesselRepo : implements
-AgentRepo .up.|> IAgentRepo : implements
-Repo -down-> DB : uses
-VesselRepo -down-> DB : uses
-AgentRepo -down-> DB : uses
-Repo -up-> VesselVisit : queries/persists
+VVRepo .up.|> IVVRepo : implements
+OtherRepos .up.|> IVRepo : implements
+OtherRepos .up.|> IDRepo : implements
+OtherRepos .up.|> IARepo : implements
+OtherRepos .up.|> ISRepo : implements
+OtherRepos .up.|> IRRepo : implements
+
+VVRepo -down-> DB : uses
+OtherRepos -down-> DB : uses
+VVRepo -up-> VesselVisit : queries/persists
 
 note bottom of VesselVisit
   **Domain Core**
   - Business logic & rules
-  - Identity: VesselVisitId
-  - Methods: Submit(),
-    AddCargoManifest(),
-    RequestStaff(),
-    RequestResource()
-  - Status transitions validation
+  - Identity: VesselVisitId (GUID)
+  - Status: InProgress, Submitted, Approved, Rejected
+  - ETA < ETD constraint
+  - ISO 6346 validation (check digit)
+  - Methods: ChangeETA(), ChangeETD(),
+    ChangeVisitStatus(), AddDecisionLog(),
+    ChangeCargoManifestLoading/Unloading(),
+    AddStaffMember(), AddResource(),
+    SoftDelete(), Restore()
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - VesselVisitPage component
+  - CargoManifestEditor component
+  - ISO 6346 validation with check digit
+  - TypeScript/JavaScript
+  - HTTP client integration (Axios)
+  - Auth0 SDK integration
+  - Form validation
+  - State management
+  - Role-based UI (Agent vs Officer)
 end note
 
 note bottom of Service
   **Application Layer**
-  - Orchestrates creation workflow
-  - Transaction management
+  - Orchestrates use cases
+  - Transaction management (IUnitOfWork)
   - DTO mapping
-  - Methods: CreateVesselVisitAsync(),
-    AddCargoManifestAsync(),
-    RequestStaffAsync(),
-    RequestResourcesAsync(),
-    SubmitVisitAsync()
+  - Business rule validation
+  - Methods: CreateAsync(), UpdateAsync(),
+    SubmitAsync(), ApproveAsync(), RejectAsync(),
+    DeleteAsync(), RestoreAsync(), GetAllAsync(),
+    GetByIdAsync(), GetByAgentOrganizationAsync()
+  - Private: ValidateBusinessRules(),
+    ValidateOwnership(), ValidateStatusTransition()
 end note
 
-note bottom of Repo
+note bottom of VVRepo
   **Infrastructure**
   - Data persistence
   - EF Core queries
   - Implements domain interface
-  - Many-to-many junctions
-    (Staff, Resources)
+  - Methods: GetAllAsync(), GetByIdAsync(),
+    GetByIdWithDetailsAsync(),
+    GetByAgentOrganizationAsync(),
+    AddAsync(), Update(), Remove()
+  - Include related entities (Vessel, Dock, Agent,
+    StaffMembers, Resources)
+  - Junction tables: Staff_VesselVisits,
+    Resource_VesselVisits
 end note
 
 note top of Controller
   **Presentation**
   - REST API endpoints
-  - HTTP: POST (create, cargo, staff, resources)
-    PATCH (submit)
-  - Authorization: Agent only
+  - HTTP: GET, POST, PUT, DELETE
+  - Endpoints: GetAll, GetById,
+    GetMyOrganizationVisits, Create,
+    Update, Submit, Approve, Reject,
+    Delete, Restore
+  - Auth0 JWT Bearer token validation
+  - Role-based authorization:
+    [Authorize(Roles = "ShippingAgentRepresentative")]
+    [Authorize(Roles = "PortAuthorityOfficer")]
+  - Search by status, dates, agent org
 end note
 
 @enduml

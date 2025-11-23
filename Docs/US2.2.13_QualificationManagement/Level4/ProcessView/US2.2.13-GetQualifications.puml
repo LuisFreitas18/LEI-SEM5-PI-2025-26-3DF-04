@@ -1,29 +1,133 @@
-@startuml GetQualifications
-Title US 2.2.13 - List Qualifications (Level 4 Process)
+@startuml GetSearchQualifications
+title US 2.2.13 - Get and Search Qualifications (Level 4 Process)
 
-actor Client
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "HR Administrator" as User
+participant "React SPA" as Frontend
 participant "QualificationsController" as Controller
 participant "QualificationService" as Service
 participant "IQualificationRepository" as RepoPort
 participant "QualificationRepository" as Repo
-participant "PortManagementDbContext" as DbContext
+participant "SQL Server DB" as DB
 
-Client -> Controller : GET /api/qualifications?search
-Controller -> Service : GetAllAsync()/SearchAsync(search)
-alt search term provided
-  Service -> RepoPort : SearchByCodeOrNameAsync(search)
-else no search term
-  Service -> RepoPort : GetAllAsync()
+== Get All Qualifications ==
+User -> Frontend : Load qualifications page
+Frontend -> Controller : GET /api/qualifications
+Controller -> Controller : check query parameters (no filters)
+Controller -> Service : GetAllAsync()
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Qualifications\nINCLUDE StaffMembers
+DB --> Repo : List<Qualification>
+Repo --> RepoPort : List<Qualification>
+RepoPort --> Service : List<Qualification>
+
+loop for each qualification
+  Service -> Service : map to QualificationDto\n(code, name)
 end
 
+Service --> Controller : List<QualificationDto>
+Controller --> Frontend : HTTP 200 OK\n[{QualificationDto}, ...]
+Frontend --> User : Display qualifications table
+
+|||
+
+== Get Qualification by Code ==
+User -> Frontend : Click qualification row
+Frontend -> Controller : GET /api/qualifications/{code}
+Controller -> Service : GetByCodeAsync(code)
+
+Service -> RepoPort : GetByCodeAsync(qualificationCode)
 RepoPort -> Repo : delegate call
-Repo -> DbContext : Query Qualifications table
-DbContext --> Repo : Qualification[]
-Repo --> RepoPort : Qualification[]
-RepoPort --> Service : Qualification[]
+Repo -> DB : SELECT * FROM Qualifications\nWHERE QualificationCode = '{code}'\nINCLUDE StaffMembers
+DB --> Repo : Qualification or null
+Repo --> RepoPort : Qualification or null
+RepoPort --> Service : Qualification or null
 
-Service -> Service : Convert to CreatingQualificationDto[]
-Service --> Controller : OK(dto list)
-Controller --> Client : HTTP 200 OK (CreatingQualificationDto[])
+alt qualification not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
+else qualification found
+  Service -> Service : map to QualificationDto
+  Service --> Controller : QualificationDto
+  Controller --> Frontend : HTTP 200 OK\n{QualificationDto}
+  Frontend --> User : Show qualification details
+end
 
+|||
+
+== Search Qualifications ==
+User -> Frontend : Type in search box and click search
+Frontend -> Controller : GET /api/qualifications\n?code=term&name=term
+Controller -> Controller : extract query parameters
+note right
+  Filters:
+  - code (optional)
+  - name (optional)
+  Case-insensitive partial match
+end note
+
+Controller -> Service : SearchAsync(\ncode: qualificationCode,\nname: qualificationName)
+
+Service -> RepoPort : GetAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : SELECT * FROM Qualifications\nINCLUDE StaffMembers
+DB --> Repo : List<Qualification> (all)
+Repo --> RepoPort : List<Qualification>
+RepoPort --> Service : allQualifications
+
+Service -> Service : filtered = allQualifications
+
+alt code filter provided
+  Service -> Service : filtered = filtered.FindAll(\nq => q.QualificationCode != null &&\nq.QualificationCode.Contains(code,\nStringComparison.OrdinalIgnoreCase))
+end
+
+alt name filter provided
+  Service -> Service : filtered = filtered.FindAll(\nq => q.QualificationName != null &&\nq.QualificationName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
+end
+
+loop for each filtered qualification
+  Service -> Service : map to QualificationDto
+end
+
+Service --> Controller : List<QualificationDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{filtered QualificationDto}, ...]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Implementation:**
+  - In-memory filtering (loads all first)
+  - Case-insensitive contains
+  - Multiple filters combined (AND)
+  - Both filters optional
+  - Returns empty list if no matches
+end note
+
+note right of Controller
+  **API Endpoints:**
+  GET /api/qualifications
+    → GetAllAsync() or SearchAsync()
+  
+  GET /api/qualifications/{code}
+    → GetByCodeAsync(code)
+  
+  GET /api/qualifications?code=X&name=Y
+    → SearchAsync(code, name)
+end note
+
+note right of DB
+  **Performance Note:**
+  - Search loads all records first
+  - Filtering done in memory
+  - Consider repository-level filtering
+    for large datasets
+  - Includes related entities (eager loading)
+end note
 @enduml

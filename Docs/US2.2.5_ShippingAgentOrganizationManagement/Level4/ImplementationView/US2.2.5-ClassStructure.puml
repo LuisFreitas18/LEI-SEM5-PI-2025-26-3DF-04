@@ -8,6 +8,84 @@ skinparam class {
   BorderColor #1b4b5a
 }
 
+' ========== FRONTEND LAYER ==========
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class OrganizationPage {
+      - organizations : OrganizationDto[]
+      - loading : boolean
+      - error : string | null
+      + componentDidMount() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleAddRepresentative(orgId, repDto) : Promise<void>
+      + handleSearch(query) : void
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class OrganizationService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> OrganizationService(httpClient)
+      + getAllOrganizations() : Promise<OrganizationDto[]>
+      + getOrganizationById(id) : Promise<OrganizationDto>
+      + createOrganization(dto) : Promise<OrganizationDto>
+      + updateOrganization(id, dto) : Promise<OrganizationDto>
+      + deleteOrganization(id) : Promise<void>
+      + addRepresentative(orgId, repDto) : Promise<void>
+      + searchOrganizations(filters) : Promise<OrganizationDto[]>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface OrganizationDto {
+      + id : string
+      + legalName : string
+      + alternativeName : string
+      + address : string
+      + taxNumber : string
+      + representatives : RepresentativeDto[]
+    }
+    
+    interface CreatingOrganizationDto {
+      + legalName : string
+      + alternativeName : string
+      + address : string
+      + taxNumber : string
+      + representatives : CreatingRepresentativeDto[]
+    }
+    
+    interface RepresentativeDto {
+      + id : string
+      + name : string
+      + citizenId : string
+      + nationality : string
+      + email : string
+      + phoneNumber : string
+    }
+    
+    interface CreatingRepresentativeDto {
+      + name : string
+      + citizenId : string
+      + nationality : string
+      + email : string
+      + phoneNumber : string
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+      + post<T>(url, data) : Promise<T>
+      + put<T>(url, data) : Promise<T>
+      + delete(url) : Promise<void>
+    }
+  }
+}
+
 ' ========== PRESENTATION LAYER ==========
 package "Controllers (Presentation)" as PRESENTATION {
   class ShippingAgentOrganizationsController {
@@ -16,6 +94,8 @@ package "Controllers (Presentation)" as PRESENTATION {
     + GetAll(legalName, alternativeName, taxNumber) : Task<ActionResult<IEnumerable<ShippingAgentOrganizationDto>>>
     + GetById(id) : Task<ActionResult<ShippingAgentOrganizationDto>>
     + Create(dto) : Task<ActionResult<ShippingAgentOrganizationDto>>
+    + Update(id, dto) : Task<ActionResult<ShippingAgentOrganizationDto>>
+    + Delete(id) : Task<ActionResult<ShippingAgentOrganizationDto>>
     + AddRepresentative(id, repDto) : Task<IActionResult>
   }
 }
@@ -199,7 +279,17 @@ package "Domain.Shared (Base)" as BASE {
   }
 }
 
-' ========== DEPENDENCIES ==========
+=' ========== DEPENDENCIES ==========
+' Frontend dependencies
+OrganizationPage --> OrganizationService
+OrganizationService --> HttpClient
+ShippingAgentOrganizationsController -0)-> OrganizationService : HTTP requests
+OrganizationPage --> OrganizationDto
+OrganizationService --> OrganizationDto
+OrganizationService --> CreatingOrganizationDto
+OrganizationService --> RepresentativeDto
+OrganizationService --> CreatingRepresentativeDto
+
 ' Presentation -> Application
 ShippingAgentOrganizationsController ..> ShippingAgentOrganizationService : uses
 ShippingAgentOrganizationsController ..> ShippingAgentOrganizationDto : uses
@@ -250,17 +340,38 @@ ShippingAgentRepresentativeId ..|> IValueObject : implements
 RepresentativeName ..|> IValueObject : implements
 CredentialReference ..|> IValueObject : implements
 
+note right of OrganizationPage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling (org + reps)
+  - User experience
+  - Auth0 authentication
+end note
+
+note right of OrganizationService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+end note
+
 note right of ShippingAgentOrganizationService
   **Application Service (US 2.2.5)**
   Creation & Management:
   - CreateOrganizationAsync() enforces >=1 representative
   - AddRepresentativeAsync() assigns orgId and validates uniqueness
   - GetAll/Search/GetById support filters and eager loading
+  - UpdateAsync(), DeleteAsync() (cascade)
 end note
 
 note right of ShippingAgentOrganization
   **Domain Aggregate Root**
   - AddRepresentative(rep) attaches OrganizationId
   - Invariants: non-empty tax, names, address; at least 1 representative
+  - TaxNumber: unique, max 50 chars
+  - Representatives: owned entities (cascade delete)
+  - Email/Phone: unique globally
 end note
 @enduml

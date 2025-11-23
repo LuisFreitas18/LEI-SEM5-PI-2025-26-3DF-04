@@ -1,0 +1,96 @@
+@startuml ProcessView_Level3
+title US 2.2.11 - Staff Member Management\nProcess View - Level 3 (Sequence Diagram)
+
+actor "Logistics Operator" as LO
+participant "React SPA" as Frontend
+participant "StaffMembersController" as Controller
+participant "StaffMemberService" as Service
+participant "StaffMember" as Aggregate
+participant "IStaffMemberRepository" as Repo
+participant "UnitOfWork" as UoW
+database "Database" as DB
+
+== Create Staff Member ==
+LO -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/staffmembers
+activate Controller
+Controller -> Service : AddAsync(dto)
+activate Service
+Service -> Repo : ExistsWithEmailAsync(email)
+Repo -> DB : SELECT * WHERE Email = ?
+DB --> Repo : false
+Service -> Aggregate : new StaffMember(name, email, phone, window)
+activate Aggregate
+Aggregate -> Aggregate : ValidateEmail()
+Aggregate --> Service : staffMember
+deactivate Aggregate
+Service -> Repo : AddAsync(staffMember)
+Repo -> DB : INSERT INTO StaffMembers
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : StaffMemberDto
+Controller --> Frontend : 201 Created + StaffMemberDto
+Frontend --> LO : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Staff Member ==
+LO -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/staffmembers/{id}
+activate Controller
+Controller -> Service : UpdateAsync(id, dto)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : staffMember
+Service -> Aggregate : ChangeShortName(name)
+activate Aggregate
+Aggregate -> Aggregate : ValidateName()
+deactivate Aggregate
+Service -> Aggregate : ChangeEmail(email)
+activate Aggregate
+Aggregate -> Aggregate : ValidateEmail()
+deactivate Aggregate
+Service -> UoW : CommitAsync()
+UoW -> DB : UPDATE StaffMembers
+Service --> Controller : StaffMemberDto
+Controller --> Frontend : 200 OK + StaffMemberDto
+Frontend --> LO : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Staff Member ==
+LO -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/staffmembers/{id}
+activate Controller
+Controller -> Service : DeleteAsync(id)
+activate Service
+Service -> Repo : GetByIdAsync(id)
+Repo -> DB : SELECT * WHERE Id = ?
+DB --> Repo : staffMember
+Service -> Repo : Remove(staffMember)
+Repo -> DB : DELETE FROM StaffMembers
+Service -> UoW : CommitAsync()
+UoW -> DB : COMMIT TRANSACTION
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> LO : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Staff Members ==
+LO -> Frontend : Type search term
+Frontend --> Controller : GET /api/staffmembers?name=John&status=Available
+activate Controller
+Controller -> Service : SearchAsync(name, status)
+activate Service
+Service -> Repo : SearchByFiltersAsync(name, status)
+Repo -> DB : SELECT * WHERE Name LIKE ? AND Status = ?
+DB --> Repo : List<StaffMember>
+Service --> Controller : List<StaffMemberDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> LO : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

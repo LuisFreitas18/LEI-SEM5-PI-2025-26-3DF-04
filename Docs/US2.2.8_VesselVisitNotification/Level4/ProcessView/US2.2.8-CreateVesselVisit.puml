@@ -1,0 +1,198 @@
+@startuml CreateVesselVisit
+title US 2.2.8 - Create Vessel Visit (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "Shipping Agent\nRepresentative" as User
+participant "React SPA" as Frontend
+participant "JWT Bearer\nMiddleware" as JWT
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "IVesselRepository" as VesselRepoPort
+participant "IDockRepository" as DockRepoPort
+participant "IShippingAgentRepRepository" as AgentRepoPort
+participant "IStaffMemberRepository" as StaffRepoPort
+participant "IResourceRepository" as ResourceRepoPort
+participant "CargoManifest" as CargoManifestVO
+participant "VesselVisit" as Aggregate
+participant "IUnitOfWork" as UoW
+participant "SQL Server DB" as DB
+
+User -> Frontend : Fill form and click "Create"\n{vesselId, dockId (optional),\nagentRepId, ETA, ETD,\ncargoManifestLoading,\ncargoManifestUnloading,\nstaffMemberIds, resourceIds}
+Frontend -> JWT : POST /api/vesselvisits\nBearer {JWT token}\n{CreatingVesselVisitDto}
+JWT -> JWT : Validate JWT token\n(signature, expiration, issuer)
+JWT --> Frontend : 401 Unauthorized [if invalid]
+JWT -> Controller : Authorized request\nClaimsPrincipal with roles
+
+Controller -> Service : CreateAsync(dto)
+
+' Validate ETA < ETD
+Service -> Service : validate dto.ETA < dto.ETD
+alt ETA >= ETD
+  Service --> Controller : throws BusinessRuleValidationException\n"ETA must be before ETD"
+  Controller --> Frontend : HTTP 400 Bad Request\n{error, message, details}
+  Frontend --> User : Show error notification
+end
+
+' Validate Vessel exists
+Service -> VesselRepoPort : GetByIdAsync(new VesselId(dto.VesselId))
+VesselRepoPort --> Service : vessel or null
+alt vessel not found
+  Service --> Controller : throws BusinessRuleValidationException\n"Vessel with ID '{id}' not found"
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+' Validate Dock exists (if provided)
+opt dto.DockId != null
+  Service -> DockRepoPort : GetByIdAsync(new DockId(dto.DockId))
+  DockRepoPort --> Service : dock or null
+  alt dock not found
+    Service --> Controller : throws BusinessRuleValidationException\n"Dock with ID '{id}' not found"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+end
+
+' Validate Agent exists
+Service -> AgentRepoPort : GetByIdAsync(\nnew ShippingAgentRepresentativeId(dto.ShippingAgentRepresentativeId))
+AgentRepoPort --> Service : agent or null
+alt agent not found
+  Service --> Controller : throws BusinessRuleValidationException\n"ShippingAgentRepresentative with ID '{id}' not found"
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+' Validate StaffMembers exist
+loop for each staffId in dto.StaffMemberIds
+  Service -> StaffRepoPort : GetByIdAsync(new StaffMemberId(staffId))
+  StaffRepoPort --> Service : staff or null
+  alt staff not found
+    Service --> Controller : throws BusinessRuleValidationException\n"StaffMember with ID '{staffId}' not found"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+end
+
+' Validate Resources exist
+loop for each resourceId in dto.ResourceIds
+  Service -> ResourceRepoPort : GetByIdAsync(new ResourceId(resourceId))
+  ResourceRepoPort --> Service : resource or null
+  alt resource not found
+    Service --> Controller : throws BusinessRuleValidationException\n"Resource with ID '{resourceId}' not found"
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+end
+
+' Validate CargoManifest Loading (ISO 6346)
+opt dto.CargoManifestLoading != null
+  Service -> CargoManifestVO : new CargoManifest(dto.CargoManifestLoading)
+  CargoManifestVO -> CargoManifestVO : Validate()
+  
+  loop for each container in ContainerISO array
+    CargoManifestVO -> CargoManifestVO : ValidateSingleContainerISO(iso)
+    CargoManifestVO -> CargoManifestVO : validate format (11 chars)\nOwner Code (3 alpha)\nEquipment Category (U)\nSerial Number (6 digits)\nCheck Digit (1 digit)
+    alt format invalid
+      CargoManifestVO --> Service : throws ArgumentException\n"Invalid ISO 6346 format for container '{iso}'"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+    
+    CargoManifestVO -> CargoManifestVO : CalculateCheckDigit(iso.Substring(0, 10))
+    note right
+      **ISO 6346 Check Digit Algorithm:**
+      1. Convert owner code letters to numbers (A=10, B=12, ..., Z=38)
+      2. Serial number digits remain as is
+      3. Multiply each by position value (2^0, 2^1, 2^2, ...)
+      4. Sum all products
+      5. Divide by 11, take remainder
+      6. If remainder = 10, check digit = 0
+    end note
+    CargoManifestVO --> CargoManifestVO : calculatedCheckDigit
+    
+    CargoManifestVO -> CargoManifestVO : validate calculatedCheckDigit\n== iso[10]
+    alt check digit mismatch
+      CargoManifestVO --> Service : throws ArgumentException\n"Invalid check digit for container '{iso}'.\nExpected: {calculated}, Found: {iso[10]}"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error notification
+    end
+  end
+  
+  CargoManifestVO -> CargoManifestVO : validate NumberOfContainers > 0
+  alt NumberOfContainers <= 0
+    CargoManifestVO --> Service : throws ArgumentException\n"NumberOfContainers must be greater than zero"
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+    Frontend --> User : Show error notification
+  end
+  
+  CargoManifestVO --> Service : cargoManifestLoading
+end
+
+' Validate CargoManifest Unloading (ISO 6346)
+opt dto.CargoManifestUnloading != null
+  Service -> CargoManifestVO : new CargoManifest(dto.CargoManifestUnloading)
+  CargoManifestVO -> CargoManifestVO : Validate() with ISO 6346
+  note right: Same validation as Loading
+  CargoManifestVO --> Service : cargoManifestUnloading
+end
+
+' Create VesselVisit Aggregate
+Service -> Aggregate : new VesselVisit(\nnew VesselVisitId(Guid.NewGuid()),\nvessel,\ndock (nullable),\nagent,\ndto.ETA,\ndto.ETD,\ncargoManifestLoading,\ncargoManifestUnloading,\nVisitStatusEnum.InProgress,\nstaffMembers,\nresources)
+
+' Validate in constructor
+Aggregate -> Aggregate : validate vessel not null
+alt vessel null
+  Aggregate --> Service : throws ArgumentException\n"Vessel is required"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+Aggregate -> Aggregate : validate agent not null
+alt agent null
+  Aggregate --> Service : throws ArgumentException\n"ShippingAgentRepresentative is required"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+Aggregate -> Aggregate : validate ETA < ETD
+alt ETA >= ETD
+  Aggregate --> Service : throws BusinessRuleValidationException\n"ETA must be before ETD"
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+  Frontend --> User : Show error notification
+end
+
+Aggregate --> Service : vesselVisit
+
+' Persist
+Service -> Service : vesselVisitRepository.AddAsync(vesselVisit)
+Service -> UoW : CommitAsync()
+UoW -> DB : SaveChangesAsync()\nINSERT INTO VesselVisits\n(Id, VesselId, DockId, ShippingAgentRepresentativeId,\nETA, ETD, CargoManifestLoading, CargoManifestUnloading,\nVisitStatus, IsDeleted, DeletedAt, DecisionLogs)\nVALUES ('{id}', '{vesselId}', '{dockId}', '{agentId}',\n'{eta}', '{etd}', '{jsonLoading}', '{jsonUnloading}',\n1, 0, NULL, '[]')
+
+loop for each staff in staffMembers
+  UoW -> DB : INSERT INTO Staff_VesselVisits\n(StaffMemberId, VesselVisitId)\nVALUES ('{staffId}', '{vesselVisitId}')
+end
+
+loop for each resource in resources
+  UoW -> DB : INSERT INTO Resource_VesselVisits\n(ResourceId, VesselVisitId)\nVALUES ('{resourceId}', '{vesselVisitId}')
+end
+
+DB --> UoW : rowsAffected
+UoW --> Service : ok
+
+Service -> Service : map vesselVisit to VesselVisitDto
+Service --> Controller : VesselVisitDto
+Controller --> Frontend : HTTP 201 Created\nLocation: /api/vesselvisits/{id}\n{VesselVisitDto}
+Frontend --> User : Show success notification\nNavigate to visit details
+
+@enduml

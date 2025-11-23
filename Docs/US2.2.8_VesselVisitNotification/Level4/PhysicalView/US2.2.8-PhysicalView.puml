@@ -9,21 +9,43 @@ skinparam ArrowColor #1b4b5a
 skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
+node "Auth0 Cloud" as AUTH0_CLOUD #ffd966 {
+  component "Auth0 Identity Provider" as IDP
+  note right
+    **External Authentication**
+    - User management
+    - JWT token issuance
+    - Role management (ShippingAgentRepresentative,
+      PortAuthorityOfficer, Administrator)
+    - HTTPS APIs
+  end note
+}
+
 node "Client Workstation" as CLIENT #b9e6ff {
-  component "Browser / API Client" as CLIENT_APP
+  rectangle "Web Browser" as BROWSER #d6efff {
+    component "React SPA" as SPA
+    component "VesselVisitPage" as PAGE
+    component "CargoManifestEditor" as CARGO_EDITOR
+    component "VesselVisitService" as FRONTEND_SVC
+    component "Auth0 SDK" as AUTH0
+  }
 }
 
 node "Application Server" as APP_SERVER #8bd0ff {
   rectangle "ASP.NET Core Process" as RUNTIME #d6efff {
+    component "JWT Bearer Middleware" as JWT_MW
     component "VesselVisitsController" as CTRL
     component "VesselVisitService" as SVC
     component "VesselVisit Aggregate" as AGG
   }
   
   rectangle "Infrastructure Components" as INFRA #d6efff {
-    component "VesselVisitRepository" as REPO
-    component "VesselRepository" as VESSEL_REPO
-    component "ShippingAgentRepository" as AGENT_REPO
+    component "VesselVisitRepository" as VV_REPO
+    component "VesselRepository" as V_REPO
+    component "DockRepository" as D_REPO
+    component "ShippingAgentRepRepository" as A_REPO
+    component "StaffMemberRepository" as S_REPO
+    component "ResourceRepository" as R_REPO
     component "PortManagementDbContext" as CTX
     component "UnitOfWork" as UOW
   }
@@ -32,68 +54,140 @@ node "Application Server" as APP_SERVER #8bd0ff {
 node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
   database "PortManagementDB" as DB #d6efff {
     frame "Logistics Schema" as SCHEMA {
-      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VesselId (FK, uniqueidentifier)\n- AgentRepresentativeId (FK, uniqueidentifier)\n- ETA (datetime2)\n- ETD (datetime2)\n- VisitStatus (int)\n- RejectionReason (nvarchar(500))\n- LoadingCargoManifest (nvarchar(MAX), JSON)\n- UnloadingCargoManifest (nvarchar(MAX), JSON)\n- CreatedAt (datetime2)\n- UpdatedAt (datetime2)" as TBL_VISITS
+      collections "**VesselVisits**\n- Id (uniqueidentifier, PK)\n- VesselId (uniqueidentifier, FK)\n- DockId (uniqueidentifier, FK, nullable)\n- ShippingAgentRepresentativeId (uniqueidentifier, FK)\n- ETA (datetime2, not null)\n- ETD (datetime2, not null)\n- CargoManifestLoading (nvarchar(MAX), JSON)\n- CargoManifestUnloading (nvarchar(MAX), JSON)\n- VisitStatus (int, not null, default 1)\n- IsDeleted (bit, not null, default 0)\n- DeletedAt (datetime2, nullable)\n- DecisionLogs (nvarchar(MAX), JSON)\n- CK_VesselVisits_ETA_ETD: ETA < ETD" as TBL_VESSELVISITS
       
-      collections "**Vessels**\n- Id (uniqueidentifier, PK)\n- VesselName (nvarchar(150))\n- IMOCode (nvarchar(20))\n- VesselTypeId (FK)" as TBL_VESSELS
+      collections "**Staff_VesselVisits**\n- StaffMemberId (uniqueidentifier, FK)\n- VesselVisitId (uniqueidentifier, FK)\n- PK: (StaffMemberId, VesselVisitId)" as TBL_STAFF_VV
       
-      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- Name (nvarchar(100))\n- Email (nvarchar(100))\n- OrganizationId (FK)" as TBL_AGENTS
+      collections "**Resource_VesselVisits**\n- ResourceId (uniqueidentifier, FK)\n- VesselVisitId (uniqueidentifier, FK)\n- PK: (ResourceId, VesselVisitId)" as TBL_RESOURCE_VV
       
-      collections "**Staff_VesselVisits**\n- VesselVisitId (FK, PK)\n- StaffId (FK, PK)\n- AssignedAt (datetime2)" as TBL_STAFF_VISITS
+      collections "**Vessels**\n- Id (uniqueidentifier, PK)\n- VesselName (nvarchar(150))\n- VesselTypeId (uniqueidentifier, FK)" as TBL_VESSELS
       
-      collections "**Resource_VesselVisits**\n- VesselVisitId (FK, PK)\n- ResourceCode (FK, PK)\n- Quantity (int)\n- AllocatedAt (datetime2)" as TBL_RESOURCE_VISITS
+      collections "**Docks**\n- Id (uniqueidentifier, PK)\n- DockId (nvarchar(50))\n- DockName (nvarchar(150))" as TBL_DOCKS
+      
+      collections "**ShippingAgentRepresentatives**\n- Id (uniqueidentifier, PK)\n- Email (nvarchar(255))\n- OrganizationId (uniqueidentifier, FK)" as TBL_AGENTS
+      
+      collections "**StaffMembers**\n- Id (uniqueidentifier, PK)\n- Email (nvarchar(255))\n- FirstName (nvarchar(100))\n- LastName (nvarchar(100))" as TBL_STAFF
+      
+      collections "**Resources**\n- Id (uniqueidentifier, PK)\n- ResourceCode (nvarchar(50))\n- ResourceType (nvarchar(100))" as TBL_RESOURCES
     }
   }
 }
 
-CLIENT_APP -down-> CTRL : HTTPS\n(POST create, POST cargo/staff/resources,\nPATCH submit)
+AUTH0 -down-> IDP : HTTPS\nAuthenticate user\nObtain JWT token
+PAGE -down-> FRONTEND_SVC : TypeScript calls
+CARGO_EDITOR -down-> FRONTEND_SVC : ISO 6346 validation\ncheck digit calculation
+FRONTEND_SVC -down-> JWT_MW : HTTPS REST API\n(GET, POST, PUT, DELETE)\nBearer {token}
+JWT_MW -up-> IDP : Validate JWT token\n(JWK validation)
+JWT_MW -down-> CTRL : Request with ClaimsPrincipal
 CTRL -down-> SVC
 SVC -down-> AGG
-SVC -down-> REPO
-SVC -down-> VESSEL_REPO
-SVC -down-> AGENT_REPO
-REPO -down-> CTX
-VESSEL_REPO -down-> CTX
-AGENT_REPO -down-> CTX
+SVC -down-> VV_REPO
+SVC -down-> V_REPO : entity lookups
+SVC -down-> D_REPO : entity lookups
+SVC -down-> A_REPO : ownership validation
+SVC -down-> S_REPO : entity lookups
+SVC -down-> R_REPO : entity lookups
+VV_REPO -down-> CTX
+V_REPO -down-> CTX
+D_REPO -down-> CTX
+A_REPO -down-> CTX
+S_REPO -down-> CTX
+R_REPO -down-> CTX
 CTX -down-> UOW
-CTX -down-> TBL_VISITS : ADO.NET\nSQL queries
+CTX -down-> TBL_VESSELVISITS : ADO.NET\nSQL queries
+CTX -down-> TBL_STAFF_VV
+CTX -down-> TBL_RESOURCE_VV
 CTX -down-> TBL_VESSELS
+CTX -down-> TBL_DOCKS
 CTX -down-> TBL_AGENTS
-CTX -down-> TBL_STAFF_VISITS
-CTX -down-> TBL_RESOURCE_VISITS
+CTX -down-> TBL_STAFF
+CTX -down-> TBL_RESOURCES
+
+note right of BROWSER
+  **React SPA Frontend**
+  - Single Page Application
+  - TypeScript components
+  - HTTP client services (Axios)
+  - Auth0 authentication
+  - Client-side routing
+  - State management
+  - Role-based UI rendering
+  - ISO 6346 container validation
+    with check digit calculation
+  - Cargo manifest editing
+    (loading/unloading)
+end note
 
 note right of RUNTIME
   **Application Runtime**
   - REST API endpoints
   - Business logic execution
-  - Date validation (ETA/ETD)
-  - Agent authorization
+  - Vessel visit CRUD operations
+  - Submit workflow (Agent)
+  - Approve/Reject workflow (Officer)
+  - ETA < ETD validation
   - Status transition validation
+  - Ownership validation
+  - ISO 6346 validation
+  - JWT token validation
+  - Role-based authorization
+  - Soft delete support
 end note
 
 note right of INFRA
   **Data Access Layer**
   - EF Core ORM
-  - Transaction management
+  - Transaction management (UnitOfWork)
   - Connection pooling
-  - JSON serialization for cargo manifests
-  - Many-to-many junction management
+  - Include related entities:
+    * Vessel (with VesselType)
+    * Dock (with StorageArea)
+    * ShippingAgentRepresentative (with Organization)
+    * StaffMembers (Many-to-Many)
+    * Resources (Many-to-Many)
+  - GetAllAsync()
+  - GetByIdAsync()
+  - GetByIdWithDetailsAsync()
+  - GetByAgentOrganizationAsync()
+  - AddAsync(), Update(), Remove()
 end note
 
 note right of SCHEMA
   **Database Schema (US 2.2.8)**
   VesselVisits table:
-  - VisitStatus enum: 1=InProgress, 2=Submitted,
-    3=Approved, 4=Rejected
-  - CargoManifests: JSON arrays
-    [{itemName, quantity, weight, type}]
-  - Indexes: IX_VisitStatus, IX_ETA, IX_AgentId
-  - Constraints: FK_VesselVisits_Vessels,
-    FK_VesselVisits_Agents,
-    CK_ETA_ETD (ETA < ETD)
+  - VisitStatus: 1=InProgress, 2=Submitted, 3=Approved, 4=Rejected
+  - CargoManifestLoading/Unloading: JSON arrays
+    [{containerISO, numberOfContainers, isDangerousCargo, cargoType}, ...]
+  - DecisionLogs: JSON array
+    [{timestamp, decisionStatus, officerId}, ...]
+  - IsDeleted: Soft delete flag
+  - CK_VesselVisits_ETA_ETD: CHECK (ETA < ETD)
   
   Junction tables:
-  - Staff_VesselVisits: Links staff to visits
-  - Resource_VesselVisits: Links resources to visits
+  - Staff_VesselVisits: Assigned staff members
+  - Resource_VesselVisits: Assigned resources
+  
+  Relations:
+  - VesselVisits.VesselId → Vessels.Id (1:N, required)
+  - VesselVisits.DockId → Docks.Id (1:N, optional until approval)
+  - VesselVisits.ShippingAgentRepresentativeId → ShippingAgentRepresentatives.Id (1:N, required)
+  - Staff_VesselVisits: Many-to-Many (Staff ↔ VesselVisits)
+  - Resource_VesselVisits: Many-to-Many (Resources ↔ VesselVisits)
+  
+  Indexes:
+  - IX_VesselVisits_VisitStatus
+  - IX_VesselVisits_ETA
+  - IX_VesselVisits_ShippingAgentRepresentativeId
+  - IX_VesselVisits_IsDeleted
+  
+  Constraints:
+  - FK_VesselVisits_Vessels
+  - FK_VesselVisits_Docks
+  - FK_VesselVisits_ShippingAgentRepresentatives
+  - FK_Staff_VesselVisits_StaffMembers
+  - FK_Staff_VesselVisits_VesselVisits
+  - FK_Resource_VesselVisits_Resources
+  - FK_Resource_VesselVisits_VesselVisits
 end note
 
 @enduml
