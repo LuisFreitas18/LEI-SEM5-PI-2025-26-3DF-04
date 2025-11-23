@@ -148,6 +148,7 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const [user, setUser] = useState<User | null>(loadUser);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     httpClient.setTokenGetter(() => user?.access_token || user?.id_token);
@@ -158,6 +159,12 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
     window.addEventListener('storage', syncUser);
     return () => window.removeEventListener('storage', syncUser);
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  }, [theme]);
 
   const value: AuthContextType = {
     user,
@@ -175,6 +182,8 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
       const roles = (user as any)?.profile?.['https://port-management/roles'] || [];
       return Array.isArray(roles) && roles.includes(role);
     },
+    theme,
+    toggleTheme: () => setTheme(prev => (prev === 'light' ? 'dark' : 'light')),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

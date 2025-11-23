@@ -269,18 +269,20 @@ const StaffMembersPage = () => {
             <option value="Inactive">❌ {t('staffMembers.inactive')}</option>
           </select>
         </div>
-        <button className="btn-filter" onClick={handleSearch}>
-          {t('staffMembers.applyFilters')}
-        </button>
-        {(searchTerm || statusFilter) && (
-          <button className="btn-reset" onClick={() => { 
-            setSearchTerm(''); 
-            setStatusFilter(''); 
-            loadStaffMembers(); 
-          }}>
-            {t('staffMembers.reset')}
+        <div className="filter-actions">
+          <button className="btn-filter" onClick={handleSearch}>
+            {t('staffMembers.applyFilters')}
           </button>
-        )}
+          {(searchTerm || statusFilter) && (
+            <button className="btn-reset" onClick={() => { 
+              setSearchTerm(''); 
+              setStatusFilter(''); 
+              loadStaffMembers(); 
+            }}>
+              {t('staffMembers.reset')}
+            </button>
+          )}
+        </div>
       </div>
 
       {showForm && (

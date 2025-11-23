@@ -5,13 +5,15 @@
       home: 'Início',
       vesselTypes: 'Tipos de Navios',
       vessels: 'Navios',
+      vesselVisits: 'Visitas de Navios',
+      shippingAgents: 'Agentes de Navegação',
       docks: 'Docas',
       storageAreas: 'Áreas de Armazenamento',
       qualifications: 'Qualificações',
       staffMembers: 'Membros do Staff',
       resources: 'Recursos',
       scheduling: 'Agendamento',
-      port3DView: '🌊 Vista 3D',
+      port3DView: 'Vista 3D',
       login: 'Entrar',
       logout: 'Sair',
     },
@@ -47,6 +49,10 @@
           title: "Embarcações",
           description: "Registar e gerir informações de embarcações"
         },
+        shippingAgents: {
+          title: "Agentes de Navegação",
+          description: "Gerir organizações de agentes e respetivos representantes"
+        },
         docks: {
           title: "Docas",
           description: "Gerir docas e berços do porto"
@@ -77,11 +83,11 @@
         },
         port3DView: {
           title: "Vista 3D do Porto",
-          description: "Visualizar o ambiente portuario em 3D"
+          description: "Visualizar o ambiente portuário em 3D"
         },
         publicResources: {
-          title: "Recursos Publicos",
-          description: "Documentos partilhados para todos os autenticados; so admins gerem uploads"
+          title: "Recursos Públicos",
+          description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
         },
         users: {
           title: "Gestão de Utilizadores",
@@ -582,6 +588,95 @@
       enterRepresentativeFirst: 'Digite primeiro um email de representante',
       representativeOrganization: 'Ver todas as visitas da organização do representante'
     },
+    // Shipping Agent Organizations
+    shippingAgents: {
+      eyebrow: 'Agentes de Navegação',
+      title: 'Organizações de Agentes de Navegação',
+      subtitle: 'Registar organizações e manter representantes atualizados.',
+      totals: {
+        organizations: 'Organizações: {{count}}',
+        representatives: 'Representantes: {{count}}',
+      },
+      search: {
+        eyebrow: 'Filtro',
+        title: 'Pesquisar organizações',
+      },
+      fields: {
+        legalName: 'Nome legal',
+        alternativeName: 'Nome alternativo',
+        address: 'Morada',
+        taxNumber: 'NIF',
+        representatives: 'Representantes',
+        repName: 'Representante',
+        citizenId: 'Documento de identificação',
+        nationality: 'Nacionalidade',
+        email: 'Email',
+        phoneNumber: 'Telemóvel',
+      },
+      placeholders: {
+        legalName: 'ex.: Atlantic Agents, SA',
+        alternativeName: 'Nome comercial (opcional)',
+        address: 'Morada registada',
+        taxNumber: 'Número fiscal',
+        repName: 'Nome completo do representante',
+        citizenId: 'Cartão de cidadão ou passaporte',
+        nationality: 'Nacionalidade',
+        email: 'email@exemplo.com',
+        phoneNumber: '+351 910 000 000',
+      },
+      labels: {
+        optional: 'opcional',
+      },
+      create: {
+        eyebrow: 'Criar',
+        title: 'Registar organização',
+        subtitle: 'Registe a entidade e pelo menos um representante ativo.',
+        hint: 'Obrigatório ter pelo menos um representante',
+        repEyebrow: 'Representantes',
+        repTitle: 'Adicionar representantes',
+        repSubtitle: 'Atribua pelo menos um contacto para a organização.',
+        repRequirement: 'Adicione pelo menos um representante',
+        repCount: 'Em fila: {{count}}',
+      },
+      actions: {
+        addRepresentative: 'Adicionar representante',
+        createOrganization: 'Criar organização',
+        deactivate: 'Desativar',
+        reactivate: 'Reativar',
+      },
+      messages: {
+        orgCreated: 'Organização "{{name}}" criada com sucesso.',
+        repAdded: 'Representante adicionado com sucesso.',
+        repDeactivated: 'Representante desativado.',
+        repReactivated: 'Representante reativado.',
+      },
+      errors: {
+        loadFailed: 'Falha ao carregar organizações de agentes de navegação.',
+        orgFieldsRequired: 'Nome legal, morada e NIF são obrigatórios.',
+        repRequired: 'Inclua pelo menos um representante.',
+        repFieldsRequired: 'Todos os campos do representante s?o obrigat?rios.',
+        orgCreateFailed: 'Falha ao criar organiza??o.',
+        repCreateFailed: 'Falha ao adicionar representante.',
+        repUpdateFailed: 'Falha ao atualizar representante.',
+      },
+      list: {
+        eyebrow: 'Diretório',
+        title: 'Organizações',
+        description: 'Representantes destas organizações podem submeter visitas.',
+        empty: 'Nenhuma organização encontrada para estes filtros.',
+        noRepresentatives: 'Nenhum representante registado ainda.',
+      },
+      inline: {
+        eyebrow: 'Adicionar',
+        title: 'Adicionar representante a esta organização',
+        add: 'Adicionar à organização',
+      },
+      status: {
+        active: 'Ativo',
+        inactive: 'Inativo',
+      },
+    },
+
     // Public Resources
     publicResources: {
       eyebrow: 'Recursos Públicos Partilhados',
@@ -620,6 +715,8 @@
     },
   },
 };
+
+
 
 
 

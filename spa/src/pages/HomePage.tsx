@@ -12,18 +12,19 @@ const HomePage = () => {
   const { isAuthenticated, hasRole, login } = useAuth();
 
   const features = [
-    { icon: '🚢', titleKey: 'home.features.vesselTypes.title', descriptionKey: 'home.features.vesselTypes.description', path: '/vessel-types', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
-    { icon: '🛥️', titleKey: 'home.features.vessels.title', descriptionKey: 'home.features.vessels.description', path: '/vessels', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🧭', titleKey: 'home.features.vesselTypes.title', descriptionKey: 'home.features.vesselTypes.description', path: '/vessel-types', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🚢', titleKey: 'home.features.vessels.title', descriptionKey: 'home.features.vessels.description', path: '/vessels', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🏢', titleKey: 'home.features.shippingAgents.title', descriptionKey: 'home.features.shippingAgents.description', path: '/shipping-agent-organizations', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
     { icon: '🗓️', titleKey: 'home.features.vesselVisits.title', descriptionKey: 'home.features.vesselVisits.description', path: '/vessel-visits', requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator'] },
-    { icon: '🏗️', titleKey: 'home.features.docks.title', descriptionKey: 'home.features.docks.description', path: '/docks', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '⚓', titleKey: 'home.features.docks.title', descriptionKey: 'home.features.docks.description', path: '/docks', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
     { icon: '📦', titleKey: 'home.features.storage.title', descriptionKey: 'home.features.storage.description', path: '/storage-areas', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
-    { icon: '🎓', titleKey: 'home.features.qualifications.title', descriptionKey: 'home.features.qualifications.description', path: '/qualifications', requiredRoles: ['LogisticsOperator', 'Administrator'] },
-    { icon: '⚙️', titleKey: 'home.features.resources.title', descriptionKey: 'home.features.resources.description', path: '/resources', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '🎯', titleKey: 'home.features.qualifications.title', descriptionKey: 'home.features.qualifications.description', path: '/qualifications', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '🚚', titleKey: 'home.features.resources.title', descriptionKey: 'home.features.resources.description', path: '/resources', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '👥', titleKey: 'home.features.staff.title', descriptionKey: 'home.features.staff.description', path: '/staff-members', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '📅', titleKey: 'home.features.scheduling.title', descriptionKey: 'home.features.scheduling.description', path: '/scheduling', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
     { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
     { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
-    { icon: '🛡️', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] }
+    { icon: '🔐', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] }
   ];
 
   const hasPermission = (requiredRoles: string[]) => {

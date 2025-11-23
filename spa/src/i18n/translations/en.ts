@@ -5,6 +5,8 @@ export const en = {
       home: 'Home',
       vesselTypes: 'Vessel Types',
       vessels: 'Vessels',
+      vesselVisits: 'Vessel Visits',
+      shippingAgents: 'Shipping Agents',
       docks: 'Docks',
       storageAreas: 'Storage Areas',
       qualifications: 'Qualifications',
@@ -46,6 +48,10 @@ export const en = {
         vessels: {
           title: "Vessels",
           description: "Register and manage vessel information"
+        },
+        shippingAgents: {
+          title: "Shipping Agents",
+          description: "Manage organizations and their registered representatives"
         },
         docks: {
           title: "Docks",
@@ -581,6 +587,94 @@ export const en = {
       onlyPortAuthority: 'Only Port Authority Officers and Administrators can view removed visits',
       enterRepresentativeFirst: 'Enter a representative email first',
       representativeOrganization: 'View all visits from the representative\'s organization'
+    },
+    // Shipping Agent Organizations
+    shippingAgents: {
+      eyebrow: 'Shipping Agent Ops',
+      title: 'Shipping Agent Organizations',
+      subtitle: 'Register shipping agent organizations and keep their representatives up to date.',
+      totals: {
+        organizations: 'Organizations: {{count}}',
+        representatives: 'Representatives: {{count}}',
+      },
+      search: {
+        eyebrow: 'Filter',
+        title: 'Search organizations',
+      },
+      fields: {
+        legalName: 'Legal Name',
+        alternativeName: 'Alternative Name',
+        address: 'Address',
+        taxNumber: 'Tax Number',
+        representatives: 'Representatives',
+        repName: 'Representative',
+        citizenId: 'Citizen ID',
+        nationality: 'Nationality',
+        email: 'Email',
+        phoneNumber: 'Phone Number',
+      },
+      placeholders: {
+        legalName: 'e.g., Atlantic Agents, SA',
+        alternativeName: 'Optional trade name',
+        address: 'Registered address',
+        taxNumber: 'Unique tax number',
+        repName: 'Representative full name',
+        citizenId: 'National ID or passport',
+        nationality: 'Nationality',
+        email: 'email@example.com',
+        phoneNumber: '+351 910 000 000',
+      },
+      labels: {
+        optional: 'optional',
+      },
+      create: {
+        eyebrow: 'Create',
+        title: 'Register organization',
+        subtitle: 'Capture the legal entity and at least one active representative.',
+        hint: 'Requires at least one representative',
+        repEyebrow: 'Representatives',
+        repTitle: 'Add representatives',
+        repSubtitle: 'Assign at least one point of contact for the organization.',
+        repRequirement: 'Add at least one representative',
+        repCount: 'Queued reps: {{count}}',
+      },
+      actions: {
+        addRepresentative: 'Add representative',
+        createOrganization: 'Create organization',
+        deactivate: 'Deactivate',
+        reactivate: 'Reactivate',
+      },
+      messages: {
+        orgCreated: 'Organization "{{name}}" created successfully.',
+        repAdded: 'Representative added successfully.',
+        repDeactivated: 'Representative deactivated.',
+        repReactivated: 'Representative reactivated.',
+      },
+      errors: {
+        loadFailed: 'Failed to load shipping agent organizations.',
+        orgFieldsRequired: 'Legal name, address, and tax number are required.',
+        repRequired: 'Include at least one representative.',
+        repFieldsRequired: 'All representative fields are required.',
+        orgCreateFailed: 'Failed to create organization.',
+        repCreateFailed: 'Failed to add representative.',
+        repUpdateFailed: 'Failed to update representative.',
+      },
+      list: {
+        eyebrow: 'Directory',
+        title: 'Organizations',
+        description: 'Representatives from these organizations can request vessel visits.',
+        empty: 'No organizations found for these filters.',
+        noRepresentatives: 'No representatives registered yet.',
+      },
+      inline: {
+        eyebrow: 'Inline add',
+        title: 'Add representative to this organization',
+        add: 'Add to organization',
+      },
+      status: {
+        active: 'Active',
+        inactive: 'Inactive',
+      },
     },
     // Public Resources
     publicResources: {

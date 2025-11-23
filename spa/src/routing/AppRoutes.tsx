@@ -17,6 +17,7 @@ import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
 import UserManagementPage from '@/pages/UserManagementPage';
 import ActivationPage from '@/pages/ActivationPage';
+import ShippingAgentOrganizationsPage from '@/pages/ShippingAgentOrganizationsPage';
 
 /**
  * Application Routes
@@ -88,6 +89,16 @@ const AppRoutes = () => {
               <StorageAreasPage />
             </RoleProtectedRoute>
           } 
+        />
+
+        {/* US 2.2.5 - Shipping Agent Organizations & Representatives (Port Authority Officer & Admin) */}
+        <Route
+          path="shipping-agent-organizations"
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <ShippingAgentOrganizationsPage />
+            </RoleProtectedRoute>
+          }
         />
         
         {/* US 2.2.13 - Qualifications Management (Logistics Operator only) */}
