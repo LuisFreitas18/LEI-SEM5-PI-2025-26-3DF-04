@@ -22,7 +22,8 @@ const HomePage = () => {
     { icon: '👥', titleKey: 'home.features.staff.title', descriptionKey: 'home.features.staff.description', path: '/staff-members', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '📅', titleKey: 'home.features.scheduling.title', descriptionKey: 'home.features.scheduling.description', path: '/scheduling', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
     { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
-    { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] }
+    { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
+    { icon: '🛡️', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] }
   ];
 
   const hasPermission = (requiredRoles: string[]) => {

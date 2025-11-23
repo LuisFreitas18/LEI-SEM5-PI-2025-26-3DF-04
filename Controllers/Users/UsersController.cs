@@ -68,7 +68,8 @@ namespace PortManagement.Controllers.Users
         [HttpPost("activate")]
         public async Task<ActionResult<UserDto>> Activate([FromBody] ActivateUserDto dto)
         {
-            var externalUserId = User.FindFirst("sub")?.Value;
+            var externalUserId = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var emailClaim = User.FindFirst("email")?.Value
                 ?? User.FindFirst("preferred_username")?.Value
                 ?? User.FindFirst("name")?.Value;

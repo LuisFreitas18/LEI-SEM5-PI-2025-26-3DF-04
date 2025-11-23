@@ -138,8 +138,13 @@ namespace PortManagement.Domain.Users
             if (!user.ActivationTokenExpiresAt.HasValue || user.ActivationTokenExpiresAt <= DateTime.UtcNow)
                 throw new BusinessRuleValidationException("Activation link has expired.");
 
+            Console.WriteLine($"[ACTIVATION] Token belongs to user {user.Email} (ExternalUserId={user.ExternalUserId}). Authenticated sub={externalUserId}, email claim={email}");
+
             if (string.IsNullOrWhiteSpace(externalUserId) || !string.Equals(user.ExternalUserId, externalUserId, StringComparison.Ordinal))
-                throw new BusinessRuleValidationException("Authenticated user does not match the activation link.");
+            {
+                var detail = $"Expected '{user.ExternalUserId}' but got '{externalUserId ?? "<null>"}'";
+                throw new BusinessRuleValidationException($"Authenticated user does not match the activation link. {detail}");
+            }
 
             if (!string.IsNullOrWhiteSpace(email) && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
                 throw new BusinessRuleValidationException("Email does not match the activation link.");

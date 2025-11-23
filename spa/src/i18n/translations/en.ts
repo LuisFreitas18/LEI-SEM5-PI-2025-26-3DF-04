@@ -82,6 +82,10 @@ export const en = {
         publicResources: {
           title: "Public Resources",
           description: "Shared documents for all authenticated users; only admins manage uploads"
+        },
+        users: {
+          title: "User Access",
+          description: "Assign internal roles and send activation links"
         }
       }
     },
