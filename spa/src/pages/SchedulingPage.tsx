@@ -354,14 +354,13 @@ const SchedulingPage = () => {
               <thead>
                 <tr>
                   <th>Vessel</th>
-                  <th>Arrival</th>
-                  <th>Departure</th>
+                  <th>Arrival (ETA)</th>
+                  <th>Departure (ETD)</th>
                   <th>Unloading</th>
                   <th>Loading</th>
                   <th>Total Time</th>
                   <th>📦 Containers</th>
                   <th>🏗️ Cranes</th>
-                  <th>🏭 Storage Area</th>
                   <th>👤 Staff</th>
                   <th>⚓ Dock</th>
                   <th>Actions</th>
@@ -378,7 +377,6 @@ const SchedulingPage = () => {
                     <td>{vessel.unloadingTime + vessel.loadingTime}h</td>
                     <td>{vessel.totalContainers || (vessel.unloadingTime + vessel.loadingTime) || '-'}</td>
                     <td>{vessel.requiredCranes || '-'}</td>
-                    <td>{vessel.storageArea || '-'}</td>
                     <td>{vessel.staffMember || '-'}</td>
                     <td>{vessel.dock || '-'}</td>
                     <td>
@@ -513,19 +511,7 @@ const SchedulingPage = () => {
             </div>
           </div>
 
-          {/* Warnings Display */}
-          {schedulingResult.warnings && schedulingResult.warnings.length > 0 && (
-            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Warnings</h3>
-              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
-                {schedulingResult.warnings.map((warning, index) => (
-                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <h3>📅 Schedule Details</h3>
+          {/* Schedule Details */}
           <div className="schedule-table-container">
             <table className="schedule-table">
               <thead>
@@ -657,18 +643,6 @@ const SchedulingPage = () => {
             </div>
           </div>
 
-          {/* Warnings Display for Single-Crane */}
-          {multiCraneResult.singleCraneResult.warnings && multiCraneResult.singleCraneResult.warnings.length > 0 && (
-            <div className="warnings-section" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: '#fff3cd', border: '1px solid #ffc107', borderRadius: '8px' }}>
-              <h3 style={{ margin: '0 0 0.5rem 0', color: '#856404' }}>⚠️ Feasibility Warnings</h3>
-              <ul style={{ margin: 0, paddingLeft: '1.5rem' }}>
-                {multiCraneResult.singleCraneResult.warnings.map((warning, index) => (
-                  <li key={index} style={{ color: '#856404', marginBottom: '0.25rem' }}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {/* Comparison Table */}
           <h3>📊 Single vs Multi-Crane Comparison</h3>
           <div className="comparison-table-container">
@@ -747,11 +721,6 @@ const SchedulingPage = () => {
                   </tbody>
                 </table>
               </div>
-              {multiCraneResult.metrics.multiCranePeriods > 0 && (
-                <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#6c757d' }}>
-                  💡 Rows highlighted in green indicate periods with multiple cranes ({multiCraneResult.metrics.multiCranePeriods} vessel{multiCraneResult.metrics.multiCranePeriods > 1 ? 's' : ''})
-                </p>
-              )}
             </>
           )}
 

@@ -26,17 +26,13 @@ vessel(vc, 8, 40, 5, 12).
 vessel(vd, 27, 40, 0, 8).
 vessel(ve, 36, 70, 12, 0).
 
-% Dataset 2 - Medium (10 vessels) - uncomment to test
+% Dataset 2 - Medium (10 vessels) 
 vessel(vf, 40, 60, 8, 6).
 vessel(vg, 52, 80, 9, 10).
 vessel(vi, 61, 90, 13, 8).
 vessel(vj, 74, 100, 7, 7).
 vessel(vk, 81, 110, 6, 8).
 
-% Dataset 3 - Large (14 vessels) - uncomment to test
-vessel(vl, 90, 140, 22, 18).
-vessel(vm, 112, 140, 8, 7).
-vessel(vn, 82, 135, 13, 12).
 
 % ============================================================================
 % CORE PREDICATES (provided by professor)
