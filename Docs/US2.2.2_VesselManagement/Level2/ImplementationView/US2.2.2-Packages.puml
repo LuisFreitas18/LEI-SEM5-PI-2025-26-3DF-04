@@ -9,6 +9,13 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [VesselComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [VesselsController]
 }
@@ -32,12 +39,25 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[VesselsController] -0)-> [VesselComponents] : HTTP/REST API
+[HTTP Client Services] --> [VesselComponents] : provides data
+[State Management] --> [VesselComponents] : manages state
+[Auth0 Integration] --> [VesselComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [VesselsController] --> [VesselService] : uses
 [VesselsController] --> [DTOs] : uses
 [VesselsController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[VesselsController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[VesselService] --> [Vessel <<Aggregate>>] : creates/updates
+[VesselService] -0)-> [Vessel <<Aggregate>>] : creates/updates
 [VesselService] --> [Value Objects] : creates
 [VesselService] --> [IVesselRepository <<Interface>>] : uses
 [VesselService] --> [DTOs] : maps to/from
@@ -65,5 +85,20 @@ note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access
   External services
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
 end note
 @enduml

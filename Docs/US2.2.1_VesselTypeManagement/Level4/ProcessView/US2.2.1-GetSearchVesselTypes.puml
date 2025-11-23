@@ -7,7 +7,8 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Manager" as User
+participant "React SPA" as Frontend
 participant "VesselTypesController" as Controller
 participant "VesselTypeService" as Service
 participant "IVesselTypeRepository" as RepoPort
@@ -15,7 +16,8 @@ participant "VesselTypeRepository" as Repo
 participant "SQL Server DB" as DB
 
 == Get All Vessel Types ==
-Client -> Controller : GET /api/vesseltypes
+User -> Frontend : Load vessel types page
+Frontend -> Controller : GET /api/vesseltypes
 Controller -> Controller : check query parameters (no filters)
 Controller -> Service : GetAllAsync()
 
@@ -31,12 +33,14 @@ loop for each vessel type
 end
 
 Service --> Controller : List<VesselTypeDto>
-Controller --> Client : HTTP 200 OK\n[{VesselTypeDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{VesselTypeDto}, ...]
+Frontend --> User : Display vessel types table
 
 |||
 
 == Get Vessel Type by ID ==
-Client -> Controller : GET /api/vesseltypes/{id}
+User -> Frontend : Click vessel type row
+Frontend -> Controller : GET /api/vesseltypes/{id}
 Controller -> Service : GetByIdAsync(new VesselTypeId(id))
 
 Service -> RepoPort : GetByIdAsync(vesselTypeId)
@@ -48,17 +52,20 @@ RepoPort --> Service : VesselType or null
 
 alt vessel type not found
   Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found\n{error, message}
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
 else vessel type found
   Service -> Service : map to VesselTypeDto
   Service --> Controller : VesselTypeDto
-  Controller --> Client : HTTP 200 OK\n{VesselTypeDto}
+  Controller --> Frontend : HTTP 200 OK\n{VesselTypeDto}
+  Frontend --> User : Show vessel type details
 end
 
 |||
 
 == Search Vessel Types ==
-Client -> Controller : GET /api/vesseltypes\n?name=term&description=term
+User -> Frontend : Type in search box and click search
+Frontend -> Controller : GET /api/vesseltypes\n?name=term&description=term
 Controller -> Controller : extract query parameters
 note right
   Filters:
@@ -91,7 +98,8 @@ loop for each filtered vessel type
 end
 
 Service --> Controller : List<VesselTypeDto> (filtered)
-Controller --> Client : HTTP 200 OK\n[{filtered VesselTypeDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{filtered VesselTypeDto}, ...]
+Frontend --> User : Display filtered results
 
 note right of Service
   **Search Implementation:**

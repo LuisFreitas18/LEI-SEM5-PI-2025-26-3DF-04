@@ -2,25 +2,38 @@
 title US 2.2.1 - Manage Vessel Types (Level 1 SSD)
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
 
 == Create Vessel Type ==
-Officer -> PMS : Request "New Vessel Type" form
-PMS --> Officer : Show fields (name, description, capacity, constraints)
-Officer -> PMS : Submit vessel type data
-PMS --> Officer : Confirm vessel type created
+Officer -> Frontend : Click "New Vessel Type"
+Frontend --> Officer : Show form (name, description, capacity, constraints)
+Officer -> Frontend : Fill form and submit
+Frontend --> API : POST /api/vesseltypes
+API --> Frontend : HTTP 201 Created
+Frontend --> Officer : Show success confirmation
 
 == Update Vessel Type ==
-Officer -> PMS : Open vessel type record by ID
-PMS --> Officer : Display current details
-Officer -> PMS : Edit vessel type properties
-PMS --> Officer : Confirm update or validation error
+Officer -> Frontend : Click vessel type row
+Frontend --> API : GET /api/vesseltypes/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Display editable form
+Officer -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/vesseltypes/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Officer : Show result
 
 == Delete Vessel Type ==
-Officer -> PMS : Request delete vessel type
-PMS --> Officer : Confirm deletion (hard delete)
+Officer -> Frontend : Click delete button
+Frontend --> Officer : Show confirmation dialog
+Officer -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/vesseltypes/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Officer : Remove from list
 
 == Search Vessel Types ==
-Officer -> PMS : Search by name or description
-PMS --> Officer : Return filtered vessel type list
+Officer -> Frontend : Type in search box
+Frontend --> API : GET /api/vesseltypes?name=X&description=Y
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display filtered results
 @enduml

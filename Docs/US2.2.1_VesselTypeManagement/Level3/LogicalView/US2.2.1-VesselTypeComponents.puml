@@ -14,6 +14,12 @@ skinparam package {
 
 actor "Port Authority Officer" as User
 
+' ===== Frontend Layer =====
+package "Frontend Layer" #e6f3ff {
+  component "React SPA\n(Vessel Type Management)" as Frontend
+  component "HTTP Client\n(Axios)" as HttpClient
+}
+
 ' ===== Layer 4 - Infrastructure (outer) =====
 package "Infrastructure Layer" #dcfffb {
   component "VesselTypeRepository" as Repo
@@ -40,8 +46,11 @@ package "Domain Layer (Core)" #fde9d9 {
   component "VesselTypeId\n<<Value Object>>" as VTId
 }
 
-' ===== Vertical dependencies (Onion: dependencies point inward) =====
-User -down-> Controller
+' ===== Dependencies =====
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
 Controller -down-> Service : uses
 Controller .down.> DTOs : uses
 
@@ -65,6 +74,15 @@ note right of Aggregate
   - Constraints: MaxRows, MaxBays, MaxTiers > 0
   - One-to-many: Vessels
   - Many-to-many: Docks
+end note
+
+note left of Frontend
+  **React Components:**
+  - VesselTypeList
+  - VesselTypeForm
+  - SearchBar
+  - ConfirmDialog
+  - State management with hooks
 end note
 
 note left of Service

@@ -26,10 +26,12 @@ package "Infrastructure Layer" {
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "VesselTypesController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> VesselType : creates/updates
 Service -down-> IRepo : depends on
@@ -47,6 +49,15 @@ note bottom of VesselType
   - Unique name constraint
   - Methods: UpdateName(),
     UpdateConstraints()
+end note
+
+note bottom of Frontend
+  **React SPA**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation
+  - State management
 end note
 
 note bottom of Service

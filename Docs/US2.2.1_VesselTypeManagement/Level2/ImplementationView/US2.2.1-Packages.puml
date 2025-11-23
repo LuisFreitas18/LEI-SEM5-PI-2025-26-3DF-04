@@ -4,9 +4,16 @@ title US 2.2.1 - Vessel Type Management\nImplementation View - Level 2 (Packages
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam package {
-  BackgroundColor #e6f3ff
-  BorderColor #2c5aa0
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
   FontStyle bold
+}
+
+package "Frontend (React SPA)" {
+  [VesselTypeComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
 }
 
 package "PortManagement.Controllers" {
@@ -32,12 +39,25 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[VesselTypesController] -0)-> [VesselTypeComponents] : HTTP/REST API
+[HTTP Client Services] --> [VesselTypeComponents] : provides data
+[State Management] --> [VesselTypeComponents] : manages state
+[Auth0 Integration] --> [VesselTypeComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [VesselTypesController] --> [VesselTypeService] : uses
 [VesselTypesController] --> [DTOs] : uses
 [VesselTypesController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[VesselTypesController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[VesselTypeService] --> [VesselType <<Aggregate>>] : creates/updates
+[VesselTypeService] -0)-> [VesselType <<Aggregate>>] : creates/updates
 [VesselTypeService] --> [Value Objects] : creates
 [VesselTypeService] --> [IVesselTypeRepository <<Interface>>] : uses
 [VesselTypeService] --> [DTOs] : maps to/from
@@ -46,7 +66,7 @@ package "External Frameworks" {
 
 [VesselTypeRepository] ..|> [IVesselTypeRepository <<Interface>>] : implements
 [VesselTypeRepository] --> [PortManagementDbContext] : uses
-[VesselTypeRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+[VesselRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
 
 [UnitOfWork] --> [PortManagementDbContext] : uses
 
@@ -67,4 +87,18 @@ note right of "PortManagement.Infrastructure"
   External services
 end note
 
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
+end note
 @enduml

@@ -8,6 +8,35 @@ skinparam package {
   BorderColor #2c5aa0
 }
 
+package "Frontend" {
+  package "Components" {
+    class VesselTypePage {
+      - vesselTypes : VesselTypeDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class VesselTypeService {
+      - httpClient : HttpClient
+      + getAllVesselTypes()
+      + createVesselType()
+      + updateVesselType()
+      + deleteVesselType()
+    }
+  }
+  
+  package "Types" {
+    interface VesselTypeDto
+    interface CreatingVesselTypeDto
+    interface HttpClient
+  }
+}
+
 package "Controllers" {
   package "Vessels" {
     class VesselTypesController {
@@ -45,8 +74,8 @@ package "Domain.Vessels" {
     
     interface IVesselTypeRepository
     
-    class VesselTypeDto
-    class CreatingVesselTypeDto
+    class BackendVesselTypeDto
+    class BackendCreatingVesselTypeDto
   }
 }
 
@@ -76,9 +105,18 @@ package "Infrastructure.Shared" {
 }
 
 ' Dependencies
-VesselTypesController --> VesselTypeService
-VesselTypeService --> VesselType
-VesselTypeService --> IVesselTypeRepository
+' Frontend dependencies
+VesselTypePage --> VesselTypeService
+VesselTypeService --> HttpClient
+VesselTypesController -0)-> VesselTypesService : HTTP requests
+VesselTypePage --> VesselTypeDto
+VesselTypeService --> VesselTypeDto
+VesselTypeService --> CreatingVesselTypeDto
+
+' Backend dependencies
+VesselTypesController --> Domain.Vessels.VesselTypes.VesselTypeService
+Domain.Vessels.VesselTypes.VesselTypeService --> VesselType
+Domain.Vessels.VesselTypes.VesselTypeService --> IVesselTypeRepository
 VesselType *-- OperationalConstraints
 
 VesselTypeRepository ..|> IVesselTypeRepository
@@ -89,6 +127,22 @@ PortManagementDbContext --> VesselTypeEntityTypeConfiguration
 
 UnitOfWork --> PortManagementDbContext
 
+note right of VesselTypePage
+  **React Component**
+  - UI rendering & interaction
+  - State management
+  - Form handling
+  - User experience
+end note
+
+note right of Frontend.Services.VesselTypeService
+  **Frontend Service**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+end note
+
 note right of VesselType
   **Aggregate Root**
   - Unique name validation
@@ -96,8 +150,8 @@ note right of VesselType
   - Business invariants
 end note
 
-note right of VesselTypeService
-  **Application Service**
+note right of Domain.Vessels.VesselTypes.VesselTypeService
+  **Backend Application Service**
   - Use case orchestration
   - Transaction management
   - DTO mapping

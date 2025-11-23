@@ -10,7 +10,7 @@ skinparam component {
 
 package "Port Management System" {
   
-  component "Web UI\n(Browser/Client)" as UI
+  component "React SPA\n(Frontend)" as SPA
   
   component "Vessel Type API\n(REST Controller)" as API
   
@@ -21,16 +21,17 @@ package "Port Management System" {
   database "Database\n(SQL Server)" as DB
 }
 
-UI --> API : HTTP/HTTPS\nREST calls
-API --> Business : Service calls
+API -0)-> SPA : HTTP/HTTPS\nREST calls\nAPI --> Business : Service calls
 Business --> DataAccess : Repository operations
 DataAccess --> DB : EF Core\nLINQ queries
 
-note right of UI
-  **Client Layer**
-  - Port Manager interface
-  - API testing tools
-  - HTTP communication
+note right of SPA
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript
+  - HTTP client (Axios)
+  - State management
+  - Form validation
 end note
 
 note right of API

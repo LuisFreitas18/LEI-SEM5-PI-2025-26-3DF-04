@@ -7,7 +7,8 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Manager" as User
+participant "React SPA" as Frontend
 participant "VesselTypesController" as Controller
 participant "VesselTypeService" as Service
 participant "IVesselTypeRepository" as RepoPort
@@ -17,7 +18,8 @@ participant "OperationalConstraints" as ConstraintsVO
 participant "VesselType" as Aggregate
 participant "SQL Server DB" as DB
 
-Client -> Controller : POST /api/vesseltypes\n{name, description, capacity,\n{maxRows, maxBays, maxTiers}}
+User -> Frontend : Fill form and click "Create"\n{name, description, capacity,\n{maxRows, maxBays, maxTiers}}
+Frontend -> Controller : POST /api/vesseltypes\n{CreatingVesselTypeDto}
 Controller -> Service : AddAsync(dto)
 
 ' Validate unique name
@@ -109,7 +111,8 @@ else name available
   
   Service -> Service : map to VesselTypeDto
   Service --> Controller : VesselTypeDto
-  Controller --> Client : HTTP 201 Created\nLocation: /api/vesseltypes/{id}\n{VesselTypeDto}
+  Controller --> Frontend : HTTP 201 Created\nLocation: /api/vesseltypes/{id}\n{VesselTypeDto}
+  Frontend --> User : Show success message\nand refresh vessel types list
 end
 
 note right of Aggregate

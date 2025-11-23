@@ -464,6 +464,7 @@ GET /api/vesseltypes?name=Container
 - **Database:** SQL Server (192.168.1.66:1433)
 - **Architecture:** Onion Architecture + DDD
 - **API Style:** RESTful
+- **Frontend FrameWork:** React
 - **Documentation:** PlantUML (C4 + 4+1 Views)
 
 ---
@@ -556,5 +557,5 @@ This documentation follows:
 
 ---
 
-**Last Updated:** October 24, 2025  
+**Last Updated:** November 23, 2025  
 **Version:** 2.0 (Excel-compliant structure with Physical Views)

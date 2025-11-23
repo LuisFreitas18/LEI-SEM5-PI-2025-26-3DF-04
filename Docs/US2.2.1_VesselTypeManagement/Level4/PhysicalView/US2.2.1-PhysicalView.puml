@@ -10,7 +10,12 @@ skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
 node "Client Workstation" as CLIENT #b9e6ff {
-  component "Browser / API Client" as CLIENT_APP
+  rectangle "Web Browser" as BROWSER #d6efff {
+    component "React SPA" as SPA
+    component "VesselTypePage" as PAGE
+    component "VesselTypeService" as FRONTEND_SVC
+    component "Auth0 SDK" as AUTH0
+  }
 }
 
 node "Application Server" as APP_SERVER #8bd0ff {
@@ -41,7 +46,9 @@ node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
   }
 }
 
-CLIENT_APP -down-> CTRL : HTTPS\n(GET, POST, PUT, DELETE)
+PAGE -down-> FRONTEND_SVC : TypeScript calls
+FRONTEND_SVC -down-> CTRL : HTTPS REST API\n(GET, POST, PUT, DELETE)
+AUTH0 -down-> CTRL : Bearer Token\nAuthentication
 CTRL -down-> SVC
 SVC -down-> AGG
 SVC -down-> REPO
@@ -52,6 +59,16 @@ CTX -down-> TBL_VT_DOCKS
 CTX -down-> TBL_VESSELS
 CTX -down-> TBL_DOCKS
 
+note right of BROWSER
+  **React SPA Frontend**
+  - Single Page Application
+  - TypeScript components
+  - HTTP client services
+  - Auth0 authentication
+  - Client-side routing
+  - State management
+end note
+
 note right of RUNTIME
   **Application Runtime**
   - REST API endpoints
@@ -59,6 +76,7 @@ note right of RUNTIME
   - Vessel type CRUD operations
   - Name uniqueness validation
   - Search & filter by name/description
+  - JWT token validation
 end note
 
 note right of INFRA

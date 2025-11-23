@@ -173,8 +173,8 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             }
 
             if (obj.type === PortElementType.STORAGE_AREA) {
-              const { storageType, maxCapacity, currentOccupancy } = obj.metadata || {};
-              const msg = `Storage Area: ${storageType || obj.id} | Max Capacity: ${maxCapacity ?? 'N/A'} TEU | Current Occupancy: ${currentOccupancy ?? 'N/A'} TEU`;
+              const { storageAreaId, storageType, maxCapacity, currentOccupancy } = obj.metadata || {};
+              const msg = `Storage Area: ${storageAreaId || obj.id} | Type: ${storageType || 'N/A'} | Max Capacity: ${maxCapacity ?? 'N/A'} TEU | Current Occupancy: ${currentOccupancy ?? 'N/A'} TEU`;
               setHoverInfo(msg);
               onHoverInfoChange?.(msg);
               return;

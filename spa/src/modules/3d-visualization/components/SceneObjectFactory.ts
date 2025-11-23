@@ -345,6 +345,7 @@ export class SceneObjectFactory {
           metadata: {
             dockId: dock.id,
             dockName: dock.dockName,
+            storageAreaId: storageArea.areaId,
             storageType: storageArea.storageType,
             maxCapacity: storageArea.maxCapacityTEU,
             currentOccupancy: storageArea.currentOccupancyTEU

@@ -7,7 +7,8 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Manager" as User
+participant "React SPA" as Frontend
 participant "VesselTypesController" as Controller
 participant "VesselTypeService" as Service
 participant "IVesselTypeRepository" as RepoPort
@@ -16,7 +17,8 @@ participant "UnitOfWork" as UoW
 participant "VesselType" as Aggregate
 participant "SQL Server DB" as DB
 
-Client -> Controller : PUT /api/vesseltypes/{id}\n{updated dto}
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/vesseltypes/{id}\n{updated dto}
 Controller -> Service : UpdateAsync(id, dto)
 
 ' Get existing vessel type
@@ -101,7 +103,8 @@ else vessel type found
     
     Service -> Service : map to VesselTypeDto
     Service --> Controller : VesselTypeDto (updated)
-    Controller --> Client : HTTP 200 OK\n{VesselTypeDto}
+    Controller --> Frontend : HTTP 200 OK\n{VesselTypeDto}
+    Frontend --> User : Show success message\nand updated vessel type
   end
 end
 

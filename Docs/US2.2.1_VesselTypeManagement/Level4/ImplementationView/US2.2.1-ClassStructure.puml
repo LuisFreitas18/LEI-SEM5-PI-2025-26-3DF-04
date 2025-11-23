@@ -8,6 +8,68 @@ skinparam class {
   BorderColor #2c5aa0
 }
 
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class VesselTypePage {
+      - vesselTypes : VesselTypeDto[]
+      - loading : boolean
+      - error : string | null
+      + componentDidMount() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class VesselTypeService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> VesselTypeService(httpClient)
+      + getAllVesselTypes() : Promise<VesselTypeDto[]>
+      + getVesselTypeById(id) : Promise<VesselTypeDto>
+      + createVesselType(dto) : Promise<VesselTypeDto>
+      + updateVesselType(id, dto) : Promise<VesselTypeDto>
+      + deleteVesselType(id) : Promise<void>
+      + searchVesselTypes(name?, description?) : Promise<VesselTypeDto[]>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface VesselTypeDto {
+      + id : string
+      + name : string
+      + minDraft : number
+      + maxDraft : number
+      + minLength : number
+      + maxLength : number
+      + minBeam : number
+      + maxBeam : number
+    }
+    
+    interface CreatingVesselTypeDto {
+      + name : string
+      + minDraft : number
+      + maxDraft : number
+      + minLength : number
+      + maxLength : number
+      + minBeam : number
+      + maxBeam : number
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+      + post<T>(url, data) : Promise<T>
+      + put<T>(url, data) : Promise<T>
+      + delete(url) : Promise<void>
+    }
+  }
+}
+
 package "Controllers (Presentation)" {
   class VesselTypesController {
     - _service : IVesselTypeService
@@ -148,6 +210,15 @@ package "Base Classes" {
 
 ' ========== DEPENDENCIES ==========
 
+' Frontend dependencies
+VesselTypePage ..> VesselTypeService : depends on
+VesselTypePage ..> VesselTypeDto : uses
+VesselTypePage ..> CreatingVesselTypeDto : uses
+VesselTypeService ..> HttpClient : depends on
+VesselTypeService -0)-> VesselTypesController : HTTP requests
+VesselTypeService ..> VesselTypeDto : receives/sends
+VesselTypeService ..> CreatingVesselTypeDto : sends
+
 ' Controller dependencies
 VesselTypesController ..> IVesselTypeService : depends on
 VesselTypesController ..> VesselTypeDto : uses
@@ -186,8 +257,25 @@ UnitOfWork ..> PortManagementDbContext : depends on
 PortManagementDbContext ..> VesselTypeEntityTypeConfiguration : uses
 PortManagementDbContext --> VesselType : DbSet
 
+note right of VesselTypePage
+  **React Component Layer**
+  - UI rendering (JSX)
+  - State management (hooks)
+  - User interactions
+  - Form validation
+  - Loading/Error states
+end note
+
+note right of VesselTypeService
+  **Frontend Service Layer**
+  - HTTP communication
+  - API error handling
+  - Type-safe requests
+  - Promise-based async operations
+end note
+
 note right of VesselTypesController
-  **Presentation Layer**
+  **Backend API Layer**
   - HTTP endpoints
   - Input validation
   - DTO transformation

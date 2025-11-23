@@ -10,7 +10,11 @@ skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
 node "Port Authority Officer Workstation" as CLIENT #b9e6ff {
-  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselTypePage</size>**\ncomponents/VesselTypePage.tsx" as VESSEL_PAGE #f8f8f8
+    component "**<size:14>VesselTypeService</size>**\nservices/VesselTypeService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+  }
 }
 
 node "Application Host (Kestrel)" as APP #8bd0ff {
@@ -24,11 +28,32 @@ node "Application Host (Kestrel)" as APP #8bd0ff {
 }
 
 
-CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
+VESSEL_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET, POST, PUT, DELETE)
 CTRL -[#1b4b5a]-> APP_SVC : service methods
 APP_SVC -[#1b4b5a]-> REPO : IVesselTypeRepository
 REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
 DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+note right of VESSEL_PAGE
+  **React Component**
+  - VesselType list/table
+  - Create/Edit forms
+  - Delete confirmation
+  - Search functionality
+  - State management (hooks)
+end note
+
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - createVesselType(dto)
+  - updateVesselType(id, dto)
+  - deleteVesselType(id)
+  - getVesselTypes()
+  - searchVesselTypes(name, description)
+  - HTTP error handling
+end note
 
 note right of CTRL
   **REST Endpoints**

@@ -9,27 +9,35 @@ skinparam component {
   FontSize 14
 }
 
-actor "Port Manager" as PM
-
 package "Port Management System" {
-  component "Vessel Type Management" as VTM
+  component "React SPA\n(Frontend)" as SPA
+  component "Vessel Type Management\n(Backend API)" as VTM
+  actor "Port Manager" as PM
+  database "Database" as DB
 }
 
-database "Database" as DB
-
-PM -down-> VTM : Manage Vessel Types\n(Create, Update,\nDelete, Search)
-
+PM -down-> SPA : Use Web Interface
+VTM -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search)
 VTM -down-> DB : Store/Retrieve\nVessel Type Data
 
+note right of SPA
+  **React SPA Frontend**
+  User interface for vessel type management:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
+
 note right of VTM
-  **Vessel Type Management**
-  Handles all operations related to
-  vessel types in the port:
-  - Creation with validations
-  - Updates to properties
-  - Deletion (soft delete)
-  - Search and filtering
-  - Business rule enforcement
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
 end note
 
 note right of DB

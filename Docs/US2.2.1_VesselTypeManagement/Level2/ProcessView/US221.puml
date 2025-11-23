@@ -10,82 +10,82 @@ skinparam sequence {
 }
 
 actor "Port Authority Officer" as Officer
-participant "Port Management Web UI" as UI
+participant "React SPA\n(Frontend)" as SPA
 participant "VesselType API\n(ASP.NET Core)" as API
 participant "SQL Server Database" as DB
 
 == Create Vessel Type ==
-Officer -> UI : Open "New Vessel Type"
-UI -> API : GET /api/vesseltypes
+Officer -> SPA : Open "New Vessel Type"
+SPA --> API : GET /api/vesseltypes
 API -> DB : SELECT VesselTypes
 DB --> API : existing records
-API --> UI : vessel type list
-Officer -> UI : Submit vessel type data\n(name, description, capacity,\nmaxRows, maxBays, maxTiers)
-UI -> API : POST /api/vesseltypes {dto}
+API --> SPA : vessel type list
+Officer -> SPA : Submit vessel type data\n(name, description, capacity,\nmaxRows, maxBays, maxTiers)
+SPA -> API : POST /api/vesseltypes {dto}
 API -> DB : SELECT VesselType by name
 DB --> API : record?
 alt Name already exists
-  API --> UI : 400 Bad Request (duplicate name)
-  UI --> Officer : show validation error
+  API --> SPA : 400 Bad Request (duplicate name)
+  SPA --> Officer : show validation error
 else Name available
   alt Invalid data (capacity <= 0 or constraints <= 0)
-    API --> UI : 400 Bad Request (invalid data)
-    UI --> Officer : show validation error
+    API --> SPA : 400 Bad Request (invalid data)
+    SPA --> Officer : show validation error
   else Valid data
     API -> DB : INSERT VesselType\n(name, description, capacity,\nconstraints, vessels=[], docks=[])
     DB --> API : created entity
-    API --> UI : 201 Created (vessel type dto)
-    UI --> Officer : confirm creation
+    API --> SPA : 201 Created (vessel type dto)
+    SPA --> Officer : confirm creation
   end
 end
 
 == Update Vessel Type ==
-Officer -> UI : Edit vessel type by ID
-UI -> API : PUT /api/vesseltypes/{id} {dto}
+Officer -> SPA : Edit vessel type by ID
+SPA -> API : PUT /api/vesseltypes/{id} {dto}
 API -> DB : SELECT VesselType by ID
 DB --> API : current entity
 alt No vessel type found
-  API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
+  API --> SPA : 404 Not Found
+  SPA --> Officer : notify missing record
 else Vessel type found
   alt Name changed and duplicate exists
     API -> DB : SELECT VesselType by name (except current ID)
     DB --> API : duplicate found
-    API --> UI : 400 Bad Request (duplicate name)
-    UI --> Officer : show validation error
+    API --> SPA : 400 Bad Request (duplicate name)
+    SPA --> Officer : show validation error
   else Name unique or unchanged
     alt Invalid data (capacity <= 0 or constraints <= 0)
-      API --> UI : 400 Bad Request (invalid data)
-      UI --> Officer : show validation error
+      API --> SPA : 400 Bad Request (invalid data)
+      SPA --> Officer : show validation error
     else Valid data
       API -> DB : UPDATE VesselType\n(name, description, capacity, constraints)
       DB --> API : updated entity
-      API --> UI : 200 OK (updated dto)
-      UI --> Officer : confirm update
+      API --> SPA : 200 OK (updated dto)
+      SPA --> Officer : confirm update
     end
   end
 end
 
 == Delete Vessel Type ==
-Officer -> UI : Request delete vessel type
-UI -> API : DELETE /api/vesseltypes/{id}/hard
+Officer -> SPA : Request delete vessel type
+SPA -> API : DELETE /api/vesseltypes/{id}/hard
 API -> DB : SELECT VesselType by ID
 DB --> API : vessel type
 alt Vessel type not found
-  API --> UI : 404 Not Found
-  UI --> Officer : notify error
+  API --> SPA : 404 Not Found
+  SPA --> Officer : notify error
 else Vessel type found
   API -> DB : DELETE VesselType (hard delete)
   DB --> API : deleted entity
-  API --> UI : 200 OK (deleted dto)
-  UI --> Officer : confirm deletion
+  API --> SPA : 200 OK (deleted dto)
+  SPA --> Officer : confirm deletion
 end
 
 == Search Vessel Types ==
-Officer -> UI : Search by name and/or description
-UI -> API : GET /api/vesseltypes?name=term&description=term
+Officer -> SPA : Search by name and/or description
+SPA -> API : GET /api/vesseltypes?name=term&description=term
 API -> DB : SELECT VesselTypes\nWHERE name LIKE '%term%'\n   OR description LIKE '%term%'
 DB --> API : filtered list
-API --> UI : 200 OK (vessel type list)
-UI --> Officer : render filtered table
+API --> SPA : 200 OK (vessel type list)
+SPA --> Officer : render filtered table
 @enduml
