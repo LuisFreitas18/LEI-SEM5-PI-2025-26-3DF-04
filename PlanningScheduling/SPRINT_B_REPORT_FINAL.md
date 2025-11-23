@@ -1,15 +1,14 @@
 # Vessel Scheduling System - Sprint B Report
 
-**IARTI 2025/26**
-
-**Class:** LEI-SEM5-PI  
+**Class:** IARTI  
 **Group:** 3DF-04
 
 **Team Members:**
-- [Student Number] - [Full Name]
-- [Student Number] - [Full Name]
-- [Student Number] - [Full Name]
-- [Student Number] - [Full Name]
+- 1230468 - Miguel Nogueira Madalena do Vale Neves 
+- 1231154 – José Rafael Pereira de Oliveira 
+- 1231687 – Gustavo Sousa Ferreira 
+- 1231689 – Luís Carlos Sousa Freitas 
+- 1231900 – Pedro Gonçalo Teixeira Ferreira
 
 **Date:** November 2025
 
