@@ -11,3 +11,4 @@ export { default as storageAreaService } from './api/storageAreaService';
 export { default as resourceService } from './api/resourceService';
 export { schedulingService } from './api/schedulingService';
 export { default as publicResourcesService } from './api/publicResourcesService';
+export { default as shippingAgentService } from './api/shippingAgentService';

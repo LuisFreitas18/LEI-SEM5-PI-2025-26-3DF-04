@@ -1,17 +1,19 @@
-export const pt = {
+﻿export const pt = {
   translation: {
     // Navigation
     nav: {
       home: 'Início',
       vesselTypes: 'Tipos de Navios',
       vessels: 'Navios',
+      vesselVisits: 'Visitas de Navios',
+      shippingAgents: 'Agentes de Navegação',
       docks: 'Docas',
       storageAreas: 'Áreas de Armazenamento',
       qualifications: 'Qualificações',
       staffMembers: 'Membros do Staff',
       resources: 'Recursos',
       scheduling: 'Agendamento',
-      port3DView: '🌊 Vista 3D',
+      port3DView: 'Vista 3D',
       login: 'Entrar',
       logout: 'Sair',
     },
@@ -47,6 +49,10 @@ export const pt = {
           title: "Embarcações",
           description: "Registar e gerir informações de embarcações"
         },
+        shippingAgents: {
+          title: "Agentes de Navegação",
+          description: "Gerir organizações de agentes e respetivos representantes"
+        },
         docks: {
           title: "Docas",
           description: "Gerir docas e berços do porto"
@@ -73,7 +79,19 @@ export const pt = {
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos"
+          description: "Otimiza operações de carga/descarga de embarcações com algoritmos"
+        },
+        port3DView: {
+          title: "Vista 3D do Porto",
+          description: "Visualizar o ambiente portuário em 3D"
+        },
+        publicResources: {
+          title: "Recursos Públicos",
+          description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
+        },
+        users: {
+          title: "Gestão de Utilizadores",
+          description: "Atribui papéis internos e envia links de ativação"
         }
       }
     },
@@ -570,6 +588,266 @@ export const pt = {
       enterRepresentativeFirst: 'Digite primeiro um email de representante',
       representativeOrganization: 'Ver todas as visitas da organização do representante'
     },
+    // Shipping Agent Organizations
+    shippingAgents: {
+      eyebrow: 'Agentes de Navegação',
+      title: 'Organizações de Agentes de Navegação',
+      subtitle: 'Registar organizações e manter representantes atualizados.',
+      totals: {
+        organizations: 'Organizações: {{count}}',
+        representatives: 'Representantes: {{count}}',
+      },
+      search: {
+        eyebrow: 'Filtro',
+        title: 'Pesquisar organizações',
+      },
+      fields: {
+        legalName: 'Nome legal',
+        alternativeName: 'Nome alternativo',
+        address: 'Morada',
+        taxNumber: 'NIF',
+        representatives: 'Representantes',
+        repName: 'Representante',
+        citizenId: 'Documento de identificação',
+        nationality: 'Nacionalidade',
+        email: 'Email',
+        phoneNumber: 'Telemóvel',
+      },
+      placeholders: {
+        legalName: 'ex.: Atlantic Agents, SA',
+        alternativeName: 'Nome comercial (opcional)',
+        address: 'Morada registada',
+        taxNumber: 'Número fiscal',
+        repName: 'Nome completo do representante',
+        citizenId: 'Cartão de cidadão ou passaporte',
+        nationality: 'Nacionalidade',
+        email: 'email@exemplo.com',
+        phoneNumber: '+351 910 000 000',
+      },
+      labels: {
+        optional: 'opcional',
+      },
+      create: {
+        eyebrow: 'Criar',
+        title: 'Registar organização',
+        subtitle: 'Registe a entidade e pelo menos um representante ativo.',
+        hint: 'Obrigatório ter pelo menos um representante',
+        repEyebrow: 'Representantes',
+        repTitle: 'Adicionar representantes',
+        repSubtitle: 'Atribua pelo menos um contacto para a organização.',
+        repRequirement: 'Adicione pelo menos um representante',
+        repCount: 'Em fila: {{count}}',
+      },
+      actions: {
+        addRepresentative: 'Adicionar representante',
+        createOrganization: 'Criar organização',
+        deactivate: 'Desativar',
+        reactivate: 'Reativar',
+      },
+      messages: {
+        orgCreated: 'Organização "{{name}}" criada com sucesso.',
+        repAdded: 'Representante adicionado com sucesso.',
+        repDeactivated: 'Representante desativado.',
+        repReactivated: 'Representante reativado.',
+      },
+      errors: {
+        loadFailed: 'Falha ao carregar organizações de agentes de navegação.',
+        orgFieldsRequired: 'Nome legal, morada e NIF são obrigatórios.',
+        repRequired: 'Inclua pelo menos um representante.',
+        repFieldsRequired: 'Todos os campos do representante s?o obrigat?rios.',
+        orgCreateFailed: 'Falha ao criar organiza??o.',
+        repCreateFailed: 'Falha ao adicionar representante.',
+        repUpdateFailed: 'Falha ao atualizar representante.',
+      },
+      list: {
+        eyebrow: 'Diretório',
+        title: 'Organizações',
+        description: 'Representantes destas organizações podem submeter visitas.',
+        empty: 'Nenhuma organização encontrada para estes filtros.',
+        noRepresentatives: 'Nenhum representante registado ainda.',
+      },
+      inline: {
+        eyebrow: 'Adicionar',
+        title: 'Adicionar representante a esta organização',
+        add: 'Adicionar à organização',
+      },
+      status: {
+        active: 'Ativo',
+        inactive: 'Inativo',
+      },
+    },
+
+    // Public Resources
+    publicResources: {
+      eyebrow: 'Recursos Públicos Partilhados',
+      title: 'Documentos para todos os utilizadores autenticados',
+      description: 'Estes ficheiros são lidos por todos os utilizadores registados. Apenas Administradores podem adicionar ou remover.',
+      loginTitle: 'Recursos Públicos',
+      loginPrompt: 'Autentica-te para ver e descarregar os documentos partilhados.',
+      loginButton: 'Entrar',
+      uploadLabel: 'Upload (Admin)',
+      uploading: 'A enviar...',
+      loading: 'A carregar...',
+      empty: 'Não há ficheiros ainda.',
+      emptyAdmin: 'Faz upload do primeiro documento para o partilhar.',
+      loadError: 'Não foi possível carregar os recursos.',
+      downloadError: 'Erro ao fazer download.',
+      uploadError: 'Erro ao enviar o ficheiro.',
+      uploadSuccess: 'Ficheiro carregado com sucesso.',
+      deleteConfirm: 'Remover "{{name}}"?',
+      deleteSuccess: 'Ficheiro removido.',
+      deleteError: 'Erro ao remover o ficheiro.',
+      download: 'Download',
+      remove: 'Remover',
+    },
+    // Scheduling Page
+    scheduling: {
+      title: 'Agendamento de Embarcações',
+      subtitle: 'Otimizar operações de carga/descarga de embarcações',
+      
+      // Gestão de Embarcações
+      vesselsSection: 'Embarcações',
+      vesselsCount: 'Embarcações ({{count}})',
+      selectDate: 'Selecionar Data:',
+      loadSample: 'Carregar Dados de Exemplo',
+      loadDatabase: 'Carregar da Base de Dados',
+      addVessel: 'Adicionar Embarcação',
+      cancel: 'Cancelar',
+      clearAll: 'Limpar Tudo',
+      
+      // Formulário de Embarcação
+      addNewVessel: 'Adicionar Nova Embarcação',
+      vesselRef: 'Referência da Embarcação',
+      vesselRefRequired: 'Referência da Embarcação *',
+      vesselRefPlaceholder: 'ex: V001',
+      arrivalTime: 'Hora de Chegada (horas)',
+      arrivalTimeRequired: 'Hora de Chegada (horas) *',
+      arrivalTimePlaceholder: 'ex: 0',
+      departureTime: 'Hora de Partida (horas)',
+      departureTimeRequired: 'Hora de Partida (horas) *',
+      departureTimePlaceholder: 'ex: 48',
+      unloadingTime: 'Tempo de Descarga (horas)',
+      unloadingTimeRequired: 'Tempo de Descarga (horas) *',
+      unloadingTimePlaceholder: 'ex: 10',
+      loadingTime: 'Tempo de Carga (horas)',
+      loadingTimeRequired: 'Tempo de Carga (horas) *',
+      loadingTimePlaceholder: 'ex: 8',
+      containers: 'Total de Contentores',
+      containersPlaceholder: 'ex: 100',
+      requiredCranes: 'Gruas Necessárias',
+      requiredCranesPlaceholder: 'ex: 2',
+      dock: 'Doca',
+      dockPlaceholder: 'ex: Doca 1',
+      staffMember: 'Membro da Equipa',
+      staffMemberPlaceholder: 'ex: João Silva',
+      addVesselBtn: 'Adicionar Embarcação',
+      
+      // Tabela de Embarcações
+      vessel: 'Embarcação',
+      arrival: 'Chegada',
+      departure: 'Partida',
+      unloading: 'Descarga',
+      loading: 'Carga',
+      totalTime: 'Tempo Total',
+      cranesRequired: 'Gruas',
+      staff: 'Equipa',
+      actions: 'Ações',
+      hoursShort: 'h',
+      delete: 'Eliminar',
+      noVessels: 'Nenhuma embarcação adicionada. Adicione embarcações para começar o agendamento.',
+      
+      // Seleção de Algoritmo
+      algorithmSection: 'Seleção de Algoritmo',
+      selectAlgorithm: 'Selecionar Algoritmo',
+      optimalAlgo: 'Ótimo',
+      optimalDesc: 'Encontrar a melhor solução (lento para 10+ embarcações)',
+      heuristic: 'Heurística',
+      heuristicDesc: 'Solução aproximada rápida',
+      multiCraneAlgo: 'Multi-Grua',
+      multiCraneDesc: 'Otimizar com múltiplas gruas',
+      selectHeuristic: 'Selecionar Heurística',
+      runScheduling: 'Executar Agendamento',
+      
+      // Heurísticas
+      eat: 'EAT - Chegada Mais Cedo',
+      eatDesc: 'Agendar embarcações por ordem de chegada',
+      edt: 'EDT - Partida Mais Cedo',
+      edtDesc: 'Priorizar embarcações que partem mais cedo',
+      spt: 'SPT - Menor Tempo de Processamento',
+      sptDesc: 'Agendar embarcações mais rápidas primeiro',
+      lpt: 'LPT - Maior Tempo de Processamento',
+      lptDesc: 'Agendar embarcações mais lentas primeiro',
+      fcf: 'FCF - Primeiro a Chegar, Primeiro a Servir',
+      fcfDesc: 'Agendamento FIFO (igual a EAT)',
+      edd: 'EDD - Data Limite Mais Cedo',
+      eddDesc: 'Priorizar prazos urgentes (igual a EDT)',
+      minslack: 'Folga Mínima',
+      minslackDesc: 'Agendar embarcações com menor margem de tempo',
+      
+      // Secção de Resultados Únicos
+      schedulingResult: 'Resultado do Agendamento',
+      algorithm: 'Algoritmo',
+      totalDelay: 'Atraso Total',
+      computationTime: 'Tempo de Computação',
+      vesselsScheduled: 'Embarcações Agendadas',
+      order: 'Ordem',
+      startUnloading: 'Início Descarga',
+      endLoading: 'Fim Carregamento',
+      duration: 'Duração',
+      status: 'Estado',
+      delayed: 'Atrasada',
+      onTime: 'A Tempo',
+      hours: 'horas',
+      
+      // Secção de Comparação de Heurísticas
+      heuristicsComparison: 'Comparação de Heurísticas',
+      bestHeuristic: 'Melhor Heurística',
+      bestDelay: 'Melhor Atraso',
+      algorithmsTested: 'Algoritmos Testados',
+      resultsByHeuristic: 'Resultados por Heurística',
+      rank: 'Posição',
+      heuristicName: 'Heurística',
+      delayHours: 'Atraso (horas)',
+      timeSeconds: 'Tempo (segundos)',
+      quality: 'Qualidade',
+      
+      // Secção Multi-Grua
+      strategy: 'Estratégia',
+      delayReduction: 'Redução de Atraso',
+      efficiencyGainPercent: 'Ganho de Eficiência',
+      totalCraneHours: 'Total Horas-Grua',
+      singleVsMultiCrane: 'Comparação Uma vs Multi-Grua',
+      singleCrane: 'Uma Grua',
+      multiCrane: 'Multi-Grua',
+      optimal: 'Ótimo',
+      hasDelays: 'Tem Atrasos',
+      noDelays: 'Sem Atrasos',
+      reducedDelays: 'Atrasos Reduzidos',
+      craneAllocationDetails: 'Detalhes da Alocação de Gruas',
+      cranesUsed: 'Gruas Utilizadas',
+      crane: 'grua',
+      cranes: 'gruas',
+      optimizedMultiCraneSchedule: 'Cronograma Multi-Grua Otimizado',
+      startTime: 'Hora Início',
+      endTime: 'Hora Fim',
+      
+      // Mensagens
+      loadingMsg: 'A carregar...',
+      vesselRefRequiredMsg: 'Referência da embarcação é obrigatória',
+      departureAfterArrival: 'Hora de partida deve ser após hora de chegada',
+      addVesselsFirst: 'Por favor adicione embarcações antes de executar o agendamento',
+      sampleDataLoaded: 'Dados de exemplo carregados com sucesso',
+      databaseDataLoaded: 'Embarcações da base de dados carregadas',
+      vesselsCleared: 'Todas as embarcações foram limpas',
+      vesselAdded: 'Embarcação adicionada com sucesso',
+      vesselDeleted: 'Embarcação eliminada',
+      optimalComputed: 'Cronograma ótimo calculado em {{time}}s',
+      heuristicComputed: 'Cronograma heurístico calculado em {{time}}s',
+      multiCraneImprovement: 'Multi-grua: Atraso reduzido de {{before}}h para {{after}}h ({{gain}}% de melhoria)',
+      multiCraneNotNeeded: 'Cronograma com uma grua é ótimo - sem atrasos, multi-grua não necessária',
+      failedToLoad: 'Falha ao carregar {{source}}',
+      schedulingError: 'Falha no agendamento: {{error}}',
+    },
     // Login Page
     login: {
       subtitle: 'Por favor, faça login para continuar',
@@ -585,3 +863,8 @@ export const pt = {
     },
   },
 };
+
+
+
+
+

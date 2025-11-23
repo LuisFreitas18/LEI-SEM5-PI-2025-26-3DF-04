@@ -1,0 +1,19 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft": "Warning",
+      "Microsoft.Hosting.Lifetime": "Information"
+    }
+  },
+  "Activation": {
+    "BaseActivationUrl": "http://<VM_HOST_OR_DOMAIN>/activate",
+    "TokenTtlHours": 72,
+    "SmtpHost": "<SMTP_HOST>",
+    "SmtpPort": 587,
+    "SmtpUser": "<SMTP_USER>",
+    "SmtpPassword": "<SMTP_PASSWORD>",
+    "EnableSsl": true,
+    "From": "no-reply@your-domain"
+  }
+}

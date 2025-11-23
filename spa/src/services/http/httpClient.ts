@@ -13,10 +13,7 @@ class HttpClient {
     // Create axios instance with default configuration
     this.instance = axios.create({
       baseURL: API_CONFIG.BASE_URL,
-      timeout: API_CONFIG.TIMEOUT,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      timeout: API_CONFIG.TIMEOUT
     });
 
     // Setup interceptors
@@ -50,6 +47,18 @@ class HttpClient {
         // If sending FormData, let the browser set the multipart boundary
         if (config.data instanceof FormData && config.headers) {
           delete (config.headers as any)['Content-Type'];
+        }
+
+        if (config.data instanceof FormData && config.headers) {
+          delete (config.headers as any)['Content-Type'];
+
+          if (import.meta.env.DEV) {
+            const entries = Array.from(config.data.entries()).map(([k, v]) => {
+              const isFile = typeof File !== 'undefined' && v instanceof File;
+              return `${k}:${isFile ? `file(${v.name || 'unknown'}, ${v.size} bytes)` : String(v)}`;
+            });
+            console.log('Request FormData entries:', entries.join(', '));
+          }
         }
 
         if (import.meta.env.DEV) {

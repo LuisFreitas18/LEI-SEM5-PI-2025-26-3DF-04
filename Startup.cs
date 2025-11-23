@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Security.Claims;
@@ -29,6 +29,7 @@ using PortManagement.Domain.Resources;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.Vessels.VesselVisits;
+using PortManagement.Domain.Users;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -41,6 +42,7 @@ using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
+using PortManagement.Infrastructure.Users;
 
 namespace PortManagement
 {
@@ -95,7 +97,7 @@ namespace PortManagement
             var auth0Domain = Configuration["Authentication:Auth0:Domain"];
             var auth0Audience = Configuration["Authentication:Auth0:Audience"];
 
-            Console.WriteLine($"🔐 Configuring Auth0: Domain={auth0Domain}, Audience={auth0Audience}");
+            Console.WriteLine($"?? Configuring Auth0: Domain={auth0Domain}, Audience={auth0Audience}");
 
             services.AddAuthentication(options =>
             {
@@ -130,7 +132,7 @@ namespace PortManagement
                         var jwt = securityToken as Microsoft.IdentityModel.JsonWebTokens.JsonWebToken;
                         if (jwt != null && jwt.TryGetPayloadValue("azp", out object azpValue))
                         {
-                            Console.WriteLine($"⚠️ WORKAROUND: Accepting ID token (azp: {azpValue})");
+                            Console.WriteLine($"?? WORKAROUND: Accepting ID token (azp: {azpValue})");
                             return true;
                         }
                         
@@ -140,33 +142,50 @@ namespace PortManagement
 
                     options.Events = new JwtBearerEvents
                     {
-                        OnTokenValidated = context =>
+                        OnTokenValidated = async context =>
                         {
                             var claimsIdentity = context.Principal.Identity as ClaimsIdentity;
                             if (claimsIdentity != null)
                             {
-                                // Extract Auth0 roles from custom claim and add as standard Role claims
-                                var rolesClaim = claimsIdentity.FindFirst("https://port-management/roles");
-                                if (rolesClaim != null && !string.IsNullOrEmpty(rolesClaim.Value))
+                                var externalUserId = claimsIdentity.FindFirst("sub")?.Value;
+                                var roleClaimType = options.TokenValidationParameters.RoleClaimType ?? ClaimTypes.Role;
+                                var isActivationEndpoint = context.Request.Path.HasValue &&
+                                    context.Request.Path.Value.StartsWith("/api/users/activate", StringComparison.OrdinalIgnoreCase);
+
+                                var userRepo = context.HttpContext.RequestServices.GetService<IUserRepository>();
+                                if (userRepo != null && !string.IsNullOrWhiteSpace(externalUserId))
                                 {
-                                    try
+                                    var internalUser = await userRepo.GetByExternalUserIdAsync(externalUserId);
+
+                                    if (internalUser == null)
                                     {
-                                        var rolesArray = System.Text.Json.JsonSerializer.Deserialize<string[]>(rolesClaim.Value);
-                                        if (rolesArray != null)
-                                        {
-                                            foreach (var role in rolesArray)
-                                            {
-                                                if (!string.IsNullOrEmpty(role))
-                                                {
-                                                    claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, role));
-                                                    Console.WriteLine($"✅ Added role claim: {role}");
-                                                }
-                                            }
-                                        }
+                                        Console.WriteLine($"?? IAM user '{externalUserId}' not registered internally. Using IAM claims only.");
                                     }
-                                    catch (Exception ex)
+                                    else
                                     {
-                                        Console.WriteLine($"❌ Error parsing Auth0 roles: {ex.Message}");
+                                        if (internalUser.Status != UserStatus.Active && !isActivationEndpoint)
+                                        {
+                                            Console.WriteLine($"?? User '{externalUserId}' is {internalUser.Status} - rejecting access.");
+                                            context.Fail("User is not activated.");
+                                            return;
+                                        }
+
+                                        // Replace token roles with internal roles so authorization depends on our DB
+                                        var existingRoleClaims = claimsIdentity.FindAll(roleClaimType).ToList();
+                                        foreach (var claim in existingRoleClaims)
+                                        {
+                                            claimsIdentity.RemoveClaim(claim);
+                                        }
+
+                                        foreach (var role in internalUser.Roles ?? Enumerable.Empty<UserRole>())
+                                        {
+                                            claimsIdentity.AddClaim(new Claim(roleClaimType, role.ToString()));
+                                            if (roleClaimType != ClaimTypes.Role)
+                                            {
+                                                claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, role.ToString()));
+                                            }
+                                            Console.WriteLine($"? Applied internal role claim: {role}");
+                                        }
                                     }
                                 }
 
@@ -174,23 +193,21 @@ namespace PortManagement
                                 var permissionsClaim = claimsIdentity.FindFirst("permissions");
                                 if (permissionsClaim != null)
                                 {
-                                    Console.WriteLine($"🔐 Permissions: {permissionsClaim.Value}");
+                                    Console.WriteLine($"?? Permissions: {permissionsClaim.Value}");
                                 }
 
                                 // DEBUG: Log all claims
-                                Console.WriteLine($"✅ Token validated for user: {claimsIdentity.Name ?? "Unknown"}");
-                                Console.WriteLine($"👤 All claims:");
+                                Console.WriteLine($"? Token validated for user: {claimsIdentity.Name ?? "Unknown"}");
+                                Console.WriteLine($"?? All claims:");
                                 foreach (var claim in claimsIdentity.Claims)
                                 {
                                     Console.WriteLine($"   - {claim.Type}: {claim.Value}");
                                 }
                             }
-
-                            return Task.CompletedTask;
                         },
                         OnAuthenticationFailed = context =>
                         {
-                            Console.WriteLine($"❌ Authentication failed: {context.Exception.GetType().Name}");
+                            Console.WriteLine($"? Authentication failed: {context.Exception.GetType().Name}");
                             Console.WriteLine($"   Message: {context.Exception.Message}");
                             if (context.Exception.InnerException != null)
                             {
@@ -201,15 +218,15 @@ namespace PortManagement
                             if (context.Exception.Message.Contains("Decryption failed") || 
                                 context.Exception.Message.Contains("IDX10609"))
                             {
-                                Console.WriteLine($"⚠️  TOKEN ENCRYPTION ISSUE: Auth0 is sending encrypted tokens (JWE).");
-                                Console.WriteLine($"⚠️  Solution: Disable 'OIDC Conformant' or configure token encryption in Auth0 API settings.");
+                                Console.WriteLine($"??  TOKEN ENCRYPTION ISSUE: Auth0 is sending encrypted tokens (JWE).");
+                                Console.WriteLine($"??  Solution: Disable 'OIDC Conformant' or configure token encryption in Auth0 API settings.");
                             }
                             
                             return Task.CompletedTask;
                         },
                         OnChallenge = context =>
                         {
-                            Console.WriteLine($"🚨 JWT Challenge: {context.Error} - {context.ErrorDescription}");
+                            Console.WriteLine($"?? JWT Challenge: {context.Error} - {context.ErrorDescription}");
                             if (!string.IsNullOrEmpty(context.ErrorDescription))
                             {
                                 Console.WriteLine($"   Description: {context.ErrorDescription}");
@@ -224,18 +241,18 @@ namespace PortManagement
                                 var token = authHeader.Replace("Bearer ", "");
                                 var parts = token.Split('.');
                                 
-                                Console.WriteLine($"🔐 Token received - Parts: {parts.Length}");
+                                Console.WriteLine($"?? Token received - Parts: {parts.Length}");
                                 Console.WriteLine($"   Header preview: {token.Substring(0, Math.Min(50, token.Length))}...");
                                 
                                 if (parts.Length == 5)
                                 {
-                                    Console.WriteLine($"⚠️  WARNING: Token has 5 parts (JWE encrypted token detected!)");
+                                    Console.WriteLine($"??  WARNING: Token has 5 parts (JWE encrypted token detected!)");
                                     Console.WriteLine($"   This means Auth0 is STILL sending encrypted tokens.");
                                     Console.WriteLine($"   Please verify JWE is disabled in Auth0 Dashboard.");
                                 }
                                 else if (parts.Length == 3)
                                 {
-                                    Console.WriteLine($"✅ Token has 3 parts (JWS signed token - CORRECT)");
+                                    Console.WriteLine($"? Token has 3 parts (JWS signed token - CORRECT)");
                                 }
                             }
                             return Task.CompletedTask;
@@ -374,6 +391,11 @@ namespace PortManagement
             services.AddTransient<IVesselVisitRepository, VesselVisitRepository>();
             services.AddTransient<VesselVisitService>();
 
+            services.Configure<ActivationOptions>(Configuration.GetSection("Activation"));
+            services.AddTransient<IUserRepository, UserRepository>();
+            services.AddTransient<IActivationEmailSender, ActivationEmailSender>();
+            services.AddTransient<UserService>();
+
             // Register HttpClient for PrologBridge
             services.AddHttpClient<PortManagement.PlanningScheduling.Services.PrologBridge>();
 
@@ -381,3 +403,4 @@ namespace PortManagement
         }
     }
 }
+

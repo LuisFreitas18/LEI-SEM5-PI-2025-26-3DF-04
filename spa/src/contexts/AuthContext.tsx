@@ -3,6 +3,8 @@ import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderP
 import { User } from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
 
+const POST_LOGIN_REDIRECT_KEY = 'postLoginRedirect';
+
 // Auth0 Configuration
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN || 'YOUR_AUTH0_DOMAIN.auth0.com';
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID || 'YOUR_AUTH0_CLIENT_ID';
@@ -55,9 +57,38 @@ const oidcConfig: AuthProviderProps = {
   automaticSilentRenew: true,
   loadUserInfo: true,
 
-  onSigninCallback: () => {
-    // Navigate to the page the user was on before signing in
-    window.history.replaceState({}, document.title, window.location.pathname);
+  onSigninCallback: (user) => {
+    const storedRedirect = (() => {
+      try {
+        return sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+      } catch {
+        return null;
+      }
+    })();
+
+    const requestedUrl = (typeof user?.state === 'string' && user.state) || storedRedirect;
+    let safeUrl = window.location.origin + '/';
+
+    if (requestedUrl) {
+      try {
+        const candidate = new URL(requestedUrl, window.location.origin);
+        // Prevent open redirect by ensuring same origin
+        if (candidate.origin === window.location.origin) {
+          safeUrl = candidate.href;
+        }
+      } catch {
+        // Ignore malformed URLs and fall back to home
+      }
+    }
+
+    try {
+      sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    } catch {
+      // non-blocking cleanup
+    }
+
+    // Force navigation so routes like /activate?token=... resume after login
+    window.location.replace(safeUrl);
   },
 };
 
@@ -70,6 +101,8 @@ interface AuthContextType {
   logout: () => void;
   getAccessToken: () => string | undefined;
   hasRole: (role: string) => boolean;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -115,6 +148,7 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const [user, setUser] = useState<User | null>(loadUser);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     httpClient.setTokenGetter(() => user?.access_token || user?.id_token);
@@ -125,6 +159,12 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
     window.addEventListener('storage', syncUser);
     return () => window.removeEventListener('storage', syncUser);
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  }, [theme]);
 
   const value: AuthContextType = {
     user,
@@ -142,6 +182,8 @@ const TestAuthProvider = ({ children }: { children: ReactNode }) => {
       const roles = (user as any)?.profile?.['https://port-management/roles'] || [];
       return Array.isArray(roles) && roles.includes(role);
     },
+    theme,
+    toggleTheme: () => setTheme(prev => (prev === 'light' ? 'dark' : 'light')),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -163,6 +205,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const auth = useOidcAuth();
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const stored = typeof window !== 'undefined' ? localStorage.getItem('theme') : null;
+    if (stored === 'light' || stored === 'dark') return stored;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    return 'light';
+  });
+  const [internalRoles, setInternalRoles] = useState<string[] | null>(null);
+
+  // Apply theme to root and persist
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* ignore */
+    }
+  }, [theme]);
 
   // Debug auth state changes
   useEffect(() => {
@@ -192,6 +253,35 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
       });
     }
   }, [auth.isLoading, auth.isAuthenticated, auth.error, auth.user]);
+
+  // Load internal roles from API so UI matches backend authorization
+  useEffect(() => {
+    const sub = auth.user?.profile?.sub;
+    if (!sub) {
+      setInternalRoles(null);
+      return;
+    }
+
+    let cancelled = false;
+    const loadInternalUser = async () => {
+      try {
+        const user = await httpClient.get<{ roles?: string[] }>(`/api/users/${encodeURIComponent(sub)}`);
+        if (!cancelled) {
+          setInternalRoles(user?.roles || null);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('⚠️ Failed to load internal user for role sync:', error);
+          setInternalRoles(null);
+        }
+      }
+    };
+
+    loadInternalUser();
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.user?.profile?.sub]);
 
   // Safe base64 decode function that handles padding issues
   const safeBase64Decode = (str: string): string => {
@@ -264,12 +354,20 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     isAuthenticated: auth.isAuthenticated,
     isLoading: auth.isLoading,
     login: async () => {
-      console.log('🔑 Login called, using OIDC redirect...');
+      console.log('Login called, using OIDC redirect...');
       try {
+        // Preserve the current route (e.g., /activate?token=...) so we can resume after IAM login
+        const currentUrl = window.location.href;
+        try {
+          sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, currentUrl);
+        } catch {
+          // ignore storage issues; state parameter still carries the URL
+        }
+
         // Use the proper OIDC flow which handles state management
-        await auth.signinRedirect();
+        await auth.signinRedirect({ state: currentUrl });
       } catch (error) {
-        console.error('❌ Error during redirect:', error);
+        console.error('Error during redirect:', error);
       }
     },
     logout: () => {
@@ -278,6 +376,11 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     },
     getAccessToken: () => auth.user?.access_token,
     hasRole: (role: string) => {
+      // Prefer internal roles from API (truth source used by backend)
+      if (Array.isArray(internalRoles) && internalRoles.includes(role)) {
+        return true;
+      }
+
       // In tests we may already have roles on the profile
       const profileRoles = (auth.user as any)?.profile?.['https://port-management/roles'];
       if (Array.isArray(profileRoles) && profileRoles.includes(role)) {
@@ -334,6 +437,8 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         return false;
       }
     },
+    theme,
+    toggleTheme: () => setTheme(prev => (prev === 'light' ? 'dark' : 'light')),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

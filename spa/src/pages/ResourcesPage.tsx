@@ -385,19 +385,21 @@ const ResourcesPage = () => {
             <option value={ResourceStatus.Maintenance}>🟡 {t('resources.maintenance')}</option>
           </select>
         </div>
-        <button className="btn-filter" onClick={handleSearch}>
-          {t('resources.applyFilters')}
-        </button>
-        {(searchTerm || kindFilter || statusFilter) && (
-          <button className="btn-reset" onClick={() => { 
-            setSearchTerm(''); 
-            setKindFilter(''); 
-            setStatusFilter(''); 
-            loadResources(); 
-          }}>
-            {t('resources.reset')}
+        <div className="filter-actions">
+          <button className="btn-filter" onClick={handleSearch}>
+            {t('resources.applyFilters')}
           </button>
-        )}
+          {(searchTerm || kindFilter || statusFilter) && (
+            <button className="btn-reset" onClick={() => { 
+              setSearchTerm(''); 
+              setKindFilter(''); 
+              setStatusFilter(''); 
+              loadResources(); 
+            }}>
+              {t('resources.reset')}
+            </button>
+          )}
+        </div>
       </div>
 
       {showForm && (
