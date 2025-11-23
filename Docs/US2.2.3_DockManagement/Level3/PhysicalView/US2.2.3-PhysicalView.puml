@@ -1,4 +1,4 @@
-@startuml PhysicalView_Level3 
+@startuml PhysicalView_Level3
 title US 2.2.3 - Dock Management\nPhysical View - Level 3 (Deployment Architecture)
 
 skinparam nodeStyle rectangle
@@ -28,7 +28,6 @@ node "Database Server\n<<SQL Server>>" {
   }
 }
 
-' Connections
 Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
 HTTPClient -down-> Controllers : REST API Calls
 
@@ -47,39 +46,37 @@ DocksTable --> DockVesselTypes : 1:N
 StorageAreasTable --> DockStorageAreas : 1:N
 VesselTypesTable --> DockVesselTypes : 1:N
 
-note right of Browser
-  **Client Applications**
-  - Modern web browsers
-  - REST API testing tools
-  - External integrations
-end note
-
 note right of Controllers
-  **Presentation Layer**
+  Presentation Layer
   - DocksController
-  - HTTP endpoints
-  - JSON serialization
-  - Error handling
+  - Endpoints:
+    - GET /api/docks
+    - GET /api/docks/{id}
+    - POST /api/docks
+    - PUT /api/docks/{id}
+    - DELETE /api/docks/{id}
 end note
 
 note right of Services
-  **Application Layer**
+  Application Layer
   - DockService
   - Transaction coordination
-  - Business rules
+  - Business rules:
+    - Unique code
+    - Valid dimensions/draft
+    - Valid storage areas/vessel types
   - DTO mapping
 end note
 
 note right of Domain
-  **Domain Layer**
-  - Dock Aggregate
-  - Value Objects (e.g., DockName, DockLocation)
+  Domain Layer
+  - Dock aggregate
+  - Value Objects (code, dimensions, status)
   - Business invariants
-  - No infrastructure dependencies
 end note
 
 note right of Infrastructure
-  **Infrastructure Layer**
+  Infrastructure Layer
   - DockRepository
   - DbContext
   - UnitOfWork
@@ -87,14 +84,12 @@ note right of Infrastructure
 end note
 
 note right of DocksTable
-  **Database Schema**
-  - Id (PK, nvarchar)
-  - DockName (unique, nvarchar)
-  - DockLocation (nvarchar)
-  - DockLength (decimal)
-  - DockDepth (decimal)
-  - MaxDraft (decimal)
+  Database Schema
+  - Id (PK, uniqueidentifier)
+  - Code (unique)
+  - Name, Location
+  - Length, Depth, MaxDraft
+  - Status
 end note
-
 
 @enduml

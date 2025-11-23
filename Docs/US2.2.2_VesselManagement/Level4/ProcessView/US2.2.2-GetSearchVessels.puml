@@ -7,15 +7,17 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Authority Officer" as User
+participant "React SPA" as Frontend
 participant "VesselsController" as Controller
 participant "VesselService" as Service
 participant "IVesselRepository" as RepoPort
 participant "VesselRepository" as Repo
 participant "SQL Server DB" as DB
 
-== Get All Vessels == 
-Client -> Controller : GET /api/vessels
+== Get All Vessels ==
+User -> Frontend : Load vessels page
+Frontend -> Controller : GET /api/vessels
 Controller -> Controller : check query parameters (no filters)
 Controller -> Service : GetAllAsync()
 
@@ -27,16 +29,18 @@ Repo --> RepoPort : List<Vessel>
 RepoPort --> Service : List<Vessel>
 
 loop for each vessel
-  Service -> Service : map to VesselDto\n(id, name, imoNumber, owner, vesselTypeId, captain, crew)
+  Service -> Service : map to VesselDto\n(id, vesselName, imoNumber, owner,\ncaptain, crew, safetyCrew,\nvestype, vesselVisits)
 end
 
 Service --> Controller : List<VesselDto>
-Controller --> Client : HTTP 200 OK\n[{VesselDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{VesselDto}, ...]
+Frontend --> User : Display vessels table
 
-||| 
+|||
 
 == Get Vessel by ID ==
-Client -> Controller : GET /api/vessels/{id}
+User -> Frontend : Click vessel row
+Frontend -> Controller : GET /api/vessels/{id}
 Controller -> Service : GetByIdAsync(new VesselId(id))
 
 Service -> RepoPort : GetByIdAsync(vesselId)
@@ -48,68 +52,84 @@ RepoPort --> Service : Vessel or null
 
 alt vessel not found
   Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found\n{error, message}
+  Controller --> Frontend : HTTP 404 Not Found\n{error, message}
+  Frontend --> User : Show error notification
 else vessel found
   Service -> Service : map to VesselDto
   Service --> Controller : VesselDto
-  Controller --> Client : HTTP 200 OK\n{VesselDto}
+  Controller --> Frontend : HTTP 200 OK\n{VesselDto}
+  Frontend --> User : Show vessel details\n(with personnel, type, visits)
 end
 
-||| 
+|||
 
 == Search Vessels ==
-Client -> Controller : GET /api/vessels\n?name=term&vesselTypeId=term&imoNumber=term&owner=term
+User -> Frontend : Type in search box and click search
+Frontend -> Controller : GET /api/vessels\n?imoNumber=xxx&name=term&owner=term
 Controller -> Controller : extract query parameters
 note right
   Filters:
-  - name (optional)
-  - vesselTypeId (optional)
-  - imoNumber (optional)
-  - owner (optional)
-  Case-insensitive partial match
+  - imoNumber (optional, exact match)
+  - name (optional, partial match)
+  - owner (optional, partial match)
+  Case-insensitive for name/owner
 end note
 
-Controller -> Service : SearchAsync(\nname: vesselName,\nvesselTypeId: vesselTypeId,\nimoNumber: imoNumber,\nowner: owner)
+Controller -> Service : SearchAsync(\nimoNumber: imoNumber,\nname: vesselName,\nowner: owner)
 
-Service -> RepoPort : GetAllAsync()
+Service -> RepoPort : SearchAsync(imoNumber, name, owner)
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT * FROM Vessels\nINCLUDE VesselType\nINCLUDE VesselVisits
-DB --> Repo : List<Vessel> (all)
-Repo --> RepoPort : List<Vessel>
-RepoPort --> Service : allVessels
 
-Service -> Service : filtered = allVessels
-
-alt name filter provided
-  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselName != null &&\nv.VesselName.Contains(name,\nStringComparison.OrdinalIgnoreCase))
-end
-
-alt vesselTypeId filter provided
-  Service -> Service : filtered = filtered.FindAll(\nv => v.VesselTypeId != null &&\nv.VesselTypeId.Equals(vesselTypeId))
-end
+Repo -> Repo : query = _objs.AsQueryable()
 
 alt imoNumber filter provided
-  Service -> Service : filtered = filtered.FindAll(\nv => v.IMONumber != null &&\nv.IMONumber.Contains(imoNumber,\nStringComparison.OrdinalIgnoreCase))
+  Repo -> Repo : query = query.Where(\nv => v.IMONumber.Contains(imoNumber))
+  note right
+    IMONumber filter:
+    - Usually exact match
+    - Can be partial for flexibility
+  end note
+end
+
+alt name filter provided
+  Repo -> Repo : query = query.Where(\nv => v.VesselName.ToLower()\n      .Contains(name.ToLower()))
+  note right
+    Name filter:
+    - Case-insensitive
+    - Partial match
+  end note
 end
 
 alt owner filter provided
-  Service -> Service : filtered = filtered.FindAll(\nv => v.Owner != null &&\nv.Owner.Contains(owner,\nStringComparison.OrdinalIgnoreCase))
+  Repo -> Repo : query = query.Where(\nv => v.Owner.ToLower()\n      .Contains(owner.ToLower()))
+  note right
+    Owner filter:
+    - Case-insensitive
+    - Partial match
+  end note
 end
+
+Repo -> DB : Execute filtered query\nINCLUDE VesselType\nINCLUDE VesselVisits
+DB --> Repo : List<Vessel> (filtered)
+Repo --> RepoPort : filtered vessels
+RepoPort --> Service : filtered vessels
 
 loop for each filtered vessel
   Service -> Service : map to VesselDto
 end
 
 Service --> Controller : List<VesselDto> (filtered)
-Controller --> Client : HTTP 200 OK\n[{filtered VesselDto}, ...]
+Controller --> Frontend : HTTP 200 OK\n[{filtered VesselDto}, ...]
+Frontend --> User : Display filtered results
 
 note right of Service
   **Search Implementation:**
-  - In-memory filtering (loads all first)
-  - Case-insensitive contains
-  - Multiple filters combined (AND)
+  - Repository-level filtering (efficient)
+  - Case-insensitive for text fields
+  - Multiple filters combined (AND logic)
   - All filters optional
   - Returns empty list if no matches
+  - Eager loading for related entities
 end note
 
 note right of Controller
@@ -120,17 +140,31 @@ note right of Controller
   GET /api/vessels/{id}
     → GetByIdAsync(id)
   
-  GET /api/vessels?name=X&vesselTypeId=Y&imoNumber=Z&owner=W
-    → SearchAsync(name, vesselTypeId, imoNumber, owner)
+  GET /api/vessels?imoNumber=X&name=Y&owner=Z
+    → SearchAsync(imoNumber, name, owner)
+  
+  **Authorization:**
+  - Read: PortAuthorityOfficer,
+          ShippingAgentRepresentative,
+          Administrator
+end note
+
+note right of Repo
+  **Performance:**
+  - Repository-level filtering (not in-memory)
+  - LINQ query optimization
+  - Database-side WHERE clauses
+  - Efficient for large datasets
+  - Includes related entities (eager loading)
+  - Single database query
 end note
 
 note right of DB
-  **Performance Note:**
-  - Search loads all records first
-  - Filtering done in memory
-  - Consider repository-level filtering
-    for large datasets
-  - Includes related entities (eager loading)
+  **Database Indexes:**
+  - Unique index on IMONumber
+  - Consider index on VesselName
+  - Consider index on Owner
+  - FK index on VesselTypeId
+  - Improves search performance
 end note
-
 @enduml

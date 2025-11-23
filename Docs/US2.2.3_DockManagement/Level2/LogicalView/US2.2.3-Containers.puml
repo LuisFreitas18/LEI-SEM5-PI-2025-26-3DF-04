@@ -1,0 +1,43 @@
+@startuml Containers_Level2
+title US 2.2.3 - Dock Management\nContainer View - Level 2
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+component "React SPA\n(Container)" as SPA
+component "ASP.NET Core API\n(Container)" as API
+component "Application Services\n(Container)" as APP
+database "SQL Server\n(Container)" as DB
+
+SPA --> API : HTTPS/REST\nAuthZ + DTOs
+API --> APP : Use case orchestration
+APP --> DB : EF Core via repositories
+
+note right of SPA
+  - UI for Port Authority Officer
+  - React + Auth0
+  - Forms/table for docks
+end note
+
+note right of API
+  - DocksController
+  - Input validation and error handling
+  - Role-based authorization
+end note
+
+note right of APP
+  - DockService
+  - Enforces unique code and dimensions
+  - Manages allowed vessel types & storage areas
+  - Uses UnitOfWork
+end note
+
+note right of DB
+  - Tables: Docks, Dock_StorageAreas,\n    Dock_VesselTypes, StorageAreas,\n    VesselTypes
+end note
+
+@enduml

@@ -12,7 +12,7 @@ package "Domain Layer - Vessel Management" {
   
   component "Vessel\n<<Aggregate>>" as Vessel
   
-  component "Value Objects\n(VesselId, CrewMember, SafetyCrewMember)" as VOs
+  component "Value Objects\n(VesselId,\nVesselPersonnel)" as VOs
   
   component "VesselService\n<<Application Service>>" as Service
   
@@ -26,10 +26,12 @@ package "Infrastructure Layer" {
 }
 
 package "Presentation Layer" {
+  component "React SPA\n<<Frontend>>" as Frontend
   component "VesselsController\n<<REST API>>" as Controller
 }
 
 ' Relationships
+Controller -0)-> Frontend : HTTP/REST API
 Controller -down-> Service : uses
 Service -down-> Vessel : creates/updates
 Service -down-> IRepo : depends on
@@ -44,8 +46,22 @@ note bottom of Vessel
   **Domain Core**
   - Business logic & rules
   - Identity: VesselId (GUID)
-  - Unique name & IMO constraints
-  - Methods: UpdateVesselName(), UpdateOwner(), UpdateCrew(), etc.
+  - Unique IMONumber constraint (7 digits)
+  - Methods: ChangeVesselName(),
+    ChangeIMONumber(), ChangeOwner(),
+    ChangeCaptain(), ChangeCrew(),
+    ChangeSafetyCrew(), ChangeVesselType()
+end note
+
+note bottom of Frontend
+  **React SPA (Sprint 2)**
+  - Component-based UI
+  - TypeScript/JavaScript
+  - HTTP client integration
+  - Form validation (IMO, personnel)
+  - Search filters
+  - State management
+  - Auth0 authentication
 end note
 
 note bottom of Service
@@ -53,7 +69,12 @@ note bottom of Service
   - Orchestrates use cases
   - Transaction management
   - DTO mapping
-  - Methods: GetAllAsync(), AddAsync(), UpdateAsync(), DeleteAsync(), SearchAsync()
+  - Methods: GetAllAsync(),
+    AddAsync(), UpdateAsync(),
+    DeleteAsync(), SearchAsync(),
+    GetByIdAsync()
+  - IMO uniqueness validation
+  - VesselPersonnel validation
 end note
 
 note bottom of Repo
@@ -61,13 +82,20 @@ note bottom of Repo
   - Data persistence
   - EF Core queries
   - Implements domain interface
+  - Methods: ExistsByIMONumberAsync(),
+    ExistsByIMONumberExceptAsync(),
+    SearchAsync(imoNumber, name, owner)
 end note
 
 note top of Controller
   **Presentation**
   - REST API endpoints
   - HTTP: GET, POST, PUT, DELETE
-  - Search by name, IMO, type
+  - Search by IMO, name, owner
+  - Authorization roles:
+    PortAuthorityOfficer,
+    ShippingAgentRepresentative,
+    Administrator
 end note
 
 @enduml

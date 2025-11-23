@@ -1,22 +1,18 @@
 @startuml UseCases_US229
-title US 2.2.9 - Change/Complete Vessel Visit Notification\nUse Cases - Level 1
+title US 2.2.9 - Update Vessel Visit Notification\nUse Cases - Level 1
 
 left to right direction
 skinparam defaultFontName Arial
 skinparam actorStyle awesome
 
-actor "Shipping Agent\nRepresentative" as Agent
+actor "Shipping Agent Representative" as Agent
 
 rectangle "Port Management System" {
-  usecase (UC1: List In-Progress Visits) as UC1
+  usecase (UC1: List My In-Progress Visits) as UC1
   usecase (UC2: View Visit Details) as UC2
-  usecase (UC3: Update Visit Information) as UC3
-  usecase (UC4: Submit for Approval) as UC4
+  usecase (UC3: Update Visit) as UC3
+  usecase (UC4: Submit Visit) as UC4
   usecase (UC5: Validate Changes) as UC5
-  usecase (UC6: Update ETA/ETD) as UC6
-  usecase (UC7: Update Cargo Manifests) as UC7
-  usecase (UC8: Manage Staff Assignment) as UC8
-  usecase (UC9: Manage Resources) as UC9
 }
 
 Agent --> UC1
@@ -26,87 +22,38 @@ Agent --> UC4
 
 UC3 ..> UC2 : <<includes>>
 UC3 ..> UC5 : <<includes>>
-UC3 ..> UC6 : <<extends>>
-UC3 ..> UC7 : <<extends>>
-UC3 ..> UC8 : <<extends>>
-UC3 ..> UC9 : <<extends>>
 UC4 ..> UC5 : <<includes>>
 
 note right of UC1
-  **List In-Progress Visits**
-  - Retrieve all visits with status "InProgress"
-  - Show visits from representative's organization
-  - Display: VisitId, Vessel, ETA, ETD, Status
-  - Sort by last modified date
-  - Quick access to editable visits
+  **List My In-Progress Visits**
+  - Only visits in status InProgress
+  - Belonging to agent's organization
 end note
 
 note right of UC2
   **View Visit Details**
-  - Display complete visit information
-  - Show current ETA/ETD timestamps
-  - Display cargo manifests (loading/unloading)
-  - Show assigned staff members
-  - Display assigned resources
-  - Show current status
+  - Show ETA/ETD, cargo, staff, resources
+  - Current status
 end note
 
 note right of UC3
-  **Update Visit Information**
-  - Modify visit details while status = "InProgress"
-  - Update multiple fields in single operation
-  - Real-time validation feedback
-  - Preserve data integrity constraints
-  - Only for visits in "InProgress" status
+  **Update Visit**
+  - Edit ETA/ETD, cargo manifests
+  - Manage staff and resources
+  - Only while status = InProgress
 end note
 
 note right of UC4
-  **Submit for Approval**
-  - Change status: "InProgress" → "Submitted"
-  - Perform comprehensive validation
-  - Lock visit from further modifications
-  - Notify Port Authority for review
+  **Submit Visit**
+  - Transition InProgress -> Submitted
+  - Locks further edits
 end note
 
 note right of UC5
   **Validate Changes**
-  - ETA must be before ETD
-  - Cargo manifests format validation
-  - Resources must exist and be available
-  - Staff must have required qualifications
-  - No scheduling conflicts
-end note
-
-note right of UC6
-  **Update ETA/ETD**
-  - Modify estimated arrival time
-  - Modify estimated departure time
-  - Validate date consistency
-  - Check port availability
-end note
-
-note right of UC7
-  **Update Cargo Manifests**
-  - Modify loading manifest
-  - Modify unloading manifest
-  - Validate TEU capacity
-  - Verify container details
-end note
-
-note right of UC8
-  **Manage Staff Assignment**
-  - Add/remove staff members
-  - Verify qualifications
-  - Check availability
-  - Prevent conflicts
-end note
-
-note right of UC9
-  **Manage Resources**
-  - Add/remove resources
-  - Verify resource availability
-  - Check operational status
-  - Validate compatibility
+  - ETA < ETD
+  - Resources exist and available
+  - Staff qualified and available
 end note
 
 @enduml

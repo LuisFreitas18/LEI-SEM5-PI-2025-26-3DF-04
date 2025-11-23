@@ -1,4 +1,4 @@
-﻿@startuml CreateRep_Level4
+@startuml CreateRep_Level4
 title US 2.2.6 - Create Shipping Agent Representative (Level 4 Process)
 
 skinparam defaultFontName Arial
@@ -9,78 +9,64 @@ skinparam sequence {
 
 actor Officer
 participant "ShippingAgentRepresentativesController" as Controller
-participant "ShippingAgentRepresentativeService" as Service
-participant "IShippingAgentRepresentativeRepository" as RepRepoIface
-participant "ShippingAgentRepresentativeRepository" as RepRepo
-participant "ShippingAgentOrganizationRepository" as OrgRepo
-participant "UnitOfWork" as UoW
+participant "ShippingAgentOrganizationService" as OrgService
+participant "IShippingAgentOrganizationRepository" as OrgRepo
+participant "IShippingAgentRepresentativeRepository" as RepRepo
 participant "ShippingAgentRepresentative" as Rep
+participant "UnitOfWork" as UoW
 participant "SQL Server DB" as DB
 
-Officer -> Controller : POST /api/shippingAgentRepresentatives {orgId, name, citizenId, nationality, email, phone}
-Controller -> Service : RegisterRepresentativeAsync(dto or params)
+Officer -> Controller : POST /api/ShippingAgentRepresentatives?organizationId={orgId}\n{ name, citizenId, nationality, email, phone }
+Controller -> OrgService : AddRepresentativeAsync(orgId, repDto)
 
-' Validate organization exists (if required by flow)
-Service -> OrgRepo : GetByIdAsync(orgId)
-OrgRepo -> DB : SELECT FROM ShippingAgentOrganizations WHERE Id = '{orgId}'
-DB --> OrgRepo : orgEntity or null
-OrgRepo --> Service : orgEntity
+' Validate organization exists
+OrgService -> OrgRepo : GetByIdAsync(orgId)
+OrgRepo -> DB : SELECT * FROM ShippingAgentOrganizations WHERE Id = {orgId}
+DB --> OrgRepo : org or null
+OrgRepo --> OrgService : org
 
-alt org not found
-  Service --> Controller : throws BusinessRuleValidationException("Organization not found.")
+alt Organization not found
+  OrgService --> Controller : BusinessRuleValidationException("Organization not found.")
   Controller --> Officer : HTTP 400 Bad Request
-else org exists
+else
   ' Check duplicate email/phone
-  Service -> RepRepoIface : ExistsWithEmailAsync(email)
-  RepRepoIface -> RepRepo : delegate
-  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE Email = '{email}'
-  DB --> RepRepo : bool existsEmail
-  RepRepo --> RepRepoIface : bool existsEmail
-  RepRepoIface --> Service : bool existsEmail
+  OrgService -> RepRepo : ExistsWithEmailAsync(email)
+  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE Email = {email}
+  DB --> RepRepo : exists?
+  RepRepo --> OrgService : bool
 
-  alt email exists
-    Service --> Controller : throws InvalidOperationException("Representative email already registered")
+  OrgService -> RepRepo : ExistsWithPhoneNumberAsync(phone)
+  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE PhoneNumber = {phone}
+  DB --> RepRepo : exists?
+  RepRepo --> OrgService : bool
+
+  alt Duplicate email/phone
+    OrgService --> Controller : BusinessRuleValidationException("Email/Phone already registered.")
     Controller --> Officer : HTTP 400 Bad Request
+  else
+    ' Create entity and attach to org
+    OrgService -> Rep ++ : new ShippingAgentRepresentative(new RepresentativeName(name), new CredentialReference(citizenId, nationality, email, phone))
+    Rep --> OrgService : rep
+
+    OrgService -> Rep : AssignToOrganization(orgId)
+    Rep --> OrgService : assigned
+
+    OrgService -> UoW : CommitAsync()
+    UoW -> DB : SaveChanges()
+    DB --> UoW : committed
+    UoW --> OrgService : ok
+
+    OrgService --> Controller : NoContent()
+    Controller --> Officer : HTTP 204 No Content
   end
-
-  Service -> RepRepoIface : ExistsWithPhoneNumberAsync(phone)
-  RepRepoIface -> RepRepo : delegate
-  RepRepo -> DB : SELECT 1 FROM ShippingAgentRepresentatives WHERE PhoneNumber = '{phone}'
-  DB --> RepRepo : bool existsPhone
-  RepRepo --> RepRepoIface : bool existsPhone
-  RepRepoIface --> Service : bool existsPhone
-
-  alt phone exists
-    Service --> Controller : throws InvalidOperationException("Representative phone already registered")
-    Controller --> Officer : HTTP 400 Bad Request
-  end
-
-  ' Create rep entity bound to organization
-  Service -> Rep : new ShippingAgentRepresentative(new RepresentativeName(name), new CredentialReference(citizenId, nationality, email, phone))
-  Rep --> Service : rep
-
-  ' Add to repo and commit
-  Service -> RepRepoIface : AddAsync(rep)
-  RepRepoIface -> RepRepo : delegate Add
-  RepRepo -> DB : INSERT INTO ShippingAgentRepresentatives ... (OrganizationId FK)
-  DB --> RepRepo : created
-  RepRepo --> RepRepoIface : rep
-  RepRepoIface --> Service : rep
-
-  Service -> UoW : CommitAsync()
-  UoW -> DB : SaveChangesAsync()
-  DB --> UoW : committed
-  UoW --> Service : ok
-
-  Service -> Controller : repDto
-  Controller -> Officer : HTTP 201 Created
 end
 
-note right of Service
+note right of OrgService
   Business rules enforced:
-  - rep email unique
-  - rep phone unique
-  - representative belongs to a single organization at creation (OrganizationId set)
+  - Organization must exist
+  - Unique Email and PhoneNumber
+  - Representative bound to exactly one organization
+  - Active defaults to true
 end note
 
 @enduml

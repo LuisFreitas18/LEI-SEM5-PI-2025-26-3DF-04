@@ -1,23 +1,40 @@
 @startuml ProcessView_Level1
-title US 2.2.3 - Manage Physical Docks (Level 1 SSD)
+title US 2.2.3 - Manage Docks (Level 1 SSD)
 
 actor "Port Authority Officer" as Officer
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as SPA
+participant "Port Management API\n(Backend)" as API
 
 == Create Dock ==
-Officer -> PMS : Request "New Dock" form
-PMS --> Officer : Show fields (dock name, location, lenght, depth, max draft, storage areas, vessel types)
-Officer -> PMS : Submit dock data
-PMS --> Officer : Confirm dock created
+Officer -> SPA : Click "New Dock"
+SPA --> Officer : Show form (code, name,\nlocation, length, depth, maxDraft,\nallowedVesselTypes, storageAreas)
+Officer -> SPA : Fill form and submit
+SPA --> API : POST /api/docks
+API --> SPA : HTTP 201 Created or validation error
+SPA --> Officer : Show success confirmation
 
 == Update Dock ==
-Officer -> PMS : Open dock record by code
-PMS --> Officer : Display current details
-Officer -> PMS : Edit dock properties
-PMS --> Officer : Confirm update or validation error
+Officer -> SPA : Click dock row
+SPA --> API : GET /api/docks/{id}
+API --> SPA : HTTP 200 OK
+SPA --> Officer : Display editable form
+Officer -> SPA : Edit properties and save
+SPA --> API : PUT /api/docks/{id}
+API --> SPA : HTTP 200 OK or validation error
+SPA --> Officer : Show result
+
+== Delete Dock ==
+Officer -> SPA : Click delete button
+SPA --> Officer : Show confirmation dialog
+Officer -> SPA : Confirm deletion
+SPA --> API : DELETE /api/docks/{id}
+API --> SPA : HTTP 204 No Content
+SPA --> Officer : Remove from list
 
 == Search Docks ==
-Officer -> PMS : Search by code, name, location, or status
-PMS --> Officer : Return filtered dock list
+Officer -> SPA : Type in search box
+SPA --> API : GET /api/docks?code=X&name=Y&status=Z
+API --> SPA : HTTP 200 OK with filtered list
+SPA --> Officer : Display filtered results
 
 @enduml

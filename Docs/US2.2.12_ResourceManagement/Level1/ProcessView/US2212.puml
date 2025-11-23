@@ -1,30 +1,43 @@
 @startuml
-title US 2.2.12 - Manage Physical Resources (Level 1 SSD)
+title US 2.2.12 - Resource Management (Level 1 SSD)
 
 actor "Logistics Operator" as Operator
-participant "Port Management System" as PMS
+participant "React SPA\n(Frontend)" as SPA
+participant "Port Management API\n(Backend)" as API
 
 == Create Resource ==
-Operator -> PMS : Request "New Resource" form
-PMS --> Operator : Show fields (code, description, type, capacity, setup time, qualifications, docks)
-Operator -> PMS : Submit resource data
-PMS --> Operator : Confirm resource created
+Operator -> SPA : Click "New Resource"
+SPA --> Operator : Show form (code, description,\ntype, capacity, setup time,\nqualifications, docks)
+Operator -> SPA : Fill form and submit
+SPA --> API : POST /api/resources
+API --> SPA : HTTP 201 Created or validation error
+SPA --> Operator : Show success confirmation
 
 == Update Resource ==
-Operator -> PMS : Open resource record by code
-PMS --> Operator : Display current details
-Operator -> PMS : Edit resource properties
-PMS --> Operator : Confirm update or validation error
+Operator -> SPA : Click resource row
+SPA --> API : GET /api/resources/{code}
+API --> SPA : HTTP 200 OK
+SPA --> Operator : Display editable form
+Operator -> SPA : Edit and save
+SPA --> API : PUT /api/resources/{code}
+API --> SPA : HTTP 200 OK or validation error
+SPA --> Operator : Show result
 
 == Deactivate Resource ==
-Operator -> PMS : Request deactivate resource
-PMS --> Operator : Confirm deactivation (data preserved)
+Operator -> SPA : Click deactivate
+SPA --> API : PATCH /api/resources/{code}/deactivate
+API --> SPA : HTTP 204 No Content or 404
+SPA --> Operator : Confirm deactivation
 
 == Reactivate Resource ==
-Operator -> PMS : Request activate resource
-PMS --> Operator : Confirm activation
+Operator -> SPA : Click reactivate
+SPA --> API : PATCH /api/resources/{code}/reactivate
+API --> SPA : HTTP 204 No Content or 404
+SPA --> Operator : Confirm activation
 
 == Search Resources ==
-Operator -> PMS : Search by code, description, type, or status
-PMS --> Operator : Return filtered resource list
+Operator -> SPA : Type in search box
+SPA --> API : GET /api/resources?code=X&description=Y&type=Z&status=A
+API --> SPA : HTTP 200 OK with filtered list
+SPA --> Operator : Display filtered results
 @enduml

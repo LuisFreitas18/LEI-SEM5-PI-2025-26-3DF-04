@@ -9,6 +9,13 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [DockComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [DocksController]
 }
@@ -19,10 +26,15 @@ package "PortManagement.Domain" {
   [DTOs]
   [Value Objects]
   [IDockRepository <<Interface>>]
+  [IStorageAreaRepository <<Interface>>]
+  [IVesselTypeRepository <<Interface>>]
+  [IUnitOfWork <<Interface>>]
 }
 
 package "PortManagement.Infrastructure" {
   [DockRepository]
+  [StorageAreaRepository]
+  [VesselTypeRepository]
   [PortManagementDbContext]
   [UnitOfWork]
 }
@@ -32,21 +44,43 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
 ' Dependencies
+[DocksController] -0)-> [DockComponents] : HTTP/REST API
+[HTTP Client Services] --> [DockComponents] : provides data
+[State Management] --> [DockComponents] : manages state
+[Auth0 Integration] --> [DockComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [DocksController] --> [DockService] : uses
 [DocksController] --> [DTOs] : uses
 [DocksController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[DocksController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[DockService] --> [Dock <<Aggregate>>] : creates/updates
+[DockService] -0)-> [Dock <<Aggregate>>] : creates/updates
 [DockService] --> [Value Objects] : creates
 [DockService] --> [IDockRepository <<Interface>>] : uses
+[DockService] --> [IStorageAreaRepository <<Interface>>] : uses
+[DockService] --> [IVesselTypeRepository <<Interface>>] : uses
+[DockService] --> [IUnitOfWork <<Interface>>] : uses
 [DockService] --> [DTOs] : maps to/from
 
 [Dock <<Aggregate>>] --> [Value Objects] : composed of
 
 [DockRepository] ..|> [IDockRepository <<Interface>>] : implements
+[StorageAreaRepository] ..|> [IStorageAreaRepository <<Interface>>] : implements
+[VesselTypeRepository] ..|> [IVesselTypeRepository <<Interface>>] : implements
 [DockRepository] --> [PortManagementDbContext] : uses
+[StorageAreaRepository] --> [PortManagementDbContext] : uses
+[VesselTypeRepository] --> [PortManagementDbContext] : uses
 [DockRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+[StorageAreaRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
+[VesselTypeRepository] ..> [Microsoft.EntityFrameworkCore] : depends on
 
 [UnitOfWork] --> [PortManagementDbContext] : uses
 
@@ -65,5 +99,20 @@ note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access
   External services
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
 end note
 @enduml

@@ -1,74 +1,66 @@
-﻿@startuml Components_Level2
-title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Level 2 (Components)
+@startuml Components_Level2
+title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Components - Level 2
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
 package "Port Management System" {
-  
-  component "Web UI\n(Browser/Client)" as UI
-  
-  component "Shipping Agent Representative API\n(REST Controller)" as API
-  
-  component "Representative Management\n(Business Logic)" as Business
-  
-  component "Data Access\n(Repositories)" as DataAccess
-  
+  component "React SPA\n(Frontend)" as UI
+  component "Shipping Agent Representatives API\n(REST Controller)" as API
+  component "Representative Management\n(Application Services)" as Services
+  component "Repositories\n(Rep + Org)" as Repos
   database "Database\n(SQL Server)" as DB
 }
 
 UI --> API : HTTP/HTTPS\nREST calls
-API --> Business : Service calls
-Business --> DataAccess : Repository operations
-DataAccess --> DB : EF Core\nLINQ queries
+API --> Services : Service calls
+Services --> Repos : Repository operations
+Repos --> DB : EF Core\nLINQ queries
 
 note right of UI
-  **Client Layer**
-  - Port Authority Officer
-  - Register representative for an organization
-  - Deactivate / Reactivate flows
-  - View details
+  Client layer for Port Authority Officer:
+  - Create/update representative tied to orgId
+  - Deactivate/reactivate actions
+  - Filters: name/email/status/org
 end note
 
 note right of API
-  **Presentation Layer**
+  Presentation layer:
   - ShippingAgentRepresentativesController
-  - DTOs (RepresentativeDto, CreatingRepresentativeDto)
-  - HTTP endpoints:
-    • GET /api/ShippingAgentRepresentatives
-    • GET /api/ShippingAgentRepresentatives/{id}
-    • POST /api/ShippingAgentRepresentatives?organizationId={id}
-    • PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
-    • PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
+  - DTOs (Creating, Listing, Detail)
+  - Endpoints:
+    - GET /api/ShippingAgentRepresentatives
+    - GET /api/ShippingAgentRepresentatives/{id}
+    - POST /api/ShippingAgentRepresentatives?organizationId={id}
+    - PUT /api/ShippingAgentRepresentatives/{id}
+    - PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
+    - PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
 end note
 
-note right of Business
-  **Application Layer**
+note right of Services
+  Application layer:
   - ShippingAgentRepresentativeService
-  - ShippingAgentOrganizationService (for routing add via org)
-  - Business validations:
-    • One-organization-per-representative rule
-    • Unique Email/Phone
-    • Active flag and transitions
+  - ShippingAgentOrganizationService (add via org)
+  - Rules: one org per rep, unique email/phone,
+    Active flag transitions, DTO mapping
 end note
 
-note right of DataAccess
-  **Persistence Layer**
+note right of Repos
+  Persistence layer:
   - ShippingAgentRepresentativeRepository
   - ShippingAgentOrganizationRepository
-  - Unit of Work pattern
-  - Entity mapping
+  - UnitOfWork coordinates commits
 end note
 
 note right of DB
-  **Data Storage**
+  Data storage:
   - ShippingAgentRepresentatives
   - ShippingAgentOrganizations
-  - Relationships & constraints
+  - FK OrganizationId, unique Email/Phone, Active flag
 end note
 
 @enduml

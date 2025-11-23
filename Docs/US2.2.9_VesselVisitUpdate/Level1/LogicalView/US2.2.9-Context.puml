@@ -1,5 +1,5 @@
 @startuml Context_Level1
-title US 2.2.9 - Change/Complete Vessel Visit Notification\nLogical View - Context - Level 1
+title US 2.2.9 - Update Vessel Visit Notification\nLogical View - Context - Level 1
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
@@ -9,38 +9,40 @@ skinparam component {
   FontSize 14
 }
 
-actor "Shipping Agent\nRepresentative" as Agent
-
 package "Port Management System" {
-  component "Vessel Visit\nUpdate & Submission" as VVUpdate
+  actor "Shipping Agent Representative" as Agent
+  component "React SPA\n(Frontend)" as SPA
+  component "Vessel Visit Update\n(Backend API)" as API
+  database "Database" as DB
 }
 
-database "Database" as DB
+Agent -down-> SPA : Use Web Interface
+API -0)-> SPA : HTTP/REST API\n(List, Update,\nSubmit)
+API -down-> DB : Store/Retrieve\nVisit Data
 
-Agent -down-> VVUpdate : Update Visit\nInformation\n(while InProgress)
+note right of SPA
+  **React SPA Frontend**
+  - List InProgress visits
+  - Edit visit fields (ETA/ETD, cargo, staff, resources)
+  - Submit visit
+  - Validation feedback
+end note
 
-VVUpdate -down-> DB : Store/Retrieve\nVisit Data
-
-note right of VVUpdate
-  **Vessel Visit Update System**
-  Manages visit modification workflow:
-  - List visits in "InProgress" status
-  - View visit details
-  - Update ETA, ETD, cargo manifests
-  - Modify staff and resource assignments
-  - Submit for approval (status → Submitted)
-  - Validate all changes
-  - Preserve data integrity
+note right of API
+  **Backend API**
+  - HTTP endpoints (GET, PUT, PATCH submit)
+  - Business logic & validation
+  - Status transitions
+  - AuthN/AuthZ
 end note
 
 note right of DB
   **Database**
   Persistent storage for:
-  - Vessel Visits (status, dates, cargo)
-  - Vessels, Docks, Resources
+  - Vessel Visits (status, ETA/ETD, cargo)
   - Staff assignments
-  - Cargo manifests
-  - Visit change history
+  - Resource allocations
+  - Audit of changes
 end note
 
 @enduml

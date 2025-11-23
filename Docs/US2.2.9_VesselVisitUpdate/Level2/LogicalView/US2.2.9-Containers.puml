@@ -1,5 +1,5 @@
 @startuml Containers_Level2
-title US 2.2.9 - Change/Complete Vessel Visit Notification\nLogical View - Level 2 (Containers)
+title US 2.2.9 - Vessel Visit Update\nContainer View - Level 2
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
@@ -8,72 +8,37 @@ skinparam component {
   BorderColor #1b4b5a
 }
 
-package "Port Management System" {
-  
-  component "Web UI\n(Browser/Client)" as UI
-  
-  component "Vessel Visit API\n(REST Controller)" as API
-  
-  component "Visit Update Management\n(Business Logic)" as Business
-  
-  component "Data Access\n(Repository)" as DataAccess
-  
-  database "Database\n(SQL Server)" as DB
-}
+component "React SPA\n(Container)" as SPA
+component "ASP.NET Core API\n(Container)" as API
+component "Application Services\n(Container)" as APP
+database "SQL Server\n(Container)" as DB
 
-UI --> API : HTTP/HTTPS\nREST calls
-API --> Business : Service calls
-Business --> DataAccess : Repository operations
-DataAccess --> DB : EF Core\nLINQ queries
+SPA --> API : HTTPS/REST\nAuthZ + DTOs
+API --> APP : Use case orchestration
+APP --> DB : EF Core via repositories
 
-note right of UI
-  **Client Layer**
-  - Shipping Agent Representative interface
-  - In-progress visits dashboard
-  - Visit edit form
-  - Submit for approval button
+note right of SPA
+  - UI for Shipping Agent Representative
+  - Lists InProgress visits
+  - Edit and submit visits
 end note
 
 note right of API
-  **Presentation Layer**
   - VesselVisitsController
-  - DTOs (VesselVisitDto, CreatingVesselVisitDto)
-  - HTTP endpoints:
-    • GET /api/vesselvisits (filter InProgress)
-    • GET /api/vesselvisits/{id}
-    • PUT /api/vesselvisits/{id}
-  - Authentication & authorization
+  - Validation and error handling
+  - Role-based authorization
 end note
 
-note right of Business
-  **Application Layer**
-  - VesselVisitService.UpdateAsync()
-  - Business validations:
-    • Only InProgress visits updatable
-    • ETA before ETD
-    • Cargo manifest validation
-    • Staff/resource existence
-  - Status transition: InProgress → Submitted
-  - Transaction coordination
-end note
-
-note right of DataAccess
-  **Persistence Layer**
-  - VesselVisitRepository
-  - StaffMemberRepository
-  - ResourceRepository
-  - Database queries
-  - Entity mapping
-  - Unit of Work pattern
+note right of APP
+  - VesselVisitService
+  - Enforces status rules (InProgress -> Submitted)
+  - Validates ETA/ETD, cargo, staff, resources
+  - Uses UnitOfWork
 end note
 
 note right of DB
-  **Data Storage**
-  - VesselVisits table
-  - VesselVisit_StaffMembers junction
-  - VesselVisit_Resources junction
-  - Cargo manifests (JSON)
-  - Relationships & constraints
+  - Tables: VesselVisits, VisitStaff, VisitResources,\n    CargoManifests
+  - Visit status and timestamps
 end note
 
 @enduml

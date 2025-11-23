@@ -42,7 +42,7 @@ note right of CTRL
   - POST /api/resources
   - PUT /api/resources/{code}
   - PATCH /api/resources/{code}/deactivate
-  - PATCH /api/resources/{code}/activate
+  - PATCH /api/resources/{code}/reactivate
 end note
 
 note right of APP_SVC

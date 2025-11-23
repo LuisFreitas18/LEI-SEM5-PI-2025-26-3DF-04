@@ -1,61 +1,75 @@
 @startuml PhysicalView_Level3
-title US 2.2.9 - Change/Complete Vessel Visit Notification\nPhysical View - Level 3
+title US 2.2.9 - Vessel Visit Update\nPhysical View - Level 3 (Deployment Architecture)
 
-skinparam defaultFontName Arial
-skinparam componentStyle rectangle
 skinparam nodeStyle rectangle
-skinparam linetype ortho
-skinparam ArrowColor #1b4b5a
-skinparam backgroundColor #f2f8ff
-skinparam defaultFontSize 13
+skinparam defaultFontName Arial
 
-node "Shipping Agent Representative Workstation" as CLIENT #b9e6ff {
-  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+node "Client Workstation" {
+  [Web Browser] as Browser
+  [HTTP Client\n(Postman/cURL)] as HTTPClient
 }
 
-node "Application Host (Kestrel)" as APP #8bd0ff {
-  component "ASP.NET Core API Process" as API_PROC #d6efff {
-    component "**<size:14>VesselVisitsController</size>**\nControllers/Vessels/VesselVisitsController.cs" as CTRL #ffffff
-    component "**<size:14>VesselVisitService</size>**\nDomain/Vessels/VesselVisits/VesselVisitService.cs" as APP_SVC #ffffff
-    component "**<size:14>VesselVisitRepository</size>**\nInfraestructure/Vessels/VesselVisitRepository.cs" as REPO #ffffff
+node "Application Server\n<<IIS / Kestrel>>" {
+  component "ASP.NET Core Application" {
+    [Controllers\n(REST API)] as Controllers
+    [Application Services\n(Business Logic)] as Services
+    [Domain Layer\n(Aggregates & VOs)] as Domain
+    [Infrastructure\n(Repositories)] as Infrastructure
   }
-  component "**<size:14>PortManagementDbContext</size>**\nInfraestructure/PortManagementDbContext.cs" as DBCONTEXT #d6efff
-  database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests\n(GET, PUT)
-CTRL -[#1b4b5a]-> APP_SVC : service methods
-APP_SVC -[#1b4b5a]-> REPO : IVesselVisitRepository
-REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
-DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+node "Database Server\n<<SQL Server>>" {
+  database "PortManagementDB\n(192.168.1.66:1433)" {
+    [VesselVisits Table] as Visits
+    [VisitStaffMembers Table] as VisitStaff
+    [VisitResources Table] as VisitResources
+    [StaffMembers Table] as Staff
+    [Resources Table] as Resources
+  }
+}
 
-note right of CTRL
-  **REST Endpoints**
-  - GET /api/vesselvisits (filter by status)
-  - GET /api/vesselvisits/{id}
-  - PUT /api/vesselvisits/{id}
-  - Update all visit fields
-  - Change status: InProgress → Submitted
+Browser -down-> Controllers : HTTPS/HTTP\nPort 5001/5000
+HTTPClient -down-> Controllers : REST API Calls
+
+Controllers -down-> Services : Service Layer Calls
+Services --> Domain : Domain Operations
+Services --> Infrastructure : Repository Calls
+
+Infrastructure -down-> Visits : EF Core\nSQL Commands
+Infrastructure --> VisitStaff : junction updates
+Infrastructure --> VisitResources : junction updates
+Infrastructure --> Staff : lookups
+Infrastructure --> Resources : lookups
+
+note right of Controllers
+  Presentation Layer
+  - VesselVisitsController
+  - Endpoints:
+    - GET /api/vesselvisits?status=InProgress
+    - GET /api/vesselvisits/{id}
+    - PUT /api/vesselvisits/{id}
+    - PATCH /api/vesselvisits/{id}/submit
 end note
 
-note right of APP_SVC
-  **Business Logic**
-  - UpdateAsync(id, dto)
-  - Validate visit exists
-  - Verify status is InProgress
-  - Update ETA, ETD, cargo manifests
-  - Update staff and resource assignments
-  - Change status if requested
-  - Preserve data integrity
+note right of Services
+  Application Layer
+  - VesselVisitService
+  - Rules: InProgress only for updates, ETA < ETD,
+    staff/resources must exist
+  - Status transition: InProgress -> Submitted
 end note
 
-note right of DB
-  **Database Tables**
-  - VesselVisits (Id, VisitId, Status, ETA, ETD)
-  - CargoManifests (loading/unloading)
-  - VesselVisit_StaffMembers (junction)
-  - VesselVisit_Resources (junction)
-  - DecisionLogs (audit trail)
+note right of Domain
+  Domain Layer
+  - VesselVisit aggregate
+  - Value Objects: VisitStatus, CargoManifest, VisitId
+end note
+
+note right of Infrastructure
+  Infrastructure Layer
+  - Repositories for visits, staff, resources
+  - DbContext + UnitOfWork
+  - EF Core queries
 end note
 
 @enduml

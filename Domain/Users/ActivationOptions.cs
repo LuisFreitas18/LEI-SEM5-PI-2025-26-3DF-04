@@ -2,7 +2,7 @@ namespace PortManagement.Domain.Users
 {
     public class ActivationOptions
     {
-        public string BaseActivationUrl { get; set; } = "http://localhost:5173/activate";
+        public string BaseActivationUrl { get; set; } = "http://10.9.10.33:3000/activate";
         public int TokenTtlHours { get; set; } = 72;
 
         // Optional SMTP configuration (logs to console when not provided)

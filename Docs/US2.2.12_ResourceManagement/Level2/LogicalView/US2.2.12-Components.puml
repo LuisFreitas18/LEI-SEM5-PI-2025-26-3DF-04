@@ -1,36 +1,32 @@
 @startuml
-title US 2.2.12 - Resource Management\nLogical View - Level 2 (Components)
+title US 2.2.12 - Resource Management\nLogical View - Components - Level 2
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
 package "Port Management System" {
-  
-  component "Web UI\n(Browser/Client)" as UI
-  
+  component "React SPA\n(Frontend)" as UI
   component "Resource API\n(REST Controller)" as API
-  
   component "Resource Management\n(Business Logic)" as Business
-  
   component "Data Access\n(Repository)" as DataAccess
-  
   database "Database\n(SQL Server)" as DB
 }
 
-UI --> API : HTTP/HTTPS\nREST calls
+API -0)-> UI : HTTP/HTTPS\nREST calls
 API --> Business : Service calls
 Business --> DataAccess : Repository operations
 DataAccess --> DB : EF Core\nLINQ queries
 
 note right of UI
-  **Client Layer**
-  - Logistics Operator interface
-  - API testing tools
-  - HTTP communication
+  **Frontend Layer**
+  - React components & hooks
+  - HTTP client (Axios)
+  - State management
+  - Form validation
 end note
 
 note right of API

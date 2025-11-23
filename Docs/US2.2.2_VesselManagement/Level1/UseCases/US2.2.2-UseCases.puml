@@ -1,4 +1,4 @@
-@startuml UseCases_US223
+@startuml UseCases_US222
 title US 2.2.2 - Vessel Management\nUse Cases - Level 1
 
 left to right direction
@@ -10,8 +10,8 @@ actor "Port Authority Officer" as Officer
 rectangle "Port Management System" {
   usecase (UC1: Create Vessel) as UC1
   usecase (UC2: Update Vessel) as UC2
-  usecase (UC3: Search Vessels) as UC3
-  usecase (UC4: Delete Vessel) as UC4
+  usecase (UC3: Delete Vessel) as UC3
+  usecase (UC4: Search Vessels) as UC4
   usecase (UC5: View Vessel Details) as UC5
 }
 
@@ -23,45 +23,49 @@ Officer --> UC5
 
 note right of UC1
   **Create Vessel**
-  - Define vessel name
-  - Provide IMO number
+  - Define unique vessel name
+  - Provide IMO number (7 digits, unique)
   - Specify owner
-  - Assign captain and crew
+  - Assign captain (VesselPersonnel: name, email, phone)
+  - Assign crew (at least 1 member)
   - Assign safety crew (optional)
-  - Select vessel type
+  - Select vessel type (FK reference)
 end note
 
 note right of UC2
   **Update Vessel**
   - Modify vessel name
-  - Update IMO number
-  - Change owner details
-  - Update captain and crew
-  - Modify safety crew
-  - Update vessel type
+  - Update IMO number (unique validation)
+  - Change owner
+  - Update captain details
+  - Modify crew list
+  - Update safety crew
+  - Change vessel type reference
 end note
 
 note right of UC3
-  **Search Vessels**
-  - Filter by vessel name
-  - Filter by IMO number
-  - Filter by owner
-  - Filter by vessel type
+  **Delete Vessel**
+  - Select vessel by ID
+  - Check for dependent VesselVisits
+  - Hard delete (permanent removal)
 end note
 
 note right of UC4
-  **Delete Vessel**
-  - Select vessel by IMO number
-  - Confirm vessel exists
-  - Submit delete request
+  **Search Vessels**
+  - Filter by IMO number (exact match)
+  - Filter by name (partial, case-insensitive)
+  - Filter by owner (partial, case-insensitive)
+  - Combine multiple filters (AND logic)
 end note
 
 note right of UC5
   **View Vessel Details**
   - See all vessel properties
-  - View assigned crew
+  - View captain information
+  - View complete crew list
   - View safety crew
   - View vessel type details
+  - View associated vessel visits
 end note
 
 @enduml

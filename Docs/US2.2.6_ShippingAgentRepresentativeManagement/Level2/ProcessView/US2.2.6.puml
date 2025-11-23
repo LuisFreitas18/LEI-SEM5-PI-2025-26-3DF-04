@@ -1,4 +1,4 @@
-﻿@startuml ProcessView_Level2
+@startuml ProcessView_Level2
 title US 2.2.6 - Shipping Agent Representative Management (Level 2 SSD)
 
 skinparam defaultFontName Arial
@@ -11,85 +11,94 @@ skinparam sequence {
 
 actor "Port Authority Officer" as Officer
 participant "Port Management Web UI" as UI
-participant "Shipping Agent Representative API\n(ASP.NET Core)" as API
-participant "PortManagementDbContext" as DbContext
+participant "Shipping Agent Representatives API\n(ASP.NET Core)" as API
+participant "PortManagementDbContext\n(Repositories + UoW)" as DB
 
-== List Representatives ==
+== List/Search Representatives ==
 Officer -> UI : Open "Representatives"
-UI -> API : GET /api/ShippingAgentRepresentatives
-API -> DbContext : SELECT Representatives
-DbContext --> API : list
+UI -> API : GET /api/ShippingAgentRepresentatives?name=&email=
+API -> DB : SELECT reps (with filters)
+DB --> API : list
 API --> UI : 200 OK (representatives)
-UI --> Officer : render table
+UI --> Officer : Render table with Active flag
 
-== Create Representative (requires organizationId) ==
-Officer -> UI : Submit representative data\n(name, citizenId, nationality, email, phone) + organizationId
-UI -> API : POST /api/ShippingAgentRepresentatives?organizationId={id} {repDto}
-alt organizationId missing/empty
-  API --> UI : 400 Bad Request (organizationId is required)
-  UI --> Officer : show validation error
+== Register Representative (requires organizationId) ==
+Officer -> UI : Submit {orgId, name, citizenId,\nnationality, email, phone}
+UI -> API : POST /api/ShippingAgentRepresentatives?organizationId={id}
+alt organizationId missing/invalid
+  API --> UI : 400 Bad Request (organizationId required)
+  UI --> Officer : Show error
 else
-  API -> DbContext : SELECT Organization by Id
-  DbContext --> API : org?
-  alt Organization not found
+  API -> DB : SELECT Organization by Id
+  DB --> API : org?
+  alt org not found
     API --> UI : 400 Bad Request (Organization not found)
-    UI --> Officer : show validation error
-  else Validate uniqueness
-    API -> DbContext : SELECT Rep by Email/Phone
-    DbContext --> API : duplicate?
-    alt Duplicate
-      API --> UI : 400 Bad Request (duplicate rep email/phone)
-      UI --> Officer : show validation error
-    else Success
-      API -> DbContext : INSERT Representative\nSET OrganizationId = {id}
-      DbContext --> API : inserted
+    UI --> Officer : Show error
+  else
+    API -> DB : Check duplicate Email/Phone
+    DB --> API : duplicates?
+    alt duplicate found
+      API --> UI : 400 Bad Request (Email/Phone already used)
+      UI --> Officer : Show validation error
+    else
+      API -> DB : INSERT Representative with OrgId
+      DB --> API : inserted
       API --> UI : 204 No Content
-      UI --> Officer : confirm creation
+      UI --> Officer : Confirm creation
     end
   end
 end
 
-== Get Representative by Id ==
-Officer -> UI : View representative details
-UI -> API : GET /api/ShippingAgentRepresentatives/{id}
-API -> DbContext : SELECT Representative by Id
-DbContext --> API : rep?
-alt Not found
+== Update Representative ==
+Officer -> UI : Edit representative row
+UI -> API : PUT /api/ShippingAgentRepresentatives/{id}
+API -> DB : SELECT rep by Id
+DB --> API : rep?
+alt not found
   API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
-else Success
-  API --> UI : 200 OK (representative dto with Active)
-  UI --> Officer : render details
+  UI --> Officer : Notify missing record
+else
+  API -> DB : Check duplicate Email/Phone (excluding current)
+  DB --> API : duplicates?
+  alt duplicate
+    API --> UI : 400 Bad Request
+    UI --> Officer : Show validation error
+  else
+    API -> DB : UPDATE rep details
+    DB --> API : updated
+    API --> UI : 200 OK
+    UI --> Officer : Confirm update
+  end
 end
 
 == Deactivate Representative ==
 Officer -> UI : Click deactivate
 UI -> API : PATCH /api/ShippingAgentRepresentatives/{id}/deactivate
-API -> DbContext : SELECT Representative by Id
-DbContext --> API : rep?
-alt Not found
+API -> DB : SELECT rep by Id
+DB --> API : rep?
+alt not found
   API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
-else Success
-  API -> DbContext : UPDATE Representative\nSET Active=false
-  DbContext --> API : updated
+  UI --> Officer : Notify missing record
+else
+  API -> DB : UPDATE rep SET Active=false
+  DB --> API : updated
   API --> UI : 204 No Content
-  UI --> Officer : confirm deactivation
+  UI --> Officer : Confirm deactivation
 end
 
 == Reactivate Representative ==
 Officer -> UI : Click reactivate
 UI -> API : PATCH /api/ShippingAgentRepresentatives/{id}/reactivate
-API -> DbContext : SELECT Representative by Id
-DbContext --> API : rep?
-alt Not found
+API -> DB : SELECT rep by Id
+DB --> API : rep?
+alt not found
   API --> UI : 404 Not Found
-  UI --> Officer : notify missing record
-else Success
-  API -> DbContext : UPDATE Representative\nSET Active=true
-  DbContext --> API : updated
+  UI --> Officer : Notify missing record
+else
+  API -> DB : UPDATE rep SET Active=true
+  DB --> API : updated
   API --> UI : 204 No Content
-  UI --> Officer : confirm reactivation
+  UI --> Officer : Confirm reactivation
 end
 
 @enduml

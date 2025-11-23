@@ -182,7 +182,7 @@ namespace PortManagement.Domain.Users
         private string BuildActivationLink(string token)
         {
             var baseUrl = string.IsNullOrWhiteSpace(_activationOptions.BaseActivationUrl)
-                ? "http://localhost:5173/activate"
+                ? "http://10.9.10.33:5173/activate"
                 : _activationOptions.BaseActivationUrl.TrimEnd('/');
 
             var separator = baseUrl.Contains("?") ? "&" : "?";

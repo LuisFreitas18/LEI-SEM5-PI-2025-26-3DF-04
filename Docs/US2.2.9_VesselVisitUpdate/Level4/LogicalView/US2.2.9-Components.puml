@@ -1,99 +1,79 @@
 @startuml Components_Level4
-title US 2.2.9 - Change/Complete Vessel Visit Notification\nLogical View - Components - Level 4
+title US 2.2.9 - Vessel Visit Update\nLogical View - Components - Level 4
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-package "Domain Layer - Vessel Visit Management" {
-  
-  component "VesselVisit\n<<Aggregate>>" as VesselVisit
-  
-  component "Value Objects\n(VesselVisitId, DecisionLog,\nCargoManifest, VisitStatusEnum)" as VOs
-  
+package "Domain Layer - Vessel Visit Update" {
+  component "VesselVisit\n<<Aggregate>>" as Visit
+  component "Value Objects\n(VisitId, VisitStatus,\nCargoManifest)" as VOs
   component "VesselVisitService\n<<Application Service>>" as Service
-  
-  component "IVesselVisitRepository\n<<Interface>>" as IRepo
-  
+  component "IVesselVisitRepository\n<<Interface>>" as IVisitRepo
   component "IStaffMemberRepository\n<<Interface>>" as IStaffRepo
-  
   component "IResourceRepository\n<<Interface>>" as IResRepo
+  component "IUnitOfWork\n<<Interface>>" as IUoW
 }
 
 package "Infrastructure Layer" {
-  component "VesselVisitRepository\n<<Concrete Repository>>" as Repo
-  
+  component "VesselVisitRepository\n<<Concrete Repository>>" as VisitRepo
   component "StaffMemberRepository\n<<Concrete Repository>>" as StaffRepo
-  
   component "ResourceRepository\n<<Concrete Repository>>" as ResRepo
-  
   component "PortManagementDbContext\n<<Database Context>>" as DB
+  component "UnitOfWork\n<<Adapter>>" as UoW
 }
 
 package "Presentation Layer" {
   component "VesselVisitsController\n<<REST API>>" as Controller
 }
 
-' Relationships
 Controller -down-> Service : uses
-Service -down-> VesselVisit : updates
-Service -down-> IRepo : depends on
+Service -down-> Visit : updates
+Service -down-> IVisitRepo : depends on
 Service -down-> IStaffRepo : depends on
 Service -down-> IResRepo : depends on
+Service -down-> IUoW : depends on
 Service --> VOs : creates
-VesselVisit *-right- VOs : composed of
+Visit *-right- VOs : composed of
 
-Repo .up.|> IRepo : implements
+VisitRepo .up.|> IVisitRepo : implements
 StaffRepo .up.|> IStaffRepo : implements
 ResRepo .up.|> IResRepo : implements
-Repo -down-> DB : uses
+UoW .up.|> IUoW : implements
+VisitRepo -down-> DB : uses
 StaffRepo -down-> DB : uses
 ResRepo -down-> DB : uses
-Repo -up-> VesselVisit : queries/persists
+VisitRepo -up-> Visit : queries/persists
 
-note bottom of VesselVisit
-  **Domain Core**
-  - Business logic & rules
-  - Identity: VesselVisitId
-  - Methods: ChangeETA(), ChangeETD(),
-    ChangeCargoManifestLoading(),
-    ChangeCargoManifestUnloading(),
-    ChangeStaffMembers(),
-    ChangeResources(),
-    ChangeVisitStatus()
-  - Validation: ETA < ETD
+note bottom of Visit
+  Domain Core
+  - Business rules & status transitions
+  - ETA/ETD validation
+  - Staff/Resource associations
 end note
 
 note bottom of Service
-  **Application Layer**
-  - Orchestrates update workflow
+  Application Layer
+  - Orchestrates updates and submit
   - Transaction management
   - DTO mapping
-  - Methods: GetByIdAsync(),
-    UpdateAsync(),
-    ExistsWithVisitIdExceptIdAsync()
-  - Junction table coordination
 end note
 
-note bottom of Repo
-  **Infrastructure**
+note bottom of VisitRepo
+  Infrastructure
   - Data persistence
-  - EF Core queries with Include()
-  - Implements domain interface
-  - GetByIdAsync() includes
-    StaffMembers & Resources
+  - EF Core queries
+  - Implements domain interfaces
 end note
 
 note top of Controller
-  **Presentation**
+  Presentation
   - REST API endpoints
-  - HTTP: GET /{id}, PUT /{id}
-  - Query: ?status=InProgress
-  - Authorization: Representative only
-  - Validates InProgress status
+  - HTTP: GET, GET by id,
+    PUT update, PATCH submit
 end note
 
 @enduml

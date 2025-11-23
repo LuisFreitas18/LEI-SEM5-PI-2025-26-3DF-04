@@ -10,46 +10,50 @@ actor "Port Authority Officer" as Officer
 rectangle "Port Management System" {
   usecase (UC1: Create Dock) as UC1
   usecase (UC2: Update Dock) as UC2
-  usecase (UC3: Search Docks) as UC3
-  usecase (UC4: View Dock Details) as UC4
+  usecase (UC3: Delete Dock) as UC3
+  usecase (UC4: Search Docks) as UC4
+  usecase (UC5: View Dock Details) as UC5
 }
 
 Officer --> UC1
 Officer --> UC2
 Officer --> UC3
 Officer --> UC4
+Officer --> UC5
 
 note right of UC1
   **Create Dock**
-  - Define dock name
-  - Specify location
-  - Set length, depth, max draft
+  - Define code and name
+  - Set location and dimensions
   - Assign storage areas
-  - Select vessel types
+  - Assign allowed vessel types
 end note
 
 note right of UC2
   **Update Dock**
-  - Modify dock name
-  - Update location
-  - Change length, depth, max draft
-  - Update storage area assignments
-  - Modify vessel type associations
+  - Modify code/name (unique validation)
+  - Update location/dimensions
+  - Adjust allowed vessel types
+  - Adjust storage areas
 end note
 
 note right of UC3
-  **Search Docks**
-  - Filter by name
-  - Filter by location
-  - Filter by vessel type
-
+  **Delete Dock**
+  - Validate no blocking dependencies
+  - Remove dock from listings
 end note
 
 note right of UC4
+  **Search Docks**
+  - Filter by code, name, location
+  - Filter by status
+end note
+
+note right of UC5
   **View Dock Details**
   - See all dock properties
-  - View assigned storage areas
-  - View associated vessel types
+  - View allowed vessel types
+  - View storage areas
 end note
 
 @enduml

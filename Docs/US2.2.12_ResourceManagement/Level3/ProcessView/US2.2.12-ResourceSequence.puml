@@ -23,26 +23,30 @@ Operator -> Controller : POST /api/resources\n{code, description, type,\ncapacit
 Controller -> Service : AddAsync(dto)
 
 Service -> RepoPort : ExistsWithCodeAsync(code)
-RepoPort --> Service : false
-
-Service -> QualRepo : validate qualifications exist
-QualRepo --> Service : valid
-
-Service -> DockRepo : validate docks exist
-DockRepo --> Service : valid docks
-
-Service -> Aggregate : new Resource(\ncode, description,\ntype, capacity, setupTime)
-Aggregate --> Service : resource\n[Status = Active]
-
-Service -> Aggregate : AssignToDock(dock) [for each]
-Service -> Aggregate : AddQualificationRequirement(qual) [for each]
-
-Service -> RepoPort : AddAsync(resource)
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : ResourceDto
-Controller --> Operator : HTTP 201 Created
+RepoPort --> Service : exists?
+alt code exists
+  Service --> Controller : BusinessRuleValidationException
+  Controller --> Operator : HTTP 400 Bad Request
+else
+  Service -> QualRepo : Validate qualifications
+  QualRepo --> Service : ok/invalid
+  Service -> DockRepo : Validate docks
+  DockRepo --> Service : ok/invalid
+  alt invalid references
+    Service --> Controller : BusinessRuleValidationException
+    Controller --> Operator : HTTP 400 Bad Request
+  else
+    Service -> Aggregate : new Resource(code, description,\n type, capacity, setupTime)
+    Aggregate --> Service : resource [Status=Active]
+    Service -> Aggregate : AssignToDock(dock)*
+    Service -> Aggregate : AddQualificationRequirement(qual)*
+    Service -> RepoPort : AddAsync(resource)
+    Service -> UoW : CommitAsync()
+    UoW --> Service : committed
+    Service --> Controller : ResourceDto
+    Controller --> Operator : HTTP 201 Created
+  end
+end
 
 == Resource Update Lifecycle ==
 Operator -> Controller : PUT /api/resources/{code}\n{updated properties}
@@ -61,12 +65,12 @@ Service -> Aggregate : UpdateDescription(newDescription)
 Service -> Aggregate : UpdateCapacity(newCapacity)
 Service -> Aggregate : UpdateSetupTime(newSetupTime)
 Service -> Aggregate : UnassignFromAllDocks()
-Service -> Aggregate : AssignToDock(dock) [for each new]
-Service -> Aggregate : remove old qualifications
-Service -> Aggregate : AddQualificationRequirement(qual) [for each new]
+Service -> Aggregate : AssignToDock(dock)*
+Service -> Aggregate : ClearQualifications()
+Service -> Aggregate : AddQualificationRequirement(qual)*
 
 Service -> UoW : CommitAsync()
-UoW --> Service : ok
+UoW --> Service : committed
 
 Service --> Controller : ResourceDto
 Controller --> Operator : HTTP 200 OK
@@ -76,40 +80,34 @@ Operator -> Controller : PATCH /api/resources/{code}/deactivate
 Controller -> Service : DeactivateAsync(code)
 
 Service -> RepoPort : GetByCodeAsync(code)
-RepoPort --> Service : resource\n[Status = Active]
-
-Service -> Aggregate : Deactivate()
-note right
-  Status changes to Inactive
-  All data preserved (audit trail)
-  Resource not available for planning
-end note
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : ResourceDto\n[Status = Inactive]
-Controller --> Operator : HTTP 200 OK
+RepoPort --> Service : resource?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Operator : HTTP 404 Not Found
+else
+  Service -> Aggregate : Deactivate()
+  Service -> UoW : CommitAsync()
+  UoW --> Service : committed
+  Service --> Controller : NoContent()
+  Controller --> Operator : HTTP 204 No Content
+end
 
 == Resource Reactivation Lifecycle ==
 Operator -> Controller : PATCH /api/resources/{code}/activate
 Controller -> Service : ActivateAsync(code)
 
 Service -> RepoPort : GetByCodeAsync(code)
-RepoPort --> Service : resource\n[Status = Inactive]
-
-Service -> Aggregate : Activate()
-note right
-  Status changes to Active
-  Resource available again
-  for planning and scheduling
-end note
-
-Service -> UoW : CommitAsync()
-UoW --> Service : ok
-
-Service --> Controller : ResourceDto\n[Status = Active]
-Controller --> Operator : HTTP 200 OK
+RepoPort --> Service : resource?
+alt not found
+  Service --> Controller : InvalidOperationException
+  Controller --> Operator : HTTP 404 Not Found
+else
+  Service -> Aggregate : Activate()
+  Service -> UoW : CommitAsync()
+  UoW --> Service : committed
+  Service --> Controller : NoContent()
+  Controller --> Operator : HTTP 204 No Content
+end
 
 == Resource Search ==
 Operator -> Controller : GET /api/resources?search=term
@@ -117,7 +115,6 @@ Controller -> Service : SearchAsync(term)
 
 Service -> RepoPort : SearchByCodeOrDescriptionAsync(term)
 RepoPort --> Service : List<Resource>
-
 Service --> Controller : List<ResourceDto>
 Controller --> Operator : HTTP 200 OK (filtered list)
 

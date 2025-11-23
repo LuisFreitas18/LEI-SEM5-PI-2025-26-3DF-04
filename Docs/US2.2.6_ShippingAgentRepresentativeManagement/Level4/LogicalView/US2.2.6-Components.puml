@@ -63,6 +63,7 @@ note bottom of Service
   - DTO mapping
   - Methods: GetAllAsync(), GetByIdAsync(),
     RegisterRepresentativeAsync() (via org),
+    UpdateRepresentativeAsync(),
     DeactivateAsync(), ReactivateAsync()
 end note
 
@@ -78,7 +79,7 @@ note top of Controller
   **Presentation**
   - REST API endpoints
   - HTTP: GET, GET by id, POST (with organizationId),
-    PATCH deactivate/reactivate
+    PUT update, PATCH deactivate/reactivate
 end note
 
 @enduml

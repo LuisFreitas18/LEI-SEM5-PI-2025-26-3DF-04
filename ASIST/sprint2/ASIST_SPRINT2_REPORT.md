@@ -15,11 +15,11 @@
 
 | Nome | Número | Email |
 |------|--------|-------|
-| [A PREENCHER] | [A PREENCHER] | [A PREENCHER] |
-| [A PREENCHER] | [A PREENCHER] | [A PREENCHER] |
-| [A PREENCHER] | [A PREENCHER] | [A PREENCHER] |
-| [A PREENCHER] | [A PREENCHER] | [A PREENCHER] |
-| [A PREENCHER] | [A PREENCHER] | [A PREENCHER] |
+| Pedro Ferreira | 1231900 | 1231900@isep.ipp.pt |
+| Luis Freitas | 1231689 | 1231689@isep.ipp.pt |
+| José Rafael Oliveira | 1231154 | 1231154@isep.ipp.pt |
+| Gustavo Ferreira | 1231687 | 1231687@isep.ipp.pt |
+| Miguel Neves | 1230468 | 1230468@isep.ipp.pt |
 
 ---
 
@@ -27,15 +27,15 @@
 
 | User Story | Responsável | Estado |
 |------------|-------------|--------|
-| **US1** - Automated Deployment Process | [A PREENCHER] | ✅ Concluído |
-| **US2** - DEI Network Access Restriction | [A PREENCHER] | ✅ Concluído |
-| **US3** - Configurable Client Endpoint Whitelist | [A PREENCHER] | ✅ Concluído |
-| **US4** - Public Resources Shared Folder | [A PREENCHER] | ✅ Concluído |
-| **US5** - Login Control and Monitoring | [A PREENCHER] | ✅ Concluído |
-| **US6** - Risk Analysis | [A PREENCHER] | ✅ Concluído |
-| **US7** - Minimum Business Continuity Objective (MBCO) | [A PREENCHER] | ✅ Concluído |
-| **US8** - Backup Strategy | [A PREENCHER] | ✅ Concluído |
-| **US9** - SSH Login Monitoring | [A PREENCHER] | ✅ Concluído |
+| **US1** - Automated Deployment Process | 1231900 | ✅ Concluído |
+| **US2** - DEI Network Access Restriction | 1231154 | ✅ Concluído |
+| **US3** - Configurable Client Endpoint Whitelist | 1231687 | ✅ Concluído |
+| **US4** - Public Resources Shared Folder | 1231154 | ✅ Concluído |
+| **US5** - Login Control and Monitoring | 1231900 | ✅ Concluído |
+| **US6** - Risk Analysis | 1230468 | ✅ Concluído |
+| **US7** - Minimum Business Continuity Objective (MBCO) | 1231687 | ✅ Concluído |
+| **US8** - Backup Strategy | 123169 | ✅ Concluído |
+| **US9** - SSH Login Monitoring | 1230468 | ✅ Concluído |
 
 ---
 
@@ -5526,5 +5526,5 @@ A implementação do sistema de monitorização SSH cumpre todos os critérios d
 **Turma:** 3DF  
 **Grupo:** 33  
 **Unidade Curricular:** Administração de Sistemas de Informação (ASIST)  
-**Docente:** [A PREENCHER]  
+**Docente:** BAS  
 **Instituição:** Instituto Superior de Engenharia do Porto (ISEP)

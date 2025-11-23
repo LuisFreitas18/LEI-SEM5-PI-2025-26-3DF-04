@@ -1,0 +1,43 @@
+@startuml Containers_Level2
+title US 2.2.12 - Resource Management\nContainer View - Level 2
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+component "React SPA\n(Container)" as SPA
+component "ASP.NET Core API\n(Container)" as API
+component "Application Services\n(Container)" as APP
+database "SQL Server\n(Container)" as DB
+
+SPA --> API : HTTPS/REST\nAuthZ + DTOs
+API --> APP : Use case orchestration
+APP --> DB : EF Core via repositories
+
+note right of SPA
+  - UI for Logistics Operator
+  - React + Auth0
+  - Forms/table for resources
+end note
+
+note right of API
+  - ResourcesController
+  - Validation and error handling
+  - Role-based authorization
+end note
+
+note right of APP
+  - ResourceService
+  - Enforces unique code and capacity rules
+  - Validates docks/qualifications
+  - Uses UnitOfWork
+end note
+
+note right of DB
+  - Tables: Resources, Resource_Docks,\n    Resource_Qualifications, Docks,\n    Qualifications
+end note
+
+@enduml

@@ -694,9 +694,6 @@ export const en = {
       
       // Single Result Section
       schedulingResult: 'Scheduling Result',
-      algorithm: 'Algorithm',
-      totalDelay: 'Total Delay',
-      computationTime: 'Computation Time',
       vesselsScheduled: 'Vessels Scheduled',
       order: 'Order',
       startUnloading: 'Start Unloading',

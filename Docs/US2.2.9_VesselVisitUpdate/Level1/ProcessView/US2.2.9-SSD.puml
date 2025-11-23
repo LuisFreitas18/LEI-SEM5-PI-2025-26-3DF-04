@@ -1,29 +1,38 @@
 @startuml SSD_Level1
-title US 2.2.9 - Change/Complete Vessel Visit Notification (Level 1 SSD)
+title US 2.2.9 - Update Vessel Visit Notification (Level 1 SSD)
 
 skinparam defaultFontName Arial
 
-actor "Shipping Agent\nRepresentative" as Agent
-participant "Port Management System" as PMS
+actor "Shipping Agent Representative" as Agent
+participant "React SPA\n(Frontend)" as SPA
+participant "Port Management API\n(Backend)" as API
 
-== List My In-Progress Visits ==
-Agent -> PMS : Request my in-progress visits
-PMS --> Agent : Display list (InProgress visits)
+== List My Visits (InProgress) ==
+Agent -> SPA : Open "My Visits"
+SPA --> API : GET /api/vesselvisits?status=InProgress
+API --> SPA : HTTP 200 OK (list)
+SPA --> Agent : Show visits
 
-== View and Update Visit ==
-Agent -> PMS : Select visit to update
-PMS --> Agent : Show visit details\n(ETA, ETD, cargo, staff, resources)
-Agent -> PMS : Update visit information\n(change ETA, cargo, staff)
-PMS --> Agent : Confirm update\nstatus = InProgress
+== Update Visit ==
+Agent -> SPA : Open visit row
+SPA --> API : GET /api/vesselvisits/{id}
+API --> SPA : HTTP 200 OK (details)
+SPA --> Agent : Display editable form
+Agent -> SPA : Edit ETA/ETD, cargo, staff, resources
+SPA --> API : PUT /api/vesselvisits/{id}
+API --> SPA : HTTP 200 OK or validation error
+SPA --> Agent : Show result
 
-== Submit for Approval ==
-Agent -> PMS : Submit visit for approval
-PMS -> PMS : Validate all information
-PMS --> Agent : Confirm submission\nstatus = Submitted
+== Submit Visit ==
+Agent -> SPA : Click "Submit"
+SPA --> API : PATCH /api/vesselvisits/{id}/submit
+API --> SPA : HTTP 200 OK or validation error
+SPA --> Agent : Confirm submitted (status=Submitted)
 
-== Handle Validation Errors ==
-Agent -> PMS : Update with invalid data
-PMS -> PMS : Validate changes
-PMS --> Agent : Show validation errors\n(e.g., ETA after ETD)
+== Validation Errors ==
+Agent -> SPA : Send invalid data
+SPA --> API : PUT /api/vesselvisits/{id}
+API --> SPA : HTTP 400 Bad Request (errors)
+SPA --> Agent : Display validation errors
 
 @enduml

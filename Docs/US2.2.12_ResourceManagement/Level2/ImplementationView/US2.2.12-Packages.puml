@@ -9,6 +9,13 @@ skinparam package {
   FontStyle bold
 }
 
+package "Frontend (React SPA)" {
+  [ResourceComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
 package "PortManagement.Controllers" {
   [ResourcesController]
 }
@@ -19,6 +26,7 @@ package "PortManagement.Domain" {
   [DTOs]
   [Value Objects]
   [IResourceRepository <<Interface>>]
+  [IUnitOfWork <<Interface>>]
 }
 
 package "PortManagement.Infrastructure" {
@@ -32,14 +40,27 @@ package "External Frameworks" {
   [Microsoft.EntityFrameworkCore]
 }
 
-' Dependencies
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Bearer Middleware]
+  [Authorization Policies]
+}
+
+[ResourcesController] -0)-> [ResourceComponents] : HTTP/REST API
+[HTTP Client Services] --> [ResourceComponents] : provides data
+[State Management] --> [ResourceComponents] : manages state
+[Auth0 Integration] --> [ResourceComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
 [ResourcesController] --> [ResourceService] : uses
 [ResourcesController] --> [DTOs] : uses
 [ResourcesController] ..> [Microsoft.AspNetCore.Mvc] : depends on
+[ResourcesController] --> [JWT Bearer Middleware] : protected by
+[JWT Bearer Middleware] --> [Authorization Policies] : enforces
 
-[ResourceService] --> [Resource <<Aggregate>>] : creates/updates
+[ResourceService] -0)-> [Resource <<Aggregate>>] : creates/updates
 [ResourceService] --> [Value Objects] : creates
 [ResourceService] --> [IResourceRepository <<Interface>>] : uses
+[ResourceService] --> [IUnitOfWork <<Interface>>] : uses
 [ResourceService] --> [DTOs] : maps to/from
 
 [Resource <<Aggregate>>] --> [Value Objects] : composed of
@@ -65,5 +86,20 @@ note right of "PortManagement.Infrastructure"
   **Infrastructure Layer**
   Database access
   External services
+end note
+
+note right of "Frontend (React SPA)"
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript  
+  - HTTP client (Axios)
+  - Auth0 React SDK
+end note
+
+note right of "Authentication & Authorization"
+  **Security Layer**
+  - Auth0 Identity Provider
+  - JWT token validation
+  - Role-based authorization
 end note
 @enduml

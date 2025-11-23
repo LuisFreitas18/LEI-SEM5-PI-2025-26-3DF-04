@@ -1,5 +1,5 @@
-﻿@startuml Containers_Level2
-title US 2.2.6 - Shipping Agent Representative Management\nLogical View - Level 2 (Containers)
+@startuml Containers_Level2
+title US 2.2.6 - Shipping Agent Representative Management\nContainer View - Level 2
 
 skinparam componentStyle rectangle
 skinparam defaultFontName Arial
@@ -8,27 +8,37 @@ skinparam component {
   BorderColor #1b4b5a
 }
 
-package "Port Management System" {
-  
-  component "Web UI\n(Browser/Client)" as UI
-  
-  component "Representative API\n(REST Controller)" as API
-  
-  component "Representative Service\n(Business Logic)" as Business
-  
-  component "Rep + Org Repositories\n(Data Access)" as DataAccess
-  
-  database "Database\n(SQL Server)" as DB
-}
+component "React SPA\n(Container)" as SPA
+component "ASP.NET Core API\n(Container)" as API
+component "Application Services\n(Container)" as APP
+database "SQL Server\n(Container)" as DB
 
-UI --> API : HTTP/HTTPS\nREST calls
-API --> Business : Service calls
-Business --> DataAccess : Repository operations
-DataAccess --> DB : EF Core\nLINQ queries
+SPA --> API : HTTPS/REST\nAuthZ + DTOs
+API --> APP : Use case orchestration
+APP --> DB : EF Core via repositories
+
+note right of SPA
+  - UI for Port Authority Officer
+  - React + Auth0
+  - Forms/table for representatives
+end note
 
 note right of API
   - ShippingAgentRepresentativesController
-  - Endpoints: GET, GET by id, POST with organizationId, PATCH deactivate/reactivate
+  - Input validation and error handling
+  - Role-based authorization
+end note
+
+note right of APP
+  - ShippingAgentRepresentativeService\n    (update/deactivate/reactivate)
+  - ShippingAgentOrganizationService\n    (register via org)
+  - Ensures uniqueness and org linkage
+  - Uses UnitOfWork
+end note
+
+note right of DB
+  - Tables: ShippingAgentRepresentatives,\n    ShippingAgentOrganizations
+  - FK OrganizationId, unique Email/Phone,\n    Active flag
 end note
 
 @enduml

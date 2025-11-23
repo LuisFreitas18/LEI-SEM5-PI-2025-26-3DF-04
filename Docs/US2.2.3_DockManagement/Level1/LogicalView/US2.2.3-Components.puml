@@ -9,34 +9,44 @@ skinparam component {
   FontSize 14
 }
 
-actor "Port Authority Officer" as Officer
 
 package "Port Management System" {
-  component "Dock Management" as DM
+  component "React SPA\n(Frontend)" as SPA
+  component "Dock Management\n(Backend API)" as API
+  actor "Port Authority Officer" as Officer
+  database "Database" as DB
 }
 
-database "Database" as DB
+Officer -down-> SPA : Use Web Interface
+API -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search)
+API -down-> DB : Store/Retrieve\nDock Data
 
-Officer -down-> DM : Manage Docks\n(Create, Update, Search)
+note right of SPA
+  **React SPA Frontend**
+  User interface for dock management:
+  - Interactive forms and tables
+  - Validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
 
-DM -down-> DB : Store/Retrieve\nDock Data
-
-note right of DM
-  **Dock Management**
-  Handles all operations related to
-  physical docks in the port:
-  - Creation with validations
-  - Updates to properties
-  - Search and filtering
-  - Business rule enforcement
+note right of API
+  **Backend API**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
 end note
 
 note right of DB
   **Database**
   Persistent storage for:
   - Docks
-  - StorageAreas
-  - VesselTypes
+  - Storage Areas
+  - Allowed Vessel Types
   - Relationships
 end note
 

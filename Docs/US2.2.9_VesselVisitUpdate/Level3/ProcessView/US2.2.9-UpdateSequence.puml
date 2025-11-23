@@ -1,116 +1,99 @@
-@startuml UpdateVisit_N3VP
-title N3-VP — Update Vessel Visit (US 2.2.9) — Vista de Processo
+@startuml UpdateVisit_Level3
+title US 2.2.9 - Update Vessel Visit\nProcess View - Level 3 (Sequences)
 
-skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam ArrowColor #2b5173
-skinparam LifeLineBorderColor #2b5173
 skinparam LifeLineBackgroundColor #f5faff
-skinparam ParticipantBorderColor #2b5173
 skinparam ParticipantBackgroundColor #e8f0ff
-skinparam sequence {
-  ArrowThickness 1
-  ParticipantPadding 20
-  BoxPadding 10
-}
 
 actor "Shipping Agent Representative" as Agent
+participant "VesselVisitsController" as Ctrl
+participant "VesselVisitService" as Service
+participant "IVesselVisitRepository" as VisitRepo
+participant "IStaffMemberRepository" as StaffRepo
+participant "IResourceRepository" as ResRepo
+participant "VesselVisit\n(Aggregate)" as Visit
+participant "IUnitOfWork" as UoW
 
-participant "VesselVisitsController\n(Presentation Layer)" as Ctrl
-participant "VesselVisitService\n(Application Layer)" as Svc
-participant "VesselVisitRepository\n(Infrastructure Layer)" as Repo
-participant "StaffMemberRepository\n(Infrastructure Layer)" as StaffRepo
-participant "ResourceRepository\n(Infrastructure Layer)" as ResRepo
-participant "VesselVisit\n(Domain Entity)" as Entity
-participant "UnitOfWork\n(Transaction)" as UoW
-
-== Update visit request ==
-Agent -> Ctrl : updateVisit(id, vesselVisitDto)
+== Update visit ==
+Agent -> Ctrl : PUT /api/vesselvisits/{id}\n{ ETA, ETD, cargo, staffIds[], resourceIds[] }
 activate Ctrl
-Ctrl -> Svc : UpdateAsync(id, dto)
-activate Svc
+Ctrl -> Service : UpdateAsync(id, dto)
+activate Service
 
-== Retrieve current visit ==
-Svc -> Repo : GetByIdAsync(visitId)
-activate Repo
-Repo --> Svc : vesselVisit
-deactivate Repo
+Service -> VisitRepo : GetByIdAsync(id)
+activate VisitRepo
+VisitRepo --> Service : visit (or null)
+deactivate VisitRepo
 
-alt Visit not found
-  Svc --> Ctrl : null
+alt not found
+  Service --> Ctrl : InvalidOperationException
+  deactivate Service
   Ctrl --> Agent : HTTP 404 Not Found
-else Visit not InProgress
-  Svc --> Ctrl : BusinessRuleValidationException\n"Only InProgress visits can be updated"
-  Ctrl --> Agent : HTTP 400 Bad Request
-else VisitId already exists
-  Svc --> Ctrl : BusinessRuleValidationException\n"VisitId already exists"
-  Ctrl --> Agent : HTTP 400 Bad Request
-else Success
-  == Validate and update fields ==
-  Svc -> Entity : ChangeETA(dto.ETA)
-  activate Entity
-  alt ETA >= ETD
-    Entity --> Svc : ArgumentException\n"ETA must be before ETD"
-    Svc --> Ctrl : ArgumentException
+  deactivate Ctrl
+else
+  Service -> StaffRepo : Validate staffIds
+  activate StaffRepo
+  StaffRepo --> Service : ok/invalid
+  deactivate StaffRepo
+  Service -> ResRepo : Validate resourceIds
+  activate ResRepo
+  ResRepo --> Service : ok/invalid
+  deactivate ResRepo
+
+  alt invalid refs or wrong status/ETA>=ETD
+    Service --> Ctrl : BusinessRuleValidationException
+    deactivate Service
     Ctrl --> Agent : HTTP 400 Bad Request
-  else Valid
-    Entity --> Svc : ETA updated
+    deactivate Ctrl
+  else
+    Service -> Visit : UpdateDetails(dto)
+    activate Visit
+    Visit --> Service : updated
+    deactivate Visit
+
+    Service -> UoW : CommitAsync()
+    activate UoW
+    UoW --> Service : committed
+    deactivate UoW
+
+    Service --> Ctrl : VesselVisitDto
+    deactivate Service
+    Ctrl --> Agent : HTTP 200 OK
+    deactivate Ctrl
   end
-  deactivate Entity
-  
-  Svc -> Entity : ChangeETD(dto.ETD)
-  activate Entity
-  Entity --> Svc : ETD updated
-  deactivate Entity
-  
-  Svc -> Entity : ChangeCargoManifestLoading(dto.CargoManifestLoading)
-  activate Entity
-  Entity -> Entity : cargoManifest.Validate()
-  Entity --> Svc : cargo updated
-  deactivate Entity
-  
-  Svc -> Entity : ChangeCargoManifestUnloading(dto.CargoManifestUnloading)
-  activate Entity
-  Entity --> Svc : cargo updated
-  deactivate Entity
-  
-  == Update staff assignments ==
-  loop for each staffMemberId in dto.StaffMembers
-    Svc -> StaffRepo : GetByIdAsync(staffMemberId)
-    activate StaffRepo
-    StaffRepo --> Svc : staffMember
-    deactivate StaffRepo
-  end
-  
-  Svc -> Entity : ChangeStaffMembers(staffMembers)
-  activate Entity
-  Entity --> Svc : staff updated
-  deactivate Entity
-  
-  == Update resource assignments ==
-  loop for each resourceId in dto.Resources
-    Svc -> ResRepo : GetByIdAsync(resourceId)
-    activate ResRepo
-    ResRepo --> Svc : resource
-    deactivate ResRepo
-  end
-  
-  Svc -> Entity : ChangeResources(resources)
-  activate Entity
-  Entity --> Svc : resources updated
-  deactivate Entity
-  
-  == Persist changes ==
-  Svc -> UoW : CommitAsync()
+end
+
+== Submit visit ==
+Agent -> Ctrl : PATCH /api/vesselvisits/{id}/submit
+activate Ctrl
+Ctrl -> Service : SubmitAsync(id)
+activate Service
+
+Service -> VisitRepo : GetByIdAsync(id)
+activate VisitRepo
+VisitRepo --> Service : visit (or null)
+deactivate VisitRepo
+
+alt not found
+  Service --> Ctrl : InvalidOperationException
+  deactivate Service
+  Ctrl --> Agent : HTTP 404 Not Found
+  deactivate Ctrl
+else
+  Service -> Visit : Submit()
+  activate Visit
+  Visit --> Service : status=Submitted
+  deactivate Visit
+
+  Service -> UoW : CommitAsync()
   activate UoW
-  UoW -> Repo : SaveChanges()
-  UoW --> Svc : transaction committed
+  UoW --> Service : committed
   deactivate UoW
-  
-  == Response ==
-  Svc --> Ctrl : VesselVisitDto
-  deactivate Svc
-  Ctrl --> Agent : HTTP 200 OK (updated visit)
+
+  Service --> Ctrl : NoContent()
+  deactivate Service
+  Ctrl --> Agent : HTTP 204 No Content
   deactivate Ctrl
 end
 
