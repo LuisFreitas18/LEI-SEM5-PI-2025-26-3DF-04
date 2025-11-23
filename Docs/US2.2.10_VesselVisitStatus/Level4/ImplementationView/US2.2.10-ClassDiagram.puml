@@ -5,8 +5,57 @@ skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam class {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
+  BorderColor #2c5aa0
   FontSize 10
+}
+
+package "Frontend (React TypeScript)" {
+  class VesselVisitStatusPage <<Component>> {
+    - visits : VesselVisitDto[]
+    - loading : boolean
+    - filters : FilterCriteriaDto
+    - error : string | null
+    --
+    + componentDidMount() : void
+    + handleFilter(filters) : Promise<void>
+    + handleViewDetails(id) : void
+    + handleRefresh() : void
+    + render() : JSX.Element
+  }
+  
+  class VesselVisitService <<Frontend Service>> {
+    - httpClient : HttpClient
+    - baseUrl : string
+    --
+    + VesselVisitService(httpClient)
+    + getVesselVisits(filters) : Promise<VesselVisitDto[]>
+    + getVisitsByOrganization(orgId) : Promise<VesselVisitDto[]>
+    + getVisitDetails(id) : Promise<VesselVisitDto>
+    - handleHttpError(error) : never
+  }
+  
+  interface VesselVisitDto <<Frontend DTO>> {
+    + id : string
+    + vesselId : string
+    + status : VisitStatusEnum
+    + eta : Date
+    + etd : Date
+    + dockId : string | null
+    + decisionLogs : DecisionLogDto[]
+    + rejectionReason : string | null
+  }
+  
+  interface FilterCriteriaDto {
+    + vessel : string | null
+    + status : VisitStatusEnum | null
+    + representative : string | null
+    + etaFrom : Date | null
+    + etaTo : Date | null
+  }
+  
+  interface HttpClient {
+    + get<T>(url, params) : Promise<T>
+  }
 }
 
 class VesselVisitsController <<Controller>> {

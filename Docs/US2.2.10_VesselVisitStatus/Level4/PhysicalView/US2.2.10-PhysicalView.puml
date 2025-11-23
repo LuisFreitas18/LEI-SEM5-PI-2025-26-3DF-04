@@ -9,8 +9,12 @@ skinparam ArrowColor #1b4b5a
 skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
-node "Client Workstation" as CLIENT #b9e6ff {
-  component "Browser / API Client" as CLIENT_APP
+node "Shipping Agent Representative Workstation" as CLIENT #b9e6ff {
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselVisitStatusPage</size>**\ncomponents/VesselVisitStatusPage.tsx" as STATUS_PAGE #f8f8f8
+    component "**<size:14>VesselVisitService</size>**\nservices/VesselVisitService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+  }
 }
 
 node "Application Server" as APP_SERVER #8bd0ff {
@@ -46,7 +50,9 @@ node "Database Server\n192.168.1.66:1433" as DB_SERVER #8bd0ff {
   }
 }
 
-CLIENT_APP -down-> CTRL : HTTPS\n(GET with filters)
+STATUS_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS (GET with filters)
 CTRL -down-> SVC
 SVC -down-> AGG
 SVC -down-> REPO

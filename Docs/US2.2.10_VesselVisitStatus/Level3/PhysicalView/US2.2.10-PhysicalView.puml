@@ -10,7 +10,11 @@ skinparam backgroundColor #f2f8ff
 skinparam defaultFontSize 13
 
 node "Shipping Agent Representative Workstation" as CLIENT #b9e6ff {
-  component "**<size:14>Browser client</size>**\nReact portal / Swagger UI / Postman" as CLIENT_APP
+  component "**<size:14>React SPA</size>**\nBrowser (TypeScript/JavaScript)" as BROWSER #ffffff {
+    component "**<size:14>VesselVisitStatusPage</size>**\ncomponents/VesselVisitStatusPage.tsx" as STATUS_PAGE #f8f8f8
+    component "**<size:14>VesselVisitService</size>**\nservices/VesselVisitService.ts" as CLIENT_SVC #f8f8f8  
+    component "**<size:14>HTTP Client</size>**\nAxios / Fetch API" as HTTP_CLIENT #f8f8f8
+  }
 }
 
 node "Application Host (Kestrel)" as APP #8bd0ff {
@@ -24,13 +28,34 @@ node "Application Host (Kestrel)" as APP #8bd0ff {
   database "**<size:14>PortManagementDb</size>**\nSQL Server database (Logistics schema)" as DB #d6efff
 }
 
-CLIENT_APP -[#1b4b5a]-> CTRL : HTTPS requests\n(GET all, GET by org, GET by id)
+STATUS_PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests (GET all, GET by org, GET by id)
 CTRL -[#1b4b5a]-> APP_SVC : service methods
 APP_SVC -[#1b4b5a]-> REPO : IVesselVisitRepository
 APP_SVC -[#1b4b5a]-> ORG_REPO : IShippingAgentOrganizationRepository
 REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
 ORG_REPO -[#1b4b5a]-> DBCONTEXT : EF Core DbSet
 DBCONTEXT -[#1b4b5a]-> DB : ADO.NET (TLS)
+
+note right of STATUS_PAGE
+  **React Component**
+  - Visit status dashboard
+  - Filter and search forms
+  - Status visualization
+  - Details modal
+  - Real-time updates
+  - State management (hooks)
+end note
+
+note right of CLIENT_SVC
+  **Frontend Service Layer**
+  - getVesselVisits(filters)
+  - getVisitsByOrganization(orgId)
+  - getVisitDetails(id)
+  - HTTP error handling
+  - Response validation
+end note
 
 note right of CTRL
   **REST Endpoints**
@@ -40,6 +65,7 @@ note right of CTRL
     organization/{representativeId}
   - GET /api/vesselvisits/{id}
   - Returns all visit status details
+  - Authentication & authorization
 end note
 
 note right of APP_SVC

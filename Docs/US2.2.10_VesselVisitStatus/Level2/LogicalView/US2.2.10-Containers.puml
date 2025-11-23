@@ -5,59 +5,72 @@ skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
-  FontSize 13
-}
-skinparam database {
-  BackgroundColor #d6efff
-  BorderColor #1b4b5a
+  BorderColor #2c5aa0
 }
 
 actor "Shipping Agent\nRepresentative" as Agent
 
-package "ASP.NET Core Web API" {
-  component "VesselVisits\nController" as Controller #b9e6ff
-  component "VesselVisit\nService" as Service #b9e6ff
-  component "VesselVisit\nRepository" as Repository #b9e6ff
-  component "Domain\nModel" as Domain #b9e6ff
+package "Port Management System" {
+  
+  component "React SPA\n(Frontend)" as SPA
+  
+  component "Vessel Visits API\n(REST Controller)" as API
+  
+  component "Visit Status Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repository)" as DataAccess
+  
+  database "Database\n(SQL Server)" as DB
 }
 
-database "SQL Server\nDatabase" as DB
+Agent --> SPA : Use Web Interface
+API -0)-> SPA : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : EF Core\nLINQ queries
 
-Agent -down-> Controller : GET /api/vesselvisits\nGET /api/vesselvisits/{id}\nGET /api/vesselvisits/by-representative-organization/{repId}
 
-Controller -down-> Service : SearchAsync()\nGetByIdAsync()\nGetAllFromMyOrganizationAsync()
-Service -down-> Repository : FindByFiltersAsync()\nGetByIdAsync()\nGetByOrganizationAsync()
-Repository -down-> Domain : VesselVisit entity\nDecisionLog VO
-Repository -right-> DB : EF Core\nLINQ queries
-
-note right of Controller
-  **VesselVisitsController**
-  - GetAll(vessel, status, representative, eta, etd)
-  - GetById(id)
-  - GetByRepresentativeId(representativeId)
-  
-  Returns VesselVisitDto with:
-  - Status information
-  - Decision logs
-  - Dock assignment (if approved)
-  - Rejection reason (if rejected)
+note right of SPA
+  **Frontend Layer**
+  - React components & hooks
+  - TypeScript/JavaScript
+  - HTTP client (Axios)
+  - State management
+  - Visit status dashboard
+  - Filter and search forms
 end note
 
-note right of Service
-  **VesselVisitService**
-  - SearchAsync: Apply filters
-  - GetAllFromMyShippingAgentOrganizationAsync
-  - Map entities to DTOs
-  - Include related data
+note right of API
+  **Presentation Layer**
+  - VesselVisitsController
+  - DTOs (VesselVisitDto)
+  - HTTP endpoints:
+    • GET /api/vesselvisits
+    • GET /api/vesselvisits/{id}
+    • GET /api/vesselvisits/by-organization
+  - Error handling
 end note
 
-note right of Repository
-  **VesselVisitRepository**
-  - Query with filters (vessel, status, etc.)
-  - Include navigation properties
-  - Join with ShippingAgentOrganization
-  - Order by ETA/ETD
+note right of Business
+  **Application Layer**
+  - VesselVisitService
+  - Business validations
+  - Use case orchestration
+  - Transaction coordination
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - VesselVisitRepository
+  - Database queries
+  - Entity mapping
+end note
+
+note right of DB
+  **Data Storage**
+  - VesselVisits table
+  - Constraints
+  - Relationships
 end note
 
 @enduml

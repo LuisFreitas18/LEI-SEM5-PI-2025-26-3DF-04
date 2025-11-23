@@ -11,13 +11,16 @@ skinparam sequence {
 }
 
 actor "Agent" as Agent
-participant "VesselVisits\nController" as Controller
-participant "VesselVisit\nService" as Service
-participant "VesselVisit\nRepository" as Repository
+participant "React SPA" as Frontend
+participant "VesselVisitsController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisitRepository" as Repository
 database "Database" as DB
 
 == Search Visits with Filters ==
-Agent -> Controller : GET /api/vesselvisits?vessel=V1&status=Submitted
+Agent -> Frontend : Apply filters (vessel=V1, status=Submitted)
+activate Frontend
+Frontend -> Controller : GET /api/vesselvisits?vessel=V1&status=Submitted
 activate Controller
 
 Controller -> Service : SearchAsync(vessel, status, representative, eta, etd)
@@ -38,11 +41,15 @@ Service -> Service : Map to VesselVisitDto
 Service --> Controller : List<VesselVisitDto>
 deactivate Service
 
-Controller --> Agent : 200 OK + filtered visits
+Controller --> Frontend : 200 OK + filtered visits
 deactivate Controller
+Frontend --> Agent : Display filtered visits table
+deactivate Frontend
 
 == Get Visits from Same Organization ==
-Agent -> Controller : GET /api/vesselvisits/by-representative-organization/{repId}
+Agent -> Frontend : Load organization visits dashboard
+activate Frontend
+Frontend -> Controller : GET /api/vesselvisits/by-representative-organization/{repId}
 activate Controller
 
 Controller -> Service : GetAllFromMyShippingAgentOrganizationAsync(repId)
@@ -63,11 +70,15 @@ Service -> Service : Map to DTOs with status
 Service --> Controller : List<VesselVisitDto>
 deactivate Service
 
-Controller --> Agent : 200 OK + organization visits
+Controller --> Frontend : 200 OK + organization visits
 deactivate Controller
+Frontend --> Agent : Display organization visits dashboard
+deactivate Frontend
 
 == View Specific Visit Details ==
-Agent -> Controller : GET /api/vesselvisits/{visitId}
+Agent -> Frontend : Click visit to view details
+activate Frontend
+Frontend -> Controller : GET /api/vesselvisits/{visitId}
 activate Controller
 
 Controller -> Service : GetByIdAsync(visitId)
@@ -88,8 +99,10 @@ Service -> Service : Map to detailed DTO
 Service --> Controller : VesselVisitDto
 deactivate Service
 
-Controller --> Agent : 200 OK + visit details
+Controller --> Frontend : 200 OK + visit details
 deactivate Controller
+Frontend --> Agent : Show detailed visit status
+deactivate Frontend
 
 note right of Agent
   **Status Information:**

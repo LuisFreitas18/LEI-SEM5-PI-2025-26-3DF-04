@@ -4,31 +4,45 @@ title US 2.2.10 - View Vessel Visit Notification Status (Level 1 SSD)
 skinparam defaultFontName Arial
 
 actor "Shipping Agent\nRepresentative" as Agent
+participant "React SPA" as Frontend
 participant "Port Management System" as PMS
 
 == List All Visits ==
-Agent -> PMS : Request all my organization's visits
-PMS --> Agent : Display list with status\n(InProgress, Submitted, Approved, Rejected)
+Agent -> Frontend : Open vessel visits dashboard
+Frontend -> PMS : Request all my organization's visits
+PMS --> Frontend : Return visit list with status
+Frontend --> Agent : Display list with status\n(InProgress, Submitted, Approved, Rejected)
 
 == View Visit Details ==
-Agent -> PMS : Select visit to view
-PMS --> Agent : Show complete status\n+ dock (if Approved)\n+ reason (if Rejected)
+Agent -> Frontend : Select visit to view
+Frontend -> PMS : Request visit details
+PMS --> Frontend : Return complete status data
+Frontend --> Agent : Show complete status\n+ dock (if Approved)\n+ reason (if Rejected)
 
 == Filter by Status ==
-Agent -> PMS : Filter by status: "Approved"
-PMS --> Agent : Display approved visits\nwith dock assignments
+Agent -> Frontend : Filter by status: "Approved"
+Frontend -> PMS : Request filtered visits
+PMS --> Frontend : Return approved visits data
+Frontend --> Agent : Display approved visits\nwith dock assignments
 
 == Filter by Vessel and Time ==
-Agent -> PMS : Filter by vessel + ETA range
-PMS --> Agent : Display filtered results
+Agent -> Frontend : Filter by vessel + ETA range
+Frontend -> PMS : Request filtered visits
+PMS --> Frontend : Return filtered data
+Frontend --> Agent : Display filtered results
 
 == View Decision History ==
-Agent -> PMS : Request decision logs
-PMS --> Agent : Show audit trail\n(timestamps, status changes, officers)
+Agent -> Frontend : Request decision logs
+Frontend -> PMS : Get decision history
+PMS --> Frontend : Return audit trail data
+Frontend --> Agent : Show audit trail\n(timestamps, status changes, officers)
 
 == Real-time Status Update ==
-PMS -> Agent : Notify: Visit status changed\n(PA approved/rejected)
-Agent -> PMS : Refresh visit details
-PMS --> Agent : Show updated status
+PMS -> Frontend : Notify: Visit status changed\n(PA approved/rejected)
+Frontend --> Agent : Show notification
+Agent -> Frontend : Refresh visit details
+Frontend -> PMS : Request updated data
+PMS --> Frontend : Return updated status
+Frontend --> Agent : Show updated status
 
 @enduml

@@ -10,6 +10,10 @@ skinparam sequence {
   ParticipantBackgroundColor #b9e6ff
 }
 
+actor "Shipping Agent Representative" as Agent
+participant "React SPA" as Frontend
+participant "VesselVisitService\n(Frontend)" as FrontendSvc
+participant "HTTP Client" as HttpClient
 participant "Controller" as Controller
 participant "Service" as Service
 participant "Repository" as Repo
@@ -19,8 +23,15 @@ database "SQL Server" as DB
 
 == GET /api/vesselvisits?vessel=V1&status=Submitted ==
 
-Controller -> Controller : GetAll(vessel="V1", status="Submitted", rep=null, eta=null, etd=null)
+Agent -> Frontend : Apply filters (vessel=V1, status=Submitted)
+activate Frontend
+Frontend -> FrontendSvc : getVesselVisits(filters)
+activate FrontendSvc
+FrontendSvc -> HttpClient : GET /api/vesselvisits?vessel=V1&status=Submitted
+activate HttpClient
+HttpClient -> Controller : HTTPS request
 activate Controller
+Controller -> Controller : GetAll(vessel="V1", status="Submitted", rep=null, eta=null, etd=null)
 
 alt filters provided
   Controller -> Service : SearchAsync("V1", "Submitted", null, null, null)

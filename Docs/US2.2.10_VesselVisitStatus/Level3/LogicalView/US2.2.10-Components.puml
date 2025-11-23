@@ -5,79 +5,43 @@ skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
-  FontSize 12
+  BorderColor #2c5aa0
+}
+
+package "Frontend Layer" {
+  component "React SPA\n(Vessel Visit Status)" as Frontend
+  component "HTTP Client\n(Axios)" as HttpClient
 }
 
 package "Presentation Layer" {
-  component "VesselVisitsController" as Controller #b9e6ff {
-    + GetAll(vessel, status, rep, eta, etd)
-    + GetById(id)
-    + GetByRepresentativeId(repId)
-  }
+  component "VesselVisitsController" as Controller
 }
 
 package "Application Layer" {
-  component "VesselVisitService" as Service #b9e6ff {
-    + SearchAsync(filters)
-    + GetAllFromMyShippingAgentOrganizationAsync(repId)
-    + GetByIdAsync(id)
-    - MapToDto(entity)
-  }
+  component "VesselVisitService" as Service
   
-  component "VesselVisitDto" as DTO #d6efff {
-    + Id
-    + VesselId
-    + Status
-    + ETA, ETD
-    + DockId
-    + DecisionLogs
-    + RejectionReason
-  }
+  component "VesselVisitDto" as DTO
 }
 
 package "Domain Layer" {
-  component "VesselVisit Aggregate" as Aggregate #b9e6ff {
-    + Id
-    + VesselId
-    + Status
-    + ETA, ETD
-    + CargoManifest
-    + StaffMembers
-    + Resources
-    + DecisionLog
-  }
+  component "VesselVisit Aggregate" as Aggregate
   
-  component "IVesselVisitRepository" as IRepo #d6efff {
-    + FindByFiltersAsync(filters)
-    + GetByOrganizationAsync(orgId)
-    + GetByIdAsync(id)
-  }
+  component "IVesselVisitRepository" as IRepo
   
-  component "VisitStatusEnum" as Status #d6efff {
-    InProgress
-    Submitted
-    Approved
-    Rejected
-  }
+  component "VisitStatusEnum" as Status
 }
 
 package "Infrastructure Layer" {
-  component "VesselVisitRepository" as Repo #b9e6ff {
-    + FindByFiltersAsync(filters)
-    + GetByOrganizationAsync(orgId)
-    + GetByIdAsync(id)
-    - BuildQueryWithFilters()
-    - IncludeRelatedData()
-  }
+  component "VesselVisitRepository" as Repo
   
-  component "PortManagementDbContext" as DbContext #d6efff {
-    + VesselVisits : DbSet
-    + ShippingAgentRepresentatives : DbSet
-    + SaveChangesAsync()
-  }
+  component "PortManagementDbContext" as DbContext
 }
 
+' Frontend connections
+Frontend --> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+' Backend connections
 Controller --> Service : uses
 Service --> IRepo : uses
 Service --> DTO : creates
@@ -86,6 +50,15 @@ Aggregate --> Status : has
 Repo ..|> IRepo : implements
 Repo --> DbContext : uses
 Repo --> Aggregate : queries
+
+note right of Frontend
+  **React Components:**
+  - VesselVisitStatusPage
+  - VisitStatusDashboard
+  - FilterPanel
+  - VisitDetailsModal
+  - State management with hooks
+end note
 
 note right of Service
   **Search Logic:**

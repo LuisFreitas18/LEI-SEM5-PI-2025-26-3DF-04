@@ -5,103 +5,49 @@ skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 skinparam component {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
-  FontSize 11
+  BorderColor #2c5aa0
+}
+
+package "Frontend Layer" {
+  component "React SPA" as Frontend
+  
+  component "VesselVisitService" as FrontendSvc
+  
+  component "HTTP Client" as HttpClient
 }
 
 package "API Layer" {
-  component "VesselVisitsController" as Controller #b9e6ff {
-    **Query Methods**
-    + GetAll(vessel, status, rep, eta, etd)
-    + GetById(id)
-    + GetByRepresentativeId(repId)
-    
-    **Response Handling**
-    - Return 200 OK with data
-    - Return 404 if not found
-    - Map exceptions to HTTP errors
-  }
+  component "VesselVisitsController" as Controller
 }
 
 package "Service Layer" {
-  component "VesselVisitService" as Service #b9e6ff {
-    **Search Operations**
-    + SearchAsync(filters) : List<VesselVisitDto>
-    + GetAllFromMyShippingAgentOrganizationAsync(repId)
-    + GetByIdAsync(id)
-    
-    **Mapping Operations**
-    - MapToDto(VesselVisit) : VesselVisitDto
-    - MapStatusToString(VisitStatusEnum) : string
-    - ExtractDecisionLogs(VesselVisit) : List<DecisionLogDto>
-    - ExtractRejectionReason(DecisionLog) : string
-  }
+  component "VesselVisitService" as Service
 }
 
 package "Repository Layer" {
-  component "VesselVisitRepository" as Repo #b9e6ff {
-    **Query Methods**
-    + FindByFiltersAsync(filters)
-    + GetByOrganizationAsync(orgId)
-    + GetByIdAsync(id)
-    
-    **Helper Methods**
-    - BuildQueryWithFilters(query, filters)
-    - ApplyVesselFilter(query, vesselId)
-    - ApplyStatusFilter(query, status)
-    - ApplyRepresentativeFilter(query, repId)
-    - ApplyDateFilter(query, eta, etd)
-    - IncludeRelatedData(query)
-    - JoinWithOrganization(query, orgId)
-  }
+  component "VesselVisitRepository" as Repo
 }
 
 package "Domain" {
-  component "VesselVisit Entity" as Entity #d6efff {
-    **Properties**
-    + Id : VesselVisitId
-    + VesselId : VesselId
-    + Status : VisitStatusEnum
-    + ETA, ETD : DateTime
-    + DockId : DockId?
-    + DecisionLog : DecisionLog?
-    + StaffMembers, Resources
-    
-    **Read-Only Access**
-    - No business methods needed
-    - Pure data retrieval
-  }
+  component "VesselVisit Entity" as Entity
   
-  component "VisitStatusEnum" as StatusEnum #d6efff {
-    InProgress = 0
-    Submitted = 1
-    Approved = 2
-    Rejected = 3
-  }
+  component "VisitStatusEnum" as StatusEnum
   
-  component "DecisionLog VO" as DecisionLog #d6efff {
-    + OfficerId : Guid
-    + Decision : string
-    + Reason : string
-    + Timestamp : DateTime
-  }
+  component "DecisionLog VO" as DecisionLog
 }
 
 package "Data Access" {
-  component "DbContext" as DbContext #d6efff {
-    + VesselVisits : DbSet
-    + ShippingAgentRepresentatives : DbSet
-    + Query<T>()
-    + AsNoTracking()
-  }
+  component "DbContext" as DbContext
   
-  component "LINQ Provider" as LINQ #d6efff {
-    - Translate to SQL
-    - Execute queries
-    - Map to entities
-  }
+  component "LINQ Provider" as LINQ
 }
 
+' Frontend connections
+Frontend --> FrontendSvc : uses
+FrontendSvc --> HttpClient : calls
+Controller -0)-> HttpClient : HTTP/REST
+
+' Backend connections
 Controller --> Service : call
 Service --> Repo : query
 Repo --> Entity : fetch

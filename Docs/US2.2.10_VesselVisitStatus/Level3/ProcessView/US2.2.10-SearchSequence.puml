@@ -10,6 +10,10 @@ skinparam sequence {
   ParticipantBackgroundColor #b9e6ff
 }
 
+actor "Shipping Agent Representative" as Agent
+participant "React SPA" as Frontend
+participant "VesselVisitService\n(Frontend)" as FrontendSvc
+participant "HTTP Client" as HttpClient
 participant "VesselVisitsController" as Controller
 participant "VesselVisitService" as Service
 participant "VesselVisitRepository" as Repository
@@ -17,6 +21,14 @@ participant "DbContext" as DbContext
 database "SQL Server" as DB
 
 == Search with Multiple Filters ==
+Agent -> Frontend : Apply filters (vessel=V1, status=Submitted)
+activate Frontend
+Frontend -> FrontendSvc : getVesselVisits(filters)
+activate FrontendSvc
+FrontendSvc -> HttpClient : GET /api/vesselvisits?vessel=V1&status=Submitted
+activate HttpClient
+HttpClient -> Controller : HTTPS request
+activate Controller
 Controller -> Service : SearchAsync(vessel="V1", status="Submitted", \nrepresentative=null, eta=null, etd=null)
 activate Service
 
@@ -64,6 +76,14 @@ Service --> Controller : List<VesselVisitDto>
 deactivate Service
 
 == Get Organization Visits ==
+Agent -> Frontend : Load organization dashboard
+activate Frontend
+Frontend -> FrontendSvc : getVisitsByOrganization(repId)
+activate FrontendSvc
+FrontendSvc -> HttpClient : GET /api/vesselvisits/by-representative-organization/{repId}
+activate HttpClient
+HttpClient -> Controller : HTTPS request
+activate Controller
 Controller -> Service : GetAllFromMyShippingAgentOrganizationAsync(repId)
 activate Service
 
@@ -86,6 +106,15 @@ deactivate Repository
 
 Service -> Service : MapToDtos()
 Service --> Controller : List<VesselVisitDto>
+deactivate Service
+Controller --> HttpClient : 200 OK + List<VesselVisitDto>
+deactivate Controller
+HttpClient --> FrontendSvc : Response data
+deactivate HttpClient
+FrontendSvc --> Frontend : List<VesselVisitDto>
+deactivate FrontendSvc
+Frontend --> Agent : Display organization visits dashboard
+deactivate Frontend
 deactivate Service
 
 note right of Service

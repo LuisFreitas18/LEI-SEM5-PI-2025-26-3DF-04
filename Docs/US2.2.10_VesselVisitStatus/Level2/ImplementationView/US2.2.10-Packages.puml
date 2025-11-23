@@ -5,8 +5,30 @@ skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam package {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
-  FontSize 13
+  BorderColor #2c5aa0
+}
+
+package "Frontend (React SPA)" {
+  package "Components" #b9e6ff {
+    [VesselVisitStatusPage]
+    [VisitStatusDashboard]
+    [FilterPanel]
+  }
+  
+  package "Services" #d6efff {
+    [VesselVisitService]
+    [HttpClient]
+  }
+  
+  package "Types" #f0f8ff {
+    [VesselVisitDto]
+    [FilterCriteriaDto]
+  }
+  
+  package "Auth" #e8f4ff {
+    [Auth0Provider]
+    [AuthService]
+  }
 }
 
 package "Controllers" {
@@ -43,25 +65,46 @@ package "Infrastructure" {
   }
 }
 
-[VesselVisitsController] ..> [VesselVisitService] : uses
-[VesselVisitsController] ..> [VesselVisitDto] : uses
+' Frontend dependencies
+[VesselVisitStatusPage] ..> [VesselVisitService] : uses
+[VisitStatusDashboard] ..> [VesselVisitService] : uses
+[FilterPanel] ..> [VesselVisitService] : uses
+[VesselVisitService] ..> [HttpClient] : uses
+[VesselVisitService] -0)-> [VesselVisitsController] : HTTP requests
+[VesselVisitService] ..> [VesselVisitDto] : uses
+[VesselVisitService] ..> [FilterCriteriaDto] : uses
+[Auth0Provider] ..> [AuthService] : uses
 
-[VesselVisitService] ..> [IVesselVisitRepository] : uses
-[VesselVisitService] ..> [VesselVisit] : uses
-[VesselVisitService] ..> [VesselVisitDto] : maps
+' Backend dependencies
+[VesselVisitsController] ..> [Domain.Vessels.VesselVisits.VesselVisitService] : uses
+[VesselVisitsController] ..> [Domain.Vessels.VesselVisits.VesselVisitDto] : uses
+
+[Domain.Vessels.VesselVisits.VesselVisitService] ..> [IVesselVisitRepository] : uses
+[Domain.Vessels.VesselVisits.VesselVisitService] ..> [VesselVisit] : uses
+[Domain.Vessels.VesselVisits.VesselVisitService] ..> [Domain.Vessels.VesselVisits.VesselVisitDto] : maps
 
 [VesselVisit] *-- [VisitStatusEnum] : has
 [VesselVisit] *-- [DecisionLog] : contains
 [VesselVisit] --> [ShippingAgentRepresentative] : references
 
-[VesselVisitRepository] ..|> [IVesselVisitRepository] : implements
-[VesselVisitRepository] ..> [PortManagementDbContext] : uses
-[VesselVisitRepository] ..> [VesselVisit] : queries
+[Infrastructure.Vessels.VesselVisitRepository] ..|> [IVesselVisitRepository] : implements
+[Infrastructure.Vessels.VesselVisitRepository] ..> [PortManagementDbContext] : uses
+[Infrastructure.Vessels.VesselVisitRepository] ..> [VesselVisit] : queries
 
 [VesselVisitEntityTypeConfiguration] ..> [PortManagementDbContext] : configures
 
-note right of [VesselVisitService]
-  **VesselVisitService**
+note right of [VesselVisitStatusPage]
+  **Frontend Layer**
+  React components for vessel visit status:
+  - Status dashboard and tables
+  - Filter and search UI
+  - Real-time status updates
+  - HTTP client services
+  - Auth0 authentication
+end note
+
+note right of [Domain.Vessels.VesselVisits.VesselVisitService]
+  **Application Service**
   Key methods for US 2.2.10:
   - SearchAsync(filters)
   - GetAllFromMyShippingAgentOrganizationAsync()

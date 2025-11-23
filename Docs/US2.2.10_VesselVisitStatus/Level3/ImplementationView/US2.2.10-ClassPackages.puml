@@ -5,8 +5,66 @@ skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam class {
   BackgroundColor #e6f3ff
-  BorderColor #1b4b5a
+  BorderColor #2c5aa0
   FontSize 11
+}
+
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class VesselVisitStatusPage {
+      - visits : VesselVisitDto[]
+      - loading : boolean
+      - filters : FilterCriteriaDto
+      + componentDidMount() : void
+      + handleFilter(filters) : Promise<void>
+      + handleViewDetails(id) : void
+      + render() : JSX.Element
+    }
+    
+    class VisitStatusDashboard {
+      - organizationVisits : VesselVisitDto[]
+      + loadOrganizationVisits() : Promise<void>
+      + refreshStatus() : Promise<void>
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class VesselVisitService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + getVesselVisits(filters) : Promise<VesselVisitDto[]>
+      + getVisitsByOrganization(orgId) : Promise<VesselVisitDto[]>
+      + getVisitDetails(id) : Promise<VesselVisitDto>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface VesselVisitDto {
+      + id : string
+      + vesselId : string
+      + status : VisitStatusEnum
+      + eta : Date
+      + etd : Date
+      + dockId : string | null
+      + decisionLogs : DecisionLogDto[]
+      + rejectionReason : string | null
+    }
+    
+    interface FilterCriteriaDto {
+      + vessel : string | null
+      + status : VisitStatusEnum | null
+      + representative : string | null
+      + etaFrom : Date | null
+      + etaTo : Date | null
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+    }
+  }
 }
 
 package "Controllers.Vessels" {
@@ -18,6 +76,16 @@ package "Controllers.Vessels" {
   }
 }
 
+' Frontend dependencies
+VesselVisitStatusPage ..> Frontend.Services.VesselVisitService : depends on
+VisitStatusDashboard ..> Frontend.Services.VesselVisitService : depends on
+Frontend.Services.VesselVisitService ..> HttpClient : depends on
+Frontend.Services.VesselVisitService -0)-> VesselVisitsController : HTTP requests
+VesselVisitStatusPage ..> Frontend.Types.VesselVisitDto : uses
+VisitStatusDashboard ..> Frontend.Types.VesselVisitDto : uses
+Frontend.Services.VesselVisitService ..> Frontend.Types.VesselVisitDto : receives/sends
+Frontend.Services.VesselVisitService ..> Frontend.Types.FilterCriteriaDto : uses
+
 package "Domain.Vessels.VesselVisits" {
   class VesselVisitService {
     - _unitOfWork : IUnitOfWork
@@ -28,7 +96,7 @@ package "Domain.Vessels.VesselVisits" {
     - MapToDto(entity) : VesselVisitDto
   }
   
-  class VesselVisitDto {
+  class BackendVesselVisitDto {
     + Id : Guid
     + VesselId : Guid
     + Status : string
