@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { schedulingService } from '@/services';
 import {
   VesselSchedulingDto,
@@ -17,6 +18,7 @@ import {
 import './SchedulingPage.css';
 
 const SchedulingPage = () => {
+  const { t } = useTranslation();
   const [vessels, setVessels] = useState<VesselSchedulingDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -233,7 +235,7 @@ const SchedulingPage = () => {
   return (
     <div className="scheduling-page">
       <div className="page-header">
-        <h1>⌚ Vessel Scheduling</h1>
+        <h1>⌚ {t('scheduling.title')}</h1>
       </div>
 
       {/* Messages */}
@@ -251,12 +253,12 @@ const SchedulingPage = () => {
       {/* Vessel Management Section */}
       <div className="section vessel-section">
         <div className="section-header">
-          <h2>📋 Vessels ({vessels.length})</h2>
+          <h2>📋 {t('scheduling.vesselsCount', { count: vessels.length })}</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             {/* Date Selector */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <label htmlFor="vessel-date" style={{ fontWeight: '600', color: '#2c3e50' }}>
-                Select Date:
+                {t('scheduling.selectDate')}
               </label>
               <input
                 type="date"
@@ -274,17 +276,17 @@ const SchedulingPage = () => {
               />
             </div>
             <button onClick={loadSampleData} disabled={loading} className="btn btn-secondary">
-              📥 Load Sample Data
+              📥 {t('scheduling.loadSample')}
             </button>
             <button onClick={loadPendingVessels} disabled={loading} className="btn btn-secondary">
-              🗄️ Load from Database
+              🗄️ {t('scheduling.loadDatabase')}
             </button>
             <button onClick={() => setShowVesselForm(!showVesselForm)} className="btn btn-primary">
-              {showVesselForm ? '❌ Cancel' : '➕ Add Vessel'}
+              {showVesselForm ? `❌ ${t('scheduling.cancel')}` : `➕ ${t('scheduling.addVessel')}`}
             </button>
             {vessels.length > 0 && (
               <button onClick={clearVessels} className="btn btn-danger">
-                🗑️ Clear All
+                🗑️ {t('scheduling.clearAll')}
               </button>
             )}
           </div>
@@ -293,19 +295,19 @@ const SchedulingPage = () => {
         {/* Add Vessel Form */}
         {showVesselForm && (
           <div className="vessel-form">
-            <h3>Add New Vessel</h3>
+            <h3>{t('scheduling.addNewVessel')}</h3>
             <div className="form-grid">
               <div className="form-group">
-                <label>Vessel Reference *</label>
+                <label>{t('scheduling.vesselRefRequired')}</label>
                 <input
                   type="text"
                   value={vesselForm.vesselRef}
                   onChange={(e) => setVesselForm({ ...vesselForm, vesselRef: e.target.value })}
-                  placeholder="e.g., VA, VB"
+                  placeholder={t('scheduling.vesselRefPlaceholder')}
                 />
               </div>
               <div className="form-group">
-                <label>Arrival Time (hours) *</label>
+                <label>{t('scheduling.arrivalTimeRequired')}</label>
                 <input
                   type="number"
                   value={vesselForm.arrivalTime}
@@ -314,7 +316,7 @@ const SchedulingPage = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Departure Time (hours) *</label>
+                <label>{t('scheduling.departureTimeRequired')}</label>
                 <input
                   type="number"
                   value={vesselForm.departureTime}
@@ -323,7 +325,7 @@ const SchedulingPage = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Unloading Time (hours)</label>
+                <label>{t('scheduling.unloadingTime')}</label>
                 <input
                   type="number"
                   value={vesselForm.unloadingTime}
@@ -332,7 +334,7 @@ const SchedulingPage = () => {
                 />
               </div>
               <div className="form-group">
-                <label>Loading Time (hours)</label>
+                <label>{t('scheduling.loadingTime')}</label>
                 <input
                   type="number"
                   value={vesselForm.loadingTime}
@@ -342,7 +344,7 @@ const SchedulingPage = () => {
               </div>
             </div>
             <button onClick={addVessel} className="btn btn-primary">
-              ✔️ Add Vessel
+              ✔️ {t('scheduling.addVesselBtn')}
             </button>
           </div>
         )}
@@ -353,17 +355,17 @@ const SchedulingPage = () => {
             <table className="vessels-table">
               <thead>
                 <tr>
-                  <th>Vessel</th>
-                  <th>Arrival (ETA)</th>
-                  <th>Departure (ETD)</th>
-                  <th>Unloading</th>
-                  <th>Loading</th>
-                  <th>Total Time</th>
-                  <th>📦 Containers</th>
-                  <th>🏗️ Cranes</th>
-                  <th>👤 Staff</th>
-                  <th>⚓ Dock</th>
-                  <th>Actions</th>
+                  <th>{t('scheduling.vessel')}</th>
+                  <th>{t('scheduling.arrival')} (ETA)</th>
+                  <th>{t('scheduling.departure')} (ETD)</th>
+                  <th>{t('scheduling.unloading')}</th>
+                  <th>{t('scheduling.loading')}</th>
+                  <th>{t('scheduling.totalTime')}</th>
+                  <th>📦 {t('scheduling.containers')}</th>
+                  <th>🏭 {t('scheduling.cranesRequired')}</th>
+                  <th>👤 {t('scheduling.staff')}</th>
+                  <th>⚓ {t('scheduling.dock')}</th>
+                  <th>{t('scheduling.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -395,7 +397,7 @@ const SchedulingPage = () => {
       {/* Algorithm Selection */}
       {vessels.length > 0 && (
         <div className="section algorithm-section">
-          <h2>🧠 Select Algorithm</h2>
+          <h2>🧠 {t('scheduling.selectAlgorithm')}</h2>
           
           <div className="algorithm-selector">
             <label className={`algorithm-option ${selectedAlgorithm === 'optimal' ? 'selected' : ''}`}>
@@ -406,8 +408,8 @@ const SchedulingPage = () => {
                 onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
               />
               <div className="option-content">
-                <h3>⚡ Optimal Algorithm</h3>
-                <p>Finds the absolute best schedule (O(n!))</p>
+                <h3>⚡ {t('scheduling.optimalAlgo')}</h3>
+                <p>{t('scheduling.optimalDesc')}</p>
                 <small>⚠️ Limited to 10 vessels</small>
               </div>
             </label>
@@ -420,8 +422,8 @@ const SchedulingPage = () => {
                 onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
               />
               <div className="option-content">
-                <h3>🎯 Heuristic Algorithm</h3>
-                <p>Fast approximation algorithm (O(n log n))</p>
+                <h3>🎯 {t('scheduling.heuristic')}</h3>
+                <p>{t('scheduling.heuristicDesc')}</p>
                 <small>✅ Works with any number of vessels</small>
               </div>
             </label>
@@ -448,8 +450,8 @@ const SchedulingPage = () => {
                 onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
               />
               <div className="option-content">
-                <h3>🏗️ Multi-Crane Scheduling</h3>
-                <p>Minimize delays using multiple cranes</p>
+                <h3>🏭 {t('scheduling.multiCraneAlgo')}</h3>
+                <p>{t('scheduling.multiCraneDesc')}</p>
                 <small>⚡ Auto-fallback from single-crane</small>
               </div>
             </label>
@@ -458,7 +460,7 @@ const SchedulingPage = () => {
           {/* Heuristic Selection */}
           {selectedAlgorithm === 'heuristic' && (
             <div className="heuristic-selector">
-              <label htmlFor="heuristic-select">Choose Heuristic:</label>
+              <label htmlFor="heuristic-select">{t('scheduling.selectHeuristic')}:</label>
               <select
                 id="heuristic-select"
                 value={selectedHeuristic}
@@ -482,7 +484,7 @@ const SchedulingPage = () => {
             disabled={loading || vessels.length === 0}
             className="btn btn-success btn-lg"
           >
-            {loading ? '⏳ Computing...' : '🚀 Run Scheduling'}
+            {loading ? `⏳ ${t('common.loading')}` : `🚀 ${t('scheduling.runScheduling')}`}
           </button>
         </div>
       )}
@@ -490,23 +492,23 @@ const SchedulingPage = () => {
       {/* Single Result Display */}
       {schedulingResult && !comparisonResult && !multiCraneResult && (
         <div className="section results-section">
-          <h2>📈 Scheduling Result</h2>
+          <h2>📈 {t('scheduling.schedulingResult')}</h2>
           
           <div className="result-summary">
             <div className="summary-card">
-              <h3>Algorithm</h3>
+              <h3>{t('scheduling.algorithm')}</h3>
               <p>{schedulingResult.algorithm}</p>
             </div>
             <div className="summary-card highlight">
-              <h3>Total Delay</h3>
-              <p className="delay-value">{schedulingResult.totalDelay} hours</p>
+              <h3>{t('scheduling.totalDelay')}</h3>
+              <p className="delay-value">{schedulingResult.totalDelay} {t('scheduling.hours')}</p>
             </div>
             <div className="summary-card">
-              <h3>Computation Time</h3>
+              <h3>{t('scheduling.computationTime')}</h3>
               <p>{schedulingResult.computationTime.toFixed(3)}s</p>
             </div>
             <div className="summary-card">
-              <h3>Vessels Scheduled</h3>
+              <h3>{t('scheduling.vesselsScheduled')}</h3>
               <p>{schedulingResult.schedule.length}</p>
             </div>
           </div>
@@ -516,12 +518,12 @@ const SchedulingPage = () => {
             <table className="schedule-table">
               <thead>
                 <tr>
-                  <th>Order</th>
-                  <th>Vessel</th>
-                  <th>Start Unloading</th>
-                  <th>End Loading</th>
-                  <th>Duration</th>
-                  <th>Status</th>
+                  <th>{t('scheduling.order')}</th>
+                  <th>{t('scheduling.vessel')}</th>
+                  <th>{t('scheduling.startUnloading')}</th>
+                  <th>{t('scheduling.endLoading')}</th>
+                  <th>{t('scheduling.duration')}</th>
+                  <th>{t('scheduling.status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -540,9 +542,9 @@ const SchedulingPage = () => {
                       <td>{duration}h</td>
                       <td>
                         {isDelayed ? (
-                          <span className="status-delayed">⚠️ Delayed</span>
+                          <span className="status-delayed">⚠️ {t('scheduling.delayed')}</span>
                         ) : (
-                          <span className="status-ontime">✅ On Time</span>
+                          <span className="status-ontime">✅ {t('scheduling.onTime')}</span>
                         )}
                       </td>
                     </tr>
@@ -557,33 +559,33 @@ const SchedulingPage = () => {
       {/* Comparison Results */}
       {comparisonResult && (
         <div className="section results-section">
-          <h2>📊 Heuristics Comparison</h2>
+          <h2>📊 {t('scheduling.heuristicsComparison')}</h2>
           
           <div className="comparison-summary">
             <div className="summary-card highlight">
-              <h3>🏆 Best Heuristic</h3>
+              <h3>🏆 {t('scheduling.bestHeuristic')}</h3>
               <p>{comparisonResult.bestHeuristic}</p>
             </div>
             <div className="summary-card">
-              <h3>Best Delay</h3>
-              <p className="delay-value">{comparisonResult.bestDelay} hours</p>
+              <h3>{t('scheduling.bestDelay')}</h3>
+              <p className="delay-value">{comparisonResult.bestDelay} {t('scheduling.hours')}</p>
             </div>
             <div className="summary-card">
-              <h3>Algorithms Tested</h3>
+              <h3>{t('scheduling.algorithmsTested')}</h3>
               <p>{comparisonResult.results.length}</p>
             </div>
           </div>
 
-          <h3>🎯 Results by Heuristic</h3>
+          <h3>🎯 {t('scheduling.resultsByHeuristic')}</h3>
           <div className="comparison-table-container">
             <table className="comparison-table">
               <thead>
                 <tr>
-                  <th>Rank</th>
-                  <th>Heuristic</th>
-                  <th>Delay (hours)</th>
-                  <th>Time (seconds)</th>
-                  <th>Quality</th>
+                  <th>{t('scheduling.rank')}</th>
+                  <th>{t('scheduling.heuristicName')}</th>
+                  <th>{t('scheduling.delayHours')}</th>
+                  <th>{t('scheduling.timeSeconds')}</th>
+                  <th>{t('scheduling.quality')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -649,38 +651,38 @@ const SchedulingPage = () => {
             <table className="comparison-table">
               <thead>
                 <tr>
-                  <th>Strategy</th>
-                  <th>Total Delay</th>
-                  <th>Computation Time</th>
-                  <th>Vessels</th>
-                  <th>Status</th>
+                  <th>{t('scheduling.strategy')}</th>
+                  <th>{t('scheduling.totalDelay')}</th>
+                  <th>{t('scheduling.computationTime')}</th>
+                  <th>{t('scheduling.vessels')}</th>
+                  <th>{t('scheduling.status')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>🔧 Single-Crane</strong></td>
+                  <td><strong>🔧 {t('scheduling.singleCrane')}</strong></td>
                   <td>{multiCraneResult.singleCraneResult.totalDelay}h</td>
                   <td>{multiCraneResult.singleCraneResult.computationTime.toFixed(3)}s</td>
                   <td>{multiCraneResult.singleCraneResult.schedule.length}</td>
                   <td>
                     {multiCraneResult.singleCraneResult.totalDelay === 0 ? (
-                      <span className="status-ontime">✅ Optimal</span>
+                      <span className="status-ontime">✅ {t('scheduling.optimal')}</span>
                     ) : (
-                      <span className="status-delayed">⚠️ Has Delays</span>
+                      <span className="status-delayed">⚠️ {t('scheduling.hasDelays')}</span>
                     )}
                   </td>
                 </tr>
                 {multiCraneResult.multiCraneUsed && multiCraneResult.multiCraneSchedule && (
                   <tr className="best-result">
-                    <td><strong>🏗️ Multi-Crane</strong></td>
+                    <td><strong>🏭️ {t('scheduling.multiCrane')}</strong></td>
                     <td>{multiCraneResult.multiCraneSchedule.totalDelay}h</td>
                     <td>{multiCraneResult.multiCraneSchedule.computationTime.toFixed(3)}s</td>
                     <td>{multiCraneResult.multiCraneSchedule.schedule.length}</td>
                     <td>
                       {multiCraneResult.multiCraneSchedule.totalDelay === 0 ? (
-                        <span className="status-ontime">✅ No Delays</span>
+                        <span className="status-ontime">✅ {t('scheduling.noDelays')}</span>
                       ) : (
-                        <span className="status-delayed">⚠️ Reduced Delays</span>
+                        <span className="status-delayed">⚠️ {t('scheduling.reducedDelays')}</span>
                       )}
                     </td>
                   </tr>
@@ -692,16 +694,16 @@ const SchedulingPage = () => {
           {/* Crane Allocations */}
           {multiCraneResult.multiCraneUsed && multiCraneResult.craneAllocations.length > 0 && (
             <>
-              <h3>🏗️ Crane Allocation Details</h3>
+              <h3>🏭️ {t('scheduling.craneAllocationDetails')}</h3>
               <div className="schedule-table-container">
                 <table className="schedule-table">
                   <thead>
                     <tr>
-                      <th>Vessel</th>
-                      <th>Start Time</th>
-                      <th>End Time</th>
-                      <th>Cranes Used</th>
-                      <th>Duration</th>
+                      <th>{t('scheduling.vessel')}</th>
+                      <th>{t('scheduling.startTime')}</th>
+                      <th>{t('scheduling.endTime')}</th>
+                      <th>{t('scheduling.cranesUsed')}</th>
+                      <th>{t('scheduling.duration')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -712,7 +714,7 @@ const SchedulingPage = () => {
                         <td>{formatDateTime(allocation.endTime)}</td>
                         <td>
                           <strong style={{ color: allocation.numberOfCranes > 1 ? '#28a745' : '#6c757d' }}>
-                            {allocation.numberOfCranes} crane{allocation.numberOfCranes > 1 ? 's' : ''}
+                            {allocation.numberOfCranes} {allocation.numberOfCranes > 1 ? t('scheduling.cranes') : t('scheduling.crane')}
                           </strong>
                         </td>
                         <td>{allocation.endTime - allocation.startTime + 1}h</td>
@@ -727,17 +729,17 @@ const SchedulingPage = () => {
           {/* Best Schedule Display */}
           {multiCraneResult.multiCraneUsed && multiCraneResult.multiCraneSchedule && (
             <>
-              <h3>📅 Optimized Multi-Crane Schedule</h3>
+              <h3>📅 {t('scheduling.optimizedMultiCraneSchedule')}</h3>
               <div className="schedule-table-container">
                 <table className="schedule-table">
                   <thead>
                     <tr>
-                      <th>Order</th>
-                      <th>Vessel</th>
-                      <th>Start Unloading</th>
-                      <th>End Loading</th>
-                      <th>Duration</th>
-                      <th>Status</th>
+                      <th>{t('scheduling.order')}</th>
+                      <th>{t('scheduling.vessel')}</th>
+                      <th>{t('scheduling.startUnloading')}</th>
+                      <th>{t('scheduling.endLoading')}</th>
+                      <th>{t('scheduling.duration')}</th>
+                      <th>{t('scheduling.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -756,9 +758,9 @@ const SchedulingPage = () => {
                           <td>{duration}h</td>
                           <td>
                             {isDelayed ? (
-                              <span className="status-delayed">⚠️ Delayed</span>
+                              <span className="status-delayed">⚠️ {t('scheduling.delayed')}</span>
                             ) : (
-                              <span className="status-ontime">✅ On Time</span>
+                              <span className="status-ontime">✅ {t('scheduling.onTime')}</span>
                             )}
                           </td>
                         </tr>
