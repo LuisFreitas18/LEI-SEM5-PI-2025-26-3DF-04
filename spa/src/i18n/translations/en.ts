@@ -75,6 +75,10 @@ export const en = {
           title: "Scheduling",
           description: "Optimize vessel loading/unloading operations using algorithms"
         },
+        port3DView: {
+          title: "3D Port View",
+          description: "Visualize the port environment in 3D"
+        },
         publicResources: {
           title: "Public Resources",
           description: "Shared documents for all authenticated users; only admins manage uploads"

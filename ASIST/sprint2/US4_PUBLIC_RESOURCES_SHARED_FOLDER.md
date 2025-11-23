@@ -31,7 +31,7 @@ setfacl -d -m g:portresources-admins:rwx /var/www/portmanagement/public-resource
 setfacl -d -m o::rx /var/www/portmanagement/public-resources
 ```
 5) Auditoria: editar `/etc/audit/rules.d/public-resources.rules` com a linha  
-`-w /var/www/portmanagement/public-resources -p rwa -k public_resources`  
+`-w /var/www/portmanagement/public-resources -p rwa -k public_resources`e fazer os comandos:
 `chmod 640 /etc/audit/rules.d/public-resources.rules`; `systemctl enable --now auditd`; `augenrules --load`.
 6) CORS (prod): em `/var/www/portmanagement/appsettings.json`, `Cors:AllowedOrigins` incluir a origem da SPA (ex.: `http://localhost:5173`, `http://10.8.233.105:5173`, `http://192.168.1.154:5173`). Reiniciar serviço: `systemctl restart portmanagement.service`.
 

@@ -1,4 +1,4 @@
-export const pt = {
+ï»¿export const pt = {
   translation: {
     // Navigation
     nav: {
@@ -73,11 +73,15 @@ export const pt = {
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos"
+          description: "Otimizar operaÃ§Ãµes de carga/descarga de embarcaÃ§Ãµes usando algoritmos"
         },
         publicResources: {
-          title: "Recursos Públicos",
-          description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
+          title: "Recursos PÃºblicos",
+          description: "Documentos partilhados para todos os autenticados; sÃ³ admins gerem uploads"
+        },
+        publicResources: {
+          title: "Recursos Pï¿½blicos",
+          description: "Documentos partilhados para todos os autenticados; sï¿½ admins gerem uploads"
         }
       }
     },
@@ -612,4 +616,5 @@ export const pt = {
     },
   },
 };
+
 

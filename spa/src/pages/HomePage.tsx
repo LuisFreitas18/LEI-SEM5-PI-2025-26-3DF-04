@@ -21,6 +21,7 @@ const HomePage = () => {
     { icon: '⚙️', titleKey: 'home.features.resources.title', descriptionKey: 'home.features.resources.description', path: '/resources', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '👥', titleKey: 'home.features.staff.title', descriptionKey: 'home.features.staff.description', path: '/staff-members', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '📅', titleKey: 'home.features.scheduling.title', descriptionKey: 'home.features.scheduling.description', path: '/scheduling', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
     { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] }
   ];
 
