@@ -46,8 +46,8 @@ describe('Authorization Tests - Dynamic Menu Rendering', () => {
     expect(screen.getByText(/Vessel Visits/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /docks/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /qualifications/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /resources/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /storageAreas/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^nav\.resources$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^nav\.storageAreas$/i })).toBeInTheDocument();
   });
 
   it('should render limited menu for PortAuthorityOfficer', () => {
@@ -80,7 +80,7 @@ describe('Authorization Tests - Dynamic Menu Rendering', () => {
 
     // Should NOT see logistics menu items
     expect(screen.queryByRole('link', { name: /qualifications/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /resources/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^nav\.resources$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /staff/i })).not.toBeInTheDocument();
   });
 
@@ -105,9 +105,9 @@ describe('Authorization Tests - Dynamic Menu Rendering', () => {
     );
 
     // Should see logistics menu items
-    expect(screen.getByText(/Qualifications/i)).toBeInTheDocument();
-    expect(screen.getByText(/Resources/i)).toBeInTheDocument();
-    expect(screen.getByText(/Staff/i)).toBeInTheDocument();
+    expect(screen.getByText(/nav\.qualifications/i)).toBeInTheDocument();
+    expect(screen.getByText(/nav\.resources/i)).toBeInTheDocument();
+    expect(screen.getByText(/nav\.staff/i)).toBeInTheDocument();
 
     // Should NOT see port authority menu items
     expect(screen.queryByText(/Vessel Types/i)).not.toBeInTheDocument();
