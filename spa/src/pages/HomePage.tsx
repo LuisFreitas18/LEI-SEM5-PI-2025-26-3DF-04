@@ -12,78 +12,23 @@ const HomePage = () => {
   const { isAuthenticated, hasRole, login } = useAuth();
 
   const features = [
-    {
-      icon: '🚢',
-      titleKey: 'home.features.vesselTypes.title',
-      descriptionKey: 'home.features.vesselTypes.description',
-      path: '/vessel-types',
-      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
-    },
-    {
-      icon: '⚓',
-      titleKey: 'home.features.vessels.title',
-      descriptionKey: 'home.features.vessels.description',
-      path: '/vessels',
-      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
-    },
-    {
-      icon: '📅',
-      titleKey: 'home.features.vesselVisits.title',
-      descriptionKey: 'home.features.vesselVisits.description',
-      path: '/vessel-visits',
-      requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator']
-    },
-    {
-      icon: '🏗️',
-      titleKey: 'home.features.docks.title',
-      descriptionKey: 'home.features.docks.description',
-      path: '/docks',
-      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
-    },
-    {
-      icon: '📦',
-      titleKey: 'home.features.storage.title',
-      descriptionKey: 'home.features.storage.description',
-      path: '/storage-areas',
-      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
-    },
-    {
-      icon: '🎓',
-      titleKey: 'home.features.qualifications.title',
-      descriptionKey: 'home.features.qualifications.description',
-      path: '/qualifications',
-      requiredRoles: ['LogisticsOperator', 'Administrator']
-    },
-    {
-      icon: '🔧',
-      titleKey: 'home.features.resources.title',
-      descriptionKey: 'home.features.resources.description',
-      path: '/resources',
-      requiredRoles: ['LogisticsOperator', 'Administrator']
-    },
-    {
-      icon: '👷',
-      titleKey: 'home.features.staff.title',
-      descriptionKey: 'home.features.staff.description',
-      path: '/staff-members',
-      requiredRoles: ['LogisticsOperator', 'Administrator']
-    },
-    {
-      icon: '⌚',
-      titleKey: 'home.features.scheduling.title',
-      descriptionKey: 'home.features.scheduling.description',
-      path: '/scheduling',
-      requiredRoles: ['PortAuthorityOfficer', 'Administrator']
-    }
+    { icon: '🚢', titleKey: 'home.features.vesselTypes.title', descriptionKey: 'home.features.vesselTypes.description', path: '/vessel-types', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🛥️', titleKey: 'home.features.vessels.title', descriptionKey: 'home.features.vessels.description', path: '/vessels', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🗓️', titleKey: 'home.features.vesselVisits.title', descriptionKey: 'home.features.vesselVisits.description', path: '/vessel-visits', requiredRoles: ['ShippingAgentRepresentative', 'PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🏗️', titleKey: 'home.features.docks.title', descriptionKey: 'home.features.docks.description', path: '/docks', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '📦', titleKey: 'home.features.storage.title', descriptionKey: 'home.features.storage.description', path: '/storage-areas', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '🎓', titleKey: 'home.features.qualifications.title', descriptionKey: 'home.features.qualifications.description', path: '/qualifications', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '⚙️', titleKey: 'home.features.resources.title', descriptionKey: 'home.features.resources.description', path: '/resources', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '👥', titleKey: 'home.features.staff.title', descriptionKey: 'home.features.staff.description', path: '/staff-members', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '📅', titleKey: 'home.features.scheduling.title', descriptionKey: 'home.features.scheduling.description', path: '/scheduling', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
+    { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] }
   ];
 
-  // Verifys if user has at least one of the required roles
   const hasPermission = (requiredRoles: string[]) => {
     if (!isAuthenticated) return false;
     return requiredRoles.some(role => hasRole(role));
   };
 
-  // Se não estiver autenticado, mostrar apenas o menu de login
   if (!isAuthenticated) {
     return (
       <div className="home-page">
@@ -97,10 +42,7 @@ const HomePage = () => {
             <p className="login-message">
               {t('home.loginRequired', 'Please log in to access the system')}
             </p>
-            <button 
-              onClick={() => login()} 
-              className="login-prompt-button"
-            >
+            <button onClick={() => login()} className="login-prompt-button">
               🔐 {t('nav.login', 'Login')}
             </button>
           </div>
@@ -119,18 +61,10 @@ const HomePage = () => {
       <div className="features">
         {features.map((feature, index) => {
           const hasAccess = hasPermission(feature.requiredRoles);
-          
-          // Apenas mostrar cards com acesso - esconder os que não tem permissão
-          if (!hasAccess) {
-            return null;
-          }
+          if (!hasAccess) return null;
 
           return (
-            <Link
-              key={index}
-              to={feature.path}
-              className="feature-card"
-            >
+            <Link key={index} to={feature.path} className="feature-card">
               <div className="feature-icon">{feature.icon}</div>
               <h2>{t(feature.titleKey)}</h2>
               <p>{t(feature.descriptionKey)}</p>

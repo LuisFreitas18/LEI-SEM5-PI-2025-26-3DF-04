@@ -73,7 +73,11 @@ export const pt = {
         },
         scheduling: {
           title: "Agendamento",
-          description: "Otimizar operações de carga/descarga de embarcações usando algoritmos"
+          description: "Otimizar opera��es de carga/descarga de embarca��es usando algoritmos"
+        },
+        publicResources: {
+          title: "Recursos P�blicos",
+          description: "Documentos partilhados para todos os autenticados; s� admins gerem uploads"
         }
       }
     },
@@ -570,6 +574,29 @@ export const pt = {
       enterRepresentativeFirst: 'Digite primeiro um email de representante',
       representativeOrganization: 'Ver todas as visitas da organização do representante'
     },
+    // Public Resources
+    publicResources: {
+      eyebrow: 'Recursos Públicos Partilhados',
+      title: 'Documentos para todos os utilizadores autenticados',
+      description: 'Estes ficheiros são lidos por todos os utilizadores registados. Apenas Administradores podem adicionar ou remover.',
+      loginTitle: 'Recursos Públicos',
+      loginPrompt: 'Autentica-te para ver e descarregar os documentos partilhados.',
+      loginButton: 'Entrar',
+      uploadLabel: 'Upload (Admin)',
+      uploading: 'A enviar...',
+      loading: 'A carregar...',
+      empty: 'Não há ficheiros ainda.',
+      emptyAdmin: 'Faz upload do primeiro documento para o partilhar.',
+      loadError: 'Não foi possível carregar os recursos.',
+      downloadError: 'Erro ao fazer download.',
+      uploadError: 'Erro ao enviar o ficheiro.',
+      uploadSuccess: 'Ficheiro carregado com sucesso.',
+      deleteConfirm: 'Remover "{{name}}"?',
+      deleteSuccess: 'Ficheiro removido.',
+      deleteError: 'Erro ao remover o ficheiro.',
+      download: 'Download',
+      remove: 'Remover',
+    },
     // Login Page
     login: {
       subtitle: 'Por favor, faça login para continuar',
@@ -585,3 +612,4 @@ export const pt = {
     },
   },
 };
+
