@@ -1,0 +1,115 @@
+@startuml VesselManagement_Level3
+title Vessel Management - Vessel Records (US 2.2.2)\nComponent View - Level 3 (Onion Architecture)
+
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor #eef7ff
+  BorderColor #1b4b5a
+  RoundCorner 12
+}
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  BackgroundColor #e8f0ff
+  FontStyle bold
+}
+
+' ===== External boundary =====
+interface "Port Authority Officer UI\n(portal / Postman / Swagger)" as EXT_UI
+
+' ===== Main container =====
+package "component\ncontainer (C4)\nVessel Management API - Vessel Management" as VESSEL_API {
+
+  ' ---- Boundary contracts ----
+  interface "Controller API"  as API_CTRL
+  interface "DTO API"         as API_DTO
+  interface "Service API"     as API_SVC
+  interface "Repository API"  as API_REPO
+  interface "UnitOfWork API"  as API_UOW
+  interface "Persistence API" as API_PERSIST
+  interface "Domain Model API" as API_MODEL
+
+  ' ---- Domain ----
+  package "Enterprise Business Rules\n(Domain Layer)" as domain #fde9d9 {
+    component "Vessel aggregate (DDD)\n- VesselName (string)\n- IMONumber (7 digits, unique)\n- Owner (string)\n- Captain (VesselPersonnel)\n- Crew (List<VesselPersonnel>)\n- SafetyCrew (List<VesselPersonnel>)\n- VesselTypeId (FK)\n- VesselVisits (List)\n\ninvariants:\n- IMONumber must be 7 digits and unique\n- VesselName not empty\n- Captain required and valid\n- Crew required (at least 1)\n- All personnel validated" as DOMAIN_AGG
+    
+    component "Value Objects:\n- VesselId (GUID)\n- VesselPersonnel (Name, Email, Phone)\n\nRelated Entities:\n- VesselType (many-to-one)\n- VesselVisit (one-to-many)" as DOMAIN_VO
+    
+    component "Repository Interface:\n- IVesselRepository\n  * ExistsWithIMONumberAsync\n  * ExistsWithIMONumberExceptIdAsync\n  * SearchAsync" as DOMAIN_REL
+  }
+
+  ' ---- Application ----
+  package "Application Business Rules\n(Application Layer)" as app #ffdfe0 {
+    component "VesselService\n- GetAllAsync (retrieve all vessels)\n- GetByIdAsync (get by VesselId)\n- AddAsync (create vessel with validations)\n- UpdateAsync (modify all properties via Change methods)\n- DeleteAsync (hard delete)\n- SearchAsync (by IMONumber/name/owner)\n\nOrchestrates:\n- IMO Number uniqueness validation\n- VesselType reference validation\n- VesselPersonnel validation\n- Transaction management" as APP_SERVICE
+  }
+
+  ' ---- Interface Adapters ----
+  package "Interface Adapters Layer" as adapters #e7ffe7 {
+    component "VesselsController (REST)\n- GET /api/vessels?imoNumber=&name=&owner=\n- GET /api/vessels/{id}\n- POST /api/vessels\n- PUT /api/vessels/{id}\n- DELETE /api/vessels/{id}\n\nAuthorization:\n- Read: PortAuthorityOfficer, ShippingAgentRepresentative, Administrator\n- Write: PortAuthorityOfficer, Administrator" as CTRL
+    
+    component "DTOs:\n- CreatingVesselDto (input)\n  * vesselName, imoNumber, owner\n  * captain, crew[], safetyCrew[]\n  * vesselTypeId\n- VesselDto (output)\n  * all vessel properties\n  * includes VesselType entity\n  * includes VesselVisits list" as DTO
+    
+    component "IVesselRepository (port)\nMethods:\n- GetAllAsync / GetByIdAsync\n- ExistsWithIMONumberAsync\n- ExistsWithIMONumberExceptIdAsync\n- SearchAsync(imoNumber, name, owner)\n- AddAsync / DeleteAsync" as REPO_PORT
+  }
+
+  ' ---- Frameworks & Drivers ----
+  package "Frameworks & Drivers Layer" as drivers #dcfffb {
+    component "EF Core Repository\nVesselRepository.cs\n\nImplements:\n- BaseRepository<Vessel, VesselId>\n- IVesselRepository\n- LINQ queries for search with filters\n- Eager loading (Include VesselType)" as EF_REPO
+    
+    component "PortManagementDbContext\n(SQL Server 192.168.1.66:1433)\n\nTables:\n- Vessels (Id, VesselName, IMONumber, Owner,\n  Captain_*, Crew, SafetyCrew, VesselTypeId)\n- VesselTypes (referenced)\n- VesselVisits (references Vessel)\n\nConstraints:\n- UK_IMONumber (unique)\n- FK_VesselTypeId" as DB_CONTEXT
+    
+    component "UnitOfWork implementation\n- CommitAsync()\n- transaction management\n- SaveChangesAsync()" as UOW_IMPL
+  }
+}
+
+' ---- Internal wiring ----
+CTRL -- API_CTRL
+CTRL -- API_DTO
+API_CTRL -- APP_SERVICE
+API_DTO -- DTO
+
+APP_SERVICE -- API_SVC
+APP_SERVICE -- API_REPO
+APP_SERVICE -- API_UOW
+APP_SERVICE -- API_MODEL
+
+REPO_PORT -- API_REPO
+EF_REPO -- API_PERSIST
+EF_REPO -- DB_CONTEXT
+API_PERSIST -- REPO_PORT
+UOW_IMPL -- API_UOW
+
+API_MODEL -- DOMAIN_AGG
+API_MODEL -- DOMAIN_VO
+DOMAIN_AGG ..> DOMAIN_REL : references
+DOMAIN_AGG ..> DTO : maps to DTOs
+
+' ===== Boundary wiring =====
+EXT_UI -- CTRL
+
+note right of DOMAIN_AGG
+  **Key Business Rules:**
+  - IMONumber must be exactly 7 digits and unique system-wide
+  - VesselName required and not empty
+  - Captain required (VesselPersonnel with name, email, phone)
+  - Crew required (at least 1 member, all validated)
+  - SafetyCrew optional (if provided, all validated)
+  - VesselTypeId must reference existing VesselType
+  - All personnel validated on creation and update
+  - Hard delete only (no soft delete)
+end note
+
+note right of APP_SERVICE
+  **Application Concerns:**
+  - Ensures IMONumber uniqueness before creation
+  - Allows same IMO on update (except for current vessel)
+  - Validates VesselType existence
+  - Coordinates domain aggregate creation
+  - Manages transactions via UnitOfWork
+  - Maps between DTOs and domain entities
+end note
+@enduml

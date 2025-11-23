@@ -1,120 +1,203 @@
 @startuml ImplementationView_Level3
-title US 2.2.2 - Vessel Management\nImplementation View - Level 3
+title US 2.2.2 - Vessel Management\nImplementation View - Level 3 (Packages & Classes)
 
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam package {
-  BackgroundColor #f0f8ff
-  BorderColor #1b4b5a
-  FontStyle bold
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
 }
 
-package "PortManagement.Controllers.Vessels" as Controllers {
-  [VesselsController]
+package "Frontend" {
+  package "Components" {
+    class VesselPage {
+      - vessels : VesselDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + handleSearch()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class VesselService {
+      - httpClient : HttpClient
+      + getAllVessels()
+      + getVesselById()
+      + createVessel()
+      + updateVessel()
+      + deleteVessel()
+      + searchVessels()
+    }
+  }
+  
+  package "Types" {
+    interface VesselDto
+    interface CreatingVesselDto
+    interface VesselPersonnelDto
+    interface HttpClient
+  }
 }
 
-package "PortManagement.Domain.Vessels" as Domain {
-  [Vessel <<Aggregate Root>>]
-  [VesselService]
-  [IVesselRepository <<Interface>>]
-  [VesselDto]
-  [CreatingVesselDto]
-  [VesselName <<Value Object>>]
-  [VesselType <<Value Object>>]
+package "Controllers" {
+  package "Vessels" {
+    class VesselsController {
+      - _service : IVesselService
+      + GetAll()
+      + GetById()
+      + Create()
+      + Update()
+      + Delete()
+      + Search()
+    }
+  }
 }
 
-package "PortManagement.Infrastructure.Vessels" as Infrastructure {
-  [VesselRepository]
-  [VesselEntityConfiguration]
+package "Domain.Vessels" {
+  package "Vessels" {
+    class Vessel <<Aggregate Root>> {
+      + Id : VesselId
+      + VesselName : string
+      + IMONumber : string
+      + Owner : string
+      + Personnel : VesselPersonnel
+      + VesselTypeId : VesselTypeId
+    }
+    
+    class VesselService {
+      - _repo : IVesselRepository
+      - _unitOfWork : IUnitOfWork
+      + AddAsync()
+      + UpdateAsync()
+      + DeleteAsync()
+      + GetByIdAsync()
+      + GetAllAsync()
+      + SearchAsync()
+    }
+    
+    class VesselPersonnel <<Value Object>> {
+      + Captain : string
+      + Crew : List<string>
+      + SafetyCrew : List<string>
+      + Validate()
+    }
+    
+    interface IVesselRepository {
+      + ExistsByIMONumberAsync()
+      + ExistsByIMONumberExceptAsync()
+      + SearchAsync()
+    }
+    
+    class BackendVesselDto
+    class BackendCreatingVesselDto
+  }
 }
 
-package "PortManagement.Infrastructure.Shared" as InfraShared {
-  [PortManagementDbContext]
-  [UnitOfWork]
-  [BaseRepository]
+package "Infrastructure.Vessels" {
+  package "Vessels" {
+    class VesselRepository {
+      - _context : DbContext
+      + GetAllAsync()
+      + GetByIdAsync()
+      + AddAsync()
+      + ExistsByIMONumberAsync()
+      + ExistsByIMONumberExceptAsync()
+      + SearchAsync()
+    }
+    
+    class VesselEntityTypeConfiguration {
+      + Configure()
+    }
+  }
 }
 
-package "PortManagement.Domain.Shared" as DomainShared {
-  [Entity<T>]
-  [IAggregateRoot <<Interface>>]
-  [IValueObject <<Interface>>]
-  [IUnitOfWork <<Interface>>]
-  [BusinessRuleValidationException]
+package "Infrastructure.Shared" {
+  class PortManagementDbContext {
+    + Vessels : DbSet<Vessel>
+  }
+  
+  class UnitOfWork {
+    + CommitAsync()
+  }
 }
 
-package "Microsoft.EntityFrameworkCore" as EFCore {
-  [DbContext]
-  [DbSet<T>]
-}
+' Dependencies
+' Frontend dependencies
+VesselPage --> VesselService
+VesselService --> HttpClient
+VesselsController -0)-> VesselService : HTTP requests
+VesselPage --> VesselDto
+VesselService --> VesselDto
+VesselService --> CreatingVesselDto
+CreatingVesselDto --> VesselPersonnelDto
 
-package "Microsoft.AspNetCore.Mvc" as AspNetCore {
-  [ControllerBase]
-  [ApiController]
-}
+' Backend dependencies
+VesselsController --> Domain.Vessels.Vessels.VesselService
+Domain.Vessels.Vessels.VesselService --> Vessel
+Domain.Vessels.Vessels.VesselService --> IVesselRepository
+Vessel *-- VesselPersonnel
 
-' Dependencies - Controllers Layer
-Controllers ..> Domain : uses DTOs & Service
-[VesselsController] --> [VesselService] : calls
-[VesselsController] --> [CreatingVesselDto] : input
-[VesselsController] --> [VesselDto] : output
+VesselRepository ..|> IVesselRepository
+VesselRepository --> PortManagementDbContext
+VesselRepository --> Vessel
 
-' Dependencies - Domain Layer
-[VesselService] --> [IVesselRepository] : uses
-[VesselService] --> [IUnitOfWork] : uses
-[VesselService] --> [Vessel] : creates/updates
-[VesselService] --> [CreatingVesselDto] : input
-[VesselService] --> [VesselDto] : output
+PortManagementDbContext --> VesselEntityTypeConfiguration
 
-[Vessel] --> [VesselName] : identity
-[Vessel] --> [VesselType] : has
-[Vessel] --> [Entity<T>] : extends
-[Vessel] ..|> [IAggregateRoot] : implements
+UnitOfWork --> PortManagementDbContext
 
-[VesselName] ..|> [IValueObject] : implements
-[VesselType] ..|> [IValueObject] : implements
-
-' Dependencies - Infrastructure Layer
-[VesselRepository] ..|> [IVesselRepository] : implements
-[VesselRepository] --> [BaseRepository] : extends
-[VesselRepository] --> [PortManagementDbContext] : uses
-[VesselRepository] --> [Vessel] : persists
-
-[VesselEntityConfiguration] --> [Vessel] : configures mapping
-[PortManagementDbContext] --> [DbContext] : extends
-[PortManagementDbContext] --> [VesselEntityConfiguration] : applies
-
-[UnitOfWork] ..|> [IUnitOfWork] : implements
-[UnitOfWork] --> [PortManagementDbContext] : uses
-
-[BaseRepository] --> [DbSet<T>] : uses
-
-' Framework dependencies
-[VesselsController] --> [ControllerBase] : extends
-[PortManagementDbContext] --> [DbContext] : extends
-
-note right of Domain
-  **Domain Layer (Core)**
-  - Pure business logic
-  - No infrastructure dependencies
-  - Rich domain model with invariants
-  - Value objects ensure immutability
-  - Aggregate root controls consistency
+note right of VesselPage
+  **React Component (Sprint 2)**
+  - UI rendering & interaction
+  - State management
+  - Form handling for personnel
+  - Search filters (IMO, name, owner)
+  - User experience
 end note
 
-note right of Infrastructure
-  **Infrastructure Layer**
-  - EF Core implementations
-  - Database configurations
-  - Repository patterns
-  - Persistence concerns
-  - Depends on Domain abstractions
+note right of Frontend.Services.VesselService
+  **Frontend Service (Sprint 2)**
+  - HTTP client abstraction
+  - API communication
+  - Error handling
+  - Type safety
+  - Search functionality
 end note
 
-note right of Controllers
-  **Presentation Layer**
-  - REST API endpoints
-  - HTTP request/response handling
-  - DTO conversions
-  - Depends on Application services
+note right of Vessel
+  **Aggregate Root**
+  - IMONumber uniqueness (7 digits)
+  - VesselPersonnel validation
+    (Captain required, Crew/SafetyCrew lists)
+  - VesselType FK constraint
+  - Business invariants
 end note
+
+note right of Domain.Vessels.Vessels.VesselService
+  **Backend Application Service**
+  - Use case orchestration
+  - Transaction management
+  - DTO mapping
+  - IMO uniqueness check
+  - Personnel validation
+end note
+
+note right of VesselRepository
+  **Infrastructure**
+  - Data persistence
+  - EF Core implementation
+  - Efficient search (repository-level)
+  - IMO uniqueness queries
+end note
+
+note right of VesselPersonnel
+  **Value Object**
+  - Immutable personnel data
+  - Validation rules:
+    * Captain is required
+    * Crew list required (can be empty)
+    * SafetyCrew list required (can be empty)
+end note
+
 @enduml

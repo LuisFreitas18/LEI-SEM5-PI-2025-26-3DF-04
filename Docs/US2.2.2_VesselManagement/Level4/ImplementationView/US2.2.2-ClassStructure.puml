@@ -1,4 +1,4 @@
-@startuml VesselManagement
+@startuml ClassStructure_Level4
 title US 2.2.2 - Vessel Management\nImplementation View - Level 4 (Class Structure & Dependencies)
 
 skinparam packageStyle rectangle
@@ -6,6 +6,70 @@ skinparam defaultFontName Arial
 skinparam class {
   BackgroundColor #e6f3ff
   BorderColor #2c5aa0
+}
+
+package "Frontend (React TypeScript)" {
+  
+  package "Components" {
+    class VesselPage {
+      - vessels : VesselDto[]
+      - loading : boolean
+      - error : string | null
+      + componentDidMount() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+      + render() : JSX.Element
+    }
+  }
+  
+  package "Services" {
+    class VesselService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> VesselService(httpClient)
+      + getAllVessels() : Promise<VesselDto[]>
+      + getVesselById(id) : Promise<VesselDto>
+      + createVessel(dto) : Promise<VesselDto>
+      + updateVessel(id, dto) : Promise<VesselDto>
+      + deleteVessel(id) : Promise<void>
+      + searchVessels(imoNumber?, name?, owner?) : Promise<VesselDto[]>
+      - handleHttpError(error) : never
+    }
+  }
+  
+  package "Types" {
+    interface VesselDto {
+      + id : string
+      + vesselName : string
+      + imoNumber : string
+      + owner : string
+      + personnel : VesselPersonnelDto
+      + vesselTypeId : string
+    }
+    
+    interface CreatingVesselDto {
+      + vesselName : string
+      + imoNumber : string
+      + owner : string
+      + personnel : VesselPersonnelDto
+      + vesselTypeId : string
+    }
+    
+    interface VesselPersonnelDto {
+      + captain : string
+      + crew : string[]
+      + safetyCrew : string[]
+    }
+    
+    interface HttpClient {
+      + get<T>(url) : Promise<T>
+      + post<T>(url, data) : Promise<T>
+      + put<T>(url, data) : Promise<T>
+      + delete(url) : Promise<void>
+    }
+  }
 }
 
 package "Controllers (Presentation)" {
@@ -17,6 +81,7 @@ package "Controllers (Presentation)" {
     + Create(dto) : Task<ActionResult<VesselDto>>
     + Update(id, dto) : Task<ActionResult<VesselDto>>
     + Delete(id) : Task<ActionResult>
+    + Search(imoNumber?, name?, owner?) : Task<ActionResult<IEnumerable<VesselDto>>>
   }
 }
 
@@ -28,15 +93,15 @@ package "Domain.Vessels (Business Logic)" {
       - VesselName : string
       - IMONumber : string
       - Owner : string
-      - Captain : string
-      - Crew : List<CrewMember>
-      - SafetyCrew : List<SafetyCrewMember>
-      - VesselType : VesselType
-      + UpdateVesselName(name)
-      + UpdateOwner(owner)
-      + UpdateCaptain(captain)
-      + UpdateCrew(crew)
-      + UpdateSafetyCrew(safetyCrew)
+      - Personnel : VesselPersonnel
+      - VesselTypeId : VesselTypeId
+      + ChangeVesselName(name)
+      + ChangeIMONumber(imoNumber)
+      + ChangeOwner(owner)
+      + ChangeCaptain(captain)
+      + ChangeCrew(crew)
+      + ChangeSafetyCrew(safetyCrew)
+      + ChangeVesselType(vesselTypeId)
     }
   }
   
@@ -47,6 +112,7 @@ package "Domain.Vessels (Business Logic)" {
       + AddAsync(dto) : Task<VesselDto>
       + UpdateAsync(id, dto) : Task<VesselDto>
       + DeleteAsync(id) : Task
+      + SearchAsync(imoNumber?, name?, owner?) : Task<List<VesselDto>>
     }
     
     class VesselService {
@@ -58,6 +124,7 @@ package "Domain.Vessels (Business Logic)" {
       + AddAsync()
       + UpdateAsync()
       + DeleteAsync()
+      + SearchAsync()
       - ToDto(vessel) : VesselDto
     }
   }
@@ -68,18 +135,11 @@ package "Domain.Vessels (Business Logic)" {
       + AsString() : string
     }
     
-    class CrewMember {
-      - Name : string
-      - Role : string
-      + <<constructor>> CrewMember(name, role)
-      + ChangeRole(role : string) : void
-    }
-    
-    class SafetyCrewMember {
-      - Name : string
-      - Role : string
-      + <<constructor>> SafetyCrewMember(name, role)
-      + ChangeRole(role : string) : void
+    class VesselPersonnel {
+      + Captain : string
+      + Crew : List<string>
+      + SafetyCrew : List<string>
+      + Validate()
     }
   }
   
@@ -89,8 +149,8 @@ package "Domain.Vessels (Business Logic)" {
       + IMONumber : string
       + Owner : string
       + Captain : string
-      + Crew : List<CrewMember>
-      + SafetyCrew : List<SafetyCrewMember>
+      + Crew : List<string>
+      + SafetyCrew : List<string>
       + VesselTypeId : Guid
     }
     
@@ -100,9 +160,9 @@ package "Domain.Vessels (Business Logic)" {
       + IMONumber : string
       + Owner : string
       + Captain : string
-      + Crew : List<CrewMember>
-      + SafetyCrew : List<SafetyCrewMember>
-      + VesselType : VesselType
+      + Crew : List<string>
+      + SafetyCrew : List<string>
+      + VesselTypeId : string
     }
   }
   
@@ -112,6 +172,9 @@ package "Domain.Vessels (Business Logic)" {
       + GetByIdAsync(id) : Task<Vessel>
       + AddAsync(vessel) : Task<Vessel>
       + Remove(vessel) : void
+      + ExistsByIMONumberAsync(imoNumber) : Task<bool>
+      + ExistsByIMONumberExceptAsync(imoNumber, id) : Task<bool>
+      + SearchAsync(imoNumber?, name?, owner?) : Task<List<Vessel>>
     }
   }
 }
@@ -124,6 +187,9 @@ package "Infrastructure.Vessels (Data Access)" {
     + GetByIdAsync()
     + AddAsync()
     + Remove()
+    + ExistsByIMONumberAsync()
+    + ExistsByIMONumberExceptAsync()
+    + SearchAsync()
   }
   
   class VesselEntityTypeConfiguration {
@@ -160,6 +226,15 @@ package "Base Classes" {
 
 ' ========== DEPENDENCIES ==========
 
+' Frontend dependencies
+VesselPage ..> VesselService : depends on
+VesselPage ..> VesselDto : uses
+VesselPage ..> CreatingVesselDto : uses
+VesselService ..> HttpClient : depends on
+VesselService -0)-> VesselsController : HTTP requests
+VesselService ..> VesselDto : receives/sends
+VesselService ..> CreatingVesselDto : sends
+
 ' Controller dependencies
 VesselsController ..> IVesselService : depends on
 VesselsController ..> VesselDto : uses
@@ -177,6 +252,11 @@ VesselService ..> CreatingVesselDto : receives
 Vessel --|> Entity : extends
 Vessel ..|> IAggregateRoot : implements
 Vessel *-- VesselId : identity
+Vessel *-- VesselPersonnel : has
+
+' Value Object implementations
+VesselId ..|> IValueObject
+VesselPersonnel ..|> IValueObject
 
 ' Repository dependencies
 VesselRepository ..|> IVesselRepository : implements
@@ -193,12 +273,33 @@ UnitOfWork ..> PortManagementDbContext : depends on
 PortManagementDbContext ..> VesselEntityTypeConfiguration : uses
 PortManagementDbContext --> Vessel : DbSet
 
+note right of VesselPage
+  **React Component Layer (Sprint 2)**
+  - UI rendering (JSX)
+  - State management (hooks)
+  - User interactions
+  - Form validation (IMO, personnel)
+  - Loading/Error states
+  - Search filters
+  - Auth0 integration
+end note
+
+note right of VesselService
+  **Frontend Service Layer (Sprint 2)**
+  - HTTP communication
+  - API error handling
+  - Type-safe requests
+  - Promise-based async operations
+  - JWT token management
+end note
+
 note right of VesselsController
-  **Presentation Layer**
+  **Backend API Layer**
   - HTTP endpoints
   - Input validation
   - DTO transformation
   - Error handling
+  - Authorization (roles)
 end note
 
 note right of VesselService
@@ -207,14 +308,27 @@ note right of VesselService
   - Transaction management
   - Domain object creation
   - DTO mapping
+  - IMO uniqueness validation
+  - VesselPersonnel validation
 end note
 
 note right of Vessel
   **Domain Layer**
-  - Business rules enforcement
+  - Business rules enforcement:
+    * IMONumber 7 digits unique
+    * VesselPersonnel validation
+    * VesselType FK constraint
   - Aggregate boundary
   - Domain invariants
   - No infrastructure dependencies
+end note
+
+note right of VesselPersonnel
+  **Value Object**
+  - Immutable personnel data
+  - Captain required
+  - Crew list required (can be empty)
+  - SafetyCrew list required (can be empty)
 end note
 
 note right of VesselRepository
@@ -222,6 +336,8 @@ note right of VesselRepository
   - Database queries
   - Entity Framework mapping
   - Persistence implementation
+  - Repository-level filtering (search)
+  - IMO uniqueness checks
 end note
 
 note bottom of Entity

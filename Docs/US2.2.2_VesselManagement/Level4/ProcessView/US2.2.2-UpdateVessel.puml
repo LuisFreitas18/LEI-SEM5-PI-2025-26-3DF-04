@@ -7,90 +7,197 @@ skinparam sequence {
   LifeLineBackgroundColor #eaf7ff
 }
 
-actor Client
+actor "Port Authority Officer" as User
+participant "React SPA" as Frontend
 participant "VesselsController" as Controller
 participant "VesselService" as Service
 participant "IVesselRepository" as RepoPort
 participant "VesselRepository" as Repo
 participant "UnitOfWork" as UoW
 participant "Vessel" as Aggregate
+participant "VesselPersonnel" as PersonnelVO
 participant "SQL Server DB" as DB
 
-Client -> Controller : PUT /api/vessels/{id}\n{updated dto}
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/vessels/{id}\n{updated dto}
 Controller -> Service : UpdateAsync(id, dto)
 
 ' Get existing vessel
 Service -> RepoPort : GetByIdAsync(new VesselId(id))
 RepoPort -> Repo : delegate call
-Repo -> DB : SELECT Vessels\nWHERE Id = '{id}'\nINCLUDE VesselType\nINCLUDE VesselVisits
+Repo -> DB : SELECT Vessels\nWHERE Id = '{id}'\nINCLUDE VesselType, VesselVisits
 DB --> Repo : Vessel or null
 Repo --> RepoPort : Vessel or null
 RepoPort --> Service : Vessel or null
 
 alt vessel not found
   Service --> Controller : null
-  Controller --> Client : HTTP 404 Not Found\n"No vessel found with ID: {id}"
+  Controller --> Frontend : HTTP 404 Not Found\n"No vessel found with ID: {id}"
+  Frontend --> User : Show error notification
 else vessel found
   
-  ' Update Vessel Name
-  Service -> Aggregate : ChangeVesselName(dto.VesselName)
-  Aggregate -> Aggregate : validate name not null/empty
-  alt name null or empty
-    Aggregate --> Service : throws BusinessRuleValidationException\n"VesselName is required and cannot be empty"
-    Service --> Controller : exception
-    Controller --> Client : HTTP 400 Bad Request
-  else name valid
-    Aggregate -> Aggregate : this.VesselName = name
+  ' Check if IMO is changing and validate uniqueness
+  Service -> RepoPort : ExistsWithIMONumberExceptIdAsync(\ndto.IMONumber,\nvessel.Id)
+  RepoPort -> Repo : delegate call
+  Repo -> DB : SELECT Vessels\nWHERE IMONumber = '{imo}'\nAND Id != '{id}'
+  DB --> Repo : bool exists
+  Repo --> RepoPort : bool exists
+  RepoPort --> Service : bool exists
+  
+  alt new IMO already exists
+    Service --> Controller : throws BusinessRuleValidationException\n"A vessel with IMO number '{imo}' already exists"
+    Controller --> Frontend : HTTP 400 Bad Request\n{error, message, details}
+    Frontend --> User : Show validation error
+  else IMO unique or unchanged
+    
+    ' Update VesselName
+    Service -> Aggregate : ChangeVesselName(dto.VesselName)
+    Aggregate -> Aggregate : ValidateVesselName(vesselName)
+    alt name null or empty
+      Aggregate --> Service : throws ArgumentException\n"Vessel name is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else name valid
+      Aggregate -> Aggregate : this.VesselName = vesselName
+      Aggregate --> Service : ok
+    end
+    
+    ' Update IMONumber
+    Service -> Aggregate : ChangeIMONumber(dto.IMONumber)
+    Aggregate -> Aggregate : ValidateIMONumber(imoNumber)
+    Aggregate -> Aggregate : check IMO_PATTERN.IsMatch(imoNumber)
+    alt IMO not 7 digits
+      Aggregate --> Service : throws ArgumentException\n"IMO number must be exactly 7 digits"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else IMO valid
+      Aggregate -> Aggregate : this.IMONumber = imoNumber
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Owner
+    Service -> Aggregate : ChangeOwner(dto.Owner)
+    Aggregate -> Aggregate : ValidateOwner(owner)
+    alt owner null or empty
+      Aggregate --> Service : throws ArgumentException\n"Owner is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else owner valid
+      Aggregate -> Aggregate : this.Owner = owner
+      Aggregate --> Service : ok
+    end
+    
+    ' Update Captain
+    Service -> Aggregate : ChangeCaptain(dto.Captain)
+    Aggregate -> Aggregate : ValidateCaptain(captain)
+    alt captain null
+      Aggregate --> Service : throws ArgumentException\n"Captain is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else captain not null
+      Aggregate -> PersonnelVO : captain.Validate()
+      PersonnelVO -> PersonnelVO : ValidateName(), ValidateEmail(), ValidatePhone()
+      alt validation fails
+        PersonnelVO --> Aggregate : throws ArgumentException
+        Aggregate --> Service : exception
+        Service --> Controller : exception
+        Controller --> Frontend : HTTP 400 Bad Request
+        Frontend --> User : Show error message
+      else validation ok
+        PersonnelVO --> Aggregate : ok
+        Aggregate -> Aggregate : this.Captain = captain
+        Aggregate --> Service : ok
+      end
+    end
+    
+    ' Update Crew
+    Service -> Aggregate : ChangeCrew(dto.Crew)
+    Aggregate -> Aggregate : ValidateCrew(crew)
+    alt crew null or empty
+      Aggregate --> Service : throws ArgumentException\n"At least one crew member is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else crew not empty
+      loop for each crew member
+        Aggregate -> PersonnelVO : crewMember.Validate()
+        PersonnelVO -> PersonnelVO : ValidateName(), ValidateEmail(), ValidatePhone()
+        alt validation fails
+          PersonnelVO --> Aggregate : throws ArgumentException
+          Aggregate --> Service : exception
+          Service --> Controller : exception
+          Controller --> Frontend : HTTP 400 Bad Request
+          Frontend --> User : Show error message
+        end
+        PersonnelVO --> Aggregate : ok
+      end
+      Aggregate -> Aggregate : this.Crew = crew
+      Aggregate --> Service : ok
+    end
+    
+    ' Update SafetyCrew
+    Service -> Aggregate : ChangeSafetyCrew(dto.SafetyCrew)
+    opt SafetyCrew provided
+      loop for each safety crew member
+        Aggregate -> PersonnelVO : safetyMember.Validate()
+        PersonnelVO -> PersonnelVO : ValidateName(), ValidateEmail(), ValidatePhone()
+        alt validation fails
+          PersonnelVO --> Aggregate : throws ArgumentException
+          Aggregate --> Service : exception
+          Service --> Controller : exception
+          Controller --> Frontend : HTTP 400 Bad Request
+          Frontend --> User : Show error message
+        end
+        PersonnelVO --> Aggregate : ok
+      end
+    end
+    Aggregate -> Aggregate : this.SafetyCrew = safetyCrew
     Aggregate --> Service : ok
+    
+    ' Update VesselType
+    Service -> Aggregate : ChangeVesselType(dto.VesselTypeId)
+    Aggregate -> Aggregate : ValidateVesselTypeId(vesselTypeId)
+    alt vesselTypeId null
+      Aggregate --> Service : throws ArgumentException\n"Vessel type is required"
+      Service --> Controller : exception
+      Controller --> Frontend : HTTP 400 Bad Request
+      Frontend --> User : Show error message
+    else vesselTypeId valid
+      Aggregate -> Aggregate : this.VesselTypeId = vesselTypeId
+      Aggregate --> Service : ok
+    end
+    
+    ' Persist changes
+    Service -> UoW : CommitAsync()
+    UoW -> DB : SaveChangesAsync()\nUPDATE Vessels\nSET VesselName = '{name}',\n    IMONumber = '{imo}',\n    Owner = '{owner}',\n    Captain_Name, Captain_Email, Captain_Phone,\n    Crew = '{json}',\n    SafetyCrew = '{json}',\n    VesselTypeId = '{typeId}'\nWHERE Id = '{id}'
+    DB --> UoW : committed
+    UoW --> Service : ok
+    
+    Service -> Service : map to VesselDto
+    Service --> Controller : VesselDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{VesselDto}
+    Frontend --> User : Show success message\nand updated vessel
   end
-  
-  ' Update IMO Number
-  Service -> Aggregate : ChangeVesselIMONumber(dto.IMONumber)
-  Aggregate -> Aggregate : this.IMONumber = imoNumber
-  Aggregate --> Service : ok
-  
-  ' Update Owner
-  Service -> Aggregate : ChangeVesselOwner(dto.Owner)
-  Aggregate -> Aggregate : this.Owner = owner
-  Aggregate --> Service : ok
-  
-  ' Update Vessel Type
-  Service -> Aggregate : ChangeVesselType(dto.VesselType)
-  Aggregate -> Aggregate : this.VesselType = vesselType
-  Aggregate --> Service : ok
-  
-  ' Update Captain
-  Service -> Aggregate : ChangeVesselCaptain(dto.Captain)
-  Aggregate -> Aggregate : this.Captain = captain
-  Aggregate --> Service : ok
-  
-  ' Update Crew
-  Service -> Aggregate : ChangeVesselCrew(dto.Crew)
-  Aggregate -> Aggregate : this.Crew = crew
-  Aggregate --> Service : ok
-  
-  ' Persist changes
-  Service -> UoW : CommitAsync()
-  UoW -> DB : SaveChangesAsync()\nUPDATE Vessels\nSET VesselName = '{name}',\n    IMONumber = '{imoNumber}',\n    Owner = '{owner}',\n    VesselType = '{vesselType}',\n    Captain = '{captain}',\n    Crew = '{crew}'\nWHERE Id = '{id}'
-  DB --> UoW : committed
-  UoW --> Service : ok
-  
-  Service -> Service : map to VesselDto
-  Service --> Controller : VesselDto (updated)
-  Controller --> Client : HTTP 200 OK\n{VesselDto}
 end
 
 note right of Aggregate
   **Update Rules:**
   - All properties updatable
-  - Name uniqueness validated
-  - Captain and Crew can be updated
+  - IMO uniqueness validated
+  - All personnel revalidated
+  - Individual Change methods
+  - VesselVisits unchanged
   - Transaction ensures consistency
 end note
 
 note right of Service
   **Service Coordination:**
   - Retrieves existing aggregate
+  - Validates IMO uniqueness
   - Calls individual Change methods
   - Each validation enforced
   - Transaction boundary
