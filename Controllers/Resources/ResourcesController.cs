@@ -134,6 +134,28 @@ namespace PortManagement.Controllers.Resources
             }
         }
 
+        // PATCH: api/resources/STS_CRANE_01/maintenance
+        [HttpPatch("{code}/maintenance")]
+        [Authorize(Roles = "LogisticsOperator,Administrator")]
+        public async Task<ActionResult<ResourceDto>> SetMaintenance(string code)
+        {
+            try
+            {
+                var resource = await _service.SetMaintenanceAsync(code);
+                if (resource == null)
+                    return NotFound(new { 
+                        error = "Resource not found", 
+                        message = $"No resource found with code: {code}" 
+                    });
+
+                return Ok(resource);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+        }
+
         // DELETE: api/resources/STS_CRANE_01
         [HttpDelete("{code}")]
         [Authorize(Roles = "LogisticsOperator,Administrator")]

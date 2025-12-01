@@ -4,9 +4,10 @@
     <TargetFramework>net8.0</TargetFramework>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
     <StartupObject>PortManagement.Program</StartupObject>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**\*;Tests\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**\*;Tests\**;OEM\**\*</DefaultItemExcludes>
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
     <UserSecretsId>6c22c437-f5fe-4a52-8480-e401b6ef03eb</UserSecretsId>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>
 
   <ItemGroup>

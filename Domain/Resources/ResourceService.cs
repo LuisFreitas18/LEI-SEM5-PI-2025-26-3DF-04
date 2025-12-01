@@ -177,6 +177,17 @@ namespace PortManagement.Domain.Resources
             return ToDto(resource);
         }
 
+        public async Task<ResourceDto> SetMaintenanceAsync(string code)
+        {
+            var resource = await this._repo.GetByCodeAsync(code);
+            if (resource == null)
+                return null;
+
+            resource.SetMaintenance();
+            await this._unitOfWork.CommitAsync();
+            return ToDto(resource);
+        }
+
         public async Task<ResourceDto> DeleteAsync(ResourceCode code)
         {
             var resource = await this._repo.GetByCodeAsync(code.Value);

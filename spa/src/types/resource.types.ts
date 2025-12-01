@@ -22,12 +22,14 @@ export interface Resource {
 }
 
 export enum ResourceStatus {
-  Active = 0,
-  Inactive = 1,
-  Maintenance = 2,
+  Unknown = 'Unknown',
+  Active = 'Active',
+  Inactive = 'Inactive',
+  Maintenance = 'Maintenance',
 }
 
 export const ResourceStatusLabels = {
+  [ResourceStatus.Unknown]: 'Unknown',
   [ResourceStatus.Active]: 'Active',
   [ResourceStatus.Inactive]: 'Inactive',
   [ResourceStatus.Maintenance]: 'Maintenance',

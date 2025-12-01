@@ -34,6 +34,7 @@ namespace PortManagement.Domain.Resources
             _requiredQualifications = new List<QualificationCode>();
             AssignedDock = null;
             VesselVisits = new List<VesselVisit>();
+            Status = ResourceStatus.Active; 
         }
 
         public Resource(string code, ResourceDescription description, ResourceType type, 
