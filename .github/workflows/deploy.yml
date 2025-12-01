@@ -462,6 +462,20 @@ jobs:
           exit 1
         fi
         
+        # Remove old/duplicate configurations that might conflict
+        echo "Checking for conflicting Nginx configurations..."
+        if [ -L /etc/nginx/sites-enabled/portmanagement ]; then
+          echo "⚠️  Found old 'portmanagement' config, removing..."
+          sudo rm /etc/nginx/sites-enabled/portmanagement
+          echo "✅ Old config removed"
+        fi
+        
+        if [ -f /etc/nginx/sites-enabled/default ]; then
+          echo "⚠️  Found default config, removing to avoid port 80 conflicts..."
+          sudo rm /etc/nginx/sites-enabled/default
+          echo "✅ Default config removed"
+        fi
+        
         # Copy Nginx configuration
         sudo cp -v spa/portmanagement-frontend.conf /etc/nginx/sites-available/portmanagement-frontend
         echo "✅ Nginx config copied"
