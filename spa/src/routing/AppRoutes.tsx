@@ -12,6 +12,7 @@ import ResourcesPage from '@/pages/ResourcesPage';
 import SchedulingPage from '@/pages/SchedulingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
+import OperationPlansPage from '@/pages/OperationPlansPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -137,6 +138,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
               <SchedulingPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 4.1.5 - Operation Plans Management (Logistics Operator only) */}
+        <Route 
+          path="operation-plans" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <OperationPlansPage />
             </RoleProtectedRoute>
           } 
         />

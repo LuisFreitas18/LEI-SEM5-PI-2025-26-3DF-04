@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OEM.Infrastructure;
+using OEM.Infrastructure.OperationPlans;
+using OEM.Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,8 +49,12 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // Database configuration
-// builder.Services.AddDbContext<OemDbContext>(options =>
-//     options.UseNpgsql(builder.Configuration.GetConnectionString("OEMDatabase")));
+builder.Services.AddDbContext<OemDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("OEMDatabase")));
+
+// Register repositories and services
+builder.Services.AddScoped<IOperationPlanRepository, OperationPlanRepository>();
+builder.Services.AddScoped<OperationPlanService>();
 
 // Auth0 configuration
 var domain = $"https://{builder.Configuration["Auth0:Domain"]}/";
@@ -77,10 +84,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// HttpClient for MDR API communication
-builder.Services.AddHttpClient("MdrApi", client =>
+// HttpClient for external API communication
+builder.Services.AddHttpClient<OperationPlanService>(client =>
 {
-    client.BaseAddress = new Uri(builder.Configuration["MdrApiBaseUrl"]);
     client.DefaultRequestHeaders.Add("Accept", "application/json");
 });
 

@@ -413,5 +413,45 @@ namespace PortManagement.Controllers.Vessels
             return BadRequest(new { Message = ex.Message });
             }
         }
+        // GET: api/VesselVisits/without-operation-plan
+        // US 4.1.5 - Get Vessel Visits that don't have an associated Operation Plan
+        [HttpGet("without-operation-plan")]
+        [Authorize(Roles = "LogisticsOperator,PortAuthorityOfficer,Administrator")]
+        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetWithoutOperationPlan(
+            [FromQuery] DateTime? date = null)
+        {
+            try
+            {
+                List<VesselVisitDto> allVisits;
+
+                if (date.HasValue)
+                {
+                    // Filter by specific date
+                    var startOfDay = date.Value.Date;
+                    var endOfDay = startOfDay.AddDays(1);
+                    allVisits = await _service.SearchAsync(false, null, "Approved", null, startOfDay, endOfDay);
+                }
+                else
+                {
+                    // Get all approved visits
+                    allVisits = await _service.SearchAsync(false, null, "Approved", null, null, null);
+                }
+
+                // Note: This endpoint returns all vessel visits. 
+                // The OEM service will filter which ones don't have plans.
+                // This is done to avoid coupling MDR with OEM database.
+                return Ok(allVisits);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
+        }
+
     }
 }

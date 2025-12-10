@@ -24,6 +24,11 @@ namespace OEM.Domain.OperationPlans
         public OperationPlanStatus Status { get; private set; }
         public DateTime CreatedAt { get; private set; }
         public DateTime? UpdatedAt { get; private set; }
+        
+        // Metadata for US 4.1.5
+        public string CreatedBy { get; private set; } // Author/User who created the plan
+        public string SchedulingAlgorithm { get; private set; } // Algorithm used (optimal, eat, edt, spt, etc.)
+        public DateTime? GenerationDate { get; private set; } // When plan was generated/regenerated
 
         protected OperationPlan()
         {
@@ -35,7 +40,9 @@ namespace OEM.Domain.OperationPlans
             string vesselName,
             DateTime plannedArrival,
             DateTime plannedDeparture,
-            string assignedDockId)
+            string assignedDockId,
+            string createdBy = null,
+            string schedulingAlgorithm = null)
         {
             if (string.IsNullOrWhiteSpace(vesselVisitId))
                 throw new BusinessRuleValidationException("Vessel Visit ID is required.");
@@ -54,6 +61,9 @@ namespace OEM.Domain.OperationPlans
             this.AssignedDockId = assignedDockId;
             this.Status = OperationPlanStatus.Draft;
             this.CreatedAt = DateTime.UtcNow;
+            this.CreatedBy = createdBy;
+            this.SchedulingAlgorithm = schedulingAlgorithm;
+            this.GenerationDate = DateTime.UtcNow;
             
             _operations = new List<PlannedOperation>();
         }
