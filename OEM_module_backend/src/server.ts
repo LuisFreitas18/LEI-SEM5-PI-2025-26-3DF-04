@@ -17,7 +17,8 @@ app.register(fastifyCors, {
 app.register(fastifySwagger, {
   openapi: {
     info: {
-      title: "API Alive",
+      title: "OEM API - Operations & Execution Management",
+      description: "US 4.1.5 - Operation Plans Management API",
       version: "1.0.0",
     },
   },
@@ -31,13 +32,20 @@ app.register(fastifySwaggerUi, {
 app.register(routes);
 
 app.get("/", async (req, reply) => {
-  return { message: "API Alive!" };
+  return { 
+    message: "OEM API - Operations & Execution Management", 
+    version: "1.0.0",
+    documentation: "/docs",
+  };
 });
 
-app.listen({ port: 4000 }, (err, address) => {
+const PORT = parseInt(process.env.PORT || "5100", 10);
+
+app.listen({ port: PORT, host: "0.0.0.0" }, (err, address) => {
   if (err) {
     app.log.error(err);
     process.exit(1);
   }
-  console.log(`🚀 Server running at ${address}`);
+  console.log(`🚀 OEM API running at ${address}`);
+  console.log(`📚 API Documentation: ${address}/docs`);
 });
