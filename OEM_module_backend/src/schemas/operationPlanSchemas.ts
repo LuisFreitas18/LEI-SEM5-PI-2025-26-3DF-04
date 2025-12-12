@@ -40,7 +40,7 @@ export const vesselVisitWithoutPlanSchema = z.object({
   eta: z.string().datetime(),
   etd: z.string().datetime(),
   status: z.string(),
-  dockId: z.string(),
+  dockId: z.string().optional().nullable(), // Can be undefined if no dock assigned yet
 });
 
 // Regenerate Plans Request

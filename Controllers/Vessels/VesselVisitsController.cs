@@ -23,7 +23,7 @@ namespace PortManagement.Controllers.Vessels
         // GET: api/VesselVisits
         // Suporta filtros opcionais via query string (ex: ?vessel=vesselId&status=status&representative=shippingAgentRepresentativeId&eta=etaTime&etd=etdTime&includeDeleted=true&onlyDeleted=true)
         [HttpGet]
-        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator")] 
+        [Authorize(Roles = "PortAuthorityOfficer,ShippingAgentRepresentative,Administrator,LogisticsOperator")] 
         public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAll(
             [FromQuery] string vessel = null,
             [FromQuery] string status = null,

@@ -13,6 +13,7 @@ import SchedulingPage from '@/pages/SchedulingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import OperationPlansPage from '@/pages/OperationPlansPage';
+import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -152,6 +153,16 @@ const AppRoutes = () => {
           } 
         />
         
+        {/* US 4.1.10 - Vessel Visit Executions (Logistics Operator only) */}
+        <Route 
+          path="vessel-visit-executions" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <VesselVisitExecutionsPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
         {/* 3D Visualization Module - Port environment visualization (All authenticated users) */}
         <Route 
           path="port-3d-view" 
@@ -159,7 +170,7 @@ const AppRoutes = () => {
             <RoleProtectedRoute requiredRoles={['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']}>
               <PortVisualization3DPage />
             </RoleProtectedRoute>
-          } 
+          }
         />
 
         {/* Public Resources - all authenticated roles (read), admins can upload/delete */}

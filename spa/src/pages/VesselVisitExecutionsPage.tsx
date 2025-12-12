@@ -1,0 +1,521 @@
+/**
+ * US 4.1.10 - Vessel Visit Executions Page
+ * Search and list VVEs over a given period or for a specific vessel
+ * Review execution history and analyze performance
+ */
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import vesselVisitExecutionService, {
+  VesselVisitExecution,
+  SearchFilters,
+  ExecutionStatistics,
+} from '@/services/api/vesselVisitExecutionService';
+import './VesselVisitExecutionsPage.css';
+
+const VesselVisitExecutionsPage: React.FC = () => {
+  const { hasRole } = useAuth();
+  const isLogisticsOperator = hasRole('LogisticsOperator');
+  const isAdmin = hasRole('Administrator');
+
+  // Authorization check
+  if (!isLogisticsOperator && !isAdmin) {
+    return (
+      <div className="access-denied">
+        <h1>🚫 Access Denied</h1>
+        <p>Only Logistics Operators and Administrators can access this page.</p>
+      </div>
+    );
+  }
+
+  // State
+  const [executions, setExecutions] = useState<VesselVisitExecution[]>([]);
+  const [statistics, setStatistics] = useState<ExecutionStatistics | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedExecution, setSelectedExecution] = useState<VesselVisitExecution | null>(null);
+
+  // Filter state
+  const [filters, setFilters] = useState<SearchFilters>({
+    startDate: new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0],
+    endDate: new Date().toISOString().split('T')[0],
+  });
+
+  // View mode
+  const [viewMode, setViewMode] = useState<'table' | 'timeline'>('table');
+
+  useEffect(() => {
+    loadExecutions();
+    loadStatistics();
+  }, []);
+
+  const loadExecutions = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const searchFilters: SearchFilters = {};
+      if (filters.vesselName) searchFilters.vesselName = filters.vesselName;
+      if (filters.startDate) searchFilters.startDate = new Date(filters.startDate).toISOString();
+      if (filters.endDate) {
+        const endDate = new Date(filters.endDate);
+        endDate.setHours(23, 59, 59, 999);
+        searchFilters.endDate = endDate.toISOString();
+      }
+      if (filters.status) searchFilters.status = filters.status;
+
+      const data = await vesselVisitExecutionService.searchExecutions(searchFilters);
+      setExecutions(data);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load executions');
+      console.error('Error loading executions:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadStatistics = async () => {
+    try {
+      setStatsLoading(true);
+      const statsFilters: any = {};
+      if (filters.startDate) statsFilters.startDate = new Date(filters.startDate).toISOString();
+      if (filters.endDate) {
+        const endDate = new Date(filters.endDate);
+        endDate.setHours(23, 59, 59, 999);
+        statsFilters.endDate = endDate.toISOString();
+      }
+      if (filters.vesselName) statsFilters.vesselName = filters.vesselName;
+
+      const stats = await vesselVisitExecutionService.getStatistics(statsFilters);
+      setStatistics(stats);
+    } catch (err: any) {
+      console.error('Error loading statistics:', err);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  const handleSearch = () => {
+    loadExecutions();
+    loadStatistics();
+  };
+
+  const handleClearFilters = () => {
+    setFilters({
+      startDate: new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0],
+      endDate: new Date().toISOString().split('T')[0],
+    });
+  };
+
+  const formatDuration = (minutes?: number) => {
+    if (!minutes && minutes !== 0) return 'N/A';
+    const hours = Math.floor(minutes / 60);
+    const mins = Math.floor(minutes % 60);
+    return `${hours}h ${mins}m`;
+  };
+
+  const formatDelay = (minutes?: number) => {
+    if (!minutes && minutes !== 0) return 'On time';
+    if (minutes < 0) return `${Math.abs(minutes)}m early`;
+    return `${minutes}m late`;
+  };
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case 'Completed': return 'badge-success';
+      case 'InProgress': return 'badge-info';
+      case 'Delayed': return 'badge-warning';
+      case 'Cancelled': return 'badge-danger';
+      default: return 'badge-secondary';
+    }
+  };
+
+  return (
+    <div className="vessel-visit-executions-page">
+      <div className="page-header">
+        <h1>📊 Vessel Visit Executions</h1>
+        <p>Search and analyze vessel visit execution history and performance</p>
+      </div>
+
+      {/* Filters Section */}
+      <div className="filters-section">
+        <h2>🔍 Search Filters</h2>
+        <div className="filters-grid">
+          <div className="filter-group">
+            <label>Vessel Name</label>
+            <input
+              type="text"
+              placeholder="Search by vessel name..."
+              value={filters.vesselName || ''}
+              onChange={(e) => setFilters({ ...filters, vesselName: e.target.value })}
+            />
+          </div>
+
+          <div className="filter-group">
+            <label>Start Date</label>
+            <input
+              type="date"
+              value={filters.startDate || ''}
+              onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+            />
+          </div>
+
+          <div className="filter-group">
+            <label>End Date</label>
+            <input
+              type="date"
+              value={filters.endDate || ''}
+              onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+            />
+          </div>
+
+          <div className="filter-group">
+            <label>Status</label>
+            <select
+              value={filters.status || ''}
+              onChange={(e) => setFilters({ ...filters, status: e.target.value as any })}
+            >
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="InProgress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Delayed">Delayed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="filters-actions">
+          <button className="btn btn-primary" onClick={handleSearch}>
+            🔍 Search
+          </button>
+          <button className="btn btn-secondary" onClick={handleClearFilters}>
+            ✖️ Clear Filters
+          </button>
+        </div>
+      </div>
+
+      {/* Statistics Cards */}
+      {statistics && !statsLoading && (
+        <div className="statistics-section">
+          <h2>📈 Performance Metrics</h2>
+          <div className="stats-grid">
+            <div className="stat-card">
+              <div className="stat-icon">📦</div>
+              <div className="stat-content">
+                <div className="stat-label">Total Executions</div>
+                <div className="stat-value">{statistics.totalExecutions}</div>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-icon">✅</div>
+              <div className="stat-content">
+                <div className="stat-label">Completed</div>
+                <div className="stat-value">{statistics.completedExecutions}</div>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-icon">⚡</div>
+              <div className="stat-content">
+                <div className="stat-label">Avg. Efficiency</div>
+                <div className="stat-value">{statistics.averageEfficiency.toFixed(1)}%</div>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-icon">⏱️</div>
+              <div className="stat-content">
+                <div className="stat-label">Avg. Delay</div>
+                <div className="stat-value">{formatDuration(statistics.averageDelay)}</div>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="stat-icon">⚠️</div>
+              <div className="stat-content">
+                <div className="stat-label">Total Incidents</div>
+                <div className="stat-value">{statistics.totalIncidents}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Mode Toggle */}
+      <div className="view-mode-toggle">
+        <button
+          className={`toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+          onClick={() => setViewMode('table')}
+        >
+          📋 Table View
+        </button>
+        <button
+          className={`toggle-btn ${viewMode === 'timeline' ? 'active' : ''}`}
+          onClick={() => setViewMode('timeline')}
+        >
+          📅 Timeline View
+        </button>
+      </div>
+
+      {/* Results Section */}
+      <div className="results-section">
+        <div className="results-header">
+          <h2>📋 Execution History</h2>
+          <span className="results-count">{executions.length} results</span>
+        </div>
+
+        {error && (
+          <div className="alert alert-error">
+            ⚠️ {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="loading-spinner">
+            <div className="spinner"></div>
+            <p>Loading executions...</p>
+          </div>
+        ) : executions.length === 0 ? (
+          <div className="alert alert-info">
+            ℹ️ No executions found for the selected filters.
+          </div>
+        ) : viewMode === 'table' ? (
+          <div className="table-container">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Vessel</th>
+                  <th>Visit ID</th>
+                  <th>Arrival</th>
+                  <th>Departure</th>
+                  <th>Status</th>
+                  <th>Turnaround</th>
+                  <th>Berth Time</th>
+                  <th>Waiting</th>
+                  <th>Arr. Delay</th>
+                  <th>Dep. Delay</th>
+                  <th>Efficiency</th>
+                  <th>Incidents</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {executions.map((execution) => (
+                  <tr key={execution.id}>
+                    <td className="vessel-name">{execution.vesselName || 'N/A'}</td>
+                    <td>{execution.vesselVisitId}</td>
+                    <td>{execution.actualArrival ? new Date(execution.actualArrival).toLocaleString() : 'N/A'}</td>
+                    <td>{execution.actualDeparture ? new Date(execution.actualDeparture).toLocaleString() : 'N/A'}</td>
+                    <td>
+                      <span className={`badge ${getStatusBadgeClass(execution.status)}`}>
+                        {execution.status}
+                      </span>
+                    </td>
+                    <td>{formatDuration(execution.totalTurnaroundTime)}</td>
+                    <td>{formatDuration(execution.berthOccupancyTime)}</td>
+                    <td>{formatDuration(execution.waitingTimeForBerthing)}</td>
+                    <td className={execution.arrivalDelay && execution.arrivalDelay > 0 ? 'text-warning' : ''}>
+                      {formatDelay(execution.arrivalDelay)}
+                    </td>
+                    <td className={execution.departureDelay && execution.departureDelay > 0 ? 'text-warning' : ''}>
+                      {formatDelay(execution.departureDelay)}
+                    </td>
+                    <td>
+                      {execution.efficiencyScore ? (
+                        <span className={execution.efficiencyScore >= 80 ? 'text-success' : execution.efficiencyScore >= 60 ? 'text-warning' : 'text-danger'}>
+                          {execution.efficiencyScore}%
+                        </span>
+                      ) : 'N/A'}
+                    </td>
+                    <td>
+                      {execution.incidents.length > 0 ? (
+                        <span className="badge badge-warning">{execution.incidents.length}</span>
+                      ) : (
+                        <span className="text-muted">0</span>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        className="btn btn-sm btn-info"
+                        onClick={() => setSelectedExecution(execution)}
+                      >
+                        👁️ Details
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="timeline-view">
+            {executions.map((execution) => (
+              <div key={execution.id} className="timeline-item">
+                <div className="timeline-marker"></div>
+                <div className="timeline-content">
+                  <div className="timeline-header">
+                    <h3>{execution.vesselName || 'Unknown Vessel'}</h3>
+                    <span className={`badge ${getStatusBadgeClass(execution.status)}`}>
+                      {execution.status}
+                    </span>
+                  </div>
+                  <div className="timeline-meta">
+                    <span>🆔 {execution.vesselVisitId}</span>
+                    <span>📅 {execution.actualArrival ? new Date(execution.actualArrival).toLocaleDateString() : 'N/A'}</span>
+                  </div>
+                  <div className="timeline-metrics">
+                    <div className="metric">
+                      <span className="metric-label">Turnaround:</span>
+                      <span className="metric-value">{formatDuration(execution.totalTurnaroundTime)}</span>
+                    </div>
+                    <div className="metric">
+                      <span className="metric-label">Efficiency:</span>
+                      <span className="metric-value">{execution.efficiencyScore || 'N/A'}%</span>
+                    </div>
+                    <div className="metric">
+                      <span className="metric-label">Incidents:</span>
+                      <span className="metric-value">{execution.incidents.length}</span>
+                    </div>
+                  </div>
+                  <button
+                    className="btn btn-sm btn-primary"
+                    onClick={() => setSelectedExecution(execution)}
+                  >
+                    View Details
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Execution Details Modal */}
+      {selectedExecution && (
+        <div className="modal-overlay" onClick={() => setSelectedExecution(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Execution Details</h2>
+              <button className="close-btn" onClick={() => setSelectedExecution(null)}>✖️</button>
+            </div>
+            <div className="modal-body">
+              <div className="detail-section">
+                <h3>📋 General Information</h3>
+                <div className="detail-grid">
+                  <div><strong>Vessel:</strong> {selectedExecution.vesselName}</div>
+                  <div><strong>Visit ID:</strong> {selectedExecution.vesselVisitId}</div>
+                  <div><strong>Operation Plan:</strong> {selectedExecution.operationPlanId}</div>
+                  <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedExecution.status)}`}>{selectedExecution.status}</span></div>
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h3>⏱️ Timeline</h3>
+                <div className="detail-grid">
+                  <div><strong>Planned Arrival:</strong> {selectedExecution.plannedArrival ? new Date(selectedExecution.plannedArrival).toLocaleString() : 'N/A'}</div>
+                  <div><strong>Actual Arrival:</strong> {selectedExecution.actualArrival ? new Date(selectedExecution.actualArrival).toLocaleString() : 'N/A'}</div>
+                  <div><strong>Berthing Time:</strong> {selectedExecution.berthingTime ? new Date(selectedExecution.berthingTime).toLocaleString() : 'N/A'}</div>
+                  <div><strong>Planned Departure:</strong> {selectedExecution.plannedDeparture ? new Date(selectedExecution.plannedDeparture).toLocaleString() : 'N/A'}</div>
+                  <div><strong>Actual Departure:</strong> {selectedExecution.actualDeparture ? new Date(selectedExecution.actualDeparture).toLocaleString() : 'N/A'}</div>
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h3>📊 Performance Metrics</h3>
+                <div className="metrics-grid">
+                  <div className="metric-card">
+                    <div className="metric-label">Total Turnaround Time</div>
+                    <div className="metric-value">{formatDuration(selectedExecution.totalTurnaroundTime)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Berth Occupancy Time</div>
+                    <div className="metric-value">{formatDuration(selectedExecution.berthOccupancyTime)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Waiting for Berthing</div>
+                    <div className="metric-value">{formatDuration(selectedExecution.waitingTimeForBerthing)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Arrival Delay</div>
+                    <div className="metric-value">{formatDelay(selectedExecution.arrivalDelay)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Departure Delay</div>
+                    <div className="metric-value">{formatDelay(selectedExecution.departureDelay)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Operation Delays</div>
+                    <div className="metric-value">{formatDuration(selectedExecution.operationDelays)}</div>
+                  </div>
+                  <div className="metric-card">
+                    <div className="metric-label">Efficiency Score</div>
+                    <div className="metric-value">{selectedExecution.efficiencyScore || 'N/A'}%</div>
+                  </div>
+                </div>
+              </div>
+
+              {selectedExecution.operations.length > 0 && (
+                <div className="detail-section">
+                  <h3>🏗️ Operations</h3>
+                  <table className="detail-table">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Containers</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Resource</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedExecution.operations.map((op, idx) => (
+                        <tr key={idx}>
+                          <td>{op.operationType}</td>
+                          <td>{op.containerCount}</td>
+                          <td>{new Date(op.actualStart).toLocaleString()}</td>
+                          <td>{new Date(op.actualEnd).toLocaleString()}</td>
+                          <td>{op.assignedResourceId || 'N/A'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {selectedExecution.incidents.length > 0 && (
+                <div className="detail-section">
+                  <h3>⚠️ Incidents</h3>
+                  <div className="incidents-list">
+                    {selectedExecution.incidents.map((incident) => (
+                      <div key={incident.id} className={`incident-card severity-${incident.severity.toLowerCase()}`}>
+                        <div className="incident-header">
+                          <span className={`severity-badge ${incident.severity.toLowerCase()}`}>
+                            {incident.severity}
+                          </span>
+                          <span className="incident-date">
+                            {new Date(incident.occurredAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="incident-description">{incident.description}</div>
+                        {incident.resolvedAt && (
+                          <div className="incident-resolved">
+                            ✅ Resolved: {new Date(incident.resolvedAt).toLocaleString()}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default VesselVisitExecutionsPage;

@@ -2,6 +2,7 @@ import z from "zod";
 import { FastifyTypedInstance } from "./types";
 import { randomUUID } from "crypto";
 import { operationPlanService } from "./services/operationPlanService";
+import { vesselVisitExecutionService } from "./services/vesselVisitExecutionService";
 import {
   operationPlanSchema,
   createOperationPlanSchema,
@@ -9,6 +10,13 @@ import {
   regeneratePlansRequestSchema,
   regeneratePlansResponseSchema,
 } from "./schemas/operationPlanSchemas";
+import {
+  vesselVisitExecutionSchema,
+  createVesselVisitExecutionSchema,
+  updateVesselVisitExecutionSchema,
+  searchVesselVisitExecutionSchema,
+  executionStatisticsSchema,
+} from "./schemas/vesselVisitExecutionSchemas";
 
 interface User {
     id: string;
@@ -150,7 +158,8 @@ export async function routes(app: FastifyTypedInstance) {
     }, async (req, reply) => {
         try {
             const { date } = req.params;
-            const visits = await operationPlanService.getVesselVisitsWithoutPlans(date);
+            const authToken = req.headers.authorization;
+            const visits = await operationPlanService.getVesselVisitsWithoutPlans(date, authToken);
             return reply.send(visits);
         } catch (error) {
             return reply.status(500).send({
@@ -178,7 +187,8 @@ export async function routes(app: FastifyTypedInstance) {
     }, async (req, reply) => {
         try {
             const request = req.body;
-            const response = await operationPlanService.regeneratePlansForDay(request);
+            const authToken = req.headers.authorization;
+            const response = await operationPlanService.regeneratePlansForDay(request, authToken);
             
             if (!response.success) {
                 return reply.status(400).send(response);
@@ -191,6 +201,447 @@ export async function routes(app: FastifyTypedInstance) {
                 message: "Failed to regenerate plans",
                 plansCreated: 0,
                 plansOverwritten: 0,
+            });
+        }
+    });
+
+    // ==================== VESSEL VISIT EXECUTION ROUTES - US 4.1.10 ====================
+
+    /**
+     * GET /api/vessel-visit-executions
+     * US 4.1.10 - Get all Vessel Visit Executions with optional search filters
+     * Search over a given period or for a specific vessel
+     */
+    app.get("/api/vessel-visit-executions", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "US 4.1.10 - Search and list Vessel Visit Executions over a given period or for a specific vessel",
+            querystring: searchVesselVisitExecutionSchema,
+            response: {
+                200: z.array(vesselVisitExecutionSchema),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const filters = req.query;
+            
+            // If no filters provided, return all executions
+            if (!filters.vesselName && !filters.startDate && !filters.endDate && 
+                !filters.status && !filters.vesselVisitId) {
+                const executions = vesselVisitExecutionService.getAllExecutions();
+                return reply.send(executions);
+            }
+
+            // Perform filtered search
+            const executions = vesselVisitExecutionService.search(filters);
+            return reply.send(executions);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to search vessel visit executions",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * GET /api/vessel-visit-executions/:id
+     * Get Vessel Visit Execution by ID
+     */
+    app.get("/api/vessel-visit-executions/:id", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Get Vessel Visit Execution by ID",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const execution = vesselVisitExecutionService.getExecutionById(id);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(500).send({
+                error: "Failed to retrieve vessel visit execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * GET /api/vessel-visit-executions/by-vessel-visit/:vesselVisitId
+     * Get Vessel Visit Execution by Vessel Visit ID
+     */
+    app.get("/api/vessel-visit-executions/by-vessel-visit/:vesselVisitId", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Get Vessel Visit Execution by Vessel Visit ID",
+            params: z.object({
+                vesselVisitId: z.string(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { vesselVisitId } = req.params;
+            const execution = vesselVisitExecutionService.getExecutionByVesselVisitId(vesselVisitId);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `No execution found for vessel visit: ${vesselVisitId}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(500).send({
+                error: "Failed to retrieve vessel visit execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * GET /api/vessel-visit-executions/statistics
+     * US 4.1.10 - Get performance statistics for vessel visit executions
+     * Analyze execution history and performance
+     */
+    app.get("/api/vessel-visit-executions/statistics", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "US 4.1.10 - Get performance statistics for analyzing execution history",
+            querystring: z.object({
+                startDate: z.string().datetime().optional(),
+                endDate: z.string().datetime().optional(),
+                vesselName: z.string().optional(),
+            }),
+            response: {
+                200: executionStatisticsSchema,
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const filters = req.query;
+            const statistics = vesselVisitExecutionService.getStatistics(filters);
+            return reply.send(statistics);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to retrieve statistics",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * POST /api/vessel-visit-executions
+     * Create a new Vessel Visit Execution
+     */
+    app.post("/api/vessel-visit-executions", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Create a new Vessel Visit Execution",
+            body: createVesselVisitExecutionSchema,
+            response: {
+                201: vesselVisitExecutionSchema,
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const data = req.body;
+            const execution = vesselVisitExecutionService.createExecution(data);
+            return reply.status(201).send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to create vessel visit execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * PUT /api/vessel-visit-executions/:id
+     * Update Vessel Visit Execution
+     */
+    app.put("/api/vessel-visit-executions/:id", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Update Vessel Visit Execution",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            body: updateVesselVisitExecutionSchema,
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const data = req.body;
+            const execution = vesselVisitExecutionService.updateExecution(id, data);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to update vessel visit execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * POST /api/vessel-visit-executions/:id/start
+     * Start execution of a vessel visit
+     */
+    app.post("/api/vessel-visit-executions/:id/start", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Start execution of a vessel visit",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            body: z.object({
+                arrivalTime: z.string().datetime().optional(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const { arrivalTime } = req.body;
+            const execution = vesselVisitExecutionService.startExecution(id, arrivalTime);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to start execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * POST /api/vessel-visit-executions/:id/complete
+     * Complete execution of a vessel visit
+     */
+    app.post("/api/vessel-visit-executions/:id/complete", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Complete execution of a vessel visit",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            body: z.object({
+                departureTime: z.string().datetime().optional(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const { departureTime } = req.body;
+            const execution = vesselVisitExecutionService.completeExecution(id, departureTime);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to complete execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * POST /api/vessel-visit-executions/:id/delay
+     * Mark execution as delayed
+     */
+    app.post("/api/vessel-visit-executions/:id/delay", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Mark vessel visit execution as delayed",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const execution = vesselVisitExecutionService.markAsDelayed(id);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to mark as delayed",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * POST /api/vessel-visit-executions/:id/cancel
+     * Cancel execution of a vessel visit
+     */
+    app.post("/api/vessel-visit-executions/:id/cancel", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Cancel vessel visit execution",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            response: {
+                200: vesselVisitExecutionSchema,
+                404: z.object({
+                    error: z.string(),
+                }),
+                400: z.object({
+                    error: z.string(),
+                    details: z.string().optional(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const execution = vesselVisitExecutionService.cancelExecution(id);
+            
+            if (!execution) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.send(execution);
+        } catch (error) {
+            return reply.status(400).send({
+                error: "Failed to cancel execution",
+                details: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    });
+
+    /**
+     * DELETE /api/vessel-visit-executions/:id
+     * Delete Vessel Visit Execution
+     */
+    app.delete("/api/vessel-visit-executions/:id", {
+        schema: {
+            tags: ["vessel-visit-executions"],
+            description: "Delete Vessel Visit Execution",
+            params: z.object({
+                id: z.string().uuid(),
+            }),
+            response: {
+                204: z.void(),
+                404: z.object({
+                    error: z.string(),
+                }),
+            },
+        },
+    }, async (req, reply) => {
+        try {
+            const { id } = req.params;
+            const success = vesselVisitExecutionService.deleteExecution(id);
+            
+            if (!success) {
+                return reply.status(404).send({ 
+                    error: `Vessel visit execution not found with ID: ${id}` 
+                });
+            }
+            
+            return reply.status(204).send();
+        } catch (error) {
+            return reply.status(500).send({
+                error: "Failed to delete vessel visit execution",
+                details: error instanceof Error ? error.message : "Unknown error",
             });
         }
     });

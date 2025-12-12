@@ -54,19 +54,36 @@ export const operationPlanService = {
   },
 
   /**
-   * US 4.1.5 - Get Vessel Visits without Operation Plans for a specific date
+   * US 4.1.5 - Get Vessel Visits without Operation Plans for a specific day
+   * @param date - Date in yyyy-MM-dd format
+   * @param authToken - Optional Bearer token for authentication with MDR API
    */
-  async getVesselVisitsWithoutPlans(date: string): Promise<VesselVisitWithoutPlan[]> {
+  async getVesselVisitsWithoutPlans(date: string, authToken?: string): Promise<VesselVisitWithoutPlan[]> {
     try {
       const targetDate = new Date(date);
       const startOfDay = new Date(targetDate.setHours(0, 0, 0, 0));
       const endOfDay = new Date(targetDate.setHours(23, 59, 59, 999));
 
       // Fetch all vessel visits from MDR API
-      const response = await fetch(`${MDR_API_BASE_URL}/api/vesselvisits?includeDeleted=false`);
+      // Note: If authentication is required, you may need to pass headers
+      const headers: HeadersInit = {
+        'Accept': 'application/json',
+      };
+      
+      // Add Authorization header if token is provided
+      if (authToken) {
+        headers['Authorization'] = authToken.startsWith('Bearer ') ? authToken : `Bearer ${authToken}`;
+      }
+      
+      const response = await fetch(`${MDR_API_BASE_URL}/api/vesselvisits?includeDeleted=false`, {
+        headers,
+      });
       
       if (!response.ok) {
-        throw new Error(`Failed to fetch vessel visits: ${response.statusText}`);
+        // If backend is protected, return empty array for development
+        console.warn(`Failed to fetch vessel visits: ${response.status} ${response.statusText}`);
+        console.warn('Make sure the user is authenticated and has proper permissions.');
+        return [];
       }
 
       const vesselVisits: VesselVisitDto[] = await response.json();
@@ -105,20 +122,33 @@ export const operationPlanService = {
 
   /**
    * US 4.1.5 - Regenerate all Operation Plans for a specific day
+   * @param request - Regeneration parameters
+   * @param authToken - Optional Bearer token for authentication with MDR API
    */
-  async regeneratePlansForDay(request: RegeneratePlansRequest): Promise<RegeneratePlansResponse> {
+  async regeneratePlansForDay(request: RegeneratePlansRequest, authToken?: string): Promise<RegeneratePlansResponse> {
     try {
       const targetDate = new Date(request.date);
       const startOfDay = new Date(targetDate.setHours(0, 0, 0, 0));
       const endOfDay = new Date(targetDate.setHours(23, 59, 59, 999));
 
       // Fetch all vessel visits from MDR API
-      const response = await fetch(`${MDR_API_BASE_URL}/api/vesselvisits?includeDeleted=false`);
+      const headers: HeadersInit = {
+        'Accept': 'application/json',
+      };
+      
+      if (authToken) {
+        headers['Authorization'] = authToken.startsWith('Bearer ') ? authToken : `Bearer ${authToken}`;
+      }
+      
+      const response = await fetch(`${MDR_API_BASE_URL}/api/vesselvisits?includeDeleted=false`, {
+        headers,
+      });
       
       if (!response.ok) {
+        console.warn(`Failed to fetch vessel visits: ${response.status} ${response.statusText}`);
         return {
           success: false,
-          message: `Failed to fetch vessel visits: ${response.statusText}`,
+          message: `Failed to fetch vessel visits: ${response.status} ${response.statusText}. Make sure the user is authenticated.`,
           plansCreated: 0,
           plansOverwritten: 0,
         };
