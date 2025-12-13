@@ -37,6 +37,7 @@ server_host('localhost').
 :- http_handler(root('api/scheduling/heuristic/spt_improved'), handle_heuristic_spt_improved, [method(post)]).
 :- http_handler(root('api/scheduling/heuristic/custom'), handle_heuristic_custom, [method(post)]).
 :- http_handler(root('api/scheduling/compare'), handle_compare, [method(post)]).
+:- http_handler(root('api/scheduling/multi-crane'), handle_multi_crane, [method(post)]).
 :- http_handler(root('api/scheduling/info'), handle_info, []).
 
 % ============================================================================
@@ -186,6 +187,52 @@ handle_heuristic_custom(Request) :-
     execute_heuristic(JsonIn, 'custom').
 
 % Compare all heuristics endpoint
+% Multi-crane scheduling endpoint (US 3.4.5)
+handle_multi_crane(Request) :-
+    handle_multi_crane_impl(Request).
+
+handle_multi_crane_impl(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    get_time(StartTime),
+    
+    Vessels = JsonIn.vessels,
+    json_vessels_to_prolog(Vessels, NaviosList),
+    
+    % Step 1: Single-crane using EAT
+    heuristic_eat_with_assignments(NaviosList, SingleAssignments, SingleDelay),
+    assignments_to_dicts(SingleAssignments, SingleScheduleDicts),
+    length(SingleScheduleDicts, NumVessels),
+    
+    % Step 2: Multi-crane using actual parallel algorithm
+    retractall(vessel(_, _, _, _, _)),  % Remove static dataset vessels
+    assertz_navios(NaviosList),
+    convert_navios_to_vessels(Vessels, NaviosList),
+    findall(V, vessel(V, _, _, _, _), VesselIds),
+    multicrane_temporization(VesselIds, MultiSchedule, CraneAllocs),
+    multicrane_delays(MultiSchedule, MultiDelay),
+    multicrane_schedule_to_dicts(MultiSchedule, MultiScheduleDicts),
+    crane_allocs_to_dicts(CraneAllocs, CraneAllocDicts),
+    retractall(navio(_, _, _, _)),
+    retractall(vessel(_, _, _, _, _)),
+    
+    get_time(EndTime),
+    TimeMs is (EndTime - StartTime) * 1000,
+    ComputationTime is max(1, round(TimeMs)),
+    
+    reply_json_dict(_{
+        success: true,
+        singleCraneDelay: SingleDelay,
+        multiCraneDelay: MultiDelay,
+        result: _{
+            assignments: SingleScheduleDicts,
+            totalDelay: SingleDelay,
+            vesselsScheduled: NumVessels
+        },
+        multiCraneSchedule: MultiScheduleDicts,
+        craneAllocations: CraneAllocDicts,
+        computationTimeMs: ComputationTime
+    }).
+
 handle_compare(Request) :-
     http_read_json_dict(Request, JsonIn),
     get_time(StartTime),
@@ -359,7 +406,8 @@ start_server :-
     format('  GET  /api/scheduling/info~n'),
     format('  POST /api/scheduling/optimal~n'),
     format('  POST /api/scheduling/heuristic/{name}~n'),
-    format('  POST /api/scheduling/compare~n~n'),
+    format('  POST /api/scheduling/compare~n'),
+    format('  POST /api/scheduling/multi-crane~n~n'),
     format('Press Ctrl+C to stop the server.~n~n'),
     wait_forever.
 
@@ -383,6 +431,78 @@ assignments_to_dicts([assignment(VesselRef, StartUnloading, EndLoading, Delay)|R
         delay: Delay
     },
     assignments_to_dicts(Rest, RestDicts).
+
+% Convert multi-crane schedule to dicts
+multicrane_schedule_to_dicts([], []).
+multicrane_schedule_to_dicts([(V, Start, End)|Rest], [Dict|RestDicts]) :-
+    % Calculate delay
+    vessel(V, _, TDep, _, _),
+    TActualDep is End + 1,
+    (TActualDep > TDep ->
+        Delay is TActualDep - TDep
+    ;
+        Delay = 0
+    ),
+    Dict = _{
+        vesselRef: V,
+        startUnloadingTime: Start,
+        endLoadingTime: End,
+        delay: Delay
+    },
+    multicrane_schedule_to_dicts(Rest, RestDicts).
+
+% Convert crane allocations to dicts
+crane_allocs_to_dicts([], []).
+crane_allocs_to_dicts([crane(V, CraneNum, TStart, TEnd)|Rest], [Dict|RestDicts]) :-
+    Dict = _{
+        vesselRef: V,
+        startTime: TStart,
+        endTime: TEnd,
+        numberOfCranes: 1,
+        craneNumber: CraneNum
+    },
+    crane_allocs_to_dicts(Rest, RestDicts).
+
+% Generate simple crane allocations (all vessels use crane 1)
+generate_simple_crane_allocs([], []).
+generate_simple_crane_allocs([Assignment|Rest], [Alloc|RestAllocs]) :-
+    VesselRef = Assignment.vesselRef,
+    Alloc = _{vesselRef: VesselRef, crane: 1},
+    generate_simple_crane_allocs(Rest, RestAllocs).
+
+% Convert navio/4 facts + JSON to vessel/5 facts
+convert_navios_to_vessels([], []).
+convert_navios_to_vessels([JsonVessel|RestJson], [navio(VId, TArrival, TUnload, TLoad)|RestNavios]) :-
+    % Get desired departure from JSON
+    DesiredDep = JsonVessel.desiredDepartureTime,
+    atom_string(DepAtom, DesiredDep),
+    parse_time(DepAtom, iso_8601, DepStamp),
+    % Get arrival to calculate relative time
+    ArrivalTime = JsonVessel.arrivalTime,
+    atom_string(ArrAtom, ArrivalTime),
+    parse_time(ArrAtom, iso_8601, BaseStamp),
+    % TDeparture in hours from arrival
+    TDeparture is floor((DepStamp - BaseStamp) / 3600) + TArrival,
+    % Assert vessel/5 fact
+    assertz(vessel(VId, TArrival, TDeparture, TUnload, TLoad)),
+    convert_navios_to_vessels(RestJson, RestNavios).
+
+% Assert vessels as vessel/5 facts from JSON and navio list
+assertz_vessels_from_json([], []).
+assertz_vessels_from_json([JsonVessel|RestJson], [navio(VId, TArrival, TUnload, TLoad)|RestNavios]) :-
+    VId = JsonVessel.vesselId,
+    DesiredDep = JsonVessel.desiredDepartureTime,
+    atom_string(DepAtom, DesiredDep),
+    parse_time(DepAtom, iso_8601, DepStamp),
+    % Get base from arrival
+    ArrivalTime = JsonVessel.arrivalTime,
+    atom_string(ArrAtom, ArrivalTime),
+    parse_time(ArrAtom, iso_8601, BaseStamp),
+    % Calculate departure in hours
+    TDeparture is floor((DepStamp - BaseStamp) / 3600) + TArrival,
+    % Assert vessel/5 fact
+    assertz(vessel(VId, TArrival, TDeparture, TUnload, TLoad)),
+    assertz_vessels_from_json(RestJson, RestNavios).
 
 % ============================================================================
 % Server Initialization

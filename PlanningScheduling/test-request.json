@@ -1,0 +1,10 @@
+﻿{
+  "vessels": [
+    {
+      "vesselId": "V1",
+      "arrivalTime": "2025-11-23T00:00:00Z",
+      "desiredDepartureTime": "2025-11-23T25:00:00Z",
+      "operationDurationHours": 20
+    }
+  ]
+}

@@ -205,40 +205,6 @@ namespace PortManagement.PlanningScheduling.Services
             }
         }
 
-        public async Task<SchedulingResult> RunMultiCraneSchedulingAsync(List<VesselSchedulingDto> vessels)
-        {
-            try
-            {
-                // Multi-crane uses the same algorithm as spt_improved heuristic
-                // The "multi-crane" concept is handled by the scheduling logic itself
-                var request = ConvertToServerRequest(vessels);
-                var response = await CallPrologServerAsync("/api/scheduling/heuristic/spt_improved", request);
-
-                if (!response.Success)
-                {
-                    throw new Exception(response.Error ?? "Unknown error from Prolog server");
-                }
-
-                return new SchedulingResult
-                {
-                    Algorithm = "Multi-Crane",
-                    Schedule = ConvertServerAssignments(response.Result.Assignments),
-                    TotalDelay = response.Result.TotalDelay,
-                    ComputationTime = response.ComputationTimeMs / 1000.0,
-                    Success = true
-                };
-            }
-            catch (Exception ex)
-            {
-                return new SchedulingResult
-                {
-                    Algorithm = "Multi-Crane",
-                    Success = false,
-                    ErrorMessage = ex.Message
-                };
-            }
-        }
-
         public async Task<ComparisonResponseDto> CompareAllHeuristicsAsync(List<VesselSchedulingDto> vessels)
         {
             try
@@ -275,6 +241,52 @@ namespace PortManagement.PlanningScheduling.Services
         {
             return RunHeuristicSchedulingAsync(vessels).GetAwaiter().GetResult();
         }
+
+        /// <summary>
+        /// Run multi-crane scheduling algorithm (US 3.4.5)
+        /// Calls Prolog schedule_multicrane/4 predicate via Prolog HTTP server
+        /// </summary>
+        public async Task<MultiCraneSchedulingResult> RunMultiCraneSchedulingAsync(List<VesselSchedulingDto> vessels)
+        {
+            try
+            {
+                var request = ConvertToServerRequest(vessels);
+                
+                // Call Prolog server endpoint for multi-crane scheduling
+                var response = await CallPrologServerAsync("/api/scheduling/multi-crane", request);
+                
+                Console.WriteLine($"[PrologBridge] Response - SingleDelay: {response.SingleCraneDelay}, MultiDelay: {response.MultiCraneDelay}");
+                Console.WriteLine($"[PrologBridge] SingleSchedule: {response.Result?.Assignments?.Count ?? 0} items");
+                Console.WriteLine($"[PrologBridge] MultiSchedule: {response.MultiCraneSchedule?.Count ?? 0} items");
+                Console.WriteLine($"[PrologBridge] CraneAllocs: {response.CraneAllocations?.Count ?? 0} items");
+                
+                return new MultiCraneSchedulingResult
+                {
+                    Success = true,
+                    SingleCraneDelay = response.SingleCraneDelay ?? 0,
+                    MultiCraneDelay = response.MultiCraneDelay ?? 0,
+                    SingleCraneSchedule = response.Result?.Assignments ?? new List<AssignmentDto>(),
+                    MultiCraneSchedule = response.MultiCraneSchedule ?? new List<AssignmentDto>(),
+                    CraneAllocations = response.CraneAllocations ?? new List<CraneAllocationDto>(),
+                    ComputationTimeMs = response.ComputationTimeMs,
+                    Error = null
+                };
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PrologBridge] ❌ Multi-crane scheduling failed: {ex.Message}");
+                return new MultiCraneSchedulingResult
+                {
+                    Success = false,
+                    Error = $"Multi-crane scheduling failed: {ex.Message}"
+                };
+            }
+        }
+
+        public MultiCraneSchedulingResult RunMultiCraneScheduling(List<VesselSchedulingDto> vessels)
+        {
+            return RunMultiCraneSchedulingAsync(vessels).GetAwaiter().GetResult();
+        }
     }
 
     // DTOs for Prolog Server communication
@@ -309,6 +321,12 @@ namespace PortManagement.PlanningScheduling.Services
         public ResultDto Result { get; set; }
         public long ComputationTimeMs { get; set; }
         public string Error { get; set; }
+        
+        // Multi-crane specific fields
+        public int? SingleCraneDelay { get; set; }
+        public int? MultiCraneDelay { get; set; }
+        public List<AssignmentDto> MultiCraneSchedule { get; set; }
+        public List<CraneAllocationDto> CraneAllocations { get; set; }
     }
 
     public class ResultDto
@@ -359,4 +377,26 @@ namespace PortManagement.PlanningScheduling.Services
         [JsonPropertyName("assignments")]
         public List<AssignmentDto> Assignments { get; set; }
     }
+
+    public class MultiCraneSchedulingResult
+    {
+        public bool Success { get; set; }
+        public int SingleCraneDelay { get; set; }
+        public int MultiCraneDelay { get; set; }
+        public List<AssignmentDto> SingleCraneSchedule { get; set; }
+        public List<AssignmentDto> MultiCraneSchedule { get; set; }
+        public List<CraneAllocationDto> CraneAllocations { get; set; }
+        public long ComputationTimeMs { get; set; }
+        public string Error { get; set; }
+    }
+
+    public class CraneAllocationDto
+    {
+        [JsonPropertyName("vesselRef")]
+        public string VesselId { get; set; }
+        
+        [JsonPropertyName("crane")]
+        public int CraneNumber { get; set; }
+    }
 }
+
