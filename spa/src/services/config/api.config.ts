@@ -14,7 +14,7 @@ const resolveBaseUrl = () => {
       : 'http://localhost:5000';
   }
 
-  // If the env base points to localhost but we're running on a remote host (e.g., 10.9.10.33),
+  // If the env base points to localhost but we're running on a remote host (e.g., 10.9.51.206),
   // prefer the current host to avoid calling the user's own machine.
   if (typeof window !== 'undefined') {
     try {
