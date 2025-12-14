@@ -114,13 +114,14 @@ jobs:
           --logger "trx;LogFileName=test-results.trx" \
           --results-directory ./TestResults
           
-    - name: Archive test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results-${{ github.run_number }}
-        path: ./TestResults/*.trx
-        retention-days: 30
+    # Temporarily disabled due to organization storage quota
+    # - name: Archive test results
+    #   if: always()
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: test-results-${{ github.run_number }}
+    #     path: ./TestResults/*.trx
+    #     retention-days: 30
 
     - name: Install EF Core tools
       run: |
@@ -595,13 +596,14 @@ jobs:
         # Collect application status
         sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
         
-    - name: Upload deployment logs
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: deployment-logs-${{ github.run_number }}
-        path: deployment-logs/
-        retention-days: 30
+    # Temporarily disabled due to organization storage quota
+    # - name: Upload deployment logs
+    #   if: always()
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: deployment-logs-${{ github.run_number }}
+    #     path: deployment-logs/
+    #     retention-days: 30
 
 
     - name: Deployment summary
@@ -623,12 +625,12 @@ jobs:
           echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/values" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/docks" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206/ (Main Application)" >> $GITHUB_STEP_SUMMARY
         else
           echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
