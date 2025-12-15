@@ -1,0 +1,237 @@
+@startuml PortManagement_OEM
+
+skinparam shadowing false
+hide methods
+show circle
+skinparam direction top to bottom
+
+title Domain Model - Operations & Execution Management (of Vessel Visits) 
+
+class VesselVisitNotification <<(from Port Management .NET backend)>>
+
+note top of VesselVisitNotification
+    SPA / Frontend MUST use both VVN (from .NET backend) 
+    and OperationPlan (from Node.js backend) 
+    SIMULTANEOUSLY to display operational status.
+end note
+
+package OperationPlan {
+    class OperationPlan <<entity, root>>
+    
+    class VesselVisitId <<value>>
+    class VisitId <<value>>
+
+    class AssignedResources <<value>>
+    class TimeWindowLoading <<value>>
+    class TimeWindowUnloading <<value>>
+
+    class Metadata <<value>>
+        class CreationDate <<value>>
+        class Author <<value>>
+        class AlgorithmUsed <<value>>
+    Metadata "1"-->"1" CreationDate : has
+    Metadata "1"-->"1" Author : has
+    Metadata "1"-->"1" AlgorithmUsed : has
+
+    class ChangeLogs <<value>>
+        class Timestamp <<value>>
+        class Author <<value>>
+        class ChangeReason <<value>>
+        class AlgorithmUsed <<value>>
+    ChangeLogs "1"-->"1" Timestamp : has
+    ChangeLogs "1"-->"1" Author : has
+    ChangeLogs "1"-->"1" ChangeReason : has
+    ChangeLogs "1"-->"1" AlgorithmUsed : has
+
+
+    OperationPlan "1"-->"1" VesselVisitId : references
+    OperationPlan "1"-->"1" VisitId : references
+    OperationPlan "1"-->"*" AssignedResources : has
+    OperationPlan "1"-->"1" TimeWindowLoading : has
+    OperationPlan "1"-->"1" TimeWindowUnloading : has
+    OperationPlan "1"-->"1" Metadata : has
+    OperationPlan "1"-->"*" ChangeLogs : has
+}
+
+package OperationExecution {
+    class OperationExecution <<entity, root>>
+    
+    class OperationPlanId <<value>>
+    enum ExecutionStatus {
+        Started
+        Completed
+        Delayed
+    }
+    class ActualStartTime <<value>>
+    class ActualEndTime <<value>>
+    class ActualResourcesUsed <<value>>
+
+    class ChangeLogs <<value>>
+        class Timestamp <<value>>
+        class Author <<value>>
+        class ChangeReason <<value>>
+    ChangeLogs "1"-->"1" Timestamp : has
+    ChangeLogs "1"-->"1" Author : has
+    ChangeLogs "1"-->"1" ChangeReason : has
+
+    OperationExecution "1"-->"1" OperationPlanId : references
+    OperationExecution "1"-->"1" ExecutionStatus : has
+    OperationExecution "1"-->"1" ActualStartTime : has
+    OperationExecution "1"-->"1" ActualEndTime : has
+    OperationExecution "1"-->"*" ActualResourcesUsed : has
+    OperationExecution "1"-->"*" ChangeLogs : has
+}
+
+package IncidentRecord {
+    class IncidentRecord <<entity, root>>
+    
+    enum IncidentStatus {
+        Active
+        Resolved
+    }
+    class StartTime <<value>>
+    class EndTime <<value>>
+    class Duration <<value>>
+    class Description <<value>>
+    enum SeverityLevel {
+        Minor
+        Major
+        Critical
+    }
+    class ResponsibleSystemUser <<value>>
+
+    IncidentRecord "1"-->"1" IncidentStatus : has
+    IncidentRecord "1"-->"1" StartTime : has
+    IncidentRecord "1"-->"0..1" EndTime : has
+    IncidentRecord "1"-->"0..1" Duration : has
+    IncidentRecord "1"-->"1" Description : has
+    IncidentRecord "1"-->"1" SeverityLevel : has
+    IncidentRecord "1"-->"1" ResponsibleSystemUser : has
+}
+
+package IncidentType {
+    class IncidentType <<entity, root>>
+    
+    class Code <<value>>
+    class Name <<value>>
+
+    class isParent <<value>>
+    class ParentIncidentTypeId <<value>>
+    class ParentIncidentTypeCode <<value>>
+
+    IncidentType "1"-->"1" Code : has
+    IncidentType "1"-->"1" Name : has
+    IncidentType "1"-->"1" isParent : has
+    IncidentType "1"-->"0..1" ParentIncidentTypeId : references parent
+    IncidentType "1"-->"0..1" ParentIncidentTypeCode : references parent
+
+    note bottom
+        Examples of possible types:
+        - Environmental Conditions: Fog, Strong Winds, Heavy Rain (Parent Type)
+        - Operational Failures: Crane Malfunction, Power Outage (Child/Specific Type)
+        - Safety/Security Events: Security Alert
+    end note
+}
+
+package VesselVisitExecution {
+    class VesselVisitExecution <<entity, root>>
+    
+    class VesselVisitId <<value>>
+    class VisitId <<value>>
+    class VesselId <<value>>
+
+    class VisitExecutionId <<value>>
+    class ActualArrivalTime <<value>>
+    class DockId <<value>>
+
+    class Note <<value>>
+        class Type <<value>>
+        class Description <<value>>
+    Note "1"-->"1" Type : has
+    Note "1"-->"1" Description : has
+
+    class Author <<value>>
+
+    enum ExecutionStatus {
+        InProgress
+        Completed
+        Delayed
+        Cancelled
+    }
+
+    class Logs <<value>>
+        class Timestamp <<value>>
+        class Author <<value>>
+    Logs "1"-->"1" Timestamp : has
+    Logs "1"-->"1" Author : has
+
+    VesselVisitExecution "1"-->"1" VesselVisitId : references
+    VesselVisitExecution "1"-->"1" VisitId : references
+    VesselVisitExecution "1"-->"1" VesselId : references
+    VesselVisitExecution "1"-->"1" VisitExecutionId : has
+    VesselVisitExecution "1"-->"1" ActualArrivalTime : has
+    VesselVisitExecution "1"-->"1" DockId : has
+    VesselVisitExecution "1"-->"1" Note : has
+    VesselVisitExecution "1"-->"1" Author : has
+    VesselVisitExecution "1"-->"1" ExecutionStatus : has
+    VesselVisitExecution "1"-->"*" Logs : has
+}
+
+package ComplementaryTask {
+    class ComplementaryTask <<entity, root>>
+    
+    class ResponsibleTeam <<value>>
+    class StartTime <<value>>
+    class EndTime <<value>>
+    enum ComplementaryTaskStatus {
+        Ongoing
+        Completed
+        Cancelled
+    }
+
+    ComplementaryTask "1"-->"1" ResponsibleTeam : has
+    ComplementaryTask "1"-->"1" StartTime : has
+    ComplementaryTask "1"-->"0..1" EndTime : has
+    ComplementaryTask "1"-->"1" ComplementaryTaskStatus : has
+
+    note bottom
+        Execution modes:
+        1. Run in parallel with ongoing cargo operations (e.g., inspection).
+        2. Temporarily suspend execution of ongoing cargo operations until concluded (e.g., maintenance, safety procedure).
+    end note
+}
+
+package TaskCategory {
+    class TaskCategory <<entity, root>>
+    
+    class Code <<value>>
+    class Name <<value>>
+    class Description <<value>>
+
+    class isParent <<value>>
+    class ParentTaskCategoryId <<value>>
+    class ParentTaskCategoryCode <<value>>
+
+    TaskCategory "1"-->"1" Code : has
+    TaskCategory "1"-->"1" Name : has
+    TaskCategory "1"-->"1" Description : has
+    TaskCategory "1"-->"1" isParent : has
+    TaskCategory "1"-->"0..1" ParentTaskCategoryId : references parent
+    TaskCategory "1"-->"0..1" ParentTaskCategoryCode : references parent
+
+    note bottom
+        Examples of possible categories:
+        - Safety and Security: Onboard Security Check, Customs Inspection
+        - Maintenance: Hull Repair, Equipment Calibration
+        - Cleaning and Housekeeping: Deck Cleaning, Waste Removal
+    end note
+}
+
+OperationExecution "*"-->"1" OperationPlan : based on
+OperationExecution "1"-->"*" IncidentRecord : has
+IncidentRecord "*"-->"1" IncidentType : of type
+VesselVisitExecution "1"-->"*" OperationExecution : has // Cardinality resolvida
+ComplementaryTask "*"-->"1" TaskCategory : of type
+ComplementaryTask "*"-->"1" VesselVisitExecution : set on
+
+@enduml

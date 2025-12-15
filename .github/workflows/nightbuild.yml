@@ -32,12 +32,13 @@ jobs:
       - name: Publish app
         run: dotnet publish ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --no-build --output ./publish
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nightly-build
-          path: ./publish/
-          retention-days: 3
+      # Temporarily disabled due to GitHub Actions storage quota
+      # - name: Upload build artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: nightly-build
+      #     path: ./publish/
+      #     retention-days: 3
 
   test:
     runs-on: ubuntu-latest

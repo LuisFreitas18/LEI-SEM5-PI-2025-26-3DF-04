@@ -707,19 +707,22 @@ const SchedulingPage = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {multiCraneResult.craneAllocations.map((allocation, index) => (
-                      <tr key={index} className={allocation.numberOfCranes > 1 ? 'best-result' : ''}>
-                        <td><strong>{allocation.vesselRef}</strong></td>
-                        <td>{formatDateTime(allocation.startTime)}</td>
-                        <td>{formatDateTime(allocation.endTime)}</td>
-                        <td>
-                          <strong style={{ color: allocation.numberOfCranes > 1 ? '#28a745' : '#6c757d' }}>
-                            {allocation.numberOfCranes} {allocation.numberOfCranes > 1 ? t('scheduling.cranes') : t('scheduling.crane')}
-                          </strong>
-                        </td>
-                        <td>{allocation.endTime - allocation.startTime + 1}h</td>
-                      </tr>
-                    ))}
+                    {multiCraneResult.craneAllocations.map((allocation, index) => {
+                      const craneNum = (allocation as any).craneNumber || 1;
+                      return (
+                        <tr key={index} className={craneNum === 2 ? 'best-result' : ''}>
+                          <td><strong>{allocation.vesselRef}</strong></td>
+                          <td>{formatDateTime(allocation.startTime)}</td>
+                          <td>{formatDateTime(allocation.endTime)}</td>
+                          <td>
+                            <strong style={{ color: craneNum === 2 ? '#28a745' : '#007bff' }}>
+                              {t('scheduling.crane')} {craneNum}
+                            </strong>
+                          </td>
+                          <td>{allocation.endTime - allocation.startTime + 1}h</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

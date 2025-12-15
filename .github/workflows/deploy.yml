@@ -16,8 +16,8 @@ env:
   VITE_AUTH0_DOMAIN: dev-u13rfe31lcdkg5xx.us.auth0.com
   VITE_AUTH0_CLIENT_ID: Gy1oOkzIbXwhBB1iAlBts6Gwr918s6eS
   VITE_AUTH0_AUDIENCE: https://port-management-api
-  VITE_AUTH0_REDIRECT_URI: http://10.9.10.33
-  VITE_API_BASE_URL: http://10.9.10.33:5000
+  VITE_AUTH0_REDIRECT_URI: http://10.9.51.206
+  VITE_API_BASE_URL: http://10.9.51.206:5000
 
 jobs:
   build-test-deploy:
@@ -114,13 +114,14 @@ jobs:
           --logger "trx;LogFileName=test-results.trx" \
           --results-directory ./TestResults
           
-    - name: Archive test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results-${{ github.run_number }}
-        path: ./TestResults/*.trx
-        retention-days: 30
+    # Temporarily disabled due to organization storage quota
+    # - name: Archive test results
+    #   if: always()
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: test-results-${{ github.run_number }}
+    #     path: ./TestResults/*.trx
+    #     retention-days: 30
 
     - name: Install EF Core tools
       run: |
@@ -559,8 +560,8 @@ jobs:
         echo "Testing Frontend SPA..."
         
         # Test if frontend is accessible (case-insensitive check)
-        # Note: Using 10.9.10.33 instead of localhost because nginx server_name is set to IP
-        if curl -f -s http://10.9.10.33/ | grep -iq "<!doctype html>"; then
+        # Note: Using 10.9.51.206 instead of localhost because nginx server_name is set to IP
+        if curl -f -s http://10.9.51.206/ | grep -iq "<!doctype html>"; then
           echo "✅ Frontend index.html OK"
         else
           echo "❌ Frontend index.html FAILED"
@@ -568,7 +569,7 @@ jobs:
         fi
         
         # Test if assets are accessible
-        if curl -f -I http://10.9.10.33/assets/ 2>/dev/null | grep -q "200 OK"; then
+        if curl -f -I http://10.9.51.206/assets/ 2>/dev/null | grep -q "200 OK"; then
           echo "✅ Frontend assets OK"
         else
           echo "⚠️  Frontend assets check inconclusive (may be expected)"
@@ -595,13 +596,14 @@ jobs:
         # Collect application status
         sudo systemctl status portmanagement-api.service --no-pager > deployment-logs/service-status.txt
         
-    - name: Upload deployment logs
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: deployment-logs-${{ github.run_number }}
-        path: deployment-logs/
-        retention-days: 30
+    # Temporarily disabled due to organization storage quota
+    # - name: Upload deployment logs
+    #   if: always()
+    #   uses: actions/upload-artifact@v4
+    #   with:
+    #     name: deployment-logs-${{ github.run_number }}
+    #     path: deployment-logs/
+    #     retention-days: 30
 
 
     - name: Deployment summary
@@ -623,12 +625,12 @@ jobs:
           echo "**Service Status:** Active and running" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Backend API Endpoints:**" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/values" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/docks" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/values" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/docks" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206:5000/api/vessels" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Frontend SPA:**" >> $GITHUB_STEP_SUMMARY
-          echo "- http://10.9.10.33/ (Main Application)" >> $GITHUB_STEP_SUMMARY
+          echo "- http://10.9.51.206/ (Main Application)" >> $GITHUB_STEP_SUMMARY
         else
           echo "### ❌ Deployment FAILED" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY

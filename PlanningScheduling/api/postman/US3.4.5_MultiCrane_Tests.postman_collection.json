@@ -1,0 +1,359 @@
+{
+  "info": {
+    "name": "US 3.4.5 - Multi-Crane Scheduling",
+    "description": "API tests for multi-crane scheduling functionality",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Multi-Crane Auto-Detect (High Delay)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"V1\",\n      \"arrivalTime\": 0,\n      \"departureTime\": 30,\n      \"unloadingTime\": 15,\n      \"loadingTime\": 10\n    },\n    {\n      \"vesselRef\": \"V2\",\n      \"arrivalTime\": 10,\n      \"departureTime\": 40,\n      \"unloadingTime\": 12,\n      \"loadingTime\": 12\n    },\n    {\n      \"vesselRef\": \"V3\",\n      \"arrivalTime\": 20,\n      \"departureTime\": 50,\n      \"unloadingTime\": 10,\n      \"loadingTime\": 15\n    }\n  ]\n}"
+        },
+        "description": "Test multi-crane scheduling with high-delay scenario. Expected: Multi-crane triggered with TRUE PARALLEL processing - vessels assigned to Crane 1 and Crane 2 simultaneously with temporal overlap, significant delay reduction shown."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Multi-Crane Auto-Detect (Zero Delay)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"V1\",\n      \"arrivalTime\": 0,\n      \"departureTime\": 50,\n      \"unloadingTime\": 5,\n      \"loadingTime\": 5\n    },\n    {\n      \"vesselRef\": \"V2\",\n      \"arrivalTime\": 20,\n      \"departureTime\": 60,\n      \"unloadingTime\": 4,\n      \"loadingTime\": 4\n    },\n    {\n      \"vesselRef\": \"V3\",\n      \"arrivalTime\": 40,\n      \"departureTime\": 80,\n      \"unloadingTime\": 3,\n      \"loadingTime\": 3\n    }\n  ]\n}"
+        },
+        "description": "Test multi-crane with zero-delay scenario. Expected: Multi-crane NOT triggered (multiCraneUsed = false)."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Explicit Comparison (Always Compute Both)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/compare-cranes",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "compare-cranes"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"VA\",\n      \"arrivalTime\": 6,\n      \"departureTime\": 63,\n      \"unloadingTime\": 10,\n      \"loadingTime\": 16\n    },\n    {\n      \"vesselRef\": \"VB\",\n      \"arrivalTime\": 23,\n      \"departureTime\": 50,\n      \"unloadingTime\": 9,\n      \"loadingTime\": 7\n    },\n    {\n      \"vesselRef\": \"VC\",\n      \"arrivalTime\": 8,\n      \"departureTime\": 40,\n      \"unloadingTime\": 5,\n      \"loadingTime\": 12\n    }\n  ]\n}"
+        },
+        "description": "Explicit comparison endpoint - always computes both strategies. Use for analysis and planning."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Sample Dataset (5 Vessels)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"VA\",\n      \"arrivalTime\": 6,\n      \"departureTime\": 63,\n      \"unloadingTime\": 10,\n      \"loadingTime\": 16\n    },\n    {\n      \"vesselRef\": \"VB\",\n      \"arrivalTime\": 23,\n      \"departureTime\": 50,\n      \"unloadingTime\": 9,\n      \"loadingTime\": 7\n    },\n    {\n      \"vesselRef\": \"VC\",\n      \"arrivalTime\": 8,\n      \"departureTime\": 40,\n      \"unloadingTime\": 5,\n      \"loadingTime\": 12\n    },\n    {\n      \"vesselRef\": \"VD\",\n      \"arrivalTime\": 27,\n      \"departureTime\": 40,\n      \"unloadingTime\": 0,\n      \"loadingTime\": 8\n    },\n    {\n      \"vesselRef\": \"VE\",\n      \"arrivalTime\": 36,\n      \"departureTime\": 70,\n      \"unloadingTime\": 12,\n      \"loadingTime\": 0\n    }\n  ]\n}"
+        },
+        "description": "Test with sample dataset from vessel_scheduling.pl. Validates against known baseline."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Medium Dataset (10 Vessels)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"VA\", \"arrivalTime\": 6, \"departureTime\": 63, \"unloadingTime\": 10, \"loadingTime\": 16},\n    {\"vesselRef\": \"VB\", \"arrivalTime\": 23, \"departureTime\": 50, \"unloadingTime\": 9, \"loadingTime\": 7},\n    {\"vesselRef\": \"VC\", \"arrivalTime\": 8, \"departureTime\": 40, \"unloadingTime\": 5, \"loadingTime\": 12},\n    {\"vesselRef\": \"VD\", \"arrivalTime\": 27, \"departureTime\": 40, \"unloadingTime\": 0, \"loadingTime\": 8},\n    {\"vesselRef\": \"VE\", \"arrivalTime\": 36, \"departureTime\": 70, \"unloadingTime\": 12, \"loadingTime\": 0},\n    {\"vesselRef\": \"VF\", \"arrivalTime\": 40, \"departureTime\": 60, \"unloadingTime\": 8, \"loadingTime\": 6},\n    {\"vesselRef\": \"VG\", \"arrivalTime\": 52, \"departureTime\": 80, \"unloadingTime\": 9, \"loadingTime\": 10},\n    {\"vesselRef\": \"VI\", \"arrivalTime\": 61, \"departureTime\": 90, \"unloadingTime\": 13, \"loadingTime\": 8},\n    {\"vesselRef\": \"VJ\", \"arrivalTime\": 74, \"departureTime\": 100, \"unloadingTime\": 7, \"loadingTime\": 7},\n    {\"vesselRef\": \"VK\", \"arrivalTime\": 81, \"departureTime\": 110, \"unloadingTime\": 6, \"loadingTime\": 8}\n  ]\n}"
+        },
+        "description": "Performance test with 10 vessels. Expected time: <200ms."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Edge Case - Single Vessel",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"V1\",\n      \"arrivalTime\": 10,\n      \"departureTime\": 50,\n      \"unloadingTime\": 15,\n      \"loadingTime\": 10\n    }\n  ]\n}"
+        },
+        "description": "Edge case: single vessel. Expected: No delay, multi-crane not needed."
+      },
+      "response": []
+    },
+    {
+      "name": "7. Edge Case - No Operations",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"V1\",\n      \"arrivalTime\": 10,\n      \"departureTime\": 50,\n      \"unloadingTime\": 0,\n      \"loadingTime\": 0\n    }\n  ]\n}"
+        },
+        "description": "Edge case: vessel with no operations. Expected: Zero delay, instant completion."
+      },
+      "response": []
+    },
+    {
+      "name": "8. Validation - Empty Request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": []\n}"
+        },
+        "description": "Validation test: empty vessels list. Expected: 400 Bad Request error."
+      },
+      "response": []
+    },
+    {
+      "name": "9. Validation - Missing Fields",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\n      \"vesselRef\": \"V1\",\n      \"arrivalTime\": 10\n    }\n  ]\n}"
+        },
+        "description": "Validation test: missing required fields. Expected: 400 Bad Request or detailed error."
+      },
+      "response": []
+    },
+    {
+      "name": "10. AC1 Validation - Single-Crane First",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"V1\", \"arrivalTime\": 0, \"departureTime\": 30, \"unloadingTime\": 10, \"loadingTime\": 8}\n  ]\n}"
+        },
+        "description": "AC1: Verify single-crane computed first. Check response has 'singleCraneResult' populated."
+      },
+      "response": []
+    },
+    {
+      "name": "11. AC2 Validation - Multi-Crane Trigger",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"V1\", \"arrivalTime\": 0, \"departureTime\": 15, \"unloadingTime\": 10, \"loadingTime\": 10},\n    {\"vesselRef\": \"V2\", \"arrivalTime\": 5, \"departureTime\": 25, \"unloadingTime\": 8, \"loadingTime\": 8}\n  ]\n}"
+        },
+        "description": "AC2: Trigger multi-crane due to delays. Verify 'multiCraneUsed' = true in response."
+      },
+      "response": []
+    },
+    {
+      "name": "12. AC3 Validation - Optimization Objectives",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/compare-cranes",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "compare-cranes"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"V1\", \"arrivalTime\": 0, \"departureTime\": 20, \"unloadingTime\": 12, \"loadingTime\": 10},\n    {\"vesselRef\": \"V2\", \"arrivalTime\": 8, \"departureTime\": 30, \"unloadingTime\": 10, \"loadingTime\": 9},\n    {\"vesselRef\": \"V3\", \"arrivalTime\": 18, \"departureTime\": 40, \"unloadingTime\": 8, \"loadingTime\": 11}\n  ]\n}"
+        },
+        "description": "AC3: Verify delay minimized AND multi-crane usage minimized. Check metrics.delayReduction > 0 and metrics.multiCranePeriods <= 3."
+      },
+      "response": []
+    },
+    {
+      "name": "13. AC4 Validation - Crane Allocations",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"V1\", \"arrivalTime\": 0, \"departureTime\": 18, \"unloadingTime\": 10, \"loadingTime\": 10}\n  ]\n}"
+        },
+        "description": "AC4: Verify crane allocations output. Check 'craneAllocations' array with vesselRef, startTime, endTime, numberOfCranes."
+      },
+      "response": []
+    },
+    {
+      "name": "14. AC5 Validation - Comparison Metrics",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:5000/api/scheduling/multi-crane",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "5000",
+          "path": ["api", "scheduling", "multi-crane"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vessels\": [\n    {\"vesselRef\": \"V1\", \"arrivalTime\": 0, \"departureTime\": 25, \"unloadingTime\": 15, \"loadingTime\": 12}\n  ]\n}"
+        },
+        "description": "AC5: Verify comparison metrics available. Check 'metrics' object with singleCraneDelay, multiCraneDelay, delayReduction, totalCraneHours, multiCranePeriods, efficiencyGain."
+      },
+      "response": []
+    }
+  ]
+}

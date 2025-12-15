@@ -100,9 +100,10 @@ jobs:
       - name: Publish Application
         run: dotnet publish ${{ env.SOLUTION_FILE }} --configuration ${{ env.BUILD_CONFIG }} --output ./publish
 
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: webapp-artifacts
-          path: ./publish/
-          retention-days: 1
+      # Temporarily disabled due to GitHub Actions storage quota
+      # - name: Upload Build Artifacts
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: webapp-artifacts
+      #     path: ./publish/
+      #     retention-days: 1

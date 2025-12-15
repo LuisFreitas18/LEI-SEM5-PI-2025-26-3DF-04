@@ -354,6 +354,7 @@ namespace PortManagement.PlanningScheduling.Controllers
         /// US 3.4.5 - Multi-crane scheduling with fallback strategy
         /// Tries single-crane first, then multi-crane if delays exist
         /// </summary>
+        [AllowAnonymous]
         [HttpPost("multi-crane")]
         public async Task<ActionResult<Models.MultiCraneResult>> RunMultiCraneScheduling([FromBody] Models.OptimalSchedulingRequest request)
         {
@@ -369,59 +370,113 @@ namespace PortManagement.PlanningScheduling.Controllers
                 
                 Console.WriteLine($"[MultiCrane] Input vessels: {string.Join(", ", request.Vessels.Select(v => $"{v.VesselRef}(arr:{v.ArrivalTime})"))}");
 
-                // Step 1: Try single-crane scheduling first (using EAT heuristic - best for this dataset)
-                var singleCraneDomainResult = await _prologBridge.RunHeuristicSchedulingAsync(domainVessels, "eat");
+                // Multi-crane scheduling using Prolog (returns both single and multi-crane results)
+                Console.WriteLine($"[MultiCrane] Calling Prolog for multi-crane scheduling...");
                 
-                if (!singleCraneDomainResult.Success)
+                MultiCraneSchedulingResult multiCraneDomainResult;
+                try 
                 {
-                    return StatusCode(500, new { error = "Failed to compute single-crane schedule" });
+                    multiCraneDomainResult = await _prologBridge.RunMultiCraneSchedulingAsync(domainVessels);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[MultiCrane] ❌ Exception: {ex.Message}");
+                    Console.WriteLine($"[MultiCrane] ❌ Stack: {ex.StackTrace}");
+                    return StatusCode(500, new { error = $"Multi-crane failed: {ex.Message}" });
+                }
+                
+                if (!multiCraneDomainResult.Success)
+                {
+                    Console.WriteLine($"[MultiCrane] ❌ Result unsuccessful: {multiCraneDomainResult.Error}");
+                    return StatusCode(500, new { error = multiCraneDomainResult.Error ?? "Failed to compute multi-crane schedule" });
                 }
 
-                // Convert to Models.SchedulingResult and add warnings (enrich with original vessel data)
-                var singleCraneResult = ConvertToModelsSchedulingResult(singleCraneDomainResult, request.Vessels);
-                Console.WriteLine($"[MultiCrane] Single-crane schedule: {string.Join(", ", singleCraneResult.Schedule.Select(s => $"{s.VesselRef}(start:{s.StartUnloadingTime})"))}");
-                singleCraneResult.Warnings = ValidateFeasibility(request.Vessels);
-
-                // Step 2: Check if multi-crane is needed (delays > 0)
-                bool needsMultiCrane = singleCraneResult.TotalDelay > 0;
+                Console.WriteLine($"[MultiCrane] ✅ Prolog response received");
+                Console.WriteLine($"[MultiCrane] Single-crane delay: {multiCraneDomainResult.SingleCraneDelay}");
+                Console.WriteLine($"[MultiCrane] Multi-crane delay: {multiCraneDomainResult.MultiCraneDelay}");
+                Console.WriteLine($"[MultiCrane] Single-crane schedule count: {multiCraneDomainResult.SingleCraneSchedule?.Count ?? 0}");
+                Console.WriteLine($"[MultiCrane] Multi-crane schedule count: {multiCraneDomainResult.MultiCraneSchedule?.Count ?? 0}");
+                Console.WriteLine($"[MultiCrane] Crane allocations count: {multiCraneDomainResult.CraneAllocations?.Count ?? 0}");
                 
+                // Convert single-crane result
+                var singleCraneResult = new Models.SchedulingResult
+                {
+                    Algorithm = "Single-Crane (EAT - Prolog)",
+                    Schedule = multiCraneDomainResult.SingleCraneSchedule.Select(a => new Models.ScheduleTriplet
+                    {
+                        VesselRef = a.VesselId,
+                        StartUnloadingTime = a.StartTime,
+                        EndLoadingTime = a.EndTime,
+                        Delay = a.Delay
+                    }).ToList(),
+                    TotalDelay = multiCraneDomainResult.SingleCraneDelay,
+                    ComputationTime = (int)multiCraneDomainResult.ComputationTimeMs,
+                    Success = true,
+                    Warnings = ValidateFeasibility(request.Vessels)
+                };
+                
+                bool needsMultiCrane = multiCraneDomainResult.SingleCraneDelay > 0;
                 Models.SchedulingResult multiCraneResult = null;
-                List<Models.CraneAllocation> craneAllocations = null;
+                List<Models.CraneAllocation> craneAllocations = new List<Models.CraneAllocation>();
 
                 if (needsMultiCrane)
                 {
-                    // Simulate multi-crane scheduling by reducing operation times
-                    // Create modified vessels with reduced operation times (using 2 cranes in parallel)
-                    var multiCraneVessels = request.Vessels.Select(v => new Models.VesselSchedulingDto
-                    {
-                        VesselRef = v.VesselRef,
-                        ArrivalTime = v.ArrivalTime,
-                        DepartureTime = v.DepartureTime,
-                        // Reduce operation time by ~40% when using 2 cranes (not 50% due to coordination overhead)
-                        UnloadingTime = (int)Math.Ceiling(v.UnloadingTime * 0.6),
-                        LoadingTime = (int)Math.Ceiling(v.LoadingTime * 0.6),
-                        TotalContainers = v.TotalContainers,
-                        RequiredCranes = v.RequiredCranes
-                    }).ToList();
-
-                    var multiCraneDomainVessels = ConvertToDomainVessels(multiCraneVessels);
-                    var multiCraneDomainResult = await _prologBridge.RunHeuristicSchedulingAsync(multiCraneDomainVessels, "eat");
+                    // Convert Prolog result to Models format
+                    var multiSchedule = multiCraneDomainResult.MultiCraneSchedule ?? new List<AssignmentDto>();
                     
-                    if (!multiCraneDomainResult.Success)
+                    multiCraneResult = new Models.SchedulingResult
                     {
-                        return StatusCode(500, new { error = "Failed to compute multi-crane schedule" });
+                        Algorithm = "Multi-Crane (Parallel EAT - Prolog)",
+                        Schedule = multiSchedule.Select(a => new Models.ScheduleTriplet
+                        {
+                            VesselRef = a.VesselId,
+                            StartUnloadingTime = a.StartTime,
+                            EndLoadingTime = a.EndTime,
+                            Delay = a.Delay
+                        }).ToList(),
+                        TotalDelay = multiCraneDomainResult.MultiCraneDelay,
+                        ComputationTime = (int)multiCraneDomainResult.ComputationTimeMs,
+                        Success = true,
+                        Warnings = ValidateFeasibility(request.Vessels)
+                    };
+                    
+                    // Convert crane allocations
+                    if (multiCraneDomainResult.CraneAllocations != null && multiCraneDomainResult.CraneAllocations.Any())
+                    {
+                        craneAllocations = multiCraneDomainResult.CraneAllocations.Select(ca => new Models.CraneAllocation
+                        {
+                            VesselRef = ca.VesselId,
+                            StartTime = multiCraneResult.Schedule.FirstOrDefault(s => s.VesselRef == ca.VesselId)?.StartUnloadingTime ?? 0,
+                            EndTime = multiCraneResult.Schedule.FirstOrDefault(s => s.VesselRef == ca.VesselId)?.EndLoadingTime ?? 0,
+                            NumberOfCranes = ca.CraneNumber
+                        }).ToList();
                     }
-
-                    multiCraneResult = ConvertToModelsSchedulingResult(multiCraneDomainResult, request.Vessels);
-                    Console.WriteLine($"[MultiCrane] Multi-crane schedule: {string.Join(", ", multiCraneResult.Schedule.Select(s => $"{s.VesselRef}(start:{s.StartUnloadingTime})"))}");
-                    multiCraneResult.Warnings = ValidateFeasibility(request.Vessels);
-
-                    // Extract crane allocations - mark vessels that benefited from multi-crane
-                    craneAllocations = ExtractCraneAllocationsWithMultiCrane(
-                        singleCraneResult.Schedule, 
-                        multiCraneResult.Schedule, 
-                        request.Vessels);
-                    Console.WriteLine($"[MultiCrane] Crane allocations: {string.Join(", ", craneAllocations.Select(c => $"{c.VesselRef}({c.NumberOfCranes} cranes, start:{c.StartTime})"))}");
+                    else
+                    {
+                        // Fallback: generate from schedule
+                        craneAllocations = multiCraneResult.Schedule.Select(triplet => new Models.CraneAllocation
+                        {
+                            VesselRef = triplet.VesselRef,
+                            StartTime = triplet.StartUnloadingTime,
+                            EndTime = triplet.EndLoadingTime,
+                            NumberOfCranes = 1
+                        }).ToList();
+                    }
+                    
+                    Console.WriteLine($"[MultiCrane] Prolog result - Delay reduced from {multiCraneDomainResult.SingleCraneDelay} to {multiCraneDomainResult.MultiCraneDelay}");
+                    Console.WriteLine($"[MultiCrane] Multi-crane schedule has {multiCraneResult.Schedule.Count} vessels");
+                }
+                else
+                {
+                    Console.WriteLine("[MultiCrane] No delays - multi-crane not needed");
+                    multiCraneResult = singleCraneResult;
+                    craneAllocations = singleCraneResult.Schedule.Select(triplet => new Models.CraneAllocation
+                    {
+                        VesselRef = triplet.VesselRef,
+                        StartTime = triplet.StartUnloadingTime,
+                        EndTime = triplet.EndLoadingTime,
+                        NumberOfCranes = 1
+                    }).ToList();
                 }
 
                 // Step 3: Build comparison metrics
@@ -677,6 +732,84 @@ namespace PortManagement.PlanningScheduling.Controllers
         }
 
         /// <summary>
+        /// AC3: Identify critical vessels with highest delays (top N)
+        /// These are vessels that contribute most to total delay
+        /// </summary>
+        private List<string> IdentifyCriticalVessels(
+            List<Models.ScheduleTriplet> schedule, 
+            List<Models.VesselSchedulingDto> vessels, 
+            int topN)
+        {
+            var vesselDelays = schedule
+                .Where(t => t.Delay > 0)
+                .OrderByDescending(t => t.Delay)
+                .Take(topN)
+                .Select(t => t.VesselRef)
+                .ToList();
+
+            return vesselDelays;
+        }
+
+        /// <summary>
+        /// AC3: Optimize schedule using multiple cranes for critical vessels ONLY
+        /// Reduces operation time by 40% for critical vessels (2 cranes working in parallel)
+        /// </summary>
+        private List<Models.ScheduleTriplet> OptimizeWithMultipleCranes(
+            List<Models.ScheduleTriplet> singleCraneSchedule,
+            List<string> criticalVessels,
+            List<Models.VesselSchedulingDto> vessels,
+            out List<Models.CraneAllocation> craneAllocations)
+        {
+            var optimizedSchedule = new List<Models.ScheduleTriplet>();
+            craneAllocations = new List<Models.CraneAllocation>();
+            int currentTime = 0;
+
+            foreach (var triplet in singleCraneSchedule)
+            {
+                var vessel = vessels.FirstOrDefault(v => v.VesselRef == triplet.VesselRef);
+                if (vessel == null) continue;
+
+                int startTime = Math.Max(currentTime, vessel.ArrivalTime);
+                int operationTime = vessel.UnloadingTime + vessel.LoadingTime;
+                int numberOfCranes = 1;
+
+                // Check if this is a critical vessel
+                if (criticalVessels.Contains(triplet.VesselRef))
+                {
+                    // AC3: Use 2 cranes - reduce operation time by 40% (coordination overhead considered)
+                    operationTime = (int)Math.Ceiling(operationTime * 0.6);
+                    numberOfCranes = 2;
+                    Console.WriteLine($"[MultiCrane] Vessel {triplet.VesselRef}: Using 2 cranes, reduced time to {operationTime}h");
+                }
+
+                int endTime = startTime + operationTime - 1;
+                int possibleDeparture = endTime + 1;
+                int delay = Math.Max(0, possibleDeparture - vessel.DepartureTime);
+
+                optimizedSchedule.Add(new Models.ScheduleTriplet
+                {
+                    VesselRef = triplet.VesselRef,
+                    StartUnloadingTime = startTime,
+                    EndLoadingTime = endTime,
+                    Delay = delay
+                });
+
+                // AC4: Record crane allocation
+                craneAllocations.Add(new Models.CraneAllocation
+                {
+                    VesselRef = triplet.VesselRef,
+                    StartTime = startTime,
+                    EndTime = endTime,
+                    NumberOfCranes = numberOfCranes
+                });
+
+                currentTime = endTime + 1;
+            }
+
+            return optimizedSchedule;
+        }
+
+        /// <summary>
         /// Helper method to convert DateTime to hours since a base DateTime
         /// </summary>
         private int ConvertDateTimeToHoursSinceBase(DateTime dateTime, DateTime baseDateTime)
@@ -709,5 +842,7 @@ namespace PortManagement.PlanningScheduling.Controllers
             // Estimate 1 hour per container (can be refined based on container type)
             return manifest.ContainerISO.Count;
         }
+
+        // US 3.4.5 multi-crane endpoints moved to lines 357-500
     }
 }

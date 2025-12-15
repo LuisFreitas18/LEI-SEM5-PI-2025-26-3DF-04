@@ -5,6 +5,7 @@
 :- dynamic shortest_delay/2.
 :- dynamic worst_delay/2.
 :- dynamic all_delays/1.
+:- dynamic vessel/5.
 
 % Suppress discontiguous warnings
 :- discontiguous heuristic_eat/3.
@@ -573,3 +574,191 @@ generate_vessels_aux(N, ID) :-
     N1 is N - 1,
     ID1 is ID + 1,
     generate_vessels_aux(N1, ID1).
+
+% ============================================================================
+% US 3.4.5 - MULTI-CRANE SCHEDULING
+% ============================================================================
+
+% ============================================================================
+% US 3.4.5 - MULTI-CRANE SCHEDULING (Parallel Processing)
+% ============================================================================
+% Implements parallel crane scheduling algorithm in Prolog
+% Allows 2 cranes to process vessels simultaneously
+% ============================================================================
+
+% Single-crane temporization (sequential - existing logic)
+% Already implemented as sequence_temporization/2
+
+% Multi-crane temporization (parallel with 2 cranes)
+% Assigns vessels to earliest available crane
+% multicrane_temporization(+VesselsList, -TripletsList, -CraneAllocations)
+multicrane_temporization(Vessels, Triplets, CraneAllocs) :-
+    multicrane_temporization_aux(Vessels, 0, 0, [], Triplets, [], CraneAllocs).
+
+% Base case: no more vessels
+multicrane_temporization_aux([], _, _, TripletsAcc, Triplets, AllocsAcc, Allocs) :-
+    reverse(TripletsAcc, Triplets),
+    reverse(AllocsAcc, Allocs).
+
+% Process next vessel
+multicrane_temporization_aux([V|Rest], Crane1End, Crane2End, TripletsAcc, Triplets, AllocsAcc, Allocs) :-
+    vessel(V, TArrival, _, TUnload, TLoad),
+    
+    % Calculate when this vessel can start on each crane
+    % Crane can start immediately after arrival OR after crane is free (whichever is later)
+    Crane1Start is max(TArrival, Crane1End + 1),
+    Crane2Start is max(TArrival, Crane2End + 1),
+    
+    % Choose crane that allows earliest start
+    (Crane1Start =< Crane2Start ->
+        UseCrane = 1,
+        TStart = Crane1Start
+    ;
+        UseCrane = 2,
+        TStart = Crane2Start
+    ),
+    
+    % Calculate end time
+    TEnd is TStart + TUnload + TLoad - 1,
+    
+    % Update crane availability
+    (UseCrane = 1 ->
+        NewCrane1End = TEnd,
+        NewCrane2End = Crane2End
+    ;
+        NewCrane1End = Crane1End,
+        NewCrane2End = TEnd
+    ),
+    
+    % Add triplet and allocation
+    NewTripletsAcc = [(V, TStart, TEnd)|TripletsAcc],
+    NewAllocsAcc = [crane(V, UseCrane, TStart, TEnd)|AllocsAcc],
+    
+    % Process remaining vessels
+    multicrane_temporization_aux(Rest, NewCrane1End, NewCrane2End, NewTripletsAcc, Triplets, NewAllocsAcc, Allocs).
+
+% Calculate delays for multi-crane schedule
+multicrane_delays([], 0).
+multicrane_delays([(V, _, TEnd)|Rest], TotalDelay) :-
+    vessel(V, _, TDep, _, _),
+    TActualDep is TEnd + 1,
+    (TActualDep > TDep ->
+        Delay is TActualDep - TDep
+    ;
+        Delay = 0
+    ),
+    multicrane_delays(Rest, RestDelay),
+    TotalDelay is Delay + RestDelay.
+
+% Main multi-crane scheduling predicate (uses existing dataset)
+% schedule_multicrane(-SingleDelay, -MultiDelay, -MultiSchedule, -CraneAllocs)
+% Uses vessel/5 facts from knowledge base
+schedule_multicrane(SingleDelay, MultiDelay, MultiSchedule, CraneAllocs) :-
+    % Use existing vessel dataset
+    findall(V, vessel(V, _, _, _, _), VesselsList),
+    
+    % Step 1: Single-crane (sequential) using EAT
+    sequence_temporization(VesselsList, SingleSchedule),
+    sum_delays(SingleSchedule, SingleDelay),
+    
+    % Step 2: Check if multi-crane needed
+    (SingleDelay > 0 ->
+        % Multi-crane (parallel) - sort by arrival time
+        sort_vessels_by_arrival(VesselsList, SortedVessels),
+        multicrane_temporization(SortedVessels, MultiSchedule, CraneAllocs),
+        multicrane_delays(MultiSchedule, MultiDelay)
+    ;
+        % No delays - multi-crane not needed
+        MultiDelay = 0,
+        MultiSchedule = [],
+        CraneAllocs = []
+    ).
+
+% schedule_multicrane_with_vessels(+VesselsData, -SingleDelay, -MultiDelay, -MultiSchedule, -CraneAllocs)
+% Accepts vessels as list of tuples: [(VId, TArrival, TDeparture, TUnload, TLoad), ...]
+schedule_multicrane_with_vessels(NaviosList, SingleDelay, MultiDelay, MultiSchedule, CraneAllocs) :-
+    % Step 1: Single-crane (sequential) using EAT - uses heuristic_eat
+    heuristic_eat(NaviosList, _, SingleDelay),
+    
+    % Step 2: Check if multi-crane needed
+    (SingleDelay > 0 ->
+        % Multi-crane (parallel) - temporarily assert vessels for multicrane_temporization
+        assertz_navios(NaviosList),
+        
+        % Extract vessel IDs and sort by arrival time
+        findall(V, member(navio(V, _, _, _), NaviosList), VesselsList),
+        sort_vessels_by_arrival(VesselsList, SortedVessels),
+        
+        % Run multi-crane temporization
+        multicrane_temporization(SortedVessels, MultiSchedule, CraneAllocs),
+        multicrane_delays(MultiSchedule, MultiDelay),
+        
+        % Clean up temporary assertions
+        retractall(navio(_, _, _, _))
+    ;
+        % No delays - multi-crane not needed
+        MultiDelay = 0,
+        MultiSchedule = [],
+        CraneAllocs = []
+    ).
+
+% Sort vessels by arrival time (for EAT heuristic)
+sort_vessels_by_arrival(Vessels, Sorted) :-
+    findall(TArrival-V, (member(V, Vessels), vessel(V, TArrival, _, _, _)), Pairs),
+    keysort(Pairs, SortedPairs),
+    extract_vessel_ids(SortedPairs, Sorted).
+
+extract_vessel_ids([], []).
+extract_vessel_ids([_-V|Rest], [V|Sorted]) :-
+    extract_vessel_ids(Rest, Sorted).
+
+% Test multi-crane scheduling with actual vessels
+test_multicrane :-
+    nl,
+    write('=== US 3.4.5: Multi-Crane Scheduling Test ==='), nl, nl,
+    
+    % Use existing dataset (5 vessels)
+    findall(V, vessel(V, _, _, _, _), VesselsList),
+    length(VesselsList, Count),
+    (Count >= 5 ->
+        TestVessels = [va, vb, vc, vd, ve]
+    ;
+        TestVessels = VesselsList
+    ),
+    
+    write('Testing with vessels: '), write(TestVessels), nl, nl,
+    
+    % Run multi-crane scheduling
+    schedule_multicrane(SingleDelay, MultiDelay, MultiSchedule, CraneAllocs),
+    
+    % Display results
+    format('Single-Crane Delay: ~w hours~n', [SingleDelay]),
+    format('Multi-Crane Delay: ~w hours~n', [MultiDelay]),
+    DelayReduction is SingleDelay - MultiDelay,
+    format('Delay Reduction: ~w hours~n', [DelayReduction]),
+    
+    (SingleDelay > 0 ->
+        EfficiencyGain is (DelayReduction / SingleDelay) * 100,
+        format('Efficiency Gain: ~2f%~n', [EfficiencyGain])
+    ;
+        write('Efficiency Gain: N/A (no delays)~n')
+    ),
+    
+    nl,
+    write('Multi-Crane Schedule:'), nl,
+    print_multicrane_schedule(MultiSchedule, CraneAllocs),
+    nl,
+    write('✅ Multi-crane scheduling complete!'), nl, nl.
+
+% Print multi-crane schedule with crane assignments
+print_multicrane_schedule([], []).
+print_multicrane_schedule([(V, TStart, TEnd)|Rest], [crane(V, CraneNum, _, _)|RestAllocs]) :-
+    vessel(V, _, TDep, _, _),
+    TActualDep is TEnd + 1,
+    (TActualDep > TDep ->
+        Delay is TActualDep - TDep
+    ;
+        Delay = 0
+    ),
+    format('  ~w: Crane ~w, Start=~w, End=~w, Delay=~w~n', [V, CraneNum, TStart, TEnd, Delay]),
+    print_multicrane_schedule(Rest, RestAllocs).

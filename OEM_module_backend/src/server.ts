@@ -18,7 +18,6 @@ app.register(fastifySwagger, {
   openapi: {
     info: {
       title: "OEM API - Operations & Execution Management",
-      description: "US 4.1.5 - Operation Plans Management API",
       version: "1.0.0",
     },
   },
