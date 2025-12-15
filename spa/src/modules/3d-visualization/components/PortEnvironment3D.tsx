@@ -38,8 +38,11 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [hoverInfo, setHoverInfo] = useState<string>('Hover sobre doca ou navio para ver detalhes');
+  const [selectedInfo, setSelectedInfo] = useState<string>('Click on facilities to select');
+  const [hasSelection, setHasSelection] = useState(false);
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
+  const deselectCallbackRef = useRef<(() => void) | null>(null);
 
   // Propagate hover info to parent when it changes
   useEffect(() => {
@@ -208,6 +211,43 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             setHoverInfo(obj.id);
             onHoverInfoChange?.(obj.id);
           }}
+          onObjectSelected={(obj: Port3DObject | null) => {
+            if (!obj) {
+              setSelectedInfo('Nenhum objeto selecionado - Clique num objeto para selecionar');
+              setHasSelection(false);
+              return;
+            }
+
+            setHasSelection(true);
+
+            // Generate detailed selection message
+            let msg = `🎯 SELECIONADO: `;
+            
+            if (obj.type === PortElementType.VESSEL) {
+              const { vesselName, vesselType, eta, etd } = obj.metadata || {};
+              const etaStr = eta ? new Date(eta as any).toLocaleString() : 'N/A';
+              const etdStr = etd ? new Date(etd as any).toLocaleString() : 'N/A';
+              msg += `Vessel "${vesselName || obj.id}" | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr}`;
+            } else if (obj.type === PortElementType.GROUND || obj.type === PortElementType.DOCK) {
+              const { dockName, dockLocation, numberOfAssignedStorageAreas } = obj.metadata || {};
+              msg += `Dock "${dockName || obj.id}" | Location: ${dockLocation || 'N/A'} | Storage Areas: ${numberOfAssignedStorageAreas || 0}`;
+            } else if (obj.type === PortElementType.STORAGE_AREA) {
+              const { storageAreaId, storageType, maxCapacity } = obj.metadata || {};
+              msg += `Storage Area "${storageAreaId || obj.id}" | Type: ${storageType || 'N/A'} | Capacity: ${maxCapacity ?? 'N/A'} TEU`;
+            } else if (obj.type === PortElementType.FIXED_RESOURCE) {
+              const { resourceType, resourceCode, status } = obj.metadata || {};
+              msg += `Resource "${resourceCode || obj.id}" | Type: ${resourceType || 'FIXED'} | Status: ${status || 'N/A'}`;
+            } else {
+              msg += `${obj.type} "${obj.id}"`;
+            }
+            
+            setSelectedInfo(msg);
+            console.log(msg);
+          }}
+          onDeselectRequest={(callback) => {
+            // Store the deselect callback so the button can trigger it
+            deselectCallbackRef.current = callback;
+          }}
         />
         
         {/* Control Panel */}
@@ -309,11 +349,67 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             </div>
           )}
           <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.9 }}>
-            {`Mouse hover object to see details. Check details in the bottom info panel`}
+            {`Passe o rato sobre objetos para ver detalhes`}
           </div>
           <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
-            Use mouse to rotate - Scroll to zoom - Right-click to pan
+            Rodar: Arrastar mouse | Zoom: Scroll | Pan: Botão direito
           </div>
+          <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
+            ✨ Clique em objetos para selecionar | Clique no vazio ou botão para deselecionar
+          </div>
+        </div>
+
+        {/* Selection Info Panel */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '180px',
+            left: '10px',
+            background: hasSelection ? 'rgba(255, 215, 0, 0.9)' : 'rgba(128, 128, 128, 0.7)',
+            color: '#000',
+            padding: '12px 18px',
+            borderRadius: '6px',
+            fontFamily: 'monospace',
+            fontSize: '13px',
+            fontWeight: 'bold',
+            pointerEvents: hasSelection ? 'auto' : 'none',
+            maxWidth: '600px',
+            border: hasSelection ? '2px solid #ffd700' : '2px solid #666',
+            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.3)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div>{selectedInfo}</div>
+          {hasSelection && (
+            <button
+              onClick={() => {
+                if (deselectCallbackRef.current) {
+                  deselectCallbackRef.current();
+                }
+              }}
+              style={{
+                padding: '6px 12px',
+                backgroundColor: '#ff4444',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: 'bold',
+                transition: 'background-color 0.2s',
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor = '#cc0000';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = '#ff4444';
+              }}
+            >
+              ✖ Deselecionar (ou clique no vazio)
+            </button>
+          )}
         </div>
 
         {/* Legend */}
