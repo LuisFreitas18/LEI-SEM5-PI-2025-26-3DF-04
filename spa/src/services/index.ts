@@ -12,3 +12,4 @@ export { default as resourceService } from './api/resourceService';
 export { schedulingService } from './api/schedulingService';
 export { default as publicResourcesService } from './api/publicResourcesService';
 export { default as shippingAgentService } from './api/shippingAgentService';
+export { default as complementaryTaskService } from './api/complementaryTaskService';

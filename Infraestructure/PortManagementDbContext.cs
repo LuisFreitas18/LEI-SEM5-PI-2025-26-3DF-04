@@ -10,6 +10,7 @@ using PortManagement.Domain.StaffMembers;
 using PortManagement.Domain.Resources;
 using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.Users;
+using PortManagement.Domain.ComplementaryTasks;
 
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
@@ -22,6 +23,7 @@ using PortManagement.Infrastructure.StaffMembers;
 using PortManagement.Infrastructure.Resources;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
 using PortManagement.Infrastructure.Users;
+using PortManagement.Infrastructure.ComplementaryTasks;
 
 
 namespace PortManagement.Infrastructure
@@ -46,6 +48,8 @@ namespace PortManagement.Infrastructure
         public DbSet<VesselVisit> VesselVisits { get; set; }
 
         public DbSet<User> Users { get; set; }
+
+        public DbSet<ComplementaryTask> ComplementaryTasks { get; set; }
 
         public PortManagementDbContext(DbContextOptions options) : base(options)
         {
@@ -80,6 +84,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new StaffMemberEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new ResourceEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new ComplementaryTaskEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new VesselVisitEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new UserEntityTypeConfiguration());
         }

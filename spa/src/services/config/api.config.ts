@@ -63,6 +63,9 @@ export const API_CONFIG = {
     // Vessel Visit Management
     VESSEL_VISITS: '/api/vesselvisits',
 
+    // Complementary Tasks
+    COMPLEMENTARY_TASKS: '/api/complementarytasks',
+
     // Shipping Agent Representatives
     SHIPPING_AGENT_REPRESENTATIVES: '/api/shippingagentrepresentatives',
 
