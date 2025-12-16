@@ -15,6 +15,7 @@
 
 % Load scheduling algorithms
 :- consult('vessel_scheduling.pl').
+:- consult('genetic_algorithm.pl').
 
 % ============================================================================
 % Server Configuration
@@ -38,6 +39,7 @@ server_host('localhost').
 :- http_handler(root('api/scheduling/heuristic/custom'), handle_heuristic_custom, [method(post)]).
 :- http_handler(root('api/scheduling/compare'), handle_compare, [method(post)]).
 :- http_handler(root('api/scheduling/multi-crane'), handle_multi_crane, [method(post)]).
+:- http_handler(root('api/scheduling/genetic'), handle_genetic, [method(post)]).
 :- http_handler(root('api/scheduling/info'), handle_info, []).
 
 % ============================================================================
@@ -263,6 +265,104 @@ handle_compare(Request) :-
         totalComputationTimeMs: TotalTime
     }).
 
+% Genetic Algorithm endpoint (US 4.3.1)
+handle_genetic(Request) :-
+    (   catch(
+            handle_genetic_impl(Request),
+            Error,
+            (
+                format(atom(ErrorMsg), 'Exception: ~w', [Error]),
+                reply_json_dict(_{
+                    success: false,
+                    error: ErrorMsg
+                }, [status(500)])
+            )
+        )
+    ;   % If it fails (not exception), return generic error
+        reply_json_dict(_{
+            success: false,
+            error: "Genetic algorithm computation failed"
+        }, [status(500)])
+    ),
+    !.  % Cut to prevent backtracking
+
+handle_genetic_impl(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    get_time(StartTime),
+    
+    % Extract vessels and parameters
+    get_dict(vessels, JsonIn, Vessels),
+    json_vessels_to_prolog(Vessels, NaviosList),
+    
+    % Extract GA parameters (with defaults)
+    (   get_dict(parameters, JsonIn, Params)
+    ->  (get_dict(populationSize, Params, PopSize) ; PopSize = 50),
+        (get_dict(generations, Params, NumGens) ; NumGens = 100),
+        (get_dict(mutationRate, Params, MutRate) ; MutRate = 0.1),
+        (get_dict(maxTime, Params, MaxTime) ; MaxTime = 30)
+    ;   % Default parameters
+        PopSize = 50,
+        NumGens = 100,
+        MutRate = 0.1,
+        MaxTime = 30
+    ),
+    
+    % Run genetic algorithm
+    (   genetic_algorithm(NaviosList, [PopSize, NumGens, MutRate, MaxTime], BestSeq, BestDelay, GATime)
+    ->  true
+    ;   throw(error(ga_failed, 'Genetic algorithm did not produce result'))
+    ),
+    
+    % Validate sequence is not empty
+    (   BestSeq = []
+    ->  throw(error(empty_sequence, 'Genetic algorithm returned empty sequence'))
+    ;   true
+    ),
+    
+    % DEBUG: Check if navios are still in database
+    findall(N, navio(N,_,_,_), NaviosInDB),
+    (   NaviosInDB = []
+    ->  throw(error(no_navios_in_db, 'No navio/4 facts in database after GA'))
+    ;   true
+    ),
+    
+    % Convert sequence to assignments
+    (   sequence_to_assignments_ga(BestSeq, NaviosList, Assignments)
+    ->  true
+    ;   throw(error(conversion_failed, 'Failed to convert sequence to assignments'))
+    ),
+    
+    (   assignments_to_dicts(Assignments, AssignmentDicts)
+    ->  true
+    ;   throw(error(dict_conversion_failed, 'Failed to convert assignments to dicts'))
+    ),
+    
+    length(AssignmentDicts, NumVessels),
+    
+    % Cleanup navio/4 facts after conversion
+    retractall(navio(_,_,_,_)),
+    
+    get_time(EndTime),
+    TotalTimeMs is round((EndTime - StartTime) * 1000),
+    
+    reply_json_dict(_{
+        success: true,
+        algorithm: "genetic",
+        result: _{
+            assignments: AssignmentDicts,
+            totalDelay: BestDelay,
+            vesselsScheduled: NumVessels
+        },
+        computationTimeMs: TotalTimeMs,
+        parameters: _{
+            populationSize: PopSize,
+            generations: NumGens,
+            mutationRate: MutRate,
+            maxTimeSeconds: MaxTime,
+            actualGATime: GATime
+        }
+    }).
+
 % ============================================================================
 % Helper Predicates
 % ============================================================================
@@ -407,7 +507,8 @@ start_server :-
     format('  POST /api/scheduling/optimal~n'),
     format('  POST /api/scheduling/heuristic/{name}~n'),
     format('  POST /api/scheduling/compare~n'),
-    format('  POST /api/scheduling/multi-crane~n~n'),
+    format('  POST /api/scheduling/multi-crane~n'),
+    format('  POST /api/scheduling/genetic (NEW - US 4.3.1)~n~n'),
     format('Press Ctrl+C to stop the server.~n~n'),
     wait_forever.
 
@@ -420,6 +521,11 @@ wait_forever :-
 stop_server :-
     server_port(Port),
     http_stop_server(Port, []).
+
+% Convert GA sequence to assignments
+sequence_to_assignments_ga(Sequence, NaviosList, Assignments) :-
+    sequence_temporization_navios(Sequence, Triplets),
+    triplets_to_assignments(Triplets, NaviosList, Assignments).
 
 % Convert assignment/5 terms to dicts for JSON
 assignments_to_dicts([], []).
