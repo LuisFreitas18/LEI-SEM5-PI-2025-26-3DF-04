@@ -3,7 +3,9 @@ import fastifyCors from "@fastify/cors";
 import { validatorCompiler, serializerCompiler, jsonSchemaTransform } from "fastify-type-provider-zod";
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
-import { routes } from "./routes";
+import routes from "./routes";
+
+import { connectDB } from "./config/database";
 
 const app = fastify({ logger: true });
 
@@ -28,7 +30,8 @@ app.register(fastifySwaggerUi, {
   routePrefix: "/docs",
 });
 
-app.register(routes);
+// Router Fastify
+app.register(routes, { prefix: '/api' }); // api prefix for business routes
 
 app.get("/", async (req, reply) => {
   return { 
@@ -40,11 +43,21 @@ app.get("/", async (req, reply) => {
 
 const PORT = parseInt(process.env.PORT || "5100", 10);
 
-app.listen({ port: PORT, host: "0.0.0.0" }, (err, address) => {
-  if (err) {
-    app.log.error(err);
-    process.exit(1);
-  }
-  console.log(`🚀 OEM API running at ${address}`);
-  console.log(`📚 API Documentation: ${address}/docs`);
-});
+const startServer = async () => {
+    try {
+        await connectDB(); // MongoDB
+
+        await app.listen({ port: PORT, host: "0.0.0.0" });
+        
+        const address = app.server.address();
+        const serverAddress = typeof address === 'string' ? address : `http://0.0.0.0:${PORT}`;
+
+        console.log(`🚀 OEM API running at ${serverAddress}`);
+        console.log(`📚 API Documentation: ${serverAddress}/docs`);
+    } catch (err) {
+        app.log.error(err);
+        process.exit(1);
+    }
+};
+
+startServer();

@@ -1,0 +1,12 @@
+import { TimeWindow, Metadata, ChangeLogs } from "./Utils";
+
+export interface IOperationPlan extends Document {
+    id: string; // Mongoose uses _id, but we maintain id for consistency with the interface
+    vesselVisitId: string;
+    visitId: string;
+    assignedResourcesIds: string[];
+    timeWindowLoading: TimeWindow;
+    timeWindowUnloading: TimeWindow;
+    metadata: Metadata;
+    changeLogs: ChangeLogs[];
+}
