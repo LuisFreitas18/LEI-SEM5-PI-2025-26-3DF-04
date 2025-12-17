@@ -17,6 +17,18 @@
   z-index: 1000;
 }
 
+/* US 4.2.3 - Pulse animation for info overlay hint */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+}
+
 .visualization-container {
   flex: 1;
   position: relative;
