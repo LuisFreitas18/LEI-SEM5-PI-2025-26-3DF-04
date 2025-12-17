@@ -70,6 +70,28 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     };
   }, [showInfoOverlay]);
 
+  // US 4.2.4 - Periodic data refresh for vessel status updates (every 30 seconds)
+  useEffect(() => {
+    const AUTO_REFRESH_INTERVAL = 30000; // 30 seconds
+    
+    const intervalId = setInterval(() => {
+      if (!isRefreshing && sceneObjectFactoryRef.current) {
+        console.log('🔄 Auto-refreshing vessel status data...');
+        sceneObjectFactoryRef.current.refreshAllSceneData()
+          .then(() => {
+            console.log('✅ Auto-refresh completed');
+          })
+          .catch((error) => {
+            console.error('❌ Auto-refresh failed:', error);
+          });
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [isRefreshing]);
+
   const handleSceneSetup = (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
     console.log('Setting up port environment...');
     
@@ -177,10 +199,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             }
 
             if (obj.type === PortElementType.VESSEL) {
-              const { vesselName, vesselType, eta, etd, captain, owner } = obj.metadata || {};
+              const { vesselName, vesselType, eta, etd, captain, owner, operationalStatus, operationalStatusDescription } = obj.metadata || {};
               const etaStr = eta && (typeof eta === 'string' || typeof eta === 'number' || eta instanceof Date) ? new Date(eta).toLocaleString() : 'N/A';
               const etdStr = etd && (typeof etd === 'string' || typeof etd === 'number' || etd instanceof Date) ? new Date(etd).toLocaleString() : 'N/A';
-              const msg = `Vessel: ${vesselName || obj.id} | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr} | Captain: ${captain || 'N/A'} | Owner: ${owner || 'N/A'}`;
+              // US 4.2.4 - Include operational status in hover tooltip
+              const statusMsg = operationalStatus ? ` | 🚦 Status: ${operationalStatusDescription || operationalStatus}` : '';
+              const msg = `Vessel: ${vesselName || obj.id} | Type: ${vesselType || 'N/A'}${statusMsg} | ETA: ${etaStr} | ETD: ${etdStr} | Captain: ${captain || 'N/A'} | Owner: ${owner || 'N/A'}`;
               setHoverInfo(msg);
               onHoverInfoChange?.(msg);
               return;
@@ -245,10 +269,11 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             let msg = `🎯 SELECIONADO: `;
             
             if (obj.type === PortElementType.VESSEL) {
-              const { vesselName, vesselType, eta, etd } = obj.metadata || {};
+              const { vesselName, vesselType, eta, etd, operationalStatusDescription } = obj.metadata || {};
               const etaStr = eta ? new Date(eta as any).toLocaleString() : 'N/A';
               const etdStr = etd ? new Date(etd as any).toLocaleString() : 'N/A';
-              msg += `Vessel "${vesselName || obj.id}" | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr}`;
+              const statusMsg = operationalStatusDescription ? ` | Status: ${operationalStatusDescription}` : '';
+              msg += `Vessel "${vesselName || obj.id}" | Type: ${vesselType || 'N/A'}${statusMsg} | ETA: ${etaStr} | ETD: ${etdStr}`;
             } else if (obj.type === PortElementType.GROUND || obj.type === PortElementType.DOCK) {
               const { dockName, dockLocation, numberOfAssignedStorageAreas } = obj.metadata || {};
               msg += `Dock "${dockName || obj.id}" | Location: ${dockLocation || 'N/A'} | Storage Areas: ${numberOfAssignedStorageAreas || 0}`;
@@ -447,11 +472,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             padding: '10px 15px',
             borderRadius: '5px',
             fontFamily: 'sans-serif',
-            fontSize: '12px',
+            fontSize: '11px',
             pointerEvents: 'none',
+            maxWidth: '200px',
           }}
         >
-          <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Legend</div>
+          <div style={{ fontWeight: 'bold', marginBottom: '8px', fontSize: '12px' }}>Legend</div>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
             <div style={{ width: '15px', height: '15px', background: '#808080', marginRight: '8px' }}></div>
             Docks
@@ -467,6 +493,35 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
             <div style={{ width: '15px', height: '15px', background: '#68e7e7ff', opacity: 0.7, marginRight: '8px' }}></div>
             Water
+          </div>
+          
+          {/* US 4.2.4 - Vessel Status Colors */}
+          <div style={{ marginTop: '12px', paddingTop: '8px', borderTop: '1px solid #555' }}>
+            <div style={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '11px' }}>🚦 Vessel Status</div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ff00', marginRight: '6px', boxShadow: '0 0 4px #00ff00' }}></div>
+              <span style={{ fontSize: '10px' }}>Loading</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ff6600', marginRight: '6px', boxShadow: '0 0 4px #ff6600' }}></div>
+              <span style={{ fontSize: '10px' }}>Unloading</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ffff', marginRight: '6px', boxShadow: '0 0 4px #00ffff' }}></div>
+              <span style={{ fontSize: '10px' }}>Both Ops</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ffff00', marginRight: '6px', boxShadow: '0 0 4px #ffff00' }}></div>
+              <span style={{ fontSize: '10px' }}>Waiting</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#0099ff', marginRight: '6px', boxShadow: '0 0 4px #0099ff' }}></div>
+              <span style={{ fontSize: '10px' }}>Approved</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#aaaaaa', marginRight: '6px' }}></div>
+              <span style={{ fontSize: '10px' }}>Pending</span>
+            </div>
           </div>
         </div>
 
@@ -515,9 +570,17 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                     <strong>Type:</strong> {selectedObject.type}
                   </div>
                   {selectedObject.type === PortElementType.VESSEL && (
-                    <div style={{ marginBottom: '6px' }}>
-                      <strong>Vessel Type:</strong> {selectedObject.metadata?.vesselType || 'N/A'}
-                    </div>
+                    <>
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Vessel Type:</strong> {selectedObject.metadata?.vesselType || 'N/A'}
+                      </div>
+                      {/* US 4.2.4 - Display operational status */}
+                      {selectedObject.metadata?.operationalStatusDescription && (
+                        <div style={{ marginBottom: '6px', padding: '8px', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: '4px', border: `2px solid ${selectedObject.metadata.operationalStatusColor || '#fff'}` }}>
+                          <strong>🚦 Operational Status:</strong> <span style={{ color: selectedObject.metadata.operationalStatusColor || '#fff', fontWeight: 'bold' }}>{selectedObject.metadata.operationalStatusDescription}</span>
+                        </div>
+                      )}
+                    </>
                   )}
                   {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.dockLocation && (
                     <div style={{ marginBottom: '6px' }}>
@@ -538,6 +601,20 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                     <div style={{ marginBottom: '6px' }}>
                       <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
                     </div>
+                  )}
+                  {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
+                    <>
+                      {selectedObject.metadata?.resourceType && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
+                        </div>
+                      )}
+                      {selectedObject.metadata?.description && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Description:</strong> {selectedObject.metadata.description}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -587,6 +664,32 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                       <div style={{ marginBottom: '6px' }}>
                         <strong>Status:</strong> {selectedObject.metadata.status}
                       </div>
+                    )}
+
+                    {/* Movable Resource specific data */}
+                    {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
+                      <>
+                        {selectedObject.metadata?.vesselId && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Assigned to Vessel:</strong> {selectedObject.metadata.vesselName || selectedObject.metadata.vesselId}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.currentLocation && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Current Location:</strong> {selectedObject.metadata.currentLocation}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.operationalState && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Operational State:</strong> {selectedObject.metadata.operationalState}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.assignedTask && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Assigned Task:</strong> {selectedObject.metadata.assignedTask}
+                          </div>
+                        )}
+                      </>
                     )}
 
                     {/* Dock operations */}
