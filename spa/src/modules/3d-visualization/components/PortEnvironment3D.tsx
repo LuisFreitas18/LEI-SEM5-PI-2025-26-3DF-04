@@ -237,6 +237,9 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             } else if (obj.type === PortElementType.FIXED_RESOURCE) {
               const { resourceType, resourceCode, status } = obj.metadata || {};
               msg += `Resource "${resourceCode || obj.id}" | Type: ${resourceType || 'FIXED'} | Status: ${status || 'N/A'}`;
+            } else if (obj.type === PortElementType.MOVABLE_RESOURCE) {
+              const { resourceType, vesselId, status } = obj.metadata || {};
+              msg += `Movable Resource "${obj.id}" | Type: ${resourceType || 'MOVABLE'}${vesselId ? ` | Vessel: ${vesselId}` : ''}${status ? ` | Status: ${status}` : ''}`;
             } else {
               msg += `${obj.type} "${obj.id}"`;
             }
