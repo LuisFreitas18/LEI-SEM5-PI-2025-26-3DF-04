@@ -14,6 +14,72 @@ import { DockPortView } from '../types/dockPortView.types';
 const UNLOADING_CARGO_COLOR = 0x800080; // Purple
 const LOADING_CARGO_COLOR = 0x00ff00; // Green
 
+// US 4.2.4 - Vessel operational status colors
+const VESSEL_STATUS_COLORS = {
+  WAITING: 0xffff00,      // Yellow - Waiting
+  LOADING: 0x00ff00,      // Green - Loading
+  UNLOADING: 0xff6600,    // Orange - Unloading
+  BOTH: 0x00ffff,         // Cyan - Loading & Unloading
+  APPROVED: 0x0099ff,     // Blue - Approved but not started
+  SUBMITTED: 0xaaaaaa,    // Gray - Submitted/Pending
+  DEFAULT: 0xffffff       // White - Unknown/Other
+};
+
+/**
+ * Determine vessel operational status based on vessel visit data
+ * US 4.2.4 - Returns status string and color for visual representation
+ */
+function getVesselOperationalStatus(vesselVisit: any): { status: string; color: number; description: string } {
+  const hasLoading = vesselVisit.cargoManifestLoading && vesselVisit.cargoManifestLoading.numberOfContainers > 0;
+  const hasUnloading = vesselVisit.cargoManifestUnloading && vesselVisit.cargoManifestUnloading.numberOfContainers > 0;
+  const visitStatus = vesselVisit.visitStatus || 'Empty';
+
+  // Determine operational state
+  if (hasLoading && hasUnloading) {
+    return { 
+      status: 'LOADING_AND_UNLOADING', 
+      color: VESSEL_STATUS_COLORS.BOTH,
+      description: 'Loading & Unloading Operations' 
+    };
+  } else if (hasLoading) {
+    return { 
+      status: 'LOADING', 
+      color: VESSEL_STATUS_COLORS.LOADING,
+      description: 'Loading Cargo' 
+    };
+  } else if (hasUnloading) {
+    return { 
+      status: 'UNLOADING', 
+      color: VESSEL_STATUS_COLORS.UNLOADING,
+      description: 'Unloading Cargo' 
+    };
+  } else if (visitStatus === 'InProgress') {
+    return { 
+      status: 'WAITING', 
+      color: VESSEL_STATUS_COLORS.WAITING,
+      description: 'Waiting / Docked' 
+    };
+  } else if (visitStatus === 'Approved') {
+    return { 
+      status: 'APPROVED', 
+      color: VESSEL_STATUS_COLORS.APPROVED,
+      description: 'Approved - Awaiting Operations' 
+    };
+  } else if (visitStatus === 'Submitted') {
+    return { 
+      status: 'SUBMITTED', 
+      color: VESSEL_STATUS_COLORS.SUBMITTED,
+      description: 'Pending Approval' 
+    };
+  }
+
+  return { 
+    status: 'UNKNOWN', 
+    color: VESSEL_STATUS_COLORS.DEFAULT,
+    description: 'Status Unknown' 
+  };
+}
+
 // Position reference variables
 const BASE_DISTANCE_BETWEEN_DOCKS = 205;
 var next_dock_distance = BASE_DISTANCE_BETWEEN_DOCKS;
@@ -45,6 +111,7 @@ interface CachedVesselVisit {
   };
   assignedResources?: { meshId: string; resourceType: string };
   shippingAgentRepresentative?: string;
+  vesselVisitData?: any; // US 4.2.4 - Store full vessel visit data for status determination
 }
 
 interface VesselDataCache {
@@ -455,6 +522,7 @@ export class SceneObjectFactory {
           position: vesselPosition,
           isVisible: false,
           meshId: `vessel-${vesselVisit.id}`,
+          vesselVisitData: vesselVisit, // US 4.2.4 - Store complete vessel visit data for status determination
           cargoContainers: {
             loading: hasLoadingCargo ? {
               meshId: `cargo-loading-${vesselVisit.id}`,
@@ -545,6 +613,24 @@ export class SceneObjectFactory {
     );
 
     if (vesselMesh) {
+      // US 4.2.4 - Determine operational status and apply visual indicator
+      const vesselVisitData = (cachedVessel as any).vesselVisitData || {};
+      const statusInfo = getVesselOperationalStatus(vesselVisitData);
+      
+      // Create status indicator (colored sphere above vessel)
+      const indicatorGeometry = new THREE.SphereGeometry(2.5, 16, 16);
+      const indicatorMaterial = new THREE.MeshStandardMaterial({
+        color: statusInfo.color,
+        emissive: statusInfo.color,
+        emissiveIntensity: 0.5,
+        metalness: 0.3,
+        roughness: 0.4
+      });
+      const statusIndicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
+      statusIndicator.position.set(0, 15, 0); // Position above vessel
+      statusIndicator.name = 'statusIndicator';
+      vesselMesh.add(statusIndicator);
+
       this.objectManager.addObject({
         id: cachedVessel.meshId!,
         type: PortElementType.VESSEL,
@@ -556,7 +642,11 @@ export class SceneObjectFactory {
           etd: cachedVessel.etd,
           captain: cachedVessel.captain,
           owner: cachedVessel.owner,
-          shippingAgentRepresentative: cachedVessel.shippingAgentRepresentative || 'N/A'
+          shippingAgentRepresentative: cachedVessel.shippingAgentRepresentative || 'N/A',
+          // US 4.2.4 - Add operational status to metadata
+          operationalStatus: statusInfo.status,
+          operationalStatusDescription: statusInfo.description,
+          operationalStatusColor: `#${statusInfo.color.toString(16).padStart(6, '0')}`
         }
       });
     }

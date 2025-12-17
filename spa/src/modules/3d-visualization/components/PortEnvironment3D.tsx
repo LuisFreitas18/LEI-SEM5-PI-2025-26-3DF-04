@@ -11,6 +11,7 @@ import { TimeProvider } from '../contexts/TimeContext';
 import { SceneObjectFactory } from './SceneObjectFactory';
 import { audioManager } from '../helpers/AudioManager';
 import { Port3DObject, PortElementType } from '../types';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   createGridHelper,
   createAxesHelper,
@@ -40,9 +41,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   const [hoverInfo, setHoverInfo] = useState<string>('Hover sobre doca ou navio para ver detalhes');
   const [selectedInfo, setSelectedInfo] = useState<string>('Click on facilities to select');
   const [hasSelection, setHasSelection] = useState(false);
+  const [showInfoOverlay, setShowInfoOverlay] = useState(false);
+  const [selectedObject, setSelectedObject] = useState<Port3DObject | null>(null);
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const deselectCallbackRef = useRef<(() => void) | null>(null);
+  const { hasRole } = useAuth();
 
   // Propagate hover info to parent when it changes
   useEffect(() => {
@@ -50,6 +54,43 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
       onHoverInfoChange(hoverInfo);
     }
   }, [hoverInfo, onHoverInfoChange]);
+
+  // Keyboard event listener for 'i' key to toggle information overlay
+  useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (event.key === 'i' || event.key === 'I') {
+        setShowInfoOverlay(prev => !prev);
+        console.log(`ℹ️ Information overlay ${!showInfoOverlay ? 'shown' : 'hidden'}`);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => {
+      window.removeEventListener('keydown', handleKeyPress);
+    };
+  }, [showInfoOverlay]);
+
+  // US 4.2.4 - Periodic data refresh for vessel status updates (every 30 seconds)
+  useEffect(() => {
+    const AUTO_REFRESH_INTERVAL = 30000; // 30 seconds
+    
+    const intervalId = setInterval(() => {
+      if (!isRefreshing && sceneObjectFactoryRef.current) {
+        console.log('🔄 Auto-refreshing vessel status data...');
+        sceneObjectFactoryRef.current.refreshAllSceneData()
+          .then(() => {
+            console.log('✅ Auto-refresh completed');
+          })
+          .catch((error) => {
+            console.error('❌ Auto-refresh failed:', error);
+          });
+      }
+    }, AUTO_REFRESH_INTERVAL);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [isRefreshing]);
 
   const handleSceneSetup = (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
     console.log('Setting up port environment...');
@@ -158,10 +199,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             }
 
             if (obj.type === PortElementType.VESSEL) {
-              const { vesselName, vesselType, eta, etd, captain, owner } = obj.metadata || {};
+              const { vesselName, vesselType, eta, etd, captain, owner, operationalStatus, operationalStatusDescription } = obj.metadata || {};
               const etaStr = eta && (typeof eta === 'string' || typeof eta === 'number' || eta instanceof Date) ? new Date(eta).toLocaleString() : 'N/A';
               const etdStr = etd && (typeof etd === 'string' || typeof etd === 'number' || etd instanceof Date) ? new Date(etd).toLocaleString() : 'N/A';
-              const msg = `Vessel: ${vesselName || obj.id} | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr} | Captain: ${captain || 'N/A'} | Owner: ${owner || 'N/A'}`;
+              // US 4.2.4 - Include operational status in hover tooltip
+              const statusMsg = operationalStatus ? ` | 🚦 Status: ${operationalStatusDescription || operationalStatus}` : '';
+              const msg = `Vessel: ${vesselName || obj.id} | Type: ${vesselType || 'N/A'}${statusMsg} | ETA: ${etaStr} | ETD: ${etdStr} | Captain: ${captain || 'N/A'} | Owner: ${owner || 'N/A'}`;
               setHoverInfo(msg);
               onHoverInfoChange?.(msg);
               return;
@@ -215,19 +258,22 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             if (!obj) {
               setSelectedInfo('Nenhum objeto selecionado - Clique num objeto para selecionar');
               setHasSelection(false);
+              setSelectedObject(null);
               return;
             }
 
             setHasSelection(true);
+            setSelectedObject(obj);
 
             // Generate detailed selection message
             let msg = `🎯 SELECIONADO: `;
             
             if (obj.type === PortElementType.VESSEL) {
-              const { vesselName, vesselType, eta, etd } = obj.metadata || {};
+              const { vesselName, vesselType, eta, etd, operationalStatusDescription } = obj.metadata || {};
               const etaStr = eta ? new Date(eta as any).toLocaleString() : 'N/A';
               const etdStr = etd ? new Date(etd as any).toLocaleString() : 'N/A';
-              msg += `Vessel "${vesselName || obj.id}" | Type: ${vesselType || 'N/A'} | ETA: ${etaStr} | ETD: ${etdStr}`;
+              const statusMsg = operationalStatusDescription ? ` | Status: ${operationalStatusDescription}` : '';
+              msg += `Vessel "${vesselName || obj.id}" | Type: ${vesselType || 'N/A'}${statusMsg} | ETA: ${etaStr} | ETD: ${etdStr}`;
             } else if (obj.type === PortElementType.GROUND || obj.type === PortElementType.DOCK) {
               const { dockName, dockLocation, numberOfAssignedStorageAreas } = obj.metadata || {};
               msg += `Dock "${dockName || obj.id}" | Location: ${dockLocation || 'N/A'} | Storage Areas: ${numberOfAssignedStorageAreas || 0}`;
@@ -237,6 +283,9 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             } else if (obj.type === PortElementType.FIXED_RESOURCE) {
               const { resourceType, resourceCode, status } = obj.metadata || {};
               msg += `Resource "${resourceCode || obj.id}" | Type: ${resourceType || 'FIXED'} | Status: ${status || 'N/A'}`;
+            } else if (obj.type === PortElementType.MOVABLE_RESOURCE) {
+              const { resourceType, vesselId, status } = obj.metadata || {};
+              msg += `Movable Resource "${obj.id}" | Type: ${resourceType || 'MOVABLE'}${vesselId ? ` | Vessel: ${vesselId}` : ''}${status ? ` | Status: ${status}` : ''}`;
             } else {
               msg += `${obj.type} "${obj.id}"`;
             }
@@ -423,11 +472,12 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             padding: '10px 15px',
             borderRadius: '5px',
             fontFamily: 'sans-serif',
-            fontSize: '12px',
+            fontSize: '11px',
             pointerEvents: 'none',
+            maxWidth: '200px',
           }}
         >
-          <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Legend</div>
+          <div style={{ fontWeight: 'bold', marginBottom: '8px', fontSize: '12px' }}>Legend</div>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
             <div style={{ width: '15px', height: '15px', background: '#808080', marginRight: '8px' }}></div>
             Docks
@@ -444,7 +494,256 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             <div style={{ width: '15px', height: '15px', background: '#68e7e7ff', opacity: 0.7, marginRight: '8px' }}></div>
             Water
           </div>
+          
+          {/* US 4.2.4 - Vessel Status Colors */}
+          <div style={{ marginTop: '12px', paddingTop: '8px', borderTop: '1px solid #555' }}>
+            <div style={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '11px' }}>🚦 Vessel Status</div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ff00', marginRight: '6px', boxShadow: '0 0 4px #00ff00' }}></div>
+              <span style={{ fontSize: '10px' }}>Loading</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ff6600', marginRight: '6px', boxShadow: '0 0 4px #ff6600' }}></div>
+              <span style={{ fontSize: '10px' }}>Unloading</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ffff', marginRight: '6px', boxShadow: '0 0 4px #00ffff' }}></div>
+              <span style={{ fontSize: '10px' }}>Both Ops</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ffff00', marginRight: '6px', boxShadow: '0 0 4px #ffff00' }}></div>
+              <span style={{ fontSize: '10px' }}>Waiting</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#0099ff', marginRight: '6px', boxShadow: '0 0 4px #0099ff' }}></div>
+              <span style={{ fontSize: '10px' }}>Approved</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#aaaaaa', marginRight: '6px' }}></div>
+              <span style={{ fontSize: '10px' }}>Pending</span>
+            </div>
+          </div>
         </div>
+
+        {/* Information Overlay (US 4.2.3) - Toggled with 'i' key */}
+        {showInfoOverlay && selectedObject && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(0, 0, 0, 0.92)',
+              color: '#fff',
+              padding: '24px 32px',
+              borderRadius: '12px',
+              fontFamily: 'Arial, sans-serif',
+              fontSize: '14px',
+              minWidth: '400px',
+              maxWidth: '600px',
+              border: '3px solid #00aaff',
+              boxShadow: '0 8px 24px rgba(0, 170, 255, 0.4)',
+              pointerEvents: 'none', // Don't block camera interaction
+              zIndex: 2000,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h2 style={{ margin: 0, fontSize: '20px', color: '#00aaff' }}>
+                📋 Element Information
+              </h2>
+              <span style={{ fontSize: '11px', color: '#aaa', fontStyle: 'italic' }}>
+                Press 'i' to close
+              </span>
+            </div>
+            
+            <div style={{ borderTop: '1px solid #444', paddingTop: '16px' }}>
+              {/* General data - always displayed */}
+              <div style={{ marginBottom: '12px' }}>
+                <div style={{ color: '#00aaff', fontWeight: 'bold', fontSize: '12px', marginBottom: '4px' }}>
+                  GENERAL INFORMATION
+                </div>
+                <div style={{ paddingLeft: '12px' }}>
+                  <div style={{ marginBottom: '6px' }}>
+                    <strong>Name:</strong> {selectedObject.metadata?.vesselName || selectedObject.metadata?.dockName || selectedObject.metadata?.storageAreaId || selectedObject.metadata?.resourceCode || selectedObject.id}
+                  </div>
+                  <div style={{ marginBottom: '6px' }}>
+                    <strong>Type:</strong> {selectedObject.type}
+                  </div>
+                  {selectedObject.type === PortElementType.VESSEL && (
+                    <>
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Vessel Type:</strong> {selectedObject.metadata?.vesselType || 'N/A'}
+                      </div>
+                      {/* US 4.2.4 - Display operational status */}
+                      {selectedObject.metadata?.operationalStatusDescription && (
+                        <div style={{ marginBottom: '6px', padding: '8px', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: '4px', border: `2px solid ${selectedObject.metadata.operationalStatusColor || '#fff'}` }}>
+                          <strong>🚦 Operational Status:</strong> <span style={{ color: selectedObject.metadata.operationalStatusColor || '#fff', fontWeight: 'bold' }}>{selectedObject.metadata.operationalStatusDescription}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.dockLocation && (
+                    <div style={{ marginBottom: '6px' }}>
+                      <strong>Location:</strong> {selectedObject.metadata.dockLocation}
+                    </div>
+                  )}
+                  {selectedObject.type === PortElementType.STORAGE_AREA && (
+                    <>
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Storage Type:</strong> {selectedObject.metadata?.storageType || 'N/A'}
+                      </div>
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Max Capacity:</strong> {selectedObject.metadata?.maxCapacity ?? 'N/A'} TEU
+                      </div>
+                    </>
+                  )}
+                  {selectedObject.type === PortElementType.FIXED_RESOURCE && selectedObject.metadata?.resourceType && (
+                    <div style={{ marginBottom: '6px' }}>
+                      <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
+                    </div>
+                  )}
+                  {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
+                    <>
+                      {selectedObject.metadata?.resourceType && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
+                        </div>
+                      )}
+                      {selectedObject.metadata?.description && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Description:</strong> {selectedObject.metadata.description}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Restricted information - only for Port Authorities or Logistic Operators */}
+              {(hasRole('PortAuthorityOfficer') || hasRole('LogisticOperator') || hasRole('Administrator')) && (
+                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #444' }}>
+                  <div style={{ color: '#ffa500', fontWeight: 'bold', fontSize: '12px', marginBottom: '4px' }}>
+                    🔒 RESTRICTED INFORMATION (Port Authority Access)
+                  </div>
+                  <div style={{ paddingLeft: '12px' }}>
+                    {/* Vessel-specific restricted data */}
+                    {selectedObject.type === PortElementType.VESSEL && (
+                      <>
+                        {selectedObject.metadata?.eta && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>ETA (Estimated Time of Arrival):</strong>{' '}
+                            {new Date(selectedObject.metadata.eta as any).toLocaleString()}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.etd && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>ETD (Estimated Time of Departure):</strong>{' '}
+                            {new Date(selectedObject.metadata.etd as any).toLocaleString()}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.ongoingOperations && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Ongoing Operations:</strong>{' '}
+                            {Array.isArray(selectedObject.metadata.ongoingOperations)
+                              ? (selectedObject.metadata.ongoingOperations as any[]).join(', ')
+                              : selectedObject.metadata.ongoingOperations}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    
+                    {/* Dock/Facility status */}
+                    {(selectedObject.type === PortElementType.DOCK || selectedObject.type === PortElementType.STORAGE_AREA) && selectedObject.metadata?.facilityStatus && (
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Facility Status:</strong> {selectedObject.metadata.facilityStatus}
+                      </div>
+                    )}
+                    
+                    {/* Resource status */}
+                    {(selectedObject.type === PortElementType.FIXED_RESOURCE || selectedObject.type === PortElementType.MOVABLE_RESOURCE) && selectedObject.metadata?.status && (
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Status:</strong> {selectedObject.metadata.status}
+                      </div>
+                    )}
+
+                    {/* Movable Resource specific data */}
+                    {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
+                      <>
+                        {selectedObject.metadata?.vesselId && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Assigned to Vessel:</strong> {selectedObject.metadata.vesselName || selectedObject.metadata.vesselId}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.currentLocation && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Current Location:</strong> {selectedObject.metadata.currentLocation}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.operationalState && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Operational State:</strong> {selectedObject.metadata.operationalState}
+                          </div>
+                        )}
+                        {selectedObject.metadata?.assignedTask && (
+                          <div style={{ marginBottom: '6px' }}>
+                            <strong>Assigned Task:</strong> {selectedObject.metadata.assignedTask}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {/* Dock operations */}
+                    {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.ongoingOperations && (
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Ongoing Operations:</strong>{' '}
+                        {Array.isArray(selectedObject.metadata.ongoingOperations)
+                          ? (selectedObject.metadata.ongoingOperations as any[]).join(', ')
+                          : selectedObject.metadata.ongoingOperations}
+                      </div>
+                    )}
+                    
+                    {/* Storage Area occupancy */}
+                    {selectedObject.type === PortElementType.STORAGE_AREA && selectedObject.metadata?.currentOccupancy !== undefined && (
+                      <div style={{ marginBottom: '6px' }}>
+                        <strong>Current Occupancy:</strong> {selectedObject.metadata.currentOccupancy} / {selectedObject.metadata?.maxCapacity ?? 'N/A'} TEU
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Hint for users without restricted access */}
+              {!hasRole('PortAuthorityOfficer') && !hasRole('LogisticOperator') && !hasRole('Administrator') && (
+                <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #444', fontSize: '11px', color: '#888', fontStyle: 'italic' }}>
+                  ℹ️ Additional operational details are available to Port Authority Officers and Logistic Operators.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Hint to show overlay */}
+        {hasSelection && !showInfoOverlay && (
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '140px',
+              left: '10px',
+              background: 'rgba(0, 170, 255, 0.85)',
+              color: '#fff',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              fontFamily: 'monospace',
+              fontSize: '11px',
+              fontWeight: 'bold',
+              pointerEvents: 'none',
+              border: '2px solid #00aaff',
+              animation: 'pulse 2s infinite',
+            }}
+          >
+            💡 Press 'i' to view detailed information
+          </div>
+        )}
       </div>
     </TimeProvider>
   );

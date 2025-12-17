@@ -131,4 +131,34 @@ namespace PortManagement.PlanningScheduling.Models
         public int MultiCranePeriods { get; set; }
         public double EfficiencyGain { get; set; }
     }
+
+    /// <summary>
+    /// Genetic Algorithm parameters (US 4.3.1)
+    /// </summary>
+    public class GeneticAlgorithmParameters
+    {
+        public int PopulationSize { get; set; } = 50;
+        public int Generations { get; set; } = 100;
+        public double MutationRate { get; set; } = 0.1;
+        public int MaxTime { get; set; } = 30; // seconds
+    }
+
+    /// <summary>
+    /// Request for genetic algorithm scheduling (US 4.3.1)
+    /// </summary>
+    public class GeneticAlgorithmRequest
+    {
+        public List<VesselSchedulingDto> Vessels { get; set; }
+        public GeneticAlgorithmParameters Parameters { get; set; }
+    }
+
+    /// <summary>
+    /// Genetic algorithm result with metadata (US 4.3.1)
+    /// </summary>
+    public class GeneticAlgorithmResult : SchedulingResult
+    {
+        public GeneticAlgorithmParameters Parameters { get; set; }
+        public double ActualGATime { get; set; }
+        public int GenerationsExecuted { get; set; }
+    }
 }

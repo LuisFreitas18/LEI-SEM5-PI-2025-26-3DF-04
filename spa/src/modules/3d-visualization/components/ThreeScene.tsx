@@ -108,6 +108,30 @@ function createSelectionOutline(mesh: THREE.Mesh | THREE.Group): THREE.Mesh | nu
 }
 
 /**
+ * Get related dock objects (dock mesh + ground mesh)
+ */
+function getRelatedDockObjects(portObj: Port3DObject, objectManager: ObjectManager): Port3DObject[] {
+  const related: Port3DObject[] = [portObj];
+  
+  if (portObj.type === PortElementType.GROUND) {
+    // Check if this is a dock ramp (dock.id) or ground (ground-dock.id)
+    if (portObj.id.startsWith('ground-')) {
+      // This is ground, find the dock ramp
+      const dockId = portObj.id.replace('ground-', '');
+      const dockObj = objectManager.getObject(dockId);
+      if (dockObj) related.push(dockObj);
+    } else {
+      // This is dock ramp, find the ground
+      const groundId = `ground-${portObj.id}`;
+      const groundObj = objectManager.getObject(groundId);
+      if (groundObj) related.push(groundObj);
+    }
+  }
+  
+  return related;
+}
+
+/**
  * Animate camera to target position with smooth transition
  * Maintains camera distance to avoid excessive zoom
  */
@@ -190,7 +214,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const raycasterRef = useRef<THREE.Raycaster | null>(null);
   const pointerRef = useRef<THREE.Vector2 | null>(null);
   const selectedObjectRef = useRef<Port3DObject | null>(null);
-  const outlineMeshRef = useRef<THREE.Mesh | null>(null);
+  const outlineMeshesRef = useRef<THREE.Mesh[]>([]);
 
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
@@ -475,41 +499,59 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       const objectManager = objectManagerRef.current;
       const hit = intersects.find((i) => objectManager.getObjectByMesh(i.object));
 
+      // Check if we clicked on a selectable object
+      let shouldSelect = false;
+      
       if (hit) {
         const portObj = objectManager.getObjectByMesh(hit.object)!;
         
         // Only select if it's a facility type (dock, storage area, etc.)
         if (portObj.type === PortElementType.DOCK || 
+            portObj.type === PortElementType.GROUND ||
             portObj.type === PortElementType.STORAGE_AREA || 
             portObj.type === PortElementType.VESSEL ||
-            portObj.type === PortElementType.FIXED_RESOURCE) {
+            portObj.type === PortElementType.FIXED_RESOURCE ||
+            portObj.type === PortElementType.MOVABLE_RESOURCE) {
+          
+          shouldSelect = true;
           
           // Update selected object
           selectedObjectRef.current = portObj;
           
-          // Remove previous outline
-          if (outlineMeshRef.current) {
-            sceneRef.current.remove(outlineMeshRef.current);
-            outlineMeshRef.current.geometry.dispose();
-            if (Array.isArray(outlineMeshRef.current.material)) {
-              outlineMeshRef.current.material.forEach(m => m.dispose());
+          // Remove previous outlines
+          outlineMeshesRef.current.forEach(outline => {
+            sceneRef.current.remove(outline);
+            outline.geometry.dispose();
+            if (Array.isArray(outline.material)) {
+              outline.material.forEach(m => m.dispose());
             } else {
-              outlineMeshRef.current.material.dispose();
+              outline.material.dispose();
             }
-            outlineMeshRef.current = null;
-          }
+          });
+          outlineMeshesRef.current = [];
           
-          // Create outline for visual feedback
-          const outline = createSelectionOutline(portObj.mesh);
-          if (outline) {
-            sceneRef.current.add(outline);
-            outlineMeshRef.current = outline;
-          }
+          // Get all related objects (for docks, this includes ramp + ground)
+          const relatedObjects = getRelatedDockObjects(portObj, objectManager);
           
-          // Calculate object center position
-          const boundingBox = new THREE.Box3().setFromObject(portObj.mesh);
+          // Create outlines for all related objects
+          const allOutlines: THREE.Mesh[] = [];
+          relatedObjects.forEach(obj => {
+            const outline = createSelectionOutline(obj.mesh);
+            if (outline) {
+              sceneRef.current.add(outline);
+              allOutlines.push(outline);
+            }
+          });
+          outlineMeshesRef.current = allOutlines;
+          
+          // Calculate combined bounding box center for camera focus
+          const combinedBoundingBox = new THREE.Box3();
+          relatedObjects.forEach(obj => {
+            const bbox = new THREE.Box3().setFromObject(obj.mesh);
+            combinedBoundingBox.union(bbox);
+          });
           const center = new THREE.Vector3();
-          boundingBox.getCenter(center);
+          combinedBoundingBox.getCenter(center);
           
           // Smooth camera transition - maintains current distance to avoid excessive zoom
           animateCameraToTarget(cameraRef.current, controlsRef.current, center, true);
@@ -517,27 +559,28 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           // Notify parent component
           onObjectSelected?.(portObj);
           
-          console.log(`🎯 Object selected: ${portObj.id} (${portObj.type}) at position`, center);
+          console.log(`🎯 Object selected: ${portObj.id} (${portObj.type}) at position`, center, `(${relatedObjects.length} related objects)`);
         }
-      } else {
-        // Deselect if clicking on empty space
-        if (selectedObjectRef.current) {
-          selectedObjectRef.current = null;
-          
-          // Remove outline
-          if (outlineMeshRef.current) {
-            sceneRef.current.remove(outlineMeshRef.current);
-            outlineMeshRef.current.geometry.dispose();
-            if (Array.isArray(outlineMeshRef.current.material)) {
-              outlineMeshRef.current.material.forEach(m => m.dispose());
-            } else {
-              outlineMeshRef.current.material.dispose();
-            }
-            outlineMeshRef.current = null;
+      }
+      
+      // Deselect if clicking on empty space or non-selectable objects (water, sky, etc.)
+      if (!shouldSelect && selectedObjectRef.current) {
+        selectedObjectRef.current = null;
+        
+        // Remove all outlines
+        outlineMeshesRef.current.forEach(outline => {
+          sceneRef.current.remove(outline);
+          outline.geometry.dispose();
+          if (Array.isArray(outline.material)) {
+            outline.material.forEach(m => m.dispose());
+          } else {
+            outline.material.dispose();
           }
-          
-          onObjectSelected?.(null);
-        }
+        });
+        outlineMeshesRef.current = [];
+        
+        onObjectSelected?.(null);
+        console.log('🔓 Object deselected');
       }
     };
 
@@ -546,16 +589,18 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       if (selectedObjectRef.current) {
         selectedObjectRef.current = null;
         
-        // Remove outline
-        if (outlineMeshRef.current && sceneRef.current) {
-          sceneRef.current.remove(outlineMeshRef.current);
-          outlineMeshRef.current.geometry.dispose();
-          if (Array.isArray(outlineMeshRef.current.material)) {
-            outlineMeshRef.current.material.forEach(m => m.dispose());
-          } else {
-            outlineMeshRef.current.material.dispose();
-          }
-          outlineMeshRef.current = null;
+        // Remove all outlines
+        if (sceneRef.current) {
+          outlineMeshesRef.current.forEach(outline => {
+            sceneRef.current!.remove(outline);
+            outline.geometry.dispose();
+            if (Array.isArray(outline.material)) {
+              outline.material.forEach(m => m.dispose());
+            } else {
+              outline.material.dispose();
+            }
+          });
+          outlineMeshesRef.current = [];
         }
         
         onObjectSelected?.(null);
@@ -579,16 +624,17 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       renderer.domElement.removeEventListener('pointerleave', handlePointerLeave);
       renderer.domElement.removeEventListener('click', handlePointerClick);
       
-      // Cleanup outline mesh
-      if (outlineMeshRef.current) {
-        scene.remove(outlineMeshRef.current);
-        outlineMeshRef.current.geometry.dispose();
-        if (Array.isArray(outlineMeshRef.current.material)) {
-          outlineMeshRef.current.material.forEach(m => m.dispose());
+      // Cleanup outline meshes
+      outlineMeshesRef.current.forEach(outline => {
+        scene.remove(outline);
+        outline.geometry.dispose();
+        if (Array.isArray(outline.material)) {
+          outline.material.forEach(m => m.dispose());
         } else {
-          outlineMeshRef.current.material.dispose();
+          outline.material.dispose();
         }
-      }
+      });
+      outlineMeshesRef.current = [];
 
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
