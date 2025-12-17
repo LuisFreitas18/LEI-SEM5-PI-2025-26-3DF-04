@@ -364,7 +364,7 @@ export const vesselVisitExecutionModel = {
         ? completed.reduce((sum, vve) => sum + (vve.efficiencyScore || 0), 0) / completed.length 
         : 0,
       averageDelay: completed.length > 0
-        ? completed.reduce((sum, vve) => sum + (vve.delayTime || 0), 0) / completed.length
+        ? completed.reduce((sum, vve) => sum + (vve.departureDelay || 0), 0) / completed.length
         : 0,
       totalIncidents: executions.reduce((sum, vve) => sum + vve.incidents.length, 0)
     };

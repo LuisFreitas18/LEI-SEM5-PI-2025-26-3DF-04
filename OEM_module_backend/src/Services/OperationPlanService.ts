@@ -6,6 +6,7 @@ import { OperationPlanSchema } from '../Schemas/OperationPlanSchema';
 const OperationPlan = mongoose.model('OperationPlan', OperationPlanSchema);
 
 export class OperationPlanService {
+    
     async getAllOperationPlans(request: FastifyRequest, reply: FastifyReply) {
         try {
             const operationPlans = await OperationPlan.find();
