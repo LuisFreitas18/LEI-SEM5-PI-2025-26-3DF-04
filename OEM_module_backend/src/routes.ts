@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyPluginOptions } from 'fastify';
-import operationPlanRoutes from './ControllerRoutes/OperationPlanRoutes';
+import { operationPlanRoutes } from './ControllerRoutes/OperationPlanRoutes';
 
 export default async function routes(fastify: FastifyInstance, options: FastifyPluginOptions) {
     
