@@ -54,7 +54,7 @@ export async function incidentTypeRoutes(fastify: FastifyInstance, options: Fast
     
     /*
     * (Soft) DELETE /incident-types/soft/:id
-    * Delete an incident type
+    * Delete an incident type (soft delete)
     */
     fastify.delete('/incident-types/soft/:id', 
         incidentTypeService.softDeleteIncidentType

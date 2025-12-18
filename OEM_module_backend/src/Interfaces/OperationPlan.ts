@@ -9,4 +9,7 @@ export interface IOperationPlan extends Document {
     timeWindowUnloading: TimeWindow;
     metadata: Metadata;
     changeLogs: ChangeLogs[];
+
+    isDeleted?: boolean;
+    deletedAt?: Date;
 }

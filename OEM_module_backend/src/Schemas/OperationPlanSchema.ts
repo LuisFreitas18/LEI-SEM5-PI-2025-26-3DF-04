@@ -45,6 +45,16 @@ export const OperationPlanSchema = new Schema({
   changeLogs: {
     type: [ChangeLogsSchema], // Array of Schemas
     default: []
+  },
+
+  isDeleted: {
+    type: Boolean,
+    default: false
+  },
+  
+  deletedAt: {
+    type: Date,
+    required: false
   }
 }, {
   timestamps: true, // Adds createdAt and updatedAt fields

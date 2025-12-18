@@ -5,11 +5,27 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     const operationPlanService = new OperationPlanService();
 
     /*
-    * GET /operation-plans
+    * GET /operation-plans/all
     * Get all operation plans
     */
-    fastify.get('/operation-plans', 
+    fastify.get('/operation-plans/all', 
         operationPlanService.getAllOperationPlans
+    );
+
+    /*
+    * GET /operation-plans
+    * Get all non-deleted operation plans
+    */
+    fastify.get('/operation-plans', 
+        operationPlanService.getNonDeletedOperationPlans
+    );
+
+    /*
+    * GET /operation-plans/deleted
+    * Get all soft-deleted operation plans
+    */
+    fastify.get('/operation-plans/deleted', 
+        operationPlanService.getSoftDeletedOperationPlans
     );
 
     /*
@@ -35,12 +51,20 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     fastify.put('/operation-plans/:id', 
         operationPlanService.updateOperationPlan
     );
+
+    /*
+    * (Soft) DELETE /operation-plans/soft/:id
+    * Delete an operation plan (soft delete)
+    */
+    fastify.delete('/operation-plans/soft/:id', 
+        operationPlanService.softDeleteOperationPlan
+    );
     
     /*
     * DELETE /operation-plans/:id
     * Delete an operation plan
     */
     fastify.delete('/operation-plans/:id', 
-        operationPlanService.deleteOperationPlan
+        operationPlanService.hardDeleteOperationPlan
     );
 }
