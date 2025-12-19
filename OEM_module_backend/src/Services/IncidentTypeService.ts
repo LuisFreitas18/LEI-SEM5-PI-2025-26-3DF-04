@@ -9,7 +9,7 @@ export class IncidentTypeService {
 
     async getAllIncidentTypes(request: FastifyRequest, reply: FastifyReply) {
         try {
-            const incidentTypes = await IncidentType.find({ isDeleted: false });
+            const incidentTypes = await IncidentType.find();
             
             return reply.code(200).send({
                 incidentTypes
@@ -18,7 +18,7 @@ export class IncidentTypeService {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to retrieve operation plans',
+                error: 'Failed to retrieve incident types',
                 message: error instanceof Error ? error.message : 'Unknown error'
             });
         }
@@ -63,7 +63,7 @@ export class IncidentTypeService {
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return reply.code(400).send({
                     success: false,
-                    error: 'Invalid operation plan ID format'
+                    error: 'Invalid incident type ID format'
                 });
             }
             

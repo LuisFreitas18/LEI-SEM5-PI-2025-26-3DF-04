@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { connectDB } from './config/database';
 
 import { bootstrapOperationPlans } from './bootstrappers/OperationPlanBootstrap';
+import { bootstrapIncidentTypes } from './bootstrappers/IncidentTypeBootstrap';
 
 // Run bootstrap if executed directly
 if (require.main === module) {
@@ -11,6 +12,7 @@ if (require.main === module) {
             console.log('🚀 Starting bootstrap process...');
 
             await bootstrapOperationPlans();
+            await bootstrapIncidentTypes();
 
             console.log('✨ Bootstrap process completed. Closing connection...');
             await mongoose.connection.close();
