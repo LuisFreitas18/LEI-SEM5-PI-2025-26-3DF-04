@@ -38,7 +38,7 @@ export const IncidentRecordSchema = new Schema({
     // Foreign Key (MANY-TO-ONE)
     incidentType: { 
         type: Schema.Types.ObjectId, 
-        ref: 'IncidentTypeModel',
+        ref: 'IncidentType',
         required: true,
         index: true // Index for fast queries by incident type
     },
