@@ -110,3 +110,24 @@ export const HEURISTIC_INFO: Record<HeuristicName, { name: string; description: 
     description: 'Weighted combination (70% EDT + 30% SPT)'
   }
 };
+
+/**
+ * Genetic Algorithm Types (US 4.3.1)
+ */
+export interface GeneticAlgorithmParameters {
+  populationSize: number;
+  generations: number;
+  mutationRate: number;
+  maxTime: number; // seconds
+}
+
+export interface GeneticAlgorithmRequest {
+  vessels: VesselSchedulingDto[];
+  parameters?: GeneticAlgorithmParameters;
+}
+
+export interface GeneticAlgorithmResult extends SchedulingResult {
+  parameters: GeneticAlgorithmParameters;
+  actualGATime: number;
+  generationsExecuted: number;
+}

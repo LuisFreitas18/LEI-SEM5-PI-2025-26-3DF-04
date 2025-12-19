@@ -25,8 +25,16 @@ const SchedulingPage = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   
   // Algorithm selection
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare' | 'multi-crane'>('heuristic');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare' | 'multi-crane' | 'genetic'>('heuristic');
   const [selectedHeuristic, setSelectedHeuristic] = useState<HeuristicName>('eat');
+  
+  // Genetic Algorithm parameters (US 4.3.1)
+  const [gaParameters, setGaParameters] = useState({
+    populationSize: 50,
+    generations: 100,
+    mutationRate: 0.1,
+    maxTime: 30
+  });
   
   // Base date/time from vessel ETA for real date display
   const [baseDateTime, setBaseDateTime] = useState<Date | null>(null);
@@ -224,6 +232,14 @@ const SchedulingPage = () => {
         } else {
           setSuccessMessage(`Single-crane schedule is optimal - no delays, multi-crane not needed`);
         }
+      } else if (selectedAlgorithm === 'genetic') {
+        // US 4.3.1 - Genetic Algorithm
+        const result = await schedulingService.runGeneticAlgorithmScheduling(vessels, gaParameters);
+        setSchedulingResult(result);
+        setSuccessMessage(
+          `Genetic Algorithm: Delay=${result.totalDelay}h | Time=${result.computationTime.toFixed(2)}s | ` +
+          `Pop=${result.parameters.populationSize} | Gens=${result.parameters.generations}`
+        );
       }
     } catch (err: any) {
       setError(err.response?.data?.error || err.message || 'Failed to run scheduling algorithm');
@@ -455,6 +471,20 @@ const SchedulingPage = () => {
                 <small>⚡ Auto-fallback from single-crane</small>
               </div>
             </label>
+
+            <label className={`algorithm-option ${selectedAlgorithm === 'genetic' ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                value="genetic"
+                checked={selectedAlgorithm === 'genetic'}
+                onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
+              />
+              <div className="option-content">
+                <h3>🧬 Genetic Algorithm</h3>
+                <p>Evolutionary approach for near-optimal schedules</p>
+                <small>⚙️ Configurable parameters - US 4.3.1</small>
+              </div>
+            </label>
           </div>
 
           {/* Heuristic Selection */}
@@ -476,6 +506,92 @@ const SchedulingPage = () => {
               <p className="heuristic-description">
                 {HEURISTIC_INFO[selectedHeuristic].description}
               </p>
+            </div>
+          )}
+
+          {/* Genetic Algorithm Parameters (US 4.3.1) */}
+          {selectedAlgorithm === 'genetic' && (
+            <div className="ga-parameters">
+              <h3>⚙️ Genetic Algorithm Parameters</h3>
+              <div className="ga-params-grid">
+                <div className="param-group">
+                  <label htmlFor="ga-pop-size">Population Size:</label>
+                  <input
+                    id="ga-pop-size"
+                    type="number"
+                    min="10"
+                    max="500"
+                    value={gaParameters.populationSize}
+                    onChange={(e) => setGaParameters({ ...gaParameters, populationSize: parseInt(e.target.value) })}
+                    className="form-input"
+                  />
+                  <small>Number of individuals (10-500)</small>
+                </div>
+                
+                <div className="param-group">
+                  <label htmlFor="ga-generations">Generations:</label>
+                  <input
+                    id="ga-generations"
+                    type="number"
+                    min="10"
+                    max="1000"
+                    value={gaParameters.generations}
+                    onChange={(e) => setGaParameters({ ...gaParameters, generations: parseInt(e.target.value) })}
+                    className="form-input"
+                  />
+                  <small>Evolution iterations (10-1000)</small>
+                </div>
+                
+                <div className="param-group">
+                  <label htmlFor="ga-mutation-rate">Mutation Rate:</label>
+                  <input
+                    id="ga-mutation-rate"
+                    type="number"
+                    min="0.01"
+                    max="0.5"
+                    step="0.01"
+                    value={gaParameters.mutationRate}
+                    onChange={(e) => setGaParameters({ ...gaParameters, mutationRate: parseFloat(e.target.value) })}
+                    className="form-input"
+                  />
+                  <small>Probability (0.01-0.5)</small>
+                </div>
+                
+                <div className="param-group">
+                  <label htmlFor="ga-max-time">Max Time (seconds):</label>
+                  <input
+                    id="ga-max-time"
+                    type="number"
+                    min="5"
+                    max="300"
+                    value={gaParameters.maxTime}
+                    onChange={(e) => setGaParameters({ ...gaParameters, maxTime: parseInt(e.target.value) })}
+                    className="form-input"
+                  />
+                  <small>Timeout limit (5-300s)</small>
+                </div>
+              </div>
+              
+              <div className="ga-presets">
+                <button 
+                  onClick={() => setGaParameters({ populationSize: 30, generations: 50, mutationRate: 0.1, maxTime: 15 })}
+                  className="preset-btn"
+                >
+                  ⚡ Fast (30/50)
+                </button>
+                <button 
+                  onClick={() => setGaParameters({ populationSize: 50, generations: 100, mutationRate: 0.1, maxTime: 30 })}
+                  className="preset-btn"
+                >
+                  ⚖️ Balanced (50/100)
+                </button>
+                <button 
+                  onClick={() => setGaParameters({ populationSize: 50, generations: 80, mutationRate: 0.15, maxTime: 60 })}
+                  className="preset-btn"
+                >
+                  🎯 Quality (50/80)
+                </button>
+              </div>
             </div>
           )}
 

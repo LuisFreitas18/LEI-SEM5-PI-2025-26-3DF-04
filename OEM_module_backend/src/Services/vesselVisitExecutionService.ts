@@ -1,4 +1,4 @@
-import { vesselVisitExecutionModel, VesselVisitExecution, ExecutionStatus } from "../models/vesselVisitExecution";
+import { vesselVisitExecutionModel, VesselVisitExecution, ExecutionStatus } from "../Models/vesselVisitExecution";
 
 /**
  * US 4.1.10 - Vessel Visit Execution Service

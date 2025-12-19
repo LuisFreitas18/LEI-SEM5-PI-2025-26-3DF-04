@@ -52,6 +52,61 @@ namespace DDDNetCore.Migrations
                     b.ToTable("DockVesselTypes", "ddd");
                 });
 
+            modelBuilder.Entity("PortManagement.Domain.ComplementaryTasks.ComplementaryTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("ResponsibleTeam")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("SuspendsCargoOperations")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TaskId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VesselVisitId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId")
+                        .IsUnique();
+
+                    b.HasIndex("VesselVisitId");
+
+                    b.ToTable("ComplementaryTasks", "ddd");
+                });
+
             modelBuilder.Entity("PortManagement.Domain.Docks.Dock", b =>
                 {
                     b.Property<Guid>("Id")
@@ -509,6 +564,43 @@ namespace DDDNetCore.Migrations
                         .HasForeignKey("VesselTypesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PortManagement.Domain.ComplementaryTasks.ComplementaryTask", b =>
+                {
+                    b.HasOne("PortManagement.Domain.Vessels.VesselVisits.VesselVisit", "VesselVisit")
+                        .WithMany()
+                        .HasForeignKey("VesselVisitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("PortManagement.Domain.ComplementaryTasks.TaskCategory", "Category", b1 =>
+                        {
+                            b1.Property<Guid>("ComplementaryTaskId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("CategoryDescription");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("CategoryName");
+
+                            b1.HasKey("ComplementaryTaskId");
+
+                            b1.ToTable("ComplementaryTasks", "ddd");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ComplementaryTaskId");
+                        });
+
+                    b.Navigation("Category");
+
+                    b.Navigation("VesselVisit");
                 });
 
             modelBuilder.Entity("PortManagement.Domain.Qualifications.Qualification", b =>

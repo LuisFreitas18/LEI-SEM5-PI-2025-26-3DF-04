@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using PortManagement.Domain.Shared;
+using Models = PortManagement.PlanningScheduling.Models;
 
 namespace PortManagement.PlanningScheduling.Services
 {
@@ -286,6 +287,72 @@ namespace PortManagement.PlanningScheduling.Services
         public MultiCraneSchedulingResult RunMultiCraneScheduling(List<VesselSchedulingDto> vessels)
         {
             return RunMultiCraneSchedulingAsync(vessels).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Run genetic algorithm scheduling (US 4.3.1)
+        /// </summary>
+        public async Task<SchedulingResult> RunGeneticAlgorithmAsync(List<VesselSchedulingDto> vessels, Models.GeneticAlgorithmParameters parameters)
+        {
+            try
+            {
+                var baseRequest = ConvertToServerRequest(vessels);
+                var requestWithParams = new
+                {
+                    date = baseRequest.Date,
+                    vessels = baseRequest.Vessels,
+                    parameters = new
+                    {
+                        populationSize = parameters.PopulationSize,
+                        generations = parameters.Generations,
+                        mutationRate = parameters.MutationRate,
+                        maxTime = parameters.MaxTime
+                    }
+                };
+                
+                Console.WriteLine($"[PrologBridge] Calling genetic algorithm with PopSize={parameters.PopulationSize}, Gens={parameters.Generations}");
+                
+                var url = $"{_prologServerBaseUrl}/api/scheduling/genetic";
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = null,
+                    WriteIndented = true
+                };
+                
+                var response = await _httpClient.PostAsJsonAsync(url, requestWithParams, jsonOptions);
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    throw new Exception($"Prolog server error ({response.StatusCode}): {errorContent}");
+                }
+                
+                var result = await response.Content.ReadFromJsonAsync<PrologServerResponse>();
+
+                if (!result.Success)
+                {
+                    throw new Exception(result.Error ?? "Unknown error from Prolog genetic algorithm");
+                }
+
+                return new SchedulingResult
+                {
+                    Algorithm = "Genetic Algorithm",
+                    Schedule = ConvertServerAssignments(result.Result.Assignments),
+                    TotalDelay = result.Result.TotalDelay,
+                    ComputationTime = result.ComputationTimeMs / 1000.0,
+                    Success = true
+                };
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PrologBridge] ❌ Genetic algorithm failed: {ex.Message}");
+                return new SchedulingResult
+                {
+                    Algorithm = "Genetic Algorithm",
+                    Success = false,
+                    ErrorMessage = ex.Message
+                };
+            }
         }
     }
 

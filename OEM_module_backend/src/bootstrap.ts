@@ -1,0 +1,23 @@
+import mongoose from 'mongoose';
+import { connectDB } from './config/database';
+
+import { bootstrapOperationPlans } from './bootstrappers/OperationPlanBootstrap';
+
+// Run bootstrap if executed directly
+if (require.main === module) {
+    (async () => {
+        try {
+            await connectDB();
+            console.log('🚀 Starting bootstrap process...');
+
+            await bootstrapOperationPlans();
+
+            console.log('✨ Bootstrap process completed. Closing connection...');
+            await mongoose.connection.close();
+            process.exit(0);
+        } catch (error) {
+            console.error('Fatal error during bootstrap:', error);
+            process.exit(1);
+        }
+    })();
+}

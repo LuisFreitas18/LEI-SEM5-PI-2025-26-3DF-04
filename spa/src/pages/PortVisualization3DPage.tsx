@@ -10,8 +10,6 @@ import './PortVisualization3DPage.css';
 
 const PortVisualization3DPage: React.FC = () => {
   const navigate = useNavigate();
-  const [showGrid, setShowGrid] = useState(false);
-  const [showAxes, setShowAxes] = useState(false);
   const [showInfoPanel, setShowInfoPanel] = useState(true);
   const [hoverInfo, setHoverInfo] = useState<string>('Mouse hover object to see details');
 
@@ -20,40 +18,18 @@ const PortVisualization3DPage: React.FC = () => {
       {/* 3D Visualization Container - Full Screen */}
       <div className="visualization-container">
         <PortEnvironment3D 
-          showGrid={showGrid} 
-          showAxes={showAxes}
           className="port-3d-view"
           onHoverInfoChange={setHoverInfo}
         />
         
-        {/* Floating Controls - Minimalist */}
-        <div className="floating-controls">
-          <button 
-            className="home-button"
-            onClick={() => navigate('/')}
-            title="Back to Home"
-          >
-            Home
-          </button>
-          
-          <label className="control-item">
-            <input
-              type="checkbox"
-              checked={showGrid}
-              onChange={(e) => setShowGrid(e.target.checked)}
-            />
-            <span>Grid</span>
-          </label>
-          
-          <label className="control-item">
-            <input
-              type="checkbox"
-              checked={showAxes}
-              onChange={(e) => setShowAxes(e.target.checked)}
-            />
-            <span>Axes</span>
-          </label>
-        </div>
+        {/* Home Button - Top Right */}
+        <button 
+          className="home-button-top"
+          onClick={() => navigate('/')}
+          title="Back to Home"
+        >
+          Home
+        </button>
         
         {/* Floating Toggle Button */}
         <button 

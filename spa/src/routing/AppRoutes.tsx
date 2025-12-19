@@ -14,6 +14,7 @@ import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import OperationPlansPage from '@/pages/OperationPlansPage';
 import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
+import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -159,6 +160,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
               <VesselVisitExecutionsPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
+        {/* US 4.1.15 - Complementary Tasks Management (Logistics Operator, Port Authority Officer) */}
+        <Route 
+          path="complementary-tasks" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'PortAuthorityOfficer', 'Administrator']}>
+              <ComplementaryTasksPage />
             </RoleProtectedRoute>
           }
         />
