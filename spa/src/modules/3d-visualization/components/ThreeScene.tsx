@@ -520,7 +520,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           
           // Remove previous outlines
           outlineMeshesRef.current.forEach(outline => {
-            sceneRef.current.remove(outline);
+            sceneRef.current?.remove(outline);
             outline.geometry.dispose();
             if (Array.isArray(outline.material)) {
               outline.material.forEach(m => m.dispose());
@@ -537,7 +537,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           const allOutlines: THREE.Mesh[] = [];
           relatedObjects.forEach(obj => {
             const outline = createSelectionOutline(obj.mesh);
-            if (outline) {
+            if (outline && sceneRef.current) {
               sceneRef.current.add(outline);
               allOutlines.push(outline);
             }
@@ -569,7 +569,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
         
         // Remove all outlines
         outlineMeshesRef.current.forEach(outline => {
-          sceneRef.current.remove(outline);
+          sceneRef.current?.remove(outline);
           outline.geometry.dispose();
           if (Array.isArray(outline.material)) {
             outline.material.forEach(m => m.dispose());

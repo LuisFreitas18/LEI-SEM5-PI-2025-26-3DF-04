@@ -1,5 +1,3 @@
-import httpClient from '../http/httpClient';
-
 // OEM Backend (Node.js) - US 4.1.15
 const OEM_BASE_URL = typeof window !== 'undefined'
   ? `${window.location.protocol}//${window.location.hostname}:5100`

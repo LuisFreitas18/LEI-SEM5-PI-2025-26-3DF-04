@@ -564,54 +564,54 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                 </div>
                 <div style={{ paddingLeft: '12px' }}>
                   <div style={{ marginBottom: '6px' }}>
-                    <strong>Name:</strong> {selectedObject.metadata?.vesselName || selectedObject.metadata?.dockName || selectedObject.metadata?.storageAreaId || selectedObject.metadata?.resourceCode || selectedObject.id}
+                    <strong>Name:</strong> {String(selectedObject.metadata?.vesselName || selectedObject.metadata?.dockName || selectedObject.metadata?.storageAreaId || selectedObject.metadata?.resourceCode || selectedObject.id)}
                   </div>
                   <div style={{ marginBottom: '6px' }}>
-                    <strong>Type:</strong> {selectedObject.type}
+                    <strong>Type:</strong> {String(selectedObject.type)}
                   </div>
                   {selectedObject.type === PortElementType.VESSEL && (
                     <>
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Vessel Type:</strong> {selectedObject.metadata?.vesselType || 'N/A'}
+                        <strong>Vessel Type:</strong> {String(selectedObject.metadata?.vesselType || 'N/A')}
                       </div>
                       {/* US 4.2.4 - Display operational status */}
                       {selectedObject.metadata?.operationalStatusDescription && (
-                        <div style={{ marginBottom: '6px', padding: '8px', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: '4px', border: `2px solid ${selectedObject.metadata.operationalStatusColor || '#fff'}` }}>
-                          <strong>🚦 Operational Status:</strong> <span style={{ color: selectedObject.metadata.operationalStatusColor || '#fff', fontWeight: 'bold' }}>{selectedObject.metadata.operationalStatusDescription}</span>
+                        <div style={{ marginBottom: '6px', padding: '8px', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: '4px', border: `2px solid ${String(selectedObject.metadata.operationalStatusColor || '#fff')}` }}>
+                          <strong>🚦 Operational Status:</strong> <span style={{ color: String(selectedObject.metadata.operationalStatusColor || '#fff'), fontWeight: 'bold' }}>{String(selectedObject.metadata.operationalStatusDescription)}</span>
                         </div>
                       )}
                     </>
                   )}
-                  {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.dockLocation && (
+                  {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.dockLocation ? (
                     <div style={{ marginBottom: '6px' }}>
-                      <strong>Location:</strong> {selectedObject.metadata.dockLocation}
+                      <strong>Location:</strong> {String(selectedObject.metadata.dockLocation)}
                     </div>
-                  )}
+                  ) : null}
                   {selectedObject.type === PortElementType.STORAGE_AREA && (
                     <>
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Storage Type:</strong> {selectedObject.metadata?.storageType || 'N/A'}
+                        <strong>Storage Type:</strong> {String(selectedObject.metadata?.storageType || 'N/A')}
                       </div>
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Max Capacity:</strong> {selectedObject.metadata?.maxCapacity ?? 'N/A'} TEU
+                        <strong>Max Capacity:</strong> {String(selectedObject.metadata?.maxCapacity ?? 'N/A')} TEU
                       </div>
                     </>
                   )}
-                  {selectedObject.type === PortElementType.FIXED_RESOURCE && selectedObject.metadata?.resourceType && (
+                  {selectedObject.type === PortElementType.FIXED_RESOURCE && selectedObject.metadata?.resourceType ? (
                     <div style={{ marginBottom: '6px' }}>
-                      <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
+                      <strong>Resource Type:</strong> {String(selectedObject.metadata.resourceType)}
                     </div>
-                  )}
+                  ) : null}
                   {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
                     <>
                       {selectedObject.metadata?.resourceType && (
                         <div style={{ marginBottom: '6px' }}>
-                          <strong>Resource Type:</strong> {selectedObject.metadata.resourceType}
+                          <strong>Resource Type:</strong> {String(selectedObject.metadata.resourceType)}
                         </div>
                       )}
                       {selectedObject.metadata?.description && (
                         <div style={{ marginBottom: '6px' }}>
-                          <strong>Description:</strong> {selectedObject.metadata.description}
+                          <strong>Description:</strong> {String(selectedObject.metadata.description)}
                         </div>
                       )}
                     </>
@@ -626,19 +626,18 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                     🔒 RESTRICTED INFORMATION (Port Authority Access)
                   </div>
                   <div style={{ paddingLeft: '12px' }}>
-                    {/* Vessel-specific restricted data */}
-                    {selectedObject.type === PortElementType.VESSEL && (
+                    {selectedObject.type === PortElementType.VESSEL ? (
                       <>
                         {selectedObject.metadata?.eta && (
                           <div style={{ marginBottom: '6px' }}>
                             <strong>ETA (Estimated Time of Arrival):</strong>{' '}
-                            {new Date(selectedObject.metadata.eta as any).toLocaleString()}
+                            {String(new Date(selectedObject.metadata.eta as any).toLocaleString())}
                           </div>
                         )}
                         {selectedObject.metadata?.etd && (
                           <div style={{ marginBottom: '6px' }}>
                             <strong>ETD (Estimated Time of Departure):</strong>{' '}
-                            {new Date(selectedObject.metadata.etd as any).toLocaleString()}
+                            {String(new Date(selectedObject.metadata.etd as any).toLocaleString())}
                           </div>
                         )}
                         {selectedObject.metadata?.ongoingOperations && (
@@ -646,66 +645,61 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                             <strong>Ongoing Operations:</strong>{' '}
                             {Array.isArray(selectedObject.metadata.ongoingOperations)
                               ? (selectedObject.metadata.ongoingOperations as any[]).join(', ')
-                              : selectedObject.metadata.ongoingOperations}
+                              : String(selectedObject.metadata.ongoingOperations)}
                           </div>
                         )}
                       </>
-                    )}
+                    ) : null}
                     
-                    {/* Dock/Facility status */}
-                    {(selectedObject.type === PortElementType.DOCK || selectedObject.type === PortElementType.STORAGE_AREA) && selectedObject.metadata?.facilityStatus && (
+                    {(selectedObject.type === PortElementType.DOCK || selectedObject.type === PortElementType.STORAGE_AREA) && selectedObject.metadata?.facilityStatus ? (
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Facility Status:</strong> {selectedObject.metadata.facilityStatus}
+                        <strong>Facility Status:</strong> {String(selectedObject.metadata.facilityStatus)}
                       </div>
-                    )}
+                    ) : null}
                     
-                    {/* Resource status */}
-                    {(selectedObject.type === PortElementType.FIXED_RESOURCE || selectedObject.type === PortElementType.MOVABLE_RESOURCE) && selectedObject.metadata?.status && (
+                    {(selectedObject.type === PortElementType.FIXED_RESOURCE || selectedObject.type === PortElementType.MOVABLE_RESOURCE) && selectedObject.metadata?.status ? (
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Status:</strong> {selectedObject.metadata.status}
+                        <strong>Status:</strong> {String(selectedObject.metadata.status)}
                       </div>
-                    )}
+                    ) : null}
 
-                    {/* Movable Resource specific data */}
                     {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
                       <>
                         {selectedObject.metadata?.vesselId && (
                           <div style={{ marginBottom: '6px' }}>
-                            <strong>Assigned to Vessel:</strong> {selectedObject.metadata.vesselName || selectedObject.metadata.vesselId}
+                            <strong>Assigned to Vessel:</strong> {String(selectedObject.metadata.vesselName || selectedObject.metadata.vesselId)}
                           </div>
                         )}
                         {selectedObject.metadata?.currentLocation && (
                           <div style={{ marginBottom: '6px' }}>
-                            <strong>Current Location:</strong> {selectedObject.metadata.currentLocation}
+                            <strong>Current Location:</strong> {String(selectedObject.metadata.currentLocation)}
                           </div>
                         )}
                         {selectedObject.metadata?.operationalState && (
                           <div style={{ marginBottom: '6px' }}>
-                            <strong>Operational State:</strong> {selectedObject.metadata.operationalState}
+                            <strong>Operational State:</strong> {String(selectedObject.metadata.operationalState)}
                           </div>
                         )}
                         {selectedObject.metadata?.assignedTask && (
                           <div style={{ marginBottom: '6px' }}>
-                            <strong>Assigned Task:</strong> {selectedObject.metadata.assignedTask}
+                            <strong>Assigned Task:</strong> {String(selectedObject.metadata.assignedTask)}
                           </div>
                         )}
                       </>
                     )}
 
-                    {/* Dock operations */}
-                    {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.ongoingOperations && (
+                    {selectedObject.type === PortElementType.DOCK && selectedObject.metadata?.ongoingOperations ? (
                       <div style={{ marginBottom: '6px' }}>
                         <strong>Ongoing Operations:</strong>{' '}
                         {Array.isArray(selectedObject.metadata.ongoingOperations)
                           ? (selectedObject.metadata.ongoingOperations as any[]).join(', ')
-                          : selectedObject.metadata.ongoingOperations}
+                          : String(selectedObject.metadata.ongoingOperations)}
                       </div>
-                    )}
+                    ) : null}
                     
-                    {/* Storage Area occupancy */}
                     {selectedObject.type === PortElementType.STORAGE_AREA && selectedObject.metadata?.currentOccupancy !== undefined && (
                       <div style={{ marginBottom: '6px' }}>
-                        <strong>Current Occupancy:</strong> {selectedObject.metadata.currentOccupancy} / {selectedObject.metadata?.maxCapacity ?? 'N/A'} TEU
+                        <strong>Current Occupancy:</strong> {String(selectedObject.metadata.currentOccupancy)} / {String(selectedObject.metadata?.maxCapacity ?? 'N/A')} TEU
                       </div>
                     )}
                   </div>
