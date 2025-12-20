@@ -20,7 +20,23 @@ export const IncidentRecordSchema = new Schema({
     },
     startTime: { 
         type: Date, 
-        required: true 
+        required: true,
+        validate: [
+        {
+            validator: function(value: Date): boolean {
+                // Validates if start time <= current time
+                return value <= new Date();
+            },
+            message: 'Start time must be less than or equal to current time.'
+        },
+        {
+            validator: function(value: Date): boolean {
+                // Validates if start < end
+                return !this.endTime || value <= this.endTime;
+            },
+            message: 'Start time must be before end time.'
+        }
+    ]
     },
     endTime: { 
         type: Date,
@@ -75,5 +91,24 @@ export const IncidentRecordSchema = new Schema({
             delete ret.__v;
             return ret;
         }
+    }
+});
+
+// Middleware to automatically calculate durationMinutes
+IncidentRecordSchema.pre('save', function() {
+    if (this.startTime && this.endTime) {
+        const diffMs = this.endTime.getTime() - this.startTime.getTime();
+        this.durationMinutes = Math.floor(diffMs / (1000 * 60));
+    } else {
+        this.durationMinutes = null;
+    }
+});
+IncidentRecordSchema.pre(['findOneAndUpdate', 'updateOne'], function() {
+    const update = this.getUpdate() as any;
+    if (update.startTime && update.endTime) {
+        const diffMs = new Date(update.endTime).getTime() - new Date(update.startTime).getTime();
+        update.durationMinutes = Math.floor(diffMs / (1000 * 60));
+    } else if (update.endTime === null || update.endTime === undefined) {
+        update.durationMinutes = null;
     }
 });

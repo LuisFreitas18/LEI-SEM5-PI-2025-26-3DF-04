@@ -49,7 +49,7 @@ export const bootstrapIncidentTypes = async () => {
         console.log(`✅ Bootstrapped incident type with code: ${savedShortCircuit.code}`);
 
     } catch (error) {
-        console.error('❌ Error during bootstrap:', error);
+        console.error('❌ Error during Incident Type bootstrap:', error);
         throw error;
     }
 };

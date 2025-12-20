@@ -13,6 +13,7 @@ export const MetadataSchema = new Schema({
 
 export const ChangeLogsSchema = new Schema({
     timestamp: { type: Date, required: true, default: Date.now },
+    author: { type: String, required: true },
     changeReason: { type: String, required: true },
     algorithmUsed: { type: String, required: false },
 }, { _id: false });

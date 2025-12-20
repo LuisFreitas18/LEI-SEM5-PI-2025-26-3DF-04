@@ -11,6 +11,7 @@ export interface Metadata {
 
 export interface ChangeLogs {
     timestamp: Date;
+    author: string;
     changeReason: string;
     algorithmUsed: string;
 }

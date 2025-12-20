@@ -53,10 +53,10 @@ export const bootstrapIncidentRecords = async () => {
         for (const recordData of sampleIncidentRecords) {
             const incidentRecord = new IncidentRecord(recordData);
             const savedRecord = await incidentRecord.save();
-            console.log(`✅ Bootstrapped incident record for vesselVisitId: ${savedRecord.description}`);
+            console.log(`✅ Bootstrapped incident record with description: ${savedRecord.description}`);
         }
     } catch (error) {
-        console.error('❌ Error during bootstrap:', error);
+        console.error('❌ Error during Incident Record bootstrap:', error);
         throw error;
     }
 };

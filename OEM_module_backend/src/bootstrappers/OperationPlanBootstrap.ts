@@ -22,15 +22,7 @@ const sampleOperationPlans = [
             creationDate: new Date(),
             author: 'system-bootstrap',
             algorithmUsed: null
-        },
-        changeLogs: [
-            {
-                timestamp: new Date(),
-                userId: 'system',
-                action: 'created',
-                changes: 'Initial operation plan creation via bootstrap'
-            }
-        ]
+        }
     },
     {
         vesselVisitId: 'vv-002',
@@ -52,9 +44,9 @@ const sampleOperationPlans = [
         changeLogs: [
             {
                 timestamp: new Date(),
-                userId: 'system',
-                action: 'created',
-                changes: 'Initial operation plan creation via bootstrap'
+                author: 'system-bootstrap',
+                changeReason: 'simply changed',
+                algorithmUsed: 'MultiCrane'
             }
         ]
     },
@@ -78,9 +70,9 @@ const sampleOperationPlans = [
         changeLogs: [
             {
                 timestamp: new Date(),
-                userId: 'system',
-                action: 'created',
-                changes: 'Initial operation plan creation via bootstrap'
+                author: 'system-bootstrap',
+                changeReason: 'simply changed',
+                algorithmUsed: 'MultiCrane'
             }
         ]
     }
@@ -101,7 +93,7 @@ export const bootstrapOperationPlans = async () => {
             console.log(`✅ Bootstrapped operation plan for vesselVisitId: ${savedPlan.vesselVisitId}`);
         }
     } catch (error) {
-        console.error('❌ Error during bootstrap:', error);
+        console.error('❌ Error during Operation Plan bootstrap:', error);
         throw error;
     }
 };

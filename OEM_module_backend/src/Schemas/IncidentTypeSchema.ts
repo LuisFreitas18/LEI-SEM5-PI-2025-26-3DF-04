@@ -6,6 +6,7 @@ export const IncidentTypeSchema = new Schema({
     code: {
         type: String,
         required: true,
+        unique: true,
         index: true // Index for fast queries by code
     },
     name: {

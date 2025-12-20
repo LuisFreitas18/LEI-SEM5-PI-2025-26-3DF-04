@@ -25,13 +25,27 @@ export const OperationPlanSchema = new Schema({
   // Embedded sub-document (One-to-One: TimeWindow Loading)
   timeWindowLoading: {
     type: TimeWindowSchema,
-    required: true
+    required: true,
+    validate: {
+      validator: function(value: any): boolean {
+        // Ensure that the start date <= end date
+        return value.start <= value.end;
+      },
+      message: 'Start date must be before end date'
+    }
   },
 
   // Embedded sub-document (One-to-One: TimeWindow Unloading)
   timeWindowUnloading: {
     type: TimeWindowSchema,
-    required: true
+    required: true,
+    validate: {
+      validator: function(value: any): boolean {
+        // Ensure that the start date <= end date
+        return value.start <= value.end;
+      },
+      message: 'Start date must be before end date'
+    }
   },
 
   // Embedded sub-document (One-to-One: Metadata)
