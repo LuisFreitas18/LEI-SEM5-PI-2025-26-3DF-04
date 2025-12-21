@@ -1,5 +1,7 @@
 import { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { OperationPlanService } from '../Services/OperationPlanService';
+import { authorize } from '../config/authMiddleware';
+import { UserRole } from '../Interfaces/User';
 
 export async function operationPlanRoutes(fastify: FastifyInstance, options: FastifyPluginOptions) {
     const operationPlanService = new OperationPlanService();
@@ -8,7 +10,8 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     * GET /operation-plans/all
     * Get all operation plans
     */
-    fastify.get('/operation-plans/all', 
+    fastify.get('/operation-plans/all',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.getAllOperationPlans
     );
 
@@ -16,7 +19,8 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     * GET /operation-plans
     * Get all non-deleted operation plans
     */
-    fastify.get('/operation-plans', 
+    fastify.get('/operation-plans',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.getNonDeletedOperationPlans
     );
 
@@ -24,7 +28,8 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     * GET /operation-plans/deleted
     * Get all soft-deleted operation plans
     */
-    fastify.get('/operation-plans/deleted', 
+    fastify.get('/operation-plans/deleted',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.getSoftDeletedOperationPlans
     );
 
@@ -32,23 +37,26 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     * GET /operation-plans/:id
     * Get operation plan by ID
     */
-    fastify.get('/operation-plans/:id', 
+    fastify.get<{ Params: { id: string } }>('/operation-plans/:id',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.getOperationPlanById
     );
-    
+
     /*
     * POST /operation-plans
     * Create a new operation plan
     */
-    fastify.post('/operation-plans', 
+    fastify.post('/operation-plans',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.createOperationPlan
     );
-    
+
     /*
     * PUT /operation-plans/:id
     * Update an existing operation plan
     */
-    fastify.put('/operation-plans/:id', 
+    fastify.put<{ Params: { id: string } }>('/operation-plans/:id',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.updateOperationPlan
     );
 
@@ -56,15 +64,17 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     * (Soft) DELETE /operation-plans/soft/:id
     * Delete an operation plan (soft delete)
     */
-    fastify.delete('/operation-plans/soft/:id', 
+    fastify.delete<{ Params: { id: string } }>('/operation-plans/soft/:id',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.softDeleteOperationPlan
     );
-    
+
     /*
     * DELETE /operation-plans/:id
     * Delete an operation plan
     */
-    fastify.delete('/operation-plans/:id', 
+    fastify.delete<{ Params: { id: string } }>('/operation-plans/:id',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         operationPlanService.hardDeleteOperationPlan
     );
 }
