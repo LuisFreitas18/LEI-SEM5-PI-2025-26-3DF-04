@@ -25,8 +25,14 @@ const SchedulingPage = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   
   // Algorithm selection
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare' | 'multi-crane' | 'genetic'>('heuristic');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<'optimal' | 'heuristic' | 'compare' | 'multi-crane' | 'genetic' | 'auto-select'>('auto-select');
   const [selectedHeuristic, setSelectedHeuristic] = useState<HeuristicName>('eat');
+  
+  // Multi-crane support (US 4.3.1)
+  const [multiCrane, setMultiCrane] = useState(false);
+  
+  // Auto-Select parameters (US 4.3.2)
+  const [autoSelectMaxTime, setAutoSelectMaxTime] = useState(30);
   
   // Genetic Algorithm parameters (US 4.3.1)
   const [gaParameters, setGaParameters] = useState({
@@ -208,18 +214,33 @@ const SchedulingPage = () => {
       setComparisonResult(null);
       setMultiCraneResult(null);
 
-      if (selectedAlgorithm === 'optimal') {
+      if (selectedAlgorithm === 'auto-select') {
+        // US 4.3.2 - Automatic Algorithm Selection
+        const result = await schedulingService.runAutoSelectScheduling(vessels, autoSelectMaxTime, multiCrane);
+        setSchedulingResult(result);
+        const craneMode = multiCrane ? 'Multi-Crane' : 'Single-Crane';
+        setSuccessMessage(
+          `Auto-Select (${craneMode}): Selected ${result.selectedAlgorithm} | ` +
+          `Delay=${result.totalDelay}h | Time=${result.computationTime.toFixed(2)}s | ` +
+          `Reason: ${result.selectionReason}`
+        );
+      } else if (selectedAlgorithm === 'optimal') {
         if (vessels.length > 10) {
           setError('Optimal algorithm is limited to 10 vessels. Please use heuristics for larger datasets.');
           return;
         }
-        const result = await schedulingService.runOptimalScheduling(vessels);
+        const result = await schedulingService.runOptimalScheduling(vessels, multiCrane);
         setSchedulingResult(result);
-        setSuccessMessage(`Optimal schedule computed in ${result.computationTime.toFixed(3)}s`);
+        const craneMode = multiCrane ? 'Multi-Crane' : 'Single-Crane';
+        setSuccessMessage(`Optimal (${craneMode}) schedule computed in ${result.computationTime.toFixed(3)}s`);
       } else if (selectedAlgorithm === 'heuristic') {
-        const result = await schedulingService.runHeuristicScheduling(vessels, selectedHeuristic);
+        const result = await schedulingService.runHeuristicScheduling(vessels, selectedHeuristic, multiCrane);
+        console.log('Heuristic Result:', result);
+        console.log('Multi-Crane:', multiCrane);
+        console.log('Schedule has craneId:', result.schedule.some((s: any) => s.craneId));
         setSchedulingResult(result);
-        setSuccessMessage(`${selectedHeuristic.toUpperCase()} heuristic completed in ${result.computationTime.toFixed(3)}s`);
+        const craneMode = multiCrane ? 'Multi-Crane' : 'Single-Crane';
+        setSuccessMessage(`${selectedHeuristic.toUpperCase()} (${craneMode}) heuristic completed in ${result.computationTime.toFixed(3)}s`);
       } else if (selectedAlgorithm === 'compare') {
         const result = await schedulingService.compareAllHeuristics(vessels);
         setComparisonResult(result);
@@ -234,10 +255,11 @@ const SchedulingPage = () => {
         }
       } else if (selectedAlgorithm === 'genetic') {
         // US 4.3.1 - Genetic Algorithm
-        const result = await schedulingService.runGeneticAlgorithmScheduling(vessels, gaParameters);
+        const result = await schedulingService.runGeneticAlgorithmScheduling(vessels, gaParameters, multiCrane);
         setSchedulingResult(result);
+        const craneMode = multiCrane ? 'Multi-Crane' : 'Single-Crane';
         setSuccessMessage(
-          `Genetic Algorithm: Delay=${result.totalDelay}h | Time=${result.computationTime.toFixed(2)}s | ` +
+          `Genetic Algorithm (${craneMode}): Delay=${result.totalDelay}h | Time=${result.computationTime.toFixed(2)}s | ` +
           `Pop=${result.parameters.populationSize} | Gens=${result.parameters.generations}`
         );
       }
@@ -416,6 +438,20 @@ const SchedulingPage = () => {
           <h2>🧠 {t('scheduling.selectAlgorithm')}</h2>
           
           <div className="algorithm-selector">
+            <label className={`algorithm-option ${selectedAlgorithm === 'auto-select' ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                value="auto-select"
+                checked={selectedAlgorithm === 'auto-select'}
+                onChange={(e) => setSelectedAlgorithm(e.target.value as any)}
+              />
+              <div className="option-content">
+                <h3>🤖 Auto-Select (US 4.3.2)</h3>
+                <p>Automatically chooses the best algorithm based on problem size</p>
+                <small>✨ Default - Recommended for all cases</small>
+              </div>
+            </label>
+
             <label className={`algorithm-option ${selectedAlgorithm === 'optimal' ? 'selected' : ''}`}>
               <input
                 type="radio"
@@ -509,6 +545,79 @@ const SchedulingPage = () => {
             </div>
           )}
 
+          {/* Auto-Select Configuration (US 4.3.2) */}
+          {selectedAlgorithm === 'auto-select' && (
+            <div className="auto-select-config">
+              <h3>🤖 Auto-Select Configuration</h3>
+              <div className="config-grid">
+                <div className="param-group">
+                  <label htmlFor="auto-max-time">Time Constraint (seconds):</label>
+                  <input
+                    id="auto-max-time"
+                    type="number"
+                    min="5"
+                    max="300"
+                    value={autoSelectMaxTime}
+                    onChange={(e) => setAutoSelectMaxTime(parseInt(e.target.value))}
+                    className="form-input"
+                  />
+                  <small>Maximum computation time allowed (5-300s)</small>
+                </div>
+                
+                <div className="param-group">
+                  <label htmlFor="auto-multi-crane">
+                    <input
+                      id="auto-multi-crane"
+                      type="checkbox"
+                      checked={multiCrane}
+                      onChange={(e) => setMultiCrane(e.target.checked)}
+                    />
+                    {' '}Enable Multi-Crane Scheduling
+                  </label>
+                  <small>Use 2 cranes for parallel processing</small>
+                </div>
+              </div>
+              <div className="selection-policy">
+                <h4>📋 Selection Policy:</h4>
+                <ul>
+                  <li>≤6 vessels → <strong>Optimal</strong> algorithm</li>
+                  <li>7-15 vessels (≥10s time) → <strong>Heuristic</strong></li>
+                  <li>&gt;15 vessels or &lt;10s time → <strong>Genetic</strong> algorithm</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Optimal Algorithm - Multi-Crane Toggle */}
+          {selectedAlgorithm === 'optimal' && (
+            <div className="algorithm-config">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={multiCrane}
+                  onChange={(e) => setMultiCrane(e.target.checked)}
+                />
+                {' '}Enable Multi-Crane Scheduling
+              </label>
+              <small>Use 2 cranes for parallel processing (may reduce delays)</small>
+            </div>
+          )}
+
+          {/* Heuristic Selection - Multi-Crane Toggle */}
+          {selectedAlgorithm === 'heuristic' && (
+            <div className="algorithm-config">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={multiCrane}
+                  onChange={(e) => setMultiCrane(e.target.checked)}
+                />
+                {' '}Enable Multi-Crane Scheduling
+              </label>
+              <small>Use 2 cranes for parallel processing</small>
+            </div>
+          )}
+
           {/* Genetic Algorithm Parameters (US 4.3.1) */}
           {selectedAlgorithm === 'genetic' && (
             <div className="ga-parameters">
@@ -592,6 +701,18 @@ const SchedulingPage = () => {
                   🎯 Quality (50/80)
                 </button>
               </div>
+              
+              <div className="ga-multi-crane">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={multiCrane}
+                    onChange={(e) => setMultiCrane(e.target.checked)}
+                  />
+                  {' '}Enable Multi-Crane Scheduling
+                </label>
+                <small>Use 2 cranes for parallel processing in GA fitness evaluation</small>
+              </div>
             </div>
           )}
 
@@ -639,6 +760,7 @@ const SchedulingPage = () => {
                   <th>{t('scheduling.startUnloading')}</th>
                   <th>{t('scheduling.endLoading')}</th>
                   <th>{t('scheduling.duration')}</th>
+                  {schedulingResult.schedule.some(s => s.craneId) && <th>🏗️ Crane</th>}
                   <th>{t('scheduling.status')}</th>
                 </tr>
               </thead>
@@ -656,6 +778,7 @@ const SchedulingPage = () => {
                       <td>{formatDateTime(triplet.startUnloadingTime)}</td>
                       <td>{formatDateTime(triplet.endLoadingTime)}</td>
                       <td>{duration}h</td>
+                      {schedulingResult.schedule.some(s => s.craneId) && <td><strong>#{triplet.craneId || 1}</strong></td>}
                       <td>
                         {isDelayed ? (
                           <span className="status-delayed">⚠️ {t('scheduling.delayed')}</span>

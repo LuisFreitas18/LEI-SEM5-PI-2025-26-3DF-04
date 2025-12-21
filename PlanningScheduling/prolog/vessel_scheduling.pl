@@ -225,6 +225,61 @@ complexity_study_aux :-
 % US 3.4.4 - HEURISTICS
 % ============================================================================
 
+% --- Heuristics with direct vessel list (no assert/retract) ---
+
+% EAT: Early Arrival Time (works directly with list)
+heuristic_eat_navios(NaviosList, Seq, Delay) :-
+    findall((A, V), member(navio(V, A, _, _), NaviosList), LAV),
+    sort(LAV, LAVSorted),
+    findall(V, member((_, V), LAVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% EDT: Early Departure Time (works directly with list)
+heuristic_edt_navios(NaviosList, Seq, Delay) :-
+    findall((D, V), (member(navio(V, A, U, L), NaviosList), D is A + U + L), LDV),
+    sort(LDV, LDVSorted),
+    findall(V, member((_, V), LDVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% SPT: Shortest Processing Time (works directly with list)
+heuristic_spt_navios(NaviosList, Seq, Delay) :-
+    findall((T, V), (member(navio(V, _, U, L), NaviosList), T is U + L), LTV),
+    sort(LTV, LTVSorted),
+    findall(V, member((_, V), LTVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% MST: Most Slack Time (works directly with list)
+heuristic_mst_navios(NaviosList, Seq, Delay) :-
+    findall((Slack, V), (member(navio(V, A, U, L), NaviosList), Slack is -(A + U + L)), LSV),
+    sort(LSV, LSVSorted),
+    findall(V, member((_, V), LSVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% SPT Improved (works directly with list)
+heuristic_spt_improved_navios(NaviosList, Seq, Delay) :-
+    heuristic_spt_navios(NaviosList, Seq, Delay).
+
+% Custom Weighted (works directly with list)
+heuristic_custom_weighted_navios(NaviosList, Seq, Delay) :-
+    findall((Score, V), (member(navio(V, A, U, L), NaviosList), Score is A * 0.5 + (U + L) * 0.3), LSV),
+    sort(LSV, LSVSorted),
+    findall(V, member((_, V), LSVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% Short Load Time (works directly with list)
+heuristic_short_load_navios(NaviosList, Seq, Delay) :-
+    findall((L, V), member(navio(V, _, _, L), NaviosList), LLV),
+    sort(LLV, LLVSorted),
+    findall(V, member((_, V), LLVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
+% Long Unload Time (works directly with list)
+heuristic_long_unload_navios(NaviosList, Seq, Delay) :-
+    findall((NegU, V), (member(navio(V, _, U, _), NaviosList), NegU is -U), LUV),
+    sort(LUV, LUVSorted),
+    findall(V, member((_, V), LUVSorted), Seq),
+    calculate_delay_for_seq(NaviosList, Seq, Delay).
+
 % --- Heuristics with dynamic vessel list (for API calls) ---
 
 % EAT: Early Arrival Time
@@ -297,10 +352,21 @@ calculate_delay_for_seq(NaviosList, Seq, Delay) :-
 triplets_to_assignments([], _, []).
 triplets_to_assignments([(V, TStartUnload, TEndLoad)|RestTriplets], NaviosList, [assignment(V, TStartUnload, TEndLoad, Delay)|RestAss]) :-
     member(navio(V, Arrival, Unload, Load), NaviosList),
-    TExpectedEnd is Arrival + Unload + Load - 1,
+    % Calculate expected departure
+    TDeparture is Arrival + Unload + Load,
     TPossibleDep is TEndLoad + 1,
-    (TPossibleDep > TExpectedEnd + 1 -> Delay is TPossibleDep - (TExpectedEnd + 1) ; Delay is 0),
+    (TPossibleDep > TDeparture -> Delay is TPossibleDep - TDeparture ; Delay is 0),
     triplets_to_assignments(RestTriplets, NaviosList, RestAss).
+
+% Convert triplets to assignments with crane information (for multi-crane)
+triplets_to_assignments_with_cranes([], [], _, []).
+triplets_to_assignments_with_cranes([(V, TStart, TEnd)|RestTriplets], [crane(V, CraneId, _, _)|RestAllocs], NaviosList, [assignment(V, TStart, TEnd, Delay, CraneId)|RestAss]) :-
+    member(navio(V, Arrival, Unload, Load), NaviosList),
+    % Calculate expected departure
+    TDeparture is Arrival + Unload + Load,
+    TPossibleDep is TEnd + 1,
+    (TPossibleDep > TDeparture -> Delay is TPossibleDep - TDeparture ; Delay is 0),
+    triplets_to_assignments_with_cranes(RestTriplets, RestAllocs, NaviosList, RestAss).
 
 % Heuristic with assignments - EAT (Earliest Arrival Time)
 heuristic_eat_with_assignments(NaviosList, Assignments, TotalDelay) :-
@@ -368,9 +434,59 @@ heuristic_custom_weighted_with_assignments(NaviosList, Assignments, TotalDelay) 
     retractall(navio(_,_,_,_)),
     triplets_to_assignments(Triplets, NaviosList, Assignments).
 
+% Heuristic with assignments (defaults to single-crane)
+heuristic_with_assignments_navios(HeuristicName, NaviosList, Assignments, TotalDelay) :-
+    heuristic_with_assignments_navios(HeuristicName, NaviosList, false, Assignments, TotalDelay).
+
+% Heuristic with assignments (multi-crane support)
+heuristic_with_assignments_navios(HeuristicName, NaviosList, MultiCrane, Assignments, TotalDelay) :-
+    % Select heuristic to get sequence (but NOT final delay yet)
+    (   HeuristicName = 'eat'
+    ->  heuristic_eat_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'edt'
+    ->  heuristic_edt_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'spt'
+    ->  heuristic_spt_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'mst'
+    ->  heuristic_mst_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'short_load'
+    ->  heuristic_short_load_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'long_unload'
+    ->  heuristic_long_unload_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'spt_improved'
+    ->  heuristic_spt_improved_navios(NaviosList, Seq, _)
+    ;   HeuristicName = 'custom'
+    ->  heuristic_custom_weighted_navios(NaviosList, Seq, _)
+    ;   % Default to custom weighted
+        heuristic_custom_weighted_navios(NaviosList, Seq, _)
+    ),
+    
+    % Calculate schedule based on crane mode
+    (   MultiCrane = true
+    ->  % Multi-crane mode (use _list version)
+        multicrane_temporization_list(Seq, NaviosList, Triplets, CraneAllocs),
+        multicrane_delays_list(Triplets, NaviosList, TotalDelay),
+        triplets_to_assignments_with_cranes(Triplets, CraneAllocs, NaviosList, Assignments)
+    ;   % Single-crane mode
+        assertz_navios(NaviosList),
+        sequence_temporization_navios(Seq, Triplets),
+        sum_delays_navios(Triplets, TotalDelay),
+        retractall(navio(_,_,_,_)),
+        triplets_to_assignments(Triplets, NaviosList, Assignments)
+    ).
+
 % Optimal with assignments
 optimal_with_assignments(NaviosList, Assignments, TotalDelay) :-
-    obtain_seq_shortest_delay(NaviosList, Triplets, TotalDelay),
+    optimal_with_assignments(NaviosList, false, Assignments, TotalDelay).
+
+% Optimal with assignments (multi-crane support)
+optimal_with_assignments(NaviosList, MultiCrane, Assignments, TotalDelay) :-
+    (   MultiCrane = true
+    ->  % Multi-crane mode
+        obtain_seq_shortest_delay_multicrane(NaviosList, Triplets, TotalDelay)
+    ;   % Single-crane mode
+        obtain_seq_shortest_delay(NaviosList, Triplets, TotalDelay)
+    ),
     triplets_to_assignments(Triplets, NaviosList, Assignments).
 
 % ============================================================================
@@ -589,8 +705,59 @@ generate_vessels_aux(N, ID) :-
 % Single-crane temporization (sequential - existing logic)
 % Already implemented as sequence_temporization/2
 
+% Multi-crane temporization WITH NaviosList (works directly with list)
+% multicrane_temporization_list(+Sequence, +NaviosList, -TripletsList, -CraneAllocations)
+multicrane_temporization_list(Sequence, NaviosList, Triplets, CraneAllocs) :-
+    multicrane_temporization_list_aux(Sequence, NaviosList, 0, 0, [], Triplets, [], CraneAllocs).
+
+% Base case: no more vessels
+multicrane_temporization_list_aux([], _, _, _, TripletsAcc, Triplets, AllocsAcc, Allocs) :-
+    reverse(TripletsAcc, Triplets),
+    reverse(AllocsAcc, Allocs).
+
+% Process next vessel
+multicrane_temporization_list_aux([V|Rest], NaviosList, Crane1End, Crane2End, TripletsAcc, Triplets, AllocsAcc, Allocs) :-
+    % Find vessel data in NaviosList (navio/4 format)
+    member(navio(V, TArrival, TUnload, TLoad), NaviosList),
+    
+    % Calculate when this vessel can start on each crane
+    % Crane can start immediately after arrival OR after crane is free (whichever is later)
+    (Crane1End = 0 -> Crane1AvailableAt = 0 ; Crane1AvailableAt is Crane1End + 1),
+    (Crane2End = 0 -> Crane2AvailableAt = 0 ; Crane2AvailableAt is Crane2End + 1),
+    Crane1Start is max(TArrival, Crane1AvailableAt),
+    Crane2Start is max(TArrival, Crane2AvailableAt),
+    
+    % Choose crane that allows earliest start
+    (Crane1Start =< Crane2Start ->
+        UseCrane = 1,
+        TStart = Crane1Start
+    ;
+        UseCrane = 2,
+        TStart = Crane2Start
+    ),
+    
+    % Calculate end time
+    TEnd is TStart + TUnload + TLoad - 1,
+    
+    % Update crane availability
+    (UseCrane = 1 ->
+        NewCrane1End = TEnd,
+        NewCrane2End = Crane2End
+    ;
+        NewCrane1End = Crane1End,
+        NewCrane2End = TEnd
+    ),
+    
+    % Add triplet and allocation
+    NewTripletsAcc = [(V, TStart, TEnd)|TripletsAcc],
+    NewAllocsAcc = [crane(V, UseCrane, TStart, TEnd)|AllocsAcc],
+    
+    % Process remaining vessels
+    multicrane_temporization_list_aux(Rest, NaviosList, NewCrane1End, NewCrane2End, NewTripletsAcc, Triplets, NewAllocsAcc, Allocs).
+
 % Multi-crane temporization (parallel with 2 cranes)
 % Assigns vessels to earliest available crane
+% Uses vessel/5 facts from database
 % multicrane_temporization(+VesselsList, -TripletsList, -CraneAllocations)
 multicrane_temporization(Vessels, Triplets, CraneAllocs) :-
     multicrane_temporization_aux(Vessels, 0, 0, [], Triplets, [], CraneAllocs).
@@ -600,14 +767,16 @@ multicrane_temporization_aux([], _, _, TripletsAcc, Triplets, AllocsAcc, Allocs)
     reverse(TripletsAcc, Triplets),
     reverse(AllocsAcc, Allocs).
 
-% Process next vessel
+% Process next vessel (uses vessel/5 facts)
 multicrane_temporization_aux([V|Rest], Crane1End, Crane2End, TripletsAcc, Triplets, AllocsAcc, Allocs) :-
     vessel(V, TArrival, _, TUnload, TLoad),
     
     % Calculate when this vessel can start on each crane
     % Crane can start immediately after arrival OR after crane is free (whichever is later)
-    Crane1Start is max(TArrival, Crane1End + 1),
-    Crane2Start is max(TArrival, Crane2End + 1),
+    (Crane1End = 0 -> Crane1AvailableAt = 0 ; Crane1AvailableAt is Crane1End + 1),
+    (Crane2End = 0 -> Crane2AvailableAt = 0 ; Crane2AvailableAt is Crane2End + 1),
+    Crane1Start is max(TArrival, Crane1AvailableAt),
+    Crane2Start is max(TArrival, Crane2AvailableAt),
     
     % Choose crane that allows earliest start
     (Crane1Start =< Crane2Start ->
@@ -637,7 +806,23 @@ multicrane_temporization_aux([V|Rest], Crane1End, Crane2End, TripletsAcc, Triple
     % Process remaining vessels
     multicrane_temporization_aux(Rest, NewCrane1End, NewCrane2End, NewTripletsAcc, Triplets, NewAllocsAcc, Allocs).
 
-% Calculate delays for multi-crane schedule
+% Calculate delays for multi-crane schedule WITH NaviosList (works directly with list)
+multicrane_delays_list([], _, 0).
+multicrane_delays_list([(V, _, TEnd)|Rest], NaviosList, TotalDelay) :-
+    % Find vessel data in NaviosList (navio/4 format)
+    member(navio(V, TArrival, TUnload, TLoad), NaviosList),
+    % Calculate expected departure time
+    TDep is TArrival + TUnload + TLoad,
+    TActualDep is TEnd + 1,
+    (TActualDep > TDep ->
+        Delay is TActualDep - TDep
+    ;
+        Delay = 0
+    ),
+    multicrane_delays_list(Rest, NaviosList, RestDelay),
+    TotalDelay is Delay + RestDelay.
+
+% Calculate delays for multi-crane schedule (uses vessel/5 facts)
 multicrane_delays([], 0).
 multicrane_delays([(V, _, TEnd)|Rest], TotalDelay) :-
     vessel(V, _, TDep, _, _),
@@ -762,3 +947,27 @@ print_multicrane_schedule([(V, TStart, TEnd)|Rest], [crane(V, CraneNum, _, _)|Re
     ),
     format('  ~w: Crane ~w, Start=~w, End=~w, Delay=~w~n', [V, CraneNum, TStart, TEnd, Delay]),
     print_multicrane_schedule(Rest, RestAllocs).
+
+% ============================================================================
+% OPTIMAL ALGORITHM WITH MULTI-CRANE SUPPORT (US 4.3.1)
+% ============================================================================
+
+% Find optimal sequence with multi-crane (minimum delay)
+% obtain_seq_shortest_delay_multicrane(+NaviosList, -BestTriplets, -BestDelay)
+obtain_seq_shortest_delay_multicrane(NaviosList, BestTriplets, BestDelay) :-
+    % Get vessel IDs (navio/4 format)
+    findall(V, member(navio(V,_,_,_), NaviosList), LV),
+    
+    % Try all permutations and find best (use _list version)
+    findall(
+        (Delay, Seq, Triplets),
+        (
+            permutation(LV, Seq),
+            multicrane_temporization_list(Seq, NaviosList, Triplets, _),
+            multicrane_delays_list(Triplets, NaviosList, Delay)
+        ),
+        AllResults
+    ),
+    
+    % Find minimum delay
+    sort(AllResults, [(BestDelay, _BestSeq, BestTriplets)|_]).

@@ -24,15 +24,18 @@ export interface ScheduleTriplet {
   startUnloadingTime: number;
   endLoadingTime: number;
   delay: number;
+  craneId?: number; // Optional: 1 or 2 for multi-crane mode
 }
 
 export interface OptimalSchedulingRequest {
   vessels: VesselSchedulingDto[];
+  multiCrane?: boolean;
 }
 
 export interface HeuristicSchedulingRequest {
   vessels: VesselSchedulingDto[];
   heuristic: string;
+  multiCrane?: boolean;
 }
 
 export interface SchedulingResult {
@@ -124,10 +127,28 @@ export interface GeneticAlgorithmParameters {
 export interface GeneticAlgorithmRequest {
   vessels: VesselSchedulingDto[];
   parameters?: GeneticAlgorithmParameters;
+  multiCrane?: boolean;
 }
 
 export interface GeneticAlgorithmResult extends SchedulingResult {
   parameters: GeneticAlgorithmParameters;
   actualGATime: number;
   generationsExecuted: number;
+  multiCrane?: boolean;
+}
+
+export interface AutoSelectRequest {
+  vessels: VesselSchedulingDto[];
+  maxTimeSeconds?: number;
+  multiCrane?: boolean;
+}
+
+export interface AutoSelectResult extends SchedulingResult {
+  selectedAlgorithm: string;
+  selectionReason: string;
+  problemSize: {
+    vessels: number;
+    timeConstraint: number;
+  };
+  multiCrane?: boolean;
 }

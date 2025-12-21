@@ -174,11 +174,12 @@ namespace PortManagement.PlanningScheduling.Services
             }
         }
 
-        public async Task<SchedulingResult> RunHeuristicSchedulingAsync(List<VesselSchedulingDto> vessels, string heuristicName = "eat")
+        public async Task<SchedulingResult> RunHeuristicSchedulingAsync(List<VesselSchedulingDto> vessels, string heuristicName = "eat", bool multiCrane = false)
         {
             try
             {
                 var request = ConvertToServerRequest(vessels);
+                request.MultiCrane = multiCrane;
                 var response = await CallPrologServerAsync($"/api/scheduling/heuristic/{heuristicName}", request);
 
                 if (!response.Success)
@@ -292,7 +293,7 @@ namespace PortManagement.PlanningScheduling.Services
         /// <summary>
         /// Run genetic algorithm scheduling (US 4.3.1)
         /// </summary>
-        public async Task<SchedulingResult> RunGeneticAlgorithmAsync(List<VesselSchedulingDto> vessels, Models.GeneticAlgorithmParameters parameters)
+        public async Task<SchedulingResult> RunGeneticAlgorithmAsync(List<VesselSchedulingDto> vessels, Models.GeneticAlgorithmParameters parameters, bool multiCrane = false)
         {
             try
             {
@@ -307,7 +308,8 @@ namespace PortManagement.PlanningScheduling.Services
                         generations = parameters.Generations,
                         mutationRate = parameters.MutationRate,
                         maxTime = parameters.MaxTime
-                    }
+                    },
+                    multiCrane = multiCrane
                 };
                 
                 Console.WriteLine($"[PrologBridge] Calling genetic algorithm with PopSize={parameters.PopulationSize}, Gens={parameters.Generations}");
@@ -354,6 +356,72 @@ namespace PortManagement.PlanningScheduling.Services
                 };
             }
         }
+
+        /// <summary>
+        /// Run automatic algorithm selection (US 4.3.2)
+        /// </summary>
+        public async Task<SchedulingResult> RunAutoSelectAsync(List<VesselSchedulingDto> vessels, int maxTimeSeconds = 30, bool multiCrane = false)
+        {
+            try
+            {
+                var baseRequest = ConvertToServerRequest(vessels);
+                var requestWithParams = new
+                {
+                    date = baseRequest.Date,
+                    vessels = baseRequest.Vessels,
+                    maxTimeSeconds = maxTimeSeconds,
+                    multiCrane = multiCrane
+                };
+                
+                Console.WriteLine($"[PrologBridge] Calling auto-select with {vessels.Count} vessels, maxTime={maxTimeSeconds}s, multiCrane={multiCrane}");
+                
+                var url = $"{_prologServerBaseUrl}/api/scheduling/auto-select";
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = null,
+                    WriteIndented = true
+                };
+                
+                var response = await _httpClient.PostAsJsonAsync(url, requestWithParams, jsonOptions);
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    throw new Exception($"Prolog server error ({response.StatusCode}): {errorContent}");
+                }
+                
+                var result = await response.Content.ReadFromJsonAsync<PrologServerResponse>();
+
+                if (!result.Success)
+                {
+                    throw new Exception(result.Error ?? "Unknown error from Prolog auto-select");
+                }
+
+                return new SchedulingResult
+                {
+                    Algorithm = result.Algorithm ?? "auto-select",
+                    Schedule = ConvertServerAssignments(result.Result.Assignments),
+                    TotalDelay = result.Result.TotalDelay,
+                    ComputationTime = result.ComputationTimeMs,
+                    Success = true
+                };
+            }
+            catch (TaskCanceledException ex)
+            {
+                Console.WriteLine($"[PrologBridge] ⏱️ Timeout after {_httpClient.Timeout.TotalSeconds}s");
+                throw new Exception($"Prolog server timeout after {_httpClient.Timeout.TotalSeconds} seconds - problem may be too complex", ex);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PrologBridge] ❌ Error in auto-select: {ex.Message}");
+                return new SchedulingResult
+                {
+                    Algorithm = "Auto-Select",
+                    Success = false,
+                    ErrorMessage = ex.Message
+                };
+            }
+        }
     }
 
     // DTOs for Prolog Server communication
@@ -364,6 +432,9 @@ namespace PortManagement.PlanningScheduling.Services
         
         [JsonPropertyName("vessels")]
         public List<VesselRequestDto> Vessels { get; set; }
+        
+        [JsonPropertyName("multiCrane")]
+        public bool MultiCrane { get; set; }
     }
 
     public class VesselRequestDto

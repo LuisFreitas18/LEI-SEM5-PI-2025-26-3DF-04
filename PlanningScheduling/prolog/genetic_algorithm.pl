@@ -10,6 +10,7 @@
 :- dynamic best_individual/2.
 :- dynamic generation_count/1.
 :- dynamic start_time_ga/1.
+:- dynamic use_multicrane/1.
 
 % ============================================================================
 % MAIN GENETIC ALGORITHM ENTRY POINT
@@ -17,7 +18,14 @@
 
 % genetic_algorithm(+NaviosList, +Parameters, -BestSeq, -BestDelay, -ComputationTime)
 % Parameters: [PopSize, NumGenerations, MutationRate, MaxTimeSeconds]
+% Defaults to single-crane mode
 genetic_algorithm(NaviosList, Parameters, BestSeq, BestDelay, ComputationTime) :-
+    genetic_algorithm(NaviosList, Parameters, false, BestSeq, BestDelay, ComputationTime).
+
+% genetic_algorithm(+NaviosList, +Parameters, +MultiCrane, -BestSeq, -BestDelay, -ComputationTime)
+% Parameters: [PopSize, NumGenerations, MutationRate, MaxTimeSeconds]
+% MultiCrane: true for multi-crane, false for single-crane
+genetic_algorithm(NaviosList, Parameters, MultiCrane, BestSeq, BestDelay, ComputationTime) :-
     % Extract parameters
     Parameters = [PopSize, NumGenerations, MutationRate, MaxTimeSeconds],
     
@@ -26,8 +34,10 @@ genetic_algorithm(NaviosList, Parameters, BestSeq, BestDelay, ComputationTime) :
     retractall(best_individual(_, _)),
     retractall(generation_count(_)),
     retractall(start_time_ga(_)),
+    retractall(use_multicrane(_)),
     asserta(start_time_ga(StartTime)),
     asserta(generation_count(0)),
+    asserta(use_multicrane(MultiCrane)),
     
     % Setup vessel database
     retractall(navio(_,_,_,_)),
@@ -49,8 +59,14 @@ genetic_algorithm(NaviosList, Parameters, BestSeq, BestDelay, ComputationTime) :
     
     % Initialize best_individual with first valid permutation
     random_permutation(VesselList, InitialSeq),
-    sequence_temporization_navios(InitialSeq, InitialTriplets),
-    sum_delays_navios(InitialTriplets, InitialDelay),
+    (   MultiCrane = true
+    ->  % Multi-crane mode (use _list version that works with NaviosList)
+        multicrane_temporization_list(InitialSeq, NaviosList, InitialTriplets, _InitialCraneAllocs),
+        multicrane_delays_list(InitialTriplets, NaviosList, InitialDelay)
+    ;   % Single-crane mode
+        sequence_temporization_navios(InitialSeq, InitialTriplets),
+        sum_delays_navios(InitialTriplets, InitialDelay)
+    ),
     asserta(best_individual(InitialSeq, InitialDelay)),
     
     % Debug output commented for HTTP server compatibility
@@ -162,8 +178,15 @@ calculate_fitness(Individual, NaviosList, Fitness) :-
     length(NaviosList, NavLen),
     (   IndLen =:= NavLen
     ->  % Valid sequence - calculate actual delay
-        sequence_temporization_navios(Individual, Triplets),
-        sum_delays_navios(Triplets, Fitness)
+        use_multicrane(MultiCrane),
+        (   MultiCrane = true
+        ->  % Multi-crane mode (use _list version)
+            multicrane_temporization_list(Individual, NaviosList, Triplets, _CraneAllocs),
+            multicrane_delays_list(Triplets, NaviosList, Fitness)
+        ;   % Single-crane mode
+            sequence_temporization_navios(Individual, Triplets),
+            sum_delays_navios(Triplets, Fitness)
+        )
     ;   % Invalid sequence - penalize heavily
         Fitness is 999999
     ).

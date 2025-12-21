@@ -204,6 +204,7 @@
   margin-top: 1rem;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background-color: #2c3e50; /* Dark blue background */
 }
 
 .vessels-table,
@@ -429,6 +430,25 @@
   box-shadow: 0 4px 8px rgba(0,0,0,0.2);
 }
 
+/* Results Section - Dark Theme */
+.results-section {
+  background-color: #1a252f !important;
+  padding: 2rem;
+  border-radius: 8px;
+  margin-top: 2rem;
+  min-height: 200px;
+}
+
+.results-section * {
+  color: white !important;
+}
+
+.results-section h2,
+.results-section h3 {
+  color: white !important;
+  margin-bottom: 1rem;
+}
+
 /* Result Summary */
 .result-summary,
 .comparison-summary {
@@ -555,4 +575,111 @@
   .comparison-summary {
     grid-template-columns: 1fr;
   }
+}
+
+/* Auto-Select Configuration (US 4.3.2) */
+.auto-select-config {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  color: white;
+}
+
+.auto-select-config h3 {
+  margin: 0 0 1rem 0;
+  color: white;
+}
+
+.auto-select-config h4 {
+  margin: 1.5rem 0 0.5rem 0;
+  color: white;
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.selection-policy {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.selection-policy ul {
+  margin: 0.5rem 0 0 0;
+  padding-left: 1.5rem;
+}
+
+.selection-policy li {
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+/* Algorithm Config (Multi-Crane Toggles) */
+.algorithm-config {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+  border-radius: 8px;
+  border-left: 4px solid #3498db;
+  color: white;
+}
+
+.algorithm-config label {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  cursor: pointer;
+  color: white;
+}
+
+.algorithm-config input[type="checkbox"] {
+  margin-right: 0.5rem;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+
+.algorithm-config small {
+  display: block;
+  margin-top: 0.5rem;
+  color: #bdc3c7;
+  font-size: 0.85rem;
+}
+
+/* GA Multi-Crane Toggle */
+.ga-multi-crane {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+  border-radius: 8px;
+  border-left: 4px solid #3498db;
+  color: white;
+}
+
+.ga-multi-crane label {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  cursor: pointer;
+  color: white;
+}
+
+.ga-multi-crane input[type="checkbox"] {
+  margin-right: 0.5rem;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+
+.ga-multi-crane small {
+  display: block;
+  margin-top: 0.5rem;
+  color: #bdc3c7;
+  font-size: 0.85rem;
 }

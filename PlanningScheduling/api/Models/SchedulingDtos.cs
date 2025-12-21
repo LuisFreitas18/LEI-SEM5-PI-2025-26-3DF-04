@@ -37,8 +37,7 @@ namespace PortManagement.PlanningScheduling.Models
     /// </summary>
     public class OptimalSchedulingRequest
     {
-        public List<VesselSchedulingDto> Vessels { get; set; }
-    }
+        public List<VesselSchedulingDto> Vessels { get; set; }        public bool MultiCrane { get; set; } = false;    }
 
     /// <summary>
     /// Request for heuristic scheduling
@@ -47,6 +46,7 @@ namespace PortManagement.PlanningScheduling.Models
     {
         public List<VesselSchedulingDto> Vessels { get; set; }
         public string Heuristic { get; set; } // "eat", "edt", "spt", "mst", "spt_improved", "custom"
+        public bool MultiCrane { get; set; } = false; // Enable multi-crane scheduling
     }
 
     /// <summary>
@@ -150,6 +150,7 @@ namespace PortManagement.PlanningScheduling.Models
     {
         public List<VesselSchedulingDto> Vessels { get; set; }
         public GeneticAlgorithmParameters Parameters { get; set; }
+        public bool MultiCrane { get; set; } = false;
     }
 
     /// <summary>
@@ -160,5 +161,36 @@ namespace PortManagement.PlanningScheduling.Models
         public GeneticAlgorithmParameters Parameters { get; set; }
         public double ActualGATime { get; set; }
         public int GenerationsExecuted { get; set; }
+        public bool MultiCrane { get; set; }
+    }
+
+    /// <summary>
+    /// Request for automatic algorithm selection (US 4.3.2)
+    /// </summary>
+    public class AutoSelectRequest
+    {
+        public List<VesselSchedulingDto> Vessels { get; set; }
+        public int MaxTimeSeconds { get; set; } = 30;
+        public bool MultiCrane { get; set; } = false;
+    }
+
+    /// <summary>
+    /// Auto-select algorithm result with metadata (US 4.3.2)
+    /// </summary>
+    public class AutoSelectResult : SchedulingResult
+    {
+        public string SelectedAlgorithm { get; set; }
+        public string SelectionReason { get; set; }
+        public ProblemSizeInfo ProblemSize { get; set; }
+        public bool MultiCrane { get; set; }
+    }
+
+    /// <summary>
+    /// Problem size information for auto-selection
+    /// </summary>
+    public class ProblemSizeInfo
+    {
+        public int Vessels { get; set; }
+        public int TimeConstraint { get; set; }
     }
 }

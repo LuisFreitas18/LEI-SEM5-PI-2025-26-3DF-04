@@ -40,6 +40,7 @@ server_host('localhost').
 :- http_handler(root('api/scheduling/compare'), handle_compare, [method(post)]).
 :- http_handler(root('api/scheduling/multi-crane'), handle_multi_crane, [method(post)]).
 :- http_handler(root('api/scheduling/genetic'), handle_genetic, [method(post)]).
+:- http_handler(root('api/scheduling/auto-select'), handle_auto_select, [method(post)]).
 :- http_handler(root('api/scheduling/info'), handle_info, []).
 
 % ============================================================================
@@ -125,6 +126,18 @@ handle_info(_Request) :-
                 description: "Custom Weighted - weighted combination heuristic",
                 complexity: "O(n log n)",
                 endpoint: "/api/scheduling/heuristic/custom"
+            },
+            _{
+                name: "genetic",
+                description: "Genetic Algorithm - evolutionary optimization",
+                complexity: "O(popSize × generations × n)",
+                endpoint: "/api/scheduling/genetic"
+            },
+            _{
+                name: "auto-select",
+                description: "Automatic algorithm selection based on problem size",
+                complexity: "Adaptive",
+                endpoint: "/api/scheduling/auto-select"
             }
         ]
     }).
@@ -137,11 +150,17 @@ handle_optimal(Request) :-
     % Extract vessels list
     Vessels = JsonIn.vessels,
     
+    % Extract multiCrane flag (default false)
+    (   get_dict(multiCrane, JsonIn, MultiCrane)
+    ->  true
+    ;   MultiCrane = false
+    ),
+    
     % Convert JSON vessels to Prolog format
     json_vessels_to_prolog(Vessels, NaviosList),
     
-    % Call optimal algorithm
-    (   optimal_with_assignments(NaviosList, Assignments, TotalDelay)
+    % Call optimal algorithm with multi-crane support
+    (   optimal_with_assignments(NaviosList, MultiCrane, Assignments, TotalDelay)
     ->  get_time(EndTime),
         TimeMs is (EndTime - StartTime) * 1000,
         ComputationTime is max(1, round(TimeMs)),
@@ -155,7 +174,8 @@ handle_optimal(Request) :-
                 totalDelay: TotalDelay,
                 vesselsScheduled: NumVessels
             },
-            computationTimeMs: ComputationTime
+            computationTimeMs: ComputationTime,
+            multiCrane: MultiCrane
         })
     ;   reply_json_dict(_{
             success: false,
@@ -242,13 +262,13 @@ handle_compare(Request) :-
     Vessels = JsonIn.vessels,
     json_vessels_to_prolog(Vessels, NaviosList),
     
-    % Execute all heuristics
+    % Execute all heuristics (single-crane mode for comparison)
     Heuristics = ['eat', 'edt', 'spt', 'mst', 'spt_improved', 'custom'],
     findall(
         HName-Result,
         (
             member(HName, Heuristics),
-            execute_heuristic_internal(NaviosList, HName, Result)
+            execute_heuristic_internal(NaviosList, HName, false, Result)
         ),
         Results
     ),
@@ -307,8 +327,14 @@ handle_genetic_impl(Request) :-
         MaxTime = 30
     ),
     
-    % Run genetic algorithm
-    (   genetic_algorithm(NaviosList, [PopSize, NumGens, MutRate, MaxTime], BestSeq, BestDelay, GATime)
+    % Extract multiCrane flag (default false)
+    (   get_dict(multiCrane, JsonIn, MultiCrane)
+    ->  true
+    ;   MultiCrane = false
+    ),
+    
+    % Run genetic algorithm with multi-crane support
+    (   genetic_algorithm(NaviosList, [PopSize, NumGens, MutRate, MaxTime], MultiCrane, BestSeq, BestDelay, GATime)
     ->  true
     ;   throw(error(ga_failed, 'Genetic algorithm did not produce result'))
     ),
@@ -327,7 +353,7 @@ handle_genetic_impl(Request) :-
     ),
     
     % Convert sequence to assignments
-    (   sequence_to_assignments_ga(BestSeq, NaviosList, Assignments)
+    (   sequence_to_assignments_ga(BestSeq, NaviosList, MultiCrane, Assignments)
     ->  true
     ;   throw(error(conversion_failed, 'Failed to convert sequence to assignments'))
     ),
@@ -360,8 +386,123 @@ handle_genetic_impl(Request) :-
             mutationRate: MutRate,
             maxTimeSeconds: MaxTime,
             actualGATime: GATime
-        }
+        },
+        multiCrane: MultiCrane
     }).
+
+% ============================================================================
+% AUTO-SELECT ALGORITHM ENDPOINT (US 4.3.2)
+% ============================================================================
+
+% Automatic algorithm selection based on problem size and time constraints
+handle_auto_select(Request) :-
+    catch(
+        handle_auto_select_impl(Request),
+        Exception,
+        (
+            format(user_error, '~n[AUTO-SELECT ERROR] Exception: ~w~n', [Exception]),
+            reply_json_dict(_{
+                success: false,
+                error: "Auto-selection failed"
+            }, [status(500)])
+        )
+    ).
+
+handle_auto_select_impl(Request) :-
+    http_read_json_dict(Request, JsonIn),
+    get_time(StartTime),
+    
+    % Extract vessels and parameters
+    get_dict(vessels, JsonIn, Vessels),
+    json_vessels_to_prolog(Vessels, NaviosList),
+    length(NaviosList, NumVessels),
+    
+    % Extract time constraint (default 30 seconds)
+    (   get_dict(maxTimeSeconds, JsonIn, MaxTime)
+    ->  true
+    ;   MaxTime = 30
+    ),
+    
+    % Extract multiCrane flag (default false)
+    (   get_dict(multiCrane, JsonIn, MultiCrane)
+    ->  true
+    ;   MultiCrane = false
+    ),
+    
+    % Select algorithm based on problem size
+    select_algorithm(NumVessels, MaxTime, SelectedAlgo, Reason),
+    
+    % Execute selected algorithm
+    (   SelectedAlgo = optimal
+    ->  optimal_with_assignments(NaviosList, MultiCrane, Assignments, TotalDelay),
+        AlgoName = "optimal"
+    ;   SelectedAlgo = genetic
+    ->  % Use genetic algorithm with adaptive parameters
+        (   NumVessels =< 5
+        ->  PopSize = 30, NumGens = 50
+        ;   NumVessels =< 10
+        ->  PopSize = 50, NumGens = 80
+        ;   PopSize = 50, NumGens = 100
+        ),
+        genetic_algorithm(NaviosList, [PopSize, NumGens, 0.1, MaxTime], MultiCrane, BestSeq, TotalDelay, _GATime),
+        sequence_to_assignments_ga(BestSeq, NaviosList, MultiCrane, Assignments),
+        AlgoName = "genetic"
+    ;   % heuristic (custom weighted is usually best)
+        heuristic_with_assignments_navios('custom', NaviosList, MultiCrane, Assignments, TotalDelay),
+        AlgoName = "heuristic_custom"
+    ),
+    
+    % Convert to response format
+    assignments_to_dicts(Assignments, AssignmentDicts),
+    length(AssignmentDicts, VesselsScheduled),
+    
+    % Cleanup navio/4 facts if needed
+    retractall(navio(_,_,_,_)),
+    
+    get_time(EndTime),
+    TotalTimeMs is round((EndTime - StartTime) * 1000),
+    
+    reply_json_dict(_{
+        success: true,
+        algorithm: AlgoName,
+        selectedAlgorithm: AlgoName,
+        selectionReason: Reason,
+        result: _{
+            assignments: AssignmentDicts,
+            totalDelay: TotalDelay,
+            vesselsScheduled: VesselsScheduled
+        },
+        computationTimeMs: TotalTimeMs,
+        problemSize: _{
+            vessels: NumVessels,
+            timeConstraint: MaxTime
+        },
+        multiCrane: MultiCrane
+    }).
+
+% Algorithm selection policy (US 4.3.2)
+% Small instances (≤6 vessels) → Optimal
+% Medium instances (7-15 vessels, <10s time) → Heuristic
+% Large instances (>15 vessels or tight time) → Genetic
+select_algorithm(NumVessels, _MaxTime, optimal, "Small problem size (≤6 vessels) - using optimal algorithm") :-
+    NumVessels =< 6,
+    !.
+
+select_algorithm(NumVessels, MaxTime, heuristic, "Medium problem size (7-15 vessels) with sufficient time - using heuristic") :-
+    NumVessels >= 7,
+    NumVessels =< 15,
+    MaxTime >= 10,
+    !.
+
+select_algorithm(NumVessels, _MaxTime, genetic, "Large problem size (>15 vessels) - using genetic algorithm") :-
+    NumVessels > 15,
+    !.
+
+select_algorithm(_, MaxTime, genetic, "Tight time constraint (<10s) - using genetic algorithm") :-
+    MaxTime < 10,
+    !.
+
+select_algorithm(_, _, heuristic, "Default case - using heuristic algorithm").
 
 % ============================================================================
 % Helper Predicates
@@ -371,9 +512,16 @@ handle_genetic_impl(Request) :-
 execute_heuristic(JsonIn, HeuristicName) :-
     get_time(StartTime),
     Vessels = JsonIn.vessels,
+    
+    % Extract multiCrane flag (default false)
+    (   get_dict(multiCrane, JsonIn, MultiCrane)
+    ->  true
+    ;   MultiCrane = false
+    ),
+    
     json_vessels_to_prolog(Vessels, NaviosList),
     
-    (   execute_heuristic_internal(NaviosList, HeuristicName, Result)
+    (   execute_heuristic_internal(NaviosList, HeuristicName, MultiCrane, Result)
     ->  get_time(EndTime),
         TimeMs is (EndTime - StartTime) * 1000,
         ComputationTime is max(1, round(TimeMs)),
@@ -381,7 +529,8 @@ execute_heuristic(JsonIn, HeuristicName) :-
             success: true,
             algorithm: HeuristicName,
             result: Result,
-            computationTimeMs: ComputationTime
+            computationTimeMs: ComputationTime,
+            multiCrane: MultiCrane
         })
     ;   reply_json_dict(_{
             success: false,
@@ -389,60 +538,27 @@ execute_heuristic(JsonIn, HeuristicName) :-
         }, [status(500)])
     ).
 
-% Execute heuristic algorithm
-execute_heuristic_internal(NaviosList, 'eat', Result) :-
+% Execute heuristic algorithm with multi-crane support
+execute_heuristic_internal(NaviosList, HeuristicName, MultiCrane, Result) :-
     get_time(Ti),
-    heuristic_eat_with_assignments(NaviosList, Assignments, TotalDelay),
+    heuristic_with_assignments_navios(HeuristicName, NaviosList, MultiCrane, Assignments, TotalDelay),
     get_time(Tf),
     TimeMs is (Tf - Ti) * 1000,
     ComputationTime is max(1, round(TimeMs)),
     assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
-
-execute_heuristic_internal(NaviosList, 'edt', Result) :-
-    get_time(Ti),
-    heuristic_edt_with_assignments(NaviosList, Assignments, TotalDelay),
-    get_time(Tf),
-    TimeMs is (Tf - Ti) * 1000,
-    ComputationTime is max(1, round(TimeMs)),
-    assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
-
-execute_heuristic_internal(NaviosList, 'spt', Result) :-
-    get_time(Ti),
-    heuristic_spt_with_assignments(NaviosList, Assignments, TotalDelay),
-    get_time(Tf),
-    TimeMs is (Tf - Ti) * 1000,
-    ComputationTime is max(1, round(TimeMs)),
-    assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
-
-execute_heuristic_internal(NaviosList, 'mst', Result) :-
-    get_time(Ti),
-    heuristic_minslack_with_assignments(NaviosList, Assignments, TotalDelay),
-    get_time(Tf),
-    TimeMs is (Tf - Ti) * 1000,
-    ComputationTime is max(1, round(TimeMs)),
-    assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
-
-execute_heuristic_internal(NaviosList, 'spt_improved', Result) :-
-    get_time(Ti),
-    heuristic_spt_improved_with_assignments(NaviosList, Assignments, TotalDelay),
-    get_time(Tf),
-    TimeMs is (Tf - Ti) * 1000,
-    ComputationTime is max(1, round(TimeMs)),
-    assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
-
-execute_heuristic_internal(NaviosList, 'custom', Result) :-
-    get_time(Ti),
-    heuristic_custom_weighted_with_assignments(NaviosList, Assignments, TotalDelay),
-    get_time(Tf),
-    TimeMs is (Tf - Ti) * 1000,
-    ComputationTime is max(1, round(TimeMs)),
-    assignments_to_dicts(Assignments, AssignmentDicts),
-    Result = _{assignments: AssignmentDicts, totalDelay: TotalDelay, computationTimeMs: ComputationTime}.
+    % Count how many different cranes were used
+    (   MultiCrane = true
+    ->  findall(CraneId, member(assignment(_, _, _, _, CraneId), Assignments), CraneIds),
+        sort(CraneIds, UniqueCranes),
+        length(UniqueCranes, CraneCount)
+    ;   CraneCount = 1
+    ),
+    Result = _{
+        assignments: AssignmentDicts, 
+        totalDelay: TotalDelay, 
+        computationTimeMs: ComputationTime,
+        cranesUsed: CraneCount
+    }.
 
 % Convert JSON vessels to Prolog navio/4 terms
 json_vessels_to_prolog([], []).
@@ -523,9 +639,19 @@ stop_server :-
     http_stop_server(Port, []).
 
 % Convert GA sequence to assignments
+% Convert GA sequence to assignments (supports multi-crane)
 sequence_to_assignments_ga(Sequence, NaviosList, Assignments) :-
-    sequence_temporization_navios(Sequence, Triplets),
-    triplets_to_assignments(Triplets, NaviosList, Assignments).
+    sequence_to_assignments_ga(Sequence, NaviosList, false, Assignments).
+
+sequence_to_assignments_ga(Sequence, NaviosList, MultiCrane, Assignments) :-
+    (   MultiCrane = true
+    ->  % Multi-crane mode - include crane allocations
+        multicrane_temporization_list(Sequence, NaviosList, Triplets, CraneAllocs),
+        triplets_to_assignments_with_cranes(Triplets, CraneAllocs, NaviosList, Assignments)
+    ;   % Single-crane mode
+        sequence_temporization_navios(Sequence, Triplets),
+        triplets_to_assignments(Triplets, NaviosList, Assignments)
+    ).
 
 % Convert assignment/5 terms to dicts for JSON
 assignments_to_dicts([], []).
@@ -535,6 +661,17 @@ assignments_to_dicts([assignment(VesselRef, StartUnloading, EndLoading, Delay)|R
         startUnloadingTime: StartUnloading,
         endLoadingTime: EndLoading,
         delay: Delay
+    },
+    assignments_to_dicts(Rest, RestDicts).
+
+% Convert assignment with crane info to dicts
+assignments_to_dicts([assignment(VesselRef, StartUnloading, EndLoading, Delay, CraneId)|Rest], [Dict|RestDicts]) :-
+    Dict = _{
+        vesselRef: VesselRef,
+        startUnloadingTime: StartUnloading,
+        endLoadingTime: EndLoading,
+        delay: Delay,
+        craneId: CraneId
     },
     assignments_to_dicts(Rest, RestDicts).
 

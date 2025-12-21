@@ -140,7 +140,7 @@ namespace PortManagement.PlanningScheduling.Controllers
                 }
 
                 var domainVessels = ConvertToDomainVessels(request.Vessels);
-                var domainResult = await _prologBridge.RunHeuristicSchedulingAsync(domainVessels, name);
+                var domainResult = await _prologBridge.RunHeuristicSchedulingAsync(domainVessels, name, request.MultiCrane);
 
                 if (!domainResult.Success)
                 {
@@ -549,13 +549,13 @@ namespace PortManagement.PlanningScheduling.Controllers
                     return BadRequest(new { error = "Max time must be between 5 and 300 seconds" });
                 }
 
-                Console.WriteLine($"[GeneticAlgorithm] Received {request.Vessels.Count} vessels");
+                Console.WriteLine($"[GeneticAlgorithm] Received {request.Vessels.Count} vessels, multiCrane={request.MultiCrane}");
                 Console.WriteLine($"[GeneticAlgorithm] Parameters: PopSize={parameters.PopulationSize}, Gens={parameters.Generations}, MutRate={parameters.MutationRate}, MaxTime={parameters.MaxTime}s");
 
                 var domainVessels = ConvertToDomainVessels(request.Vessels);
                 
-                // Call Prolog genetic algorithm
-                var domainResult = await _prologBridge.RunGeneticAlgorithmAsync(domainVessels, parameters);
+                // Call Prolog genetic algorithm with multi-crane support
+                var domainResult = await _prologBridge.RunGeneticAlgorithmAsync(domainVessels, parameters, request.MultiCrane);
 
                 if (!domainResult.Success)
                 {
@@ -578,7 +578,8 @@ namespace PortManagement.PlanningScheduling.Controllers
                     Warnings = ValidateFeasibility(request.Vessels),
                     Parameters = parameters,
                     ActualGATime = domainResult.ComputationTime,
-                    GenerationsExecuted = parameters.Generations // Could be less if time limit hit
+                    GenerationsExecuted = parameters.Generations, // Could be less if time limit hit
+                    MultiCrane = request.MultiCrane
                 };
 
                 Console.WriteLine($"[GeneticAlgorithm] ✅ Result: Delay={result.TotalDelay}, Time={result.ComputationTime:F3}s");
@@ -588,6 +589,65 @@ namespace PortManagement.PlanningScheduling.Controllers
             catch (Exception ex)
             {
                 Console.WriteLine($"[GeneticAlgorithm] ❌ Exception: {ex.Message}");
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// POST /api/scheduling/auto-select
+        /// Run automatic algorithm selection (US 4.3.2)
+        /// Automatically selects optimal, heuristic, or genetic based on problem size
+        /// </summary>
+        [HttpPost("auto-select")]
+        public async Task<ActionResult<Models.AutoSelectResult>> RunAutoSelectScheduling([FromBody] Models.AutoSelectRequest request)
+        {
+            try
+            {
+                if (request?.Vessels == null || request.Vessels.Count == 0)
+                {
+                    return BadRequest(new { error = "Vessels list cannot be empty" });
+                }
+
+                Console.WriteLine($"[AutoSelect] Received {request.Vessels.Count} vessels, maxTime={request.MaxTimeSeconds}s, multiCrane={request.MultiCrane}");
+
+                var domainVessels = ConvertToDomainVessels(request.Vessels);
+                var domainResult = await _prologBridge.RunAutoSelectAsync(domainVessels, request.MaxTimeSeconds, request.MultiCrane);
+
+                if (!domainResult.Success)
+                {
+                    return StatusCode(500, new { error = domainResult.ErrorMessage });
+                }
+
+                var result = new Models.AutoSelectResult
+                {
+                    Algorithm = domainResult.Algorithm,
+                    SelectedAlgorithm = domainResult.Algorithm,
+                    SelectionReason = $"Auto-selected based on {request.Vessels.Count} vessels and {request.MaxTimeSeconds}s time constraint",
+                    Schedule = domainResult.Schedule?.Select(t => new Models.ScheduleTriplet
+                    {
+                        VesselRef = t.VesselRef,
+                        StartUnloadingTime = t.StartUnloadingTime,
+                        EndLoadingTime = t.EndLoadingTime,
+                        Delay = t.Delay
+                    }).ToList() ?? new List<Models.ScheduleTriplet>(),
+                    TotalDelay = domainResult.TotalDelay,
+                    ComputationTime = domainResult.ComputationTime,
+                    Success = true,
+                    ProblemSize = new Models.ProblemSizeInfo
+                    {
+                        Vessels = request.Vessels.Count,
+                        TimeConstraint = request.MaxTimeSeconds
+                    },
+                    MultiCrane = request.MultiCrane
+                };
+
+                Console.WriteLine($"[AutoSelect] ✅ Selected {result.SelectedAlgorithm}, Delay={result.TotalDelay}, Time={result.ComputationTime:F3}s");
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[AutoSelect] ❌ Exception: {ex.Message}");
                 return StatusCode(500, new { error = ex.Message });
             }
         }
