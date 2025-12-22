@@ -56,7 +56,6 @@ package OperationPlan {
 package OperationExecution {
     class OperationExecution <<entity, root>>
     
-    class OperationPlanId <<value>>
     enum ExecutionStatus {
         Started
         Completed
@@ -74,7 +73,6 @@ package OperationExecution {
     ChangeLogs "1"-->"1" Author : has
     ChangeLogs "1"-->"1" ChangeReason : has
 
-    OperationExecution "1"-->"1" OperationPlanId : references
     OperationExecution "1"-->"1" ExecutionStatus : has
     OperationExecution "1"-->"1" ActualStartTime : has
     OperationExecution "1"-->"1" ActualEndTime : has
@@ -146,9 +144,9 @@ package VesselVisitExecution {
 
     class Note <<value>>
         class Type <<value>>
-        class Description <<value>>
+        class Content <<value>>
     Note "1"-->"1" Type : has
-    Note "1"-->"1" Description : has
+    Note "1"-->"1" Content : has
 
     class Author <<value>>
 
@@ -171,7 +169,7 @@ package VesselVisitExecution {
     VesselVisitExecution "1"-->"1" VisitExecutionId : has
     VesselVisitExecution "1"-->"1" ActualArrivalTime : has
     VesselVisitExecution "1"-->"1" DockId : has
-    VesselVisitExecution "1"-->"1" Note : has
+    VesselVisitExecution "1"-->"0..1" Note : has
     VesselVisitExecution "1"-->"1" Author : has
     VesselVisitExecution "1"-->"1" ExecutionStatus : has
     VesselVisitExecution "1"-->"*" Logs : has
@@ -227,7 +225,7 @@ package TaskCategory {
     end note
 }
 
-OperationExecution "*"-->"1" OperationPlan : based on
+OperationExecution "*"-->"1" OperationPlan : based on / references
 OperationExecution "1"-->"*" IncidentRecord : has
 IncidentRecord "*"-->"1" IncidentType : of type
 VesselVisitExecution "1"-->"*" OperationExecution : has // Cardinality resolvida

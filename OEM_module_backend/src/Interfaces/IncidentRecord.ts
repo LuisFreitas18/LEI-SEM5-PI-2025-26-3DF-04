@@ -2,14 +2,14 @@ import { Types } from "mongoose";
 import { IIncidentType } from "./IncidentType";
 
 export enum IncidentStatus {
-    ACTIVE = 'ACTIVE',
-    RESOLVED = 'RESOLVED'
+    Active = 'Active',
+    Resolved = 'Resolved'
 }
 
 export enum SeverityLevel {
-    MINOR = 'MINOR',
-    MAJOR = 'MAJOR',
-    CRITICAL = 'CRITICAL'
+    Minor = 'Minor',
+    Major = 'Major',
+    Critical = 'Critical'
 }
 
 export interface IIncidentRecord extends Document {

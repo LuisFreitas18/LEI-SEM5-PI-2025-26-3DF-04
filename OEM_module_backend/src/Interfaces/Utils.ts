@@ -15,3 +15,13 @@ export interface ChangeLogs {
     changeReason: string;
     algorithmUsed: string;
 }
+
+export interface Note {
+    type: string;
+    content: string;
+}
+
+export interface Logs {
+    timestamp: Date;
+    author: string;
+}

@@ -17,3 +17,8 @@ export const ChangeLogsSchema = new Schema({
     changeReason: { type: String, required: true },
     algorithmUsed: { type: String, required: false },
 }, { _id: false });
+
+export const NoteSchema = new Schema({
+    type: { type: String, required: true },
+    content: { type: String, required: true },
+}, { _id: false });

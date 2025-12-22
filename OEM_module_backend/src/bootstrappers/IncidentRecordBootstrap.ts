@@ -23,16 +23,16 @@ export const bootstrapIncidentRecords = async () => {
         // Sample data for bootstrap
         const sampleIncidentRecords = [
             {
-               incidentStatus: 'ACTIVE',
-               severityLevel: 'MAJOR',
+               incidentStatus: 'Active',
+               severityLevel: 'Major',
                description: 'Engine failure on vessel VV-001',
                startTime: new Date('2025-12-15T10:00:00Z'),
                responsibleSystemUser: 'system-bootstrap',
                incidentType: existingIncidentTypes[0]._id
             },
             {
-                incidentStatus: 'RESOLVED',
-                severityLevel: 'MINOR',
+                incidentStatus: 'Resolved',
+                severityLevel: 'Minor',
                 description: 'Minor electrical issue on vessel VV-002',
                 startTime: new Date('2025-12-14T09:00:00Z'),
                 endTime: new Date('2025-12-14T12:00:00Z'),
@@ -41,8 +41,8 @@ export const bootstrapIncidentRecords = async () => {
                 incidentType: existingIncidentTypes[1]._id
             },
             {
-                incidentStatus: 'ACTIVE',
-                severityLevel: 'CRITICAL',
+                incidentStatus: 'Active',
+                severityLevel: 'Critical',
                 description: 'Short circuit detected on vessel VV-003',
                 startTime: new Date('2025-12-16T14:30:00Z'),
                 responsibleSystemUser: 'system-bootstrap',

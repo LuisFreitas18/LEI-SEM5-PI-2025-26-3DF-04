@@ -4,6 +4,7 @@ import { connectDB } from './config/database';
 import { bootstrapOperationPlans } from './bootstrappers/OperationPlanBootstrap';
 import { bootstrapIncidentTypes } from './bootstrappers/IncidentTypeBootstrap';
 import { bootstrapIncidentRecords } from './bootstrappers/IncidentRecordBootstrap';
+import { bootstrapOperationExecutions } from './bootstrappers/OperationExecutionBootstrap';
 
 // Run bootstrap if executed directly
 if (require.main === module) {
@@ -15,6 +16,7 @@ if (require.main === module) {
             await bootstrapOperationPlans();
             await bootstrapIncidentTypes();
             await bootstrapIncidentRecords();
+            await bootstrapOperationExecutions();
 
             console.log('✨ Bootstrap process completed. Closing connection...');
             await mongoose.connection.close();

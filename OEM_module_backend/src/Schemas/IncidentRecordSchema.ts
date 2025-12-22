@@ -7,7 +7,7 @@ export const IncidentRecordSchema = new Schema({
     incidentStatus: {
         type: String, 
         enum: Object.values(IncidentStatus), 
-        default: IncidentStatus.ACTIVE 
+        default: IncidentStatus.Active 
     },
     severityLevel: { 
         type: String, 
