@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { IIncidentType } from "./IncidentType";
+import { IVesselVisitExecution } from "./VesselVisitExecution";
 
 export enum IncidentStatus {
     Active = 'Active',
@@ -24,6 +25,9 @@ export interface IIncidentRecord extends Document {
 
     // IncidentRecord --MANY-TO-ONE--> IncidentType
     incidentType: Types.ObjectId | IIncidentType
+
+    // IncidentRecord --MANY-TO-MANY--> VesselVisitExecution
+    vesselVisitExecutions?: Types.ObjectId[] | IVesselVisitExecution[];
 
     isDeleted?: boolean;
     deletedAt?: Date;

@@ -5,6 +5,8 @@ import { connectDB } from '../config/database';
 import '../Schemas/IncidentRecordSchema';
 import '../Schemas/IncidentTypeSchema';
 import '../Schemas/OperationPlanSchema';
+import '../Schemas/OperationExecutionSchema';
+import '../Schemas/VesselVisitExecutionSchema';
 
 const clearDatabase = async () => {
     try {

@@ -1,4 +1,7 @@
+import { Types } from "mongoose";
 import { Note, Logs } from "./Utils";
+import { IOperationExecution } from "./OperationExecution";
+import { IIncidentRecord } from "./IncidentRecord";
 
 export enum ExecutionStatus {
     InProgress = 'InProgress',
@@ -13,9 +16,18 @@ export interface IVesselVisitExecution extends Document {
     visitId: string;
     vesselId: string;
 
-
+    visitExecutionId: string;
     executionStatus: ExecutionStatus;
+    actualArrivalTime?: Date;
+    dockId?: string;
+    note?: Note;
+    logs?: Logs[];
 
+    // VesselVisitExecution --ONE-TO-MANY--> OperationExecution
+    operationExecutions?: Types.ObjectId[] | IOperationExecution[];
+
+    // VesselVisitExecution --MANY-TO-MANY--> IncidentRecord
+    incidentRecords?: Types.ObjectId[] | IIncidentRecord[];
 
     isDeleted?: boolean;
     deletedAt?: Date;

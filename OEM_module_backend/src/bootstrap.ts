@@ -5,6 +5,7 @@ import { bootstrapOperationPlans } from './bootstrappers/OperationPlanBootstrap'
 import { bootstrapIncidentTypes } from './bootstrappers/IncidentTypeBootstrap';
 import { bootstrapIncidentRecords } from './bootstrappers/IncidentRecordBootstrap';
 import { bootstrapOperationExecutions } from './bootstrappers/OperationExecutionBootstrap';
+import { bootstrapVesselVisitExecutions } from './bootstrappers/VesselVisitExecutionBootstrap';
 
 // Run bootstrap if executed directly
 if (require.main === module) {
@@ -17,6 +18,7 @@ if (require.main === module) {
             await bootstrapIncidentTypes();
             await bootstrapIncidentRecords();
             await bootstrapOperationExecutions();
+            await bootstrapVesselVisitExecutions();
 
             console.log('✨ Bootstrap process completed. Closing connection...');
             await mongoose.connection.close();

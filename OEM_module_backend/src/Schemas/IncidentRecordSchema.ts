@@ -59,6 +59,14 @@ export const IncidentRecordSchema = new Schema({
         index: true // Index for fast queries by incident type
     },
 
+    // Foreign Key (MANY-TO-MANY)
+    vesselVisitExecutions: [{ 
+        type: Schema.Types.ObjectId,
+        ref: 'VesselVisitExecution',
+        required: false,
+        index: true // Index for fast queries by incident record
+    }],
+
     isDeleted: {
         type: Boolean,
         default: false
@@ -72,7 +80,6 @@ export const IncidentRecordSchema = new Schema({
     toJSON: {
         virtuals: true,
         transform: (_doc, ret: any) => {
-            // Mapeamento simples e seguro
             if (ret._id) {
                 ret.id = ret._id.toString();
             }

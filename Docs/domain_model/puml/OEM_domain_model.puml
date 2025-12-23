@@ -226,7 +226,7 @@ package TaskCategory {
 }
 
 OperationExecution "*"-->"1" OperationPlan : based on / references
-OperationExecution "1"-->"*" IncidentRecord : has
+VesselVisitExecution "*"-->"*" IncidentRecord : has
 IncidentRecord "*"-->"1" IncidentType : of type
 VesselVisitExecution "1"-->"*" OperationExecution : has // Cardinality resolvida
 ComplementaryTask "*"-->"1" TaskCategory : of type

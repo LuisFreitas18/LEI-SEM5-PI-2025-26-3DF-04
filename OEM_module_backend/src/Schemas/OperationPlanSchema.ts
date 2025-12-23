@@ -75,7 +75,6 @@ export const OperationPlanSchema = new Schema({
   toJSON: {
     virtuals: true,
     transform: (_doc, ret: any) => {
-      // Mapeamento simples e seguro
       if (ret._id) {
         ret.id = ret._id.toString();
       }

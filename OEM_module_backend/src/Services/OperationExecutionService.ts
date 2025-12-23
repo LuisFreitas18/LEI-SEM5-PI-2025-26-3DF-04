@@ -19,7 +19,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to retrieve operation plans',
+                error: 'Failed to retrieve operation executions',
                 message: error instanceof Error ? error.message : 'Unknown error'
             });
         }
@@ -37,7 +37,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to retrieve operation plans'
+                error: 'Failed to retrieve operation executions'
             });
         }
     }
@@ -54,7 +54,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to retrieve soft-deleted operation plans'
+                error: 'Failed to retrieve soft-deleted operation executions'
             });
         }
     }
@@ -66,7 +66,7 @@ export class OperationExecutionService {
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return reply.code(400).send({
                     success: false,
-                    error: 'Invalid operation plan ID format'
+                    error: 'Invalid operation execution ID format'
                 });
             }
 
@@ -76,7 +76,7 @@ export class OperationExecutionService {
             if (!operationExecution) {
                 return reply.code(404).send({
                     success: false,
-                    error: 'Operation plan not found'
+                    error: 'Operation execution not found'
                 });
             }
 
@@ -88,7 +88,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to retrieve operation plan'
+                error: 'Failed to retrieve operation execution'
             });
         }
     }
@@ -106,7 +106,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(400).send({
                 success: false,
-                error: 'Failed to create operation plan',
+                error: 'Failed to create operation execution',
                 message: error instanceof Error ? error.message : 'Unknown error'
             });
         }
@@ -119,7 +119,7 @@ export class OperationExecutionService {
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return reply.code(400).send({
                     success: false,
-                    error: 'Invalid operation plan ID format'
+                    error: 'Invalid operation execution ID format'
                 });
             }
 
@@ -132,7 +132,7 @@ export class OperationExecutionService {
             if (!updatedPlan) {
                 return reply.code(404).send({
                     success: false,
-                    error: 'Operation plan not found'
+                    error: 'Operation execution not found'
                 });
             }
 
@@ -144,7 +144,7 @@ export class OperationExecutionService {
             request.log.error(error);
             return reply.code(400).send({
                 success: false,
-                error: 'Failed to update operation plan'
+                error: 'Failed to update operation execution'
             });
         }
     }
@@ -156,7 +156,7 @@ export class OperationExecutionService {
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return reply.code(400).send({
                     success: false,
-                    error: 'Invalid operation plan ID format'
+                    error: 'Invalid operation execution ID format'
                 });
             }
 
@@ -165,20 +165,20 @@ export class OperationExecutionService {
             if (!deletedPlan) {
                 return reply.code(404).send({
                     success: false,
-                    error: 'Operation plan not found'
+                    error: 'Operation execution not found'
                 });
             }
 
             return reply.code(200).send({
                 success: true,
-                message: 'Operation plan deleted successfully',
+                message: 'Operation execution deleted successfully',
                 data: deletedPlan
             });
         } catch (error) {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
-                error: 'Failed to delete operation plan'
+                error: 'Failed to delete operation execution'
             });
         }
     }
@@ -189,7 +189,7 @@ export class OperationExecutionService {
                 if (!mongoose.Types.ObjectId.isValid(id)) {
                     return reply.code(400).send({
                         success: false,
-                        error: 'Invalid operation plan ID format'
+                        error: 'Invalid operation execution ID format'
                     });
                 }
                 const deletedPlan = await OperationExecution.findByIdAndUpdate(
@@ -200,19 +200,19 @@ export class OperationExecutionService {
                 if (!deletedPlan) {
                     return reply.code(404).send({
                         success: false,
-                        error: 'Operation plan not found'
+                        error: 'Operation execution not found'
                     });
                 }
                 return reply.code(200).send({
                     success: true,
-                    message: 'Operation plan soft-deleted successfully',
+                    message: 'Operation execution soft-deleted successfully',
                     data: deletedPlan
                 });
             } catch (error) {
                 request.log.error(error);
                 return reply.code(500).send({
                     success: false,
-                    error: 'Failed to soft-delete operation plan'
+                    error: 'Failed to soft-delete operation execution'
                 });
             }  
         }
