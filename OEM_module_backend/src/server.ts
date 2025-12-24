@@ -5,6 +5,7 @@ import { validatorCompiler, serializerCompiler, jsonSchemaTransform } from "fast
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
 import routes from "./routes";
+import { bootstrapOperationPlans } from "./bootstrappers/OperationPlanBootstrap";
 
 import { connectDB } from "./config/database";
 
@@ -47,6 +48,10 @@ const PORT = parseInt(process.env.PORT || "5100", 10);
 const startServer = async () => {
     try {
         await connectDB(); // MongoDB
+        
+        // Bootstrap operation plans (set force=true to refresh data)
+        const forceBootstrap = process.env.FORCE_BOOTSTRAP === 'true';
+        await bootstrapOperationPlans(forceBootstrap);
 
         await app.listen({ port: PORT, host: "0.0.0.0" });
         

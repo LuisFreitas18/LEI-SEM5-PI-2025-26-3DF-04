@@ -34,6 +34,47 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     );
 
     /*
+    * US 4.1.3 - GET /operation-plans/search
+    * Search and list operation plans by date range and/or vessel identifier with sorting
+    */
+    fastify.get<{
+        Querystring: {
+            startDate?: string;
+            endDate?: string;
+            vesselVisitId?: string;
+            visitId?: string;
+            sortBy?: 'startTime' | 'vesselName' | 'createdAt';
+            sortOrder?: 'asc' | 'desc';
+        }
+    }>('/operation-plans/search',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        operationPlanService.searchOperationPlans
+    );
+
+    /*
+    * US 4.1.3 - GET /operation-plans/day/:date
+    * Get all operation plans for a specific day
+    */
+    fastify.get<{
+        Params: { date: string };
+        Querystring: { sortBy?: 'startTime' | 'createdAt'; sortOrder?: 'asc' | 'desc' };
+    }>('/operation-plans/day/:date',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        operationPlanService.getOperationPlansByDay
+    );
+
+    /*
+    * US 4.1.5 - GET /operation-plans/missing-for-day/:date
+    * Get VVNs that do NOT have operation plans for a specific day
+    */
+    fastify.get<{
+        Params: { date: string };
+    }>('/operation-plans/missing-for-day/:date',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        operationPlanService.getMissingPlansForDay
+    );
+
+    /*
     * GET /operation-plans/:id
     * Get operation plan by ID
     */

@@ -56,6 +56,64 @@ export interface RegeneratePlansResponse {
   plansOverwritten: number;
 }
 
+// US 4.1.3 - Search and List Operation Plans
+export interface SearchOperationPlansParams {
+  startDate?: string; // ISO 8601 format
+  endDate?: string;   // ISO 8601 format
+  vesselVisitId?: string;
+  visitId?: string;
+  sortBy?: 'startTime' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface SearchOperationPlansResponse {
+  success: boolean;
+  count: number;
+  filters: SearchOperationPlansParams;
+  data: OperationPlanDetailed[];
+}
+
+export interface OperationPlanDetailed {
+  id: string;
+  vesselVisitId: string;
+  visitId: string;
+  dockId?: string;
+  assignedResourcesIds: string[];
+  timeWindowLoading: TimeWindow;
+  timeWindowUnloading: TimeWindow;
+  metadata: Metadata;
+  changeLogs: ChangeLog[];
+  isDeleted?: boolean;
+  deletedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimeWindow {
+  start: string;
+  end: string;
+}
+
+export interface Metadata {
+  creationDate: string;
+  author: string;
+  algorithmUsed: string;
+}
+
+export interface ChangeLog {
+  timestamp: string;
+  author: string;
+  changeReason: string;
+  algorithmUsed: string;
+}
+
+export interface OperationPlansByDayResponse {
+  success: boolean;
+  date: string;
+  count: number;
+  data: OperationPlanDetailed[];
+}
+
 const operationPlanService = {
   /**
    * Get all Operation Plans
@@ -92,6 +150,49 @@ const operationPlanService = {
    */
   async regeneratePlansForDay(request: RegeneratePlansRequest): Promise<RegeneratePlansResponse> {
     return httpClient.post<RegeneratePlansResponse>(`${OEM_BASE_URL}/regenerate-day`, request);
+  },
+
+  /**
+   * US 4.1.3 - Search and List Operation Plans
+   * @param params - Search filters and sort options
+   */
+  async searchOperationPlans(params?: SearchOperationPlansParams): Promise<SearchOperationPlansResponse> {
+    const queryParams = new URLSearchParams();
+    
+    if (params?.startDate) queryParams.append('startDate', params.startDate);
+    if (params?.endDate) queryParams.append('endDate', params.endDate);
+    if (params?.vesselVisitId) queryParams.append('vesselVisitId', params.vesselVisitId);
+    if (params?.visitId) queryParams.append('visitId', params.visitId);
+    if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+
+    const url = queryParams.toString() 
+      ? `${OEM_BASE_URL}/search?${queryParams.toString()}`
+      : `${OEM_BASE_URL}/search`;
+
+    return httpClient.get<SearchOperationPlansResponse>(url);
+  },
+
+  /**
+   * US 4.1.3 - Get Operation Plans for a specific day
+   * @param date - Date in YYYY-MM-DD format
+   * @param sortBy - Sort field
+   * @param sortOrder - Sort order
+   */
+  async getOperationPlansByDay(
+    date: string,
+    sortBy?: 'startTime' | 'createdAt',
+    sortOrder?: 'asc' | 'desc'
+  ): Promise<OperationPlansByDayResponse> {
+    const queryParams = new URLSearchParams();
+    if (sortBy) queryParams.append('sortBy', sortBy);
+    if (sortOrder) queryParams.append('sortOrder', sortOrder);
+
+    const url = queryParams.toString()
+      ? `${OEM_BASE_URL}/day/${date}?${queryParams.toString()}`
+      : `${OEM_BASE_URL}/day/${date}`;
+
+    return httpClient.get<OperationPlansByDayResponse>(url);
   },
 };
 

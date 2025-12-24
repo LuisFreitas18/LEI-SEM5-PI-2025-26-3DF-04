@@ -212,6 +212,243 @@ export class OperationPlanService {
                 });
             }  
         }
+
+    /**
+     * US 4.1.3 - Search and List Operation Plans
+     * Search operation plans by date range and/or vessel identifier with sorting
+     */
+    async searchOperationPlans(request: FastifyRequest<{
+        Querystring: {
+            startDate?: string;
+            endDate?: string;
+            vesselVisitId?: string;
+            visitId?: string;
+            sortBy?: 'startTime' | 'vesselName' | 'createdAt';
+            sortOrder?: 'asc' | 'desc';
+        }
+    }>, reply: FastifyReply) {
+        try {
+            const { startDate, endDate, vesselVisitId, visitId, sortBy = 'startTime', sortOrder = 'asc' } = request.query;
+
+            // Build query filter
+            const filter: any = { isDeleted: false };
+
+            // Filter by vessel identifier
+            if (vesselVisitId) {
+                filter.vesselVisitId = vesselVisitId;
+            }
+
+            if (visitId) {
+                filter.visitId = visitId;
+            }
+
+            // Filter by date range - check if operation plan time windows overlap with the search period
+            if (startDate || endDate) {
+                const dateFilter: any = {};
+                
+                if (startDate) {
+                    const start = new Date(startDate);
+                    if (isNaN(start.getTime())) {
+                        return reply.code(400).send({
+                            success: false,
+                            error: 'Invalid startDate format. Use ISO 8601 format (e.g., 2025-12-23T00:00:00Z)'
+                        });
+                    }
+                    // Operation plan should end after or on the search start date
+                    dateFilter['timeWindowLoading.end'] = { $gte: start };
+                }
+
+                if (endDate) {
+                    const end = new Date(endDate);
+                    if (isNaN(end.getTime())) {
+                        return reply.code(400).send({
+                            success: false,
+                            error: 'Invalid endDate format. Use ISO 8601 format (e.g., 2025-12-23T23:59:59Z)'
+                        });
+                    }
+                    // Operation plan should start before or on the search end date
+                    dateFilter['timeWindowLoading.start'] = { $lte: end };
+                }
+
+                Object.assign(filter, dateFilter);
+            }
+
+            // Build sort object
+            const sort: any = {};
+            switch (sortBy) {
+                case 'startTime':
+                    sort['timeWindowLoading.start'] = sortOrder === 'asc' ? 1 : -1;
+                    break;
+                case 'createdAt':
+                    sort['createdAt'] = sortOrder === 'asc' ? 1 : -1;
+                    break;
+                default:
+                    sort['timeWindowLoading.start'] = 1; // Default sort by start time ascending
+            }
+
+            // Execute query
+            const operationPlans = await OperationPlan.find(filter).sort(sort);
+
+            return reply.code(200).send({
+                success: true,
+                count: operationPlans.length,
+                filters: {
+                    startDate: startDate || null,
+                    endDate: endDate || null,
+                    vesselVisitId: vesselVisitId || null,
+                    visitId: visitId || null,
+                    sortBy,
+                    sortOrder
+                },
+                data: operationPlans
+            });
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to search operation plans',
+                message: error instanceof Error ? error.message : 'Unknown error'
+            });
+        }
+    }
+
+    /**
+     * US 4.1.3 - Get Operation Plans for a specific day
+     * Convenience method to get all plans for a single day
+     */
+    async getOperationPlansByDay(request: FastifyRequest<{
+        Params: { date: string };
+        Querystring: { sortBy?: 'startTime' | 'createdAt'; sortOrder?: 'asc' | 'desc' };
+    }>, reply: FastifyReply) {
+        try {
+            const { date } = request.params;
+            const { sortBy = 'startTime', sortOrder = 'asc' } = request.query;
+
+            // Parse the date and create start/end of day
+            const targetDate = new Date(date);
+            if (isNaN(targetDate.getTime())) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Invalid date format. Use YYYY-MM-DD format (e.g., 2025-12-23)'
+                });
+            }
+
+            const startOfDay = new Date(targetDate);
+            startOfDay.setHours(0, 0, 0, 0);
+
+            const endOfDay = new Date(targetDate);
+            endOfDay.setHours(23, 59, 59, 999);
+
+            // Build filter for plans that overlap with this day
+            const filter: any = {
+                isDeleted: false,
+                $or: [
+                    // Loading window overlaps with the day
+                    {
+                        'timeWindowLoading.start': { $lte: endOfDay },
+                        'timeWindowLoading.end': { $gte: startOfDay }
+                    },
+                    // Unloading window overlaps with the day
+                    {
+                        'timeWindowUnloading.start': { $lte: endOfDay },
+                        'timeWindowUnloading.end': { $gte: startOfDay }
+                    }
+                ]
+            };
+
+            // Build sort
+            const sort: any = {};
+            if (sortBy === 'startTime') {
+                sort['timeWindowLoading.start'] = sortOrder === 'asc' ? 1 : -1;
+            } else {
+                sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+            }
+
+            const operationPlans = await OperationPlan.find(filter).sort(sort);
+
+            return reply.code(200).send({
+                success: true,
+                date: date,
+                count: operationPlans.length,
+                data: operationPlans
+            });
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to get operation plans for the day',
+                message: error instanceof Error ? error.message : 'Unknown error'
+            });
+        }
+    }
+
+    /*
+    * US 4.1.5 - GET /operation-plans/missing-for-day/:date
+    * Get all VVNs that do NOT have operation plans for a specific day
+    * This returns VVNs without plans, which allows the UI to show which vessels need planning
+    */
+    async getMissingPlansForDay(
+        request: FastifyRequest<{ Params: { date: string } }>,
+        reply: FastifyReply
+    ) {
+        try {
+            const { date } = request.params;
+
+            // Validate date format (YYYY-MM-DD)
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Invalid date format. Expected YYYY-MM-DD'
+                });
+            }
+
+            // Calculate start and end of the day
+            const startOfDay = new Date(date);
+            startOfDay.setHours(0, 0, 0, 0);
+
+            const endOfDay = new Date(date);
+            endOfDay.setHours(23, 59, 59, 999);
+
+            // For now, we return an empty array since we don't have a VesselVisit collection
+            // In a real implementation, this would:
+            // 1. Get all VesselVisits for the day from the main backend
+            // 2. Get all OperationPlans for the day
+            // 3. Return VesselVisits that don't have OperationPlans
+
+            // Find operation plans that overlap with this day
+            const existingPlans = await OperationPlan.find({
+                isDeleted: false,
+                $or: [
+                    {
+                        'timeWindowLoading.start': { $lte: endOfDay },
+                        'timeWindowLoading.end': { $gte: startOfDay }
+                    },
+                    {
+                        'timeWindowUnloading.start': { $lte: endOfDay },
+                        'timeWindowUnloading.end': { $gte: startOfDay }
+                    }
+                ]
+            }).select('vesselVisitId');
+
+            // Extract VVNs that have plans
+            const vvnsWithPlans = existingPlans.map(plan => plan.vesselVisitId);
+
+            return reply.code(200).send({
+                success: true,
+                date: date,
+                message: 'This endpoint returns VVNs without plans. Currently returning empty since VesselVisit data should come from main backend.',
+                vvnsWithPlans: vvnsWithPlans,
+                missingPlans: [] // Empty array - in real implementation, filter VesselVisits
+            });
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to get missing plans for the day',
+                message: error instanceof Error ? error.message : 'Unknown error'
+            });
+        }
+    }
 }
 
 export default new OperationPlanService();

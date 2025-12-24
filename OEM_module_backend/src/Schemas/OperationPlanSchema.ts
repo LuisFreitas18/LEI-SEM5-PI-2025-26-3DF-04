@@ -16,6 +16,12 @@ export const OperationPlanSchema = new Schema({
     index: true
   },
 
+  // Dock where the vessel will be docked
+  dockId: {
+    type: String,
+    required: false // Optional as not all plans may have dock assigned yet
+  },
+
   // List of allocated resource IDs (e.g., Crane IDs, Equipment)
   assignedResourcesIds: [{
     type: String,
