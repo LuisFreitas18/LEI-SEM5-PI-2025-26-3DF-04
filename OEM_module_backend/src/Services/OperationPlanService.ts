@@ -433,18 +433,226 @@ export class OperationPlanService {
             // Extract VVNs that have plans
             const vvnsWithPlans = existingPlans.map(plan => plan.vesselVisitId);
 
+            // Fetch vessel visits from main backend (.NET API)
+            const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+            
+            try {
+                // Call .NET API to get vessel visits for the day
+                const response = await fetch(`${mdrApiUrl}/api/vessels/visits?startDate=${date}&endDate=${date}`);
+                
+                if (response.ok) {
+                    const vesselVisits = await response.json();
+                    
+                    // Filter vessel visits that don't have operation plans
+                    const missingPlans = vesselVisits.filter((visit: any) => 
+                        !vvnsWithPlans.includes(visit.id || visit.visitId)
+                    ).map((visit: any) => ({
+                        id: visit.id,
+                        visitId: visit.visitId || visit.id,
+                        vesselName: visit.vesselName || visit.vessel?.name,
+                        eta: visit.eta,
+                        etd: visit.etd,
+                        status: visit.status,
+                        dockId: visit.dockId
+                    }));
+
+                    return reply.code(200).send({
+                        success: true,
+                        date: date,
+                        data: missingPlans
+                    });
+                } else {
+                    // If .NET API fails, return plans we have
+                    request.log.warn(`Could not fetch vessel visits from MDR API: ${response.status}`);
+                }
+            } catch (fetchError) {
+                request.log.warn(`Could not connect to MDR API: ${fetchError}`);
+            }
+
+            // Fallback: return empty array if MDR API is unavailable
             return reply.code(200).send({
                 success: true,
                 date: date,
-                message: 'This endpoint returns VVNs without plans. Currently returning empty since VesselVisit data should come from main backend.',
+                message: 'MDR API unavailable. Returning empty list.',
                 vvnsWithPlans: vvnsWithPlans,
-                missingPlans: [] // Empty array - in real implementation, filter VesselVisits
+                data: []
             });
         } catch (error) {
             request.log.error(error);
             return reply.code(500).send({
                 success: false,
                 error: 'Failed to get missing plans for the day',
+                message: error instanceof Error ? error.message : 'Unknown error'
+            });
+        }
+    }
+
+    /*
+    * US 4.1.5 - POST /operation-plans/regenerate-day
+    * Regenerate all operation plans for a specific day using the selected algorithm
+    * This will delete existing plans and create new ones
+    */
+    async regeneratePlansForDay(
+        request: FastifyRequest<{ 
+            Body: { 
+                date: string; 
+                algorithm: string; 
+                createdBy: string;
+            } 
+        }>,
+        reply: FastifyReply
+    ) {
+        try {
+            const { date, algorithm, createdBy } = request.body;
+
+            // Validate inputs
+            if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Invalid or missing date. Expected YYYY-MM-DD format'
+                });
+            }
+
+            if (!algorithm) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Algorithm is required'
+                });
+            }
+
+            const validAlgorithms = ['optimal', 'eat', 'edt', 'spt', 'mst', 'spt_improved', 'custom'];
+            if (!validAlgorithms.includes(algorithm)) {
+                return reply.code(400).send({
+                    success: false,
+                    error: `Invalid algorithm. Must be one of: ${validAlgorithms.join(', ')}`
+                });
+            }
+
+            // Calculate start and end of the day
+            const startOfDay = new Date(date);
+            startOfDay.setHours(0, 0, 0, 0);
+
+            const endOfDay = new Date(date);
+            endOfDay.setHours(23, 59, 59, 999);
+
+            // Step 1: Delete existing plans for the day (soft delete or hard delete)
+            const deleteResult = await OperationPlan.deleteMany({
+                $or: [
+                    {
+                        'timeWindowLoading.start': { $lte: endOfDay },
+                        'timeWindowLoading.end': { $gte: startOfDay }
+                    },
+                    {
+                        'timeWindowUnloading.start': { $lte: endOfDay },
+                        'timeWindowUnloading.end': { $gte: startOfDay }
+                    }
+                ]
+            });
+
+            const plansOverwritten = deleteResult.deletedCount || 0;
+
+            // Step 2: Fetch vessel visits for the day from MDR API
+            const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+            let vesselVisits: any[] = [];
+
+            try {
+                const response = await fetch(`${mdrApiUrl}/api/vessels/visits?startDate=${date}&endDate=${date}`);
+                if (response.ok) {
+                    vesselVisits = await response.json();
+                } else {
+                    request.log.warn(`Could not fetch vessel visits: ${response.status}`);
+                }
+            } catch (fetchError) {
+                request.log.error(`Failed to fetch vessel visits from MDR API: ${fetchError}`);
+                return reply.code(503).send({
+                    success: false,
+                    error: 'MDR API unavailable. Cannot generate plans without vessel visit data.'
+                });
+            }
+
+            if (vesselVisits.length === 0) {
+                return reply.code(200).send({
+                    success: true,
+                    message: `No vessel visits found for ${date}. No plans to generate.`,
+                    date: date,
+                    plansCreated: 0,
+                    plansOverwritten: plansOverwritten
+                });
+            }
+
+            // Step 3: Call Planning API (Prolog) to generate optimal schedule
+            const planningApiUrl = process.env.PLANNING_API_BASE_URL || 'http://localhost:8080';
+            let generatedPlans: any[] = [];
+
+            try {
+                const planningResponse = await fetch(`${planningApiUrl}/schedule`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: date,
+                        vesselVisits: vesselVisits,
+                        algorithm: algorithm
+                    })
+                });
+
+                if (planningResponse.ok) {
+                    const planningResult = await planningResponse.json();
+                    generatedPlans = planningResult.plans || planningResult.schedule || [];
+                } else {
+                    request.log.warn(`Planning API returned status ${planningResponse.status}`);
+                }
+            } catch (planningError) {
+                request.log.warn(`Planning API unavailable, using default plan generation: ${planningError}`);
+                
+                // Fallback: Create simple plans if Planning API is unavailable
+                generatedPlans = vesselVisits.map((visit: any, index: number) => ({
+                    vesselVisitId: visit.id || visit.visitId,
+                    visitId: visit.visitId || `VISIT-${index + 1}`,
+                    dockId: visit.dockId || `DOCK-${(index % 3) + 1}`,
+                    assignedResourcesIds: ['CRANE-01', 'CRANE-02'],
+                    timeWindowLoading: {
+                        start: new Date(visit.eta),
+                        end: new Date(new Date(visit.eta).getTime() + 4 * 60 * 60 * 1000)
+                    },
+                    timeWindowUnloading: {
+                        start: new Date(new Date(visit.eta).getTime() + 5 * 60 * 60 * 1000),
+                        end: new Date(visit.etd)
+                    }
+                }));
+            }
+
+            // Step 4: Create new operation plans with metadata
+            const newPlans = await Promise.all(
+                generatedPlans.map(async (plan: any) => {
+                    const operationPlan = new OperationPlan({
+                        ...plan,
+                        metadata: {
+                            creationDate: new Date(),
+                            author: createdBy || 'System',
+                            algorithmUsed: algorithm
+                        },
+                        isDeleted: false,
+                        changeLogs: []
+                    });
+                    return await operationPlan.save();
+                })
+            );
+
+            return reply.code(201).send({
+                success: true,
+                message: `Successfully regenerated plans for ${date}`,
+                date: date,
+                algorithm: algorithm,
+                plansCreated: newPlans.length,
+                plansOverwritten: plansOverwritten,
+                data: newPlans
+            });
+
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to regenerate operation plans',
                 message: error instanceof Error ? error.message : 'Unknown error'
             });
         }

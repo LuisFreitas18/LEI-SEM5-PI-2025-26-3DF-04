@@ -66,6 +66,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
       if (filters.status) searchFilters.status = filters.status;
 
       const data = await vesselVisitExecutionService.searchExecutions(searchFilters);
+      console.log('Loaded executions:', data);
       setExecutions(data);
     } catch (err: any) {
       setError(err.message || 'Failed to load executions');
@@ -340,7 +341,10 @@ const VesselVisitExecutionsPage: React.FC = () => {
                     <td>
                       <button
                         className="btn btn-sm btn-info"
-                        onClick={() => setSelectedExecution(execution)}
+                        onClick={() => {
+                          console.log('Opening details for:', execution);
+                          setSelectedExecution(execution);
+                        }}
                       >
                         👁️ Details
                       </button>
@@ -395,20 +399,40 @@ const VesselVisitExecutionsPage: React.FC = () => {
 
       {/* Execution Details Modal */}
       {selectedExecution && (
-        <div className="modal-overlay" onClick={() => setSelectedExecution(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div 
+          className="modal-overlay" 
+          onClick={() => {
+            console.log('Closing modal');
+            setSelectedExecution(null);
+          }}
+        >
+          <div 
+            className="modal-content" 
+            onClick={(e) => {
+              console.log('Modal content clicked');
+              e.stopPropagation();
+            }}
+          >
             <div className="modal-header">
               <h2>Execution Details</h2>
-              <button className="close-btn" onClick={() => setSelectedExecution(null)}>✖️</button>
+              <button 
+                className="close-btn" 
+                onClick={() => {
+                  console.log('Close button clicked');
+                  setSelectedExecution(null);
+                }}
+              >
+                ✖️
+              </button>
             </div>
             <div className="modal-body">
               <div className="detail-section">
                 <h3>📋 General Information</h3>
                 <div className="detail-grid">
-                  <div><strong>Vessel:</strong> {selectedExecution.vesselName}</div>
-                  <div><strong>Visit ID:</strong> {selectedExecution.vesselVisitId}</div>
-                  <div><strong>Operation Plan:</strong> {selectedExecution.operationPlanId}</div>
-                  <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedExecution.status)}`}>{selectedExecution.status}</span></div>
+                  <div><strong>Vessel:</strong> {selectedExecution.vesselName || 'N/A'}</div>
+                  <div><strong>Visit ID:</strong> {selectedExecution.vesselVisitId || 'N/A'}</div>
+                  <div><strong>Operation Plan:</strong> {selectedExecution.operationPlanId || 'N/A'}</div>
+                  <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedExecution.status)}`}>{selectedExecution.status || 'Unknown'}</span></div>
                 </div>
               </div>
 
@@ -457,7 +481,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                 </div>
               </div>
 
-              {selectedExecution.operations.length > 0 && (
+              {selectedExecution.operations && selectedExecution.operations.length > 0 && (
                 <div className="detail-section">
                   <h3>🏗️ Operations</h3>
                   <table className="detail-table">
@@ -485,21 +509,21 @@ const VesselVisitExecutionsPage: React.FC = () => {
                 </div>
               )}
 
-              {selectedExecution.incidents.length > 0 && (
+              {selectedExecution.incidents && selectedExecution.incidents.length > 0 && (
                 <div className="detail-section">
                   <h3>⚠️ Incidents</h3>
                   <div className="incidents-list">
-                    {selectedExecution.incidents.map((incident) => (
-                      <div key={incident.id} className={`incident-card severity-${incident.severity.toLowerCase()}`}>
+                    {selectedExecution.incidents.map((incident, index) => (
+                      <div key={incident.id || index} className={`incident-card severity-${incident.severity?.toLowerCase() || 'low'}`}>
                         <div className="incident-header">
-                          <span className={`severity-badge ${incident.severity.toLowerCase()}`}>
-                            {incident.severity}
+                          <span className={`severity-badge ${incident.severity?.toLowerCase() || 'low'}`}>
+                            {incident.severity || 'Unknown'}
                           </span>
                           <span className="incident-date">
-                            {new Date(incident.occurredAt).toLocaleString()}
+                            {incident.occurredAt ? new Date(incident.occurredAt).toLocaleString() : 'N/A'}
                           </span>
                         </div>
-                        <div className="incident-description">{incident.description}</div>
+                        <div className="incident-description">{incident.description || 'No description'}</div>
                         {incident.resolvedAt && (
                           <div className="incident-resolved">
                             ✅ Resolved: {new Date(incident.resolvedAt).toLocaleString()}

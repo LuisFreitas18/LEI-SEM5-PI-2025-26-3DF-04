@@ -75,6 +75,17 @@ export async function operationPlanRoutes(fastify: FastifyInstance, options: Fas
     );
 
     /*
+    * US 4.1.5 - POST /operation-plans/regenerate-day
+    * Regenerate all operation plans for a specific day using the selected algorithm
+    */
+    fastify.post<{
+        Body: { date: string; algorithm: string; createdBy: string };
+    }>('/operation-plans/regenerate-day',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        operationPlanService.regeneratePlansForDay
+    );
+
+    /*
     * GET /operation-plans/:id
     * Get operation plan by ID
     */

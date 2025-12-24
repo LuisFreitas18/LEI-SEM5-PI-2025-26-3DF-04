@@ -3,10 +3,19 @@
  * Handles API calls for vessel visit executions
  */
 
-import httpClient from '../http/httpClient';
+import axios from 'axios';
 
 // OEM Backend base URL (Node.js API)
 const OEM_BASE_URL = 'http://localhost:5100/api';
+
+// Create a dedicated axios instance for OEM backend
+const oemClient = axios.create({
+  baseURL: 'http://localhost:5100',
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
 
 export interface ExecutedOperation {
   operationType: string;
@@ -82,25 +91,46 @@ class VesselVisitExecutionService {
     if (filters.status) params.append('status', filters.status);
 
     const queryString = params.toString();
-    const url = `${OEM_BASE_URL}/vessel-visit-executions${queryString ? '?' + queryString : ''}`;
+    const url = `/api/vessel-visit-executions${queryString ? '?' + queryString : ''}`;
     
-    return httpClient.get<VesselVisitExecution[]>(url);
+    const response = await oemClient.get<{ success: boolean; data: any[] }>(url);
+    const rawData = response.data.data || [];
+    
+    // Transform backend data to match frontend interface
+    return rawData.map((item: any) => ({
+      id: item.id,
+      vesselVisitId: item.vesselVisitId,
+      operationPlanId: item.operationPlanId || '',
+      vesselName: item.vesselName || item.vesselId || '',
+      plannedArrival: item.plannedArrival,
+      plannedDeparture: item.plannedDeparture,
+      actualArrival: item.actualArrivalTime || item.actualArrival,
+      actualDeparture: item.actualDeparture,
+      berthingTime: item.berthingTime,
+      status: item.executionStatus || item.status || 'Pending',
+      operations: item.operationExecutions || [],
+      incidents: item.incidentRecords || [],
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
   }
 
   /**
    * Get execution by ID
    */
   async getExecutionById(id: string): Promise<VesselVisitExecution> {
-    return httpClient.get<VesselVisitExecution>(`${OEM_BASE_URL}/vessel-visit-executions/${id}`);
+    const response = await oemClient.get<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}`);
+    return response.data.data;
   }
 
   /**
    * Get execution by vessel visit ID
    */
   async getExecutionByVesselVisitId(vesselVisitId: string): Promise<VesselVisitExecution> {
-    return httpClient.get<VesselVisitExecution>(
-      `${OEM_BASE_URL}/vessel-visit-executions/by-vessel-visit/${vesselVisitId}`
+    const response = await oemClient.get<{ success: boolean; data: VesselVisitExecution }>(
+      `/api/vessel-visit-executions/by-vessel-visit/${vesselVisitId}`
     );
+    return response.data.data;
   }
 
   /**
@@ -118,9 +148,10 @@ class VesselVisitExecutionService {
     if (filters?.vesselName) params.append('vesselName', filters.vesselName);
 
     const queryString = params.toString();
-    const url = `${OEM_BASE_URL}/vessel-visit-executions/statistics${queryString ? '?' + queryString : ''}`;
+    const url = `/api/vessel-visit-executions/statistics${queryString ? '?' + queryString : ''}`;
     
-    return httpClient.get<ExecutionStatistics>(url);
+    const response = await oemClient.get<any>(url);
+    return response.data;
   }
 
   /**
@@ -135,7 +166,8 @@ class VesselVisitExecutionService {
     actualArrival?: string;
     berthingTime?: string;
   }): Promise<VesselVisitExecution> {
-    return httpClient.post<VesselVisitExecution>(`${OEM_BASE_URL}/vessel-visit-executions`, data);
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions`, data);
+    return response.data.data;
   }
 
   /**
@@ -150,48 +182,53 @@ class VesselVisitExecutionService {
     status?: string;
     vesselName?: string;
   }): Promise<VesselVisitExecution> {
-    return httpClient.put<VesselVisitExecution>(`${OEM_BASE_URL}/vessel-visit-executions/${id}`, data);
+    const response = await oemClient.put<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}`, data);
+    return response.data.data;
   }
 
   /**
    * Start execution
    */
   async startExecution(id: string, arrivalTime?: string): Promise<VesselVisitExecution> {
-    return httpClient.post<VesselVisitExecution>(
-      `${OEM_BASE_URL}/vessel-visit-executions/${id}/start`,
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(
+      `/api/vessel-visit-executions/${id}/start`,
       { arrivalTime }
     );
+    return response.data.data;
   }
 
   /**
    * Complete execution
    */
   async completeExecution(id: string, departureTime?: string): Promise<VesselVisitExecution> {
-    return httpClient.post<VesselVisitExecution>(
-      `${OEM_BASE_URL}/vessel-visit-executions/${id}/complete`,
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(
+      `/api/vessel-visit-executions/${id}/complete`,
       { departureTime }
     );
+    return response.data.data;
   }
 
   /**
    * Mark as delayed
    */
   async markAsDelayed(id: string): Promise<VesselVisitExecution> {
-    return httpClient.post<VesselVisitExecution>(`${OEM_BASE_URL}/vessel-visit-executions/${id}/delay`, {});
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}/delay`, {});
+    return response.data.data;
   }
 
   /**
    * Cancel execution
    */
   async cancelExecution(id: string): Promise<VesselVisitExecution> {
-    return httpClient.post<VesselVisitExecution>(`${OEM_BASE_URL}/vessel-visit-executions/${id}/cancel`, {});
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}/cancel`, {});
+    return response.data.data;
   }
 
   /**
    * Delete execution
    */
   async deleteExecution(id: string): Promise<void> {
-    return httpClient.delete(`${OEM_BASE_URL}/vessel-visit-executions/${id}`);
+    await oemClient.delete(`/api/vessel-visit-executions/${id}`);
   }
 }
 
