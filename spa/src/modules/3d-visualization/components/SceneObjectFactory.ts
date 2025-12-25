@@ -617,19 +617,64 @@ export class SceneObjectFactory {
       const vesselVisitData = (cachedVessel as any).vesselVisitData || {};
       const statusInfo = getVesselOperationalStatus(vesselVisitData);
       
-      // Create status indicator (colored sphere above vessel)
-      const indicatorGeometry = new THREE.SphereGeometry(2.5, 16, 16);
-      const indicatorMaterial = new THREE.MeshStandardMaterial({
-        color: statusInfo.color,
-        emissive: statusInfo.color,
-        emissiveIntensity: 0.5,
-        metalness: 0.3,
-        roughness: 0.4
+      console.log(`🎨 Creating status indicator for vessel ${cachedVessel.vesselName}:`, {
+        status: statusInfo.status,
+        color: statusInfo.color.toString(16),
+        description: statusInfo.description
       });
-      const statusIndicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
-      statusIndicator.position.set(0, 15, 0); // Position above vessel
-      statusIndicator.name = 'statusIndicator';
-      vesselMesh.add(statusIndicator);
+      
+      // Create animated status indicator group with MASSIVE visible elements
+      const statusGroup = new THREE.Group();
+      statusGroup.name = 'statusIndicatorGroup';
+      statusGroup.position.set(0, 1200, 0); // Extremely high in the sky
+      
+      // Create MASSIVE glowing sphere (very visible)
+      const sphereGeometry = new THREE.SphereGeometry(240, 32, 32);
+      const sphereMaterial = new THREE.MeshBasicMaterial({
+        color: statusInfo.color,
+        transparent: false // Solid, no transparency issues
+      });
+      const statusSphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+      statusSphere.name = 'statusSphere';
+      statusGroup.add(statusSphere);
+      
+      // Create MASSIVE cone pointing down (arrow shape)
+      const coneGeometry = new THREE.ConeGeometry(200, 480, 32);
+      const coneMaterial = new THREE.MeshBasicMaterial({
+        color: statusInfo.color,
+        transparent: false
+      });
+      const statusCone = new THREE.Mesh(coneGeometry, coneMaterial);
+      statusCone.name = 'statusCone';
+      statusCone.position.set(0, -600, 0); // Below sphere with spacing
+      statusCone.rotation.x = Math.PI; // Rotate 180° to point DOWN towards sphere
+      statusGroup.add(statusCone);
+      
+      // Create thick cylinder for arrow shaft
+      const cylinderGeometry = new THREE.CylinderGeometry(60, 60, 320, 16);
+      const cylinderMaterial = new THREE.MeshBasicMaterial({
+        color: statusInfo.color,
+        transparent: false
+      });
+     
+      
+      // Add VERY BRIGHT point light for glow
+      const statusLight = new THREE.PointLight(statusInfo.color, 600, 1200);
+      statusLight.name = 'statusLight';
+      statusLight.position.set(0, 0, 0);
+      statusGroup.add(statusLight);
+      
+      // Store references for animation
+      (statusGroup as any).animationOffset = Math.random() * Math.PI * 2;
+      (statusGroup as any).sphereMaterial = sphereMaterial;
+      (statusGroup as any).coneMaterial = coneMaterial;
+      (statusGroup as any).cylinderMaterial = cylinderMaterial;
+      (statusGroup as any).statusLight = statusLight;
+      
+      vesselMesh.add(statusGroup);
+      
+      console.log(`✅ Status indicator added to vessel ${cachedVessel.vesselName} at position:`, statusGroup.position);
+      console.log(`   - Sphere radius: 240, Cone height: 480, Total children: ${statusGroup.children.length}`);
 
       this.objectManager.addObject({
         id: cachedVessel.meshId!,
