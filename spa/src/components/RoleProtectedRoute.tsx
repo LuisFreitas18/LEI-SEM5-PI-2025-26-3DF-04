@@ -31,7 +31,13 @@ export const RoleProtectedRoute = ({
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      console.log('❌ Not authenticated - redirecting to /login');
+      console.log('❌ Not authenticated - saving current path and redirecting to /login');
+      // Save current path so we can return here after login
+      try {
+        sessionStorage.setItem('postLoginRedirect', window.location.href);
+      } catch (err) {
+        console.warn('Could not save redirect path:', err);
+      }
       navigate('/login', { replace: true });
       return;
     }

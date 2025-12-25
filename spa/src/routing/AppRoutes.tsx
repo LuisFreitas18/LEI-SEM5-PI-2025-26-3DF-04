@@ -14,6 +14,7 @@ import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import OperationPlansPage from '@/pages/OperationPlansPage';
 import SearchOperationPlansPage from '@/pages/SearchOperationPlansPage';
+import UnifiedOperationPlansPage from '@/pages/UnifiedOperationPlansPage';
 import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
 import NotFoundPage from '@/pages/NotFoundPage';
@@ -145,21 +146,23 @@ const AppRoutes = () => {
           } 
         />
         
-        {/* US 4.1.5 - Operation Plans Management (Logistics Operator only) */}
+        {/* US 4.1.3 & 4.1.5 - Unified Operation Plans Management (Logistics Operator only) */}
         <Route 
           path="operation-plans" 
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
-              <OperationPlansPage />
+              <UnifiedOperationPlansPage />
             </RoleProtectedRoute>
           } 
         />
         
-        {/* US 4.1.3 - Search Operation Plans (Logistics Operator only) */}
+        {/* Legacy route - redirect to unified page */}
         <Route 
           path="search-operation-plans" 
           element={
-            <SearchOperationPlansPage />
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <UnifiedOperationPlansPage />
+            </RoleProtectedRoute>
           } 
         />
         
