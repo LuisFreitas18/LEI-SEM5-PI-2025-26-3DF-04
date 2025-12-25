@@ -843,7 +843,6 @@
   font-size: 0.813rem;
   font-weight: 700;
 }
-}
 
 /* Alerts */
 .alert {
@@ -981,9 +980,6 @@
 
 [data-theme="dark"] .modal-header h2 {
   color: #e4e6eb !important;
-}
-  border-bottom-color: #3a3b3c;
-  background: #242526;
 }
 
 .modal-header h2 {
