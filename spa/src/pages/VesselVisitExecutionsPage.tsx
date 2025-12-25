@@ -132,6 +132,17 @@ const VesselVisitExecutionsPage: React.FC = () => {
     }
   };
 
+  const formatStatusLabel = (status: string) => {
+    switch (status) {
+      case 'InProgress': return 'In Progress';
+      case 'Completed': return 'Completed';
+      case 'Delayed': return 'Delayed';
+      case 'Cancelled': return 'Cancelled';
+      case 'Pending': return 'Pending';
+      default: return status;
+    }
+  };
+
   return (
     <div className="vessel-visit-executions-page">
       <div className="page-header">
@@ -141,7 +152,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
 
       {/* Filters Section */}
       <div className="filters-section">
-        <h2>🔍 Search Filters</h2>
+        <h2>Search Filters</h2>
         <div className="filters-grid">
           <div className="filter-group">
             <label>Vessel Name</label>
@@ -312,7 +323,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                     <td>{execution.actualDeparture ? new Date(execution.actualDeparture).toLocaleString() : 'N/A'}</td>
                     <td>
                       <span className={`badge ${getStatusBadgeClass(execution.status)}`}>
-                        {execution.status}
+                        {formatStatusLabel(execution.status)}
                       </span>
                     </td>
                     <td>{formatDuration(execution.totalTurnaroundTime)}</td>
@@ -363,7 +374,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                   <div className="timeline-header">
                     <h3>{execution.vesselName || 'Unknown Vessel'}</h3>
                     <span className={`badge ${getStatusBadgeClass(execution.status)}`}>
-                      {execution.status}
+                      {formatStatusLabel(execution.status)}
                     </span>
                   </div>
                   <div className="timeline-meta">
@@ -432,7 +443,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                   <div><strong>Vessel:</strong> {selectedExecution.vesselName || 'N/A'}</div>
                   <div><strong>Visit ID:</strong> {selectedExecution.vesselVisitId || 'N/A'}</div>
                   <div><strong>Operation Plan:</strong> {selectedExecution.operationPlanId || 'N/A'}</div>
-                  <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedExecution.status)}`}>{selectedExecution.status || 'Unknown'}</span></div>
+                  <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedExecution.status)}`}>{formatStatusLabel(selectedExecution.status) || 'Unknown'}</span></div>
                 </div>
               </div>
 

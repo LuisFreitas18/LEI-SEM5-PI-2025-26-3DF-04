@@ -4,6 +4,7 @@ import { incidentTypeRoutes } from './ControllerRoutes/IncidentTypeRoutes';
 import { incidentRecordRoutes } from './ControllerRoutes/IncidentRecordRoutes';
 import { operationExecutionRoutes } from './ControllerRoutes/OperationExecutionRoutes';
 import { vesselVisitExecutionRoutes } from './ControllerRoutes/VesselVisitExecutionRoutes';
+import { complementaryTaskRoutes } from './ControllerRoutes/ComplementaryTaskRoutes';
 
 export default async function routes(fastify: FastifyInstance, options: FastifyPluginOptions) {
     
@@ -22,4 +23,5 @@ export default async function routes(fastify: FastifyInstance, options: FastifyP
     fastify.register(incidentRecordRoutes);
     fastify.register(operationExecutionRoutes);
     fastify.register(vesselVisitExecutionRoutes);
+    fastify.register(complementaryTaskRoutes);
 }

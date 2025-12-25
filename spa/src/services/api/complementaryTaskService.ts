@@ -1,14 +1,41 @@
-// OEM Backend (Node.js) - US 4.1.15
-const OEM_BASE_URL = typeof window !== 'undefined'
-  ? `${window.location.protocol}//${window.location.hostname}:5100`
-  : 'http://localhost:5100';
+/**
+ * US 4.1.15 - Complementary Task Service
+ * Handles API calls for complementary tasks during vessel visits
+ */
+
+import axios from 'axios';
+
+// OEM Backend base URL (Node.js API)
+const OEM_BASE_URL = 'http://localhost:5100';
+
+// Create a dedicated axios instance for OEM backend
+const oemClient = axios.create({
+  baseURL: OEM_BASE_URL,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Add auth token to all requests
+oemClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 export interface ComplementaryTask {
   id: string;
   taskId: string;
-  vesselVisitId: string;
+  vesselVisitExecutionId: string;
   category: string;
   description: string;
+  responsibleTeam: string;
   startTime: string;
   endTime?: string;
   status: 'Ongoing' | 'Completed' | 'Cancelled';
@@ -17,13 +44,17 @@ export interface ComplementaryTask {
   createdAt: string;
   updatedAt?: string;
   isDeleted: boolean;
+  // Populated from VesselVisitExecution if needed
+  vesselName?: string;
+  vesselVisitId?: string;
 }
 
-export interface CreatingComplementaryTaskDto {
-  taskId: string;
-  vesselVisitId: string;
+export interface CreateComplementaryTaskDto {
+  taskId?: string; // Auto-generated if not provided
+  vesselVisitExecutionId: string;
   category: string;
   description: string;
+  responsibleTeam: string;
   startTime: Date | string;
   endTime?: Date | string;
   suspendCargoOperations?: boolean;
@@ -33,6 +64,7 @@ export interface CreatingComplementaryTaskDto {
 export interface UpdateComplementaryTaskDto {
   category?: string;
   description?: string;
+  responsibleTeam?: string;
   startTime?: Date | string;
   endTime?: Date | string;
   status?: 'Ongoing' | 'Completed' | 'Cancelled';
@@ -41,13 +73,12 @@ export interface UpdateComplementaryTaskDto {
 }
 
 export interface ComplementaryTaskFilters {
-  vesselVisitId?: string;
+  vesselVisitExecutionId?: string;
   status?: 'Ongoing' | 'Completed' | 'Cancelled';
   category?: string;
   startDate?: Date | string;
   endDate?: Date | string;
-  impactingOperations?: boolean;
-  includeDeleted?: boolean;
+  suspendCargoOperations?: boolean;
 }
 
 /**
@@ -61,172 +92,146 @@ class ComplementaryTaskService {
    * Get all complementary tasks or search with filters
    */
   async getAllTasks(filters?: ComplementaryTaskFilters): Promise<ComplementaryTask[]> {
-    const params = new URLSearchParams();
-    
-    if (filters?.vesselVisitId) params.append('vesselVisitId', filters.vesselVisitId);
-    if (filters?.status) params.append('status', filters.status);
-    if (filters?.category) params.append('category', filters.category);
-    if (filters?.startDate) params.append('startDate', new Date(filters.startDate).toISOString());
-    if (filters?.endDate) params.append('endDate', new Date(filters.endDate).toISOString());
-    if (filters?.impactingOperations !== undefined) params.append('impactingOperations', String(filters.impactingOperations));
-    if (filters?.includeDeleted !== undefined) params.append('includeDeleted', String(filters.includeDeleted));
+    try {
+      let url = '/api/complementary-tasks';
+      
+      if (filters) {
+        const params = new URLSearchParams();
+        if (filters.vesselVisitExecutionId) params.append('vesselVisitExecutionId', filters.vesselVisitExecutionId);
+        if (filters.status) params.append('status', filters.status);
+        if (filters.category) params.append('category', filters.category);
+        if (filters.startDate) params.append('startDate', new Date(filters.startDate).toISOString());
+        if (filters.endDate) params.append('endDate', new Date(filters.endDate).toISOString());
+        if (filters.suspendCargoOperations !== undefined) params.append('suspendCargoOperations', String(filters.suspendCargoOperations));
+        
+        if (params.toString()) {
+          url = '/api/complementary-tasks/search?' + params.toString();
+        }
+      }
 
-    const queryString = params.toString();
-    const endpoint = queryString 
-      ? `${OEM_BASE_URL}/api/complementary-tasks/search?${queryString}`
-      : `${OEM_BASE_URL}/api/complementary-tasks`;
-
-    const response = await fetch(endpoint);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch tasks: ${response.statusText}`);
+      const response = await oemClient.get<{ success: boolean; data: any[] }>(url);
+      return response.data.data || [];
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to fetch tasks');
     }
-    return response.json();
   }
 
   /**
    * Get complementary task by ID
    */
   async getTaskById(id: string): Promise<ComplementaryTask> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch task: ${response.statusText}`);
+    try {
+      const response = await oemClient.get<{ success: boolean; data: ComplementaryTask }>(`/api/complementary-tasks/${id}`);
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to fetch task');
     }
-    return response.json();
-  }
-
-  /**
-   * Get tasks by vessel visit ID
-   */
-  async getTasksByVesselVisit(vesselVisitId: string): Promise<ComplementaryTask[]> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/by-vessel-visit/${vesselVisitId}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch tasks: ${response.statusText}`);
-    }
-    return response.json();
   }
 
   /**
    * Get ongoing tasks that are impacting operations
    */
   async getOngoingImpactingTasks(): Promise<ComplementaryTask[]> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/impacting-operations`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch impacting tasks: ${response.statusText}`);
+    try {
+      const response = await oemClient.get<{ success: boolean; data: ComplementaryTask[] }>('/api/complementary-tasks/ongoing');
+      return response.data.data || [];
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to fetch ongoing tasks');
     }
-    return response.json();
   }
 
   /**
    * Create new complementary task
    */
-  async createTask(task: CreatingComplementaryTaskDto): Promise<ComplementaryTask> {
-    const cleanedData = {
-      ...task,
-      startTime: task.startTime instanceof Date 
-        ? task.startTime.toISOString() 
-        : new Date(task.startTime).toISOString(),
-      endTime: task.endTime 
-        ? (task.endTime instanceof Date 
-          ? task.endTime.toISOString() 
-          : new Date(task.endTime).toISOString())
-        : undefined
-    };
+  async createTask(task: CreateComplementaryTaskDto): Promise<ComplementaryTask> {
+    try {
+      const cleanedData = {
+        ...task,
+        startTime: task.startTime instanceof Date 
+          ? task.startTime.toISOString() 
+          : new Date(task.startTime).toISOString(),
+        endTime: task.endTime 
+          ? (task.endTime instanceof Date 
+            ? task.endTime.toISOString() 
+            : new Date(task.endTime).toISOString())
+          : undefined
+      };
 
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cleanedData),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to create task');
+      const response = await oemClient.post<{ success: boolean; data: ComplementaryTask }>(
+        '/api/complementary-tasks',
+        cleanedData
+      );
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create task');
     }
-    return response.json();
   }
 
   /**
    * Update complementary task
    */
   async updateTask(id: string, task: UpdateComplementaryTaskDto): Promise<ComplementaryTask> {
-    const cleanedData: any = { ...task };
-    
-    if (task.startTime) {
-      cleanedData.startTime = task.startTime instanceof Date 
-        ? task.startTime.toISOString() 
-        : new Date(task.startTime).toISOString();
-    }
-    
-    if (task.endTime) {
-      cleanedData.endTime = task.endTime instanceof Date 
-        ? task.endTime.toISOString() 
-        : new Date(task.endTime).toISOString();
-    }
+    try {
+      const cleanedData: any = { ...task };
+      
+      if (task.startTime) {
+        cleanedData.startTime = task.startTime instanceof Date 
+          ? task.startTime.toISOString() 
+          : new Date(task.startTime).toISOString();
+      }
+      
+      if (task.endTime) {
+        cleanedData.endTime = task.endTime instanceof Date 
+          ? task.endTime.toISOString() 
+          : new Date(task.endTime).toISOString();
+      }
 
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cleanedData),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to update task');
+      const response = await oemClient.put<{ success: boolean; data: ComplementaryTask }>(
+        `/api/complementary-tasks/${id}`,
+        cleanedData
+      );
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update task');
     }
-    return response.json();
   }
 
   /**
    * Complete a task
    */
-  async completeTask(id: string, endTime?: Date | string): Promise<ComplementaryTask> {
-    const body = endTime ? {
-      endTime: endTime instanceof Date 
-        ? endTime.toISOString() 
-        : new Date(endTime).toISOString()
-    } : {};
-    
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}/complete`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to complete task');
+  async completeTask(id: string): Promise<ComplementaryTask> {
+    try {
+      const response = await oemClient.put<{ success: boolean; data: ComplementaryTask }>(
+        `/api/complementary-tasks/${id}/complete`
+      );
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to complete task');
     }
-    return response.json();
   }
 
   /**
    * Cancel a task
    */
   async cancelTask(id: string): Promise<ComplementaryTask> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}/cancel`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to cancel task');
+    try {
+      const response = await oemClient.put<{ success: boolean; data: ComplementaryTask }>(
+        `/api/complementary-tasks/${id}/cancel`
+      );
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to cancel task');
     }
-    return response.json();
   }
 
   /**
    * Soft delete task
    */
   async deleteTask(id: string): Promise<void> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok && response.status !== 204) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to delete task');
+    try {
+      await oemClient.delete(`/api/complementary-tasks/soft/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete task');
     }
   }
 
@@ -234,13 +239,10 @@ class ComplementaryTaskService {
    * Hard delete task (permanently)
    */
   async hardDeleteTask(id: string): Promise<void> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}?permanent=true`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok && response.status !== 204) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to delete task');
+    try {
+      await oemClient.delete(`/api/complementary-tasks/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to permanently delete task');
     }
   }
 
@@ -248,17 +250,14 @@ class ComplementaryTaskService {
    * Restore deleted task
    */
   async restoreTask(id: string): Promise<ComplementaryTask> {
-    const response = await fetch(`${OEM_BASE_URL}/api/complementary-tasks/${id}/restore`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.details || error.error || 'Failed to restore task');
+    try {
+      const response = await oemClient.put<{ success: boolean; data: ComplementaryTask }>(
+        `/api/complementary-tasks/${id}/restore`
+      );
+      return response.data.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to restore task');
     }
-    return response.json();
   }
 }
 
