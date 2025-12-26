@@ -283,7 +283,7 @@ const ComplementaryTasksPage: React.FC = () => {
               <option value="">All Vessel Visits</option>
               {vesselVisitExecutions.map((vve) => (
                 <option key={vve.id} value={vve.id}>
-                  {vve.vesselName || vve.vesselId} - {vve.vesselVisitId}
+                  {vve.vesselName || vve.vesselId || 'Unknown'} - {String(vve.vesselVisitId || vve.visitId || vve.id)}
                 </option>
               ))}
             </select>
@@ -496,7 +496,7 @@ const ComplementaryTasksPage: React.FC = () => {
                     <option value="">Select Vessel Visit</option>
                     {vesselVisitExecutions.map((vve) => (
                       <option key={vve.id} value={vve.id}>
-                        {vve.vesselName || vve.vesselId} - {vve.vesselVisitId}
+                        {vve.vesselName || vve.vesselId || 'Unknown'} - {String(vve.vesselVisitId || vve.visitId || vve.id)}
                       </option>
                     ))}
                   </select>
@@ -547,7 +547,7 @@ const ComplementaryTasksPage: React.FC = () => {
                   <input
                     type="datetime-local"
                     required
-                    value={formData.startTime}
+                    value={typeof formData.startTime === 'string' ? formData.startTime : new Date(formData.startTime).toISOString().slice(0, 16)}
                     onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                   />
                 </div>
@@ -556,7 +556,7 @@ const ComplementaryTasksPage: React.FC = () => {
                   <label>End Time (optional)</label>
                   <input
                     type="datetime-local"
-                    value={formData.endTime || ''}
+                    value={formData.endTime ? (typeof formData.endTime === 'string' ? formData.endTime : new Date(formData.endTime).toISOString().slice(0, 16)) : ''}
                     onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                   />
                 </div>
@@ -608,12 +608,33 @@ const ComplementaryTasksPage: React.FC = () => {
               <div className="detail-section">
                 <h3>General Information</h3>
                 <div className="detail-grid">
-                  <div><strong>Task ID:</strong> {selectedTask.taskId}</div>
+                  <div><strong>Task ID:</strong> {selectedTask.taskId || 'N/A'}</div>
                   <div><strong>Category:</strong> {getCategoryIcon(selectedTask.category)} {selectedTask.category}</div>
                   <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedTask.status)}`}>{selectedTask.status}</span></div>
-                  <div><strong>Responsible Team:</strong> {selectedTask.responsibleTeam}</div>
-                  <div><strong>Vessel Visit Execution ID:</strong> {selectedTask.vesselVisitExecutionId}</div>
-                  {selectedTask.vesselName && <div><strong>Vessel:</strong> {selectedTask.vesselName}</div>}
+                  <div><strong>Responsible Team:</strong> {selectedTask.responsibleTeam || 'N/A'}</div>
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h3>Vessel Visit Information</h3>
+                <div className="detail-grid">
+                  {typeof selectedTask.vesselVisitExecutionId === 'object' ? (
+                    <>
+                      <div><strong>Visit ID:</strong> {(selectedTask.vesselVisitExecutionId as any).visitId || 'N/A'}</div>
+                      <div><strong>Vessel ID:</strong> {(selectedTask.vesselVisitExecutionId as any).vesselId || 'N/A'}</div>
+                      <div><strong>Execution ID:</strong> {(selectedTask.vesselVisitExecutionId as any).visitExecutionId || 'N/A'}</div>
+                      <div><strong>Dock ID:</strong> {(selectedTask.vesselVisitExecutionId as any).dockId || 'N/A'}</div>
+                      {(selectedTask.vesselVisitExecutionId as any).plannedArrival && (
+                        <div><strong>Planned Arrival:</strong> {formatDateTime((selectedTask.vesselVisitExecutionId as any).plannedArrival)}</div>
+                      )}
+                      {(selectedTask.vesselVisitExecutionId as any).plannedDeparture && (
+                        <div><strong>Planned Departure:</strong> {formatDateTime((selectedTask.vesselVisitExecutionId as any).plannedDeparture)}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div><strong>Vessel Visit Execution ID:</strong> {String(selectedTask.vesselVisitExecutionId || 'N/A')}</div>
+                  )}
+                  {selectedTask.vesselName && <div><strong>Vessel Name:</strong> {selectedTask.vesselName}</div>}
                 </div>
               </div>
 
