@@ -131,7 +131,7 @@ const sampleOperationPlans = [
         metadata: {
             creationDate: new Date('2025-12-26T11:00:00Z'),
             author: 'operator@portmanagement.com',
-            algorithmUsed: 'spt_improved'
+            algorithmUsed: ''
         }
     }
 ];

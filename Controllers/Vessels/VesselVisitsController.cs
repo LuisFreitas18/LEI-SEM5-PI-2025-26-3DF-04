@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using PortManagement.Domain.Shared;
 using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.ShippingAgents.Representatives;
+using Microsoft.Extensions.Configuration;
 
 namespace PortManagement.Controllers.Vessels
 {
@@ -14,10 +15,12 @@ namespace PortManagement.Controllers.Vessels
     public class VesselVisitsController : ControllerBase
     {
         private readonly VesselVisitService _service;
+        private readonly IConfiguration _configuration;
 
-        public VesselVisitsController(VesselVisitService service)
+        public VesselVisitsController(VesselVisitService service, IConfiguration configuration)
         {
             _service = service;
+            _configuration = configuration;
         }
 
         // GET: api/VesselVisits
@@ -93,6 +96,47 @@ namespace PortManagement.Controllers.Vessels
             }
 
             return cat;
+        }
+
+        // GET: api/VesselVisits/internal/all
+        // Internal endpoint for OEM module integration
+        // Requires X-Internal-API-Key header for authentication
+        // Returns all vessel visits for cross-service communication
+        [HttpGet("internal/all")]
+        [AllowAnonymous]
+        public async Task<ActionResult<IEnumerable<VesselVisitDto>>> GetAllInternal(
+            [FromHeader(Name = "X-Internal-API-Key")] string apiKey)
+        {
+            // Validate API Key
+            var expectedApiKey = _configuration["InternalApi:ApiKey"];
+            
+            if (string.IsNullOrEmpty(apiKey) || apiKey != expectedApiKey)
+            {
+                return Unauthorized(new
+                {
+                    error = "Unauthorized",
+                    message = "Invalid or missing API key. Include X-Internal-API-Key header."
+                });
+            }
+
+            try
+            {
+                var results = await _service.GetAllIncludingDeletedAsync();
+                
+                // Only return non-deleted visits for internal use
+                results = results.FindAll(v => !v.IsDeleted);
+                
+                return Ok(results);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = "Server Error",
+                    message = "An unexpected error occurred.",
+                    details = ex.Message
+                });
+            }
         }
 
         // GET: api/VesselVisits/by-representatives-organization/5

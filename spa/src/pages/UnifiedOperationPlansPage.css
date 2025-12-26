@@ -262,10 +262,13 @@
   padding: 1rem;
   border-radius: 4px;
   margin-bottom: 1rem;
+  animation: slideDown 0.3s ease-out;
+}
+
+.alert.alert-flex {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  animation: slideDown 0.3s ease-out;
 }
 
 @keyframes slideDown {

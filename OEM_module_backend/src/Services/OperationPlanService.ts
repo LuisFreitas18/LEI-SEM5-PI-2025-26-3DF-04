@@ -435,38 +435,91 @@ export class OperationPlanService {
 
             // Fetch vessel visits from main backend (.NET API)
             const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+            const internalApiKey = process.env.INTERNAL_API_KEY;
+            
+            if (!internalApiKey) {
+                return reply.code(500).send({
+                    success: false,
+                    error: 'Configuration Error',
+                    message: 'INTERNAL_API_KEY not configured. Check .env file.'
+                });
+            }
             
             try {
-                // Call .NET API to get vessel visits for the day
-                const response = await fetch(`${mdrApiUrl}/api/vessels/visits?startDate=${date}&endDate=${date}`);
+                // Call .NET API internal endpoint with API Key authentication
+                const apiUrl = `${mdrApiUrl}/api/VesselVisits/internal/all`;
+                request.log.info(`Fetching all vessel visits from internal endpoint: ${apiUrl}`);
+                
+                const response = await fetch(apiUrl, {
+                    headers: {
+                        'X-Internal-API-Key': internalApiKey
+                    }
+                });
                 
                 if (response.ok) {
-                    const vesselVisits = await response.json();
+                    const allVesselVisits = await response.json();
+                    request.log.info(`Received ${allVesselVisits.length} total vessel visits from .NET backend`);
+                    
+                    // Filter vessel visits that overlap with the selected day
+                    const vesselVisits = allVesselVisits.filter((visit: any) => {
+                        const visitEta = new Date(visit.eta);
+                        const visitEtd = new Date(visit.etd);
+                        
+                        // Check if visit overlaps with selected day
+                        const overlaps = visitEta <= endOfDay && visitEtd >= startOfDay;
+                        if (overlaps) {
+                            request.log.info(`VVN ${visit.id} overlaps with ${date}: ETA=${visit.eta}, ETD=${visit.etd}`);
+                        }
+                        return overlaps;
+                    });
+                    
+                    request.log.info(`Found ${vesselVisits.length} vessel visits for ${date} after filtering`);
                     
                     // Filter vessel visits that don't have operation plans
-                    const missingPlans = vesselVisits.filter((visit: any) => 
-                        !vvnsWithPlans.includes(visit.id || visit.visitId)
-                    ).map((visit: any) => ({
+                    const missingPlans = vesselVisits.filter((visit: any) => {
+                        const visitId = visit.id || visit.visitId;
+                        const hasPlans = vvnsWithPlans.includes(visitId);
+                        if (!hasPlans) {
+                            request.log.info(`✗ VVN ${visitId} is missing operation plan`);
+                        } else {
+                            request.log.info(`✓ VVN ${visitId} already has operation plan`);
+                        }
+                        return !hasPlans;
+                    }).map((visit: any) => ({
                         id: visit.id,
                         visitId: visit.visitId || visit.id,
-                        vesselName: visit.vesselName || visit.vessel?.name,
+                        vesselName: visit.vesselName || visit.vessel?.name || 'Unknown Vessel',
                         eta: visit.eta,
                         etd: visit.etd,
-                        status: visit.status,
+                        status: visit.status || 'Scheduled',
                         dockId: visit.dockId
                     }));
 
+                    request.log.info(`📊 Summary: ${missingPlans.length} missing plans out of ${vesselVisits.length} vessel visits for ${date}`);
                     return reply.code(200).send({
                         success: true,
                         date: date,
+                        totalVesselVisits: vesselVisits.length,
+                        missingCount: missingPlans.length,
+                        vvnsWithPlans: vvnsWithPlans,
                         data: missingPlans
                     });
                 } else {
-                    // If .NET API fails, return plans we have
-                    request.log.warn(`Could not fetch vessel visits from MDR API: ${response.status}`);
+                    const errorText = await response.text();
+                    request.log.error(`MDR API returned ${response.status}: ${errorText}`);
+                    return reply.code(503).send({
+                        success: false,
+                        error: `MDR API error: ${response.status}`,
+                        message: 'Could not fetch vessel visits from main backend'
+                    });
                 }
             } catch (fetchError) {
-                request.log.warn(`Could not connect to MDR API: ${fetchError}`);
+                request.log.error(`Failed to connect to MDR API: ${fetchError}`);
+                return reply.code(503).send({
+                    success: false,
+                    error: 'MDR API unavailable',
+                    message: `Could not connect to main backend at ${mdrApiUrl}`
+                });
             }
 
             // Fallback: return empty array if MDR API is unavailable
@@ -553,14 +606,42 @@ export class OperationPlanService {
 
             // Step 2: Fetch vessel visits for the day from MDR API
             const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+            const internalApiKey = process.env.INTERNAL_API_KEY;
+            
+            if (!internalApiKey) {
+                return reply.code(500).send({
+                    success: false,
+                    error: 'Configuration Error',
+                    message: 'INTERNAL_API_KEY not configured. Check .env file.'
+                });
+            }
+            
             let vesselVisits: any[] = [];
 
             try {
-                const response = await fetch(`${mdrApiUrl}/api/vessels/visits?startDate=${date}&endDate=${date}`);
+                // Use internal endpoint with API Key authentication
+                const apiUrl = `${mdrApiUrl}/api/VesselVisits/internal/all`;
+                request.log.info(`Fetching all vessel visits for regeneration from internal endpoint: ${apiUrl}`);
+                
+                const response = await fetch(apiUrl, {
+                    headers: {
+                        'X-Internal-API-Key': internalApiKey
+                    }
+                });
                 if (response.ok) {
-                    vesselVisits = await response.json();
+                    const allVesselVisits = await response.json();
+                    
+                    // Filter vessel visits that overlap with the selected day
+                    vesselVisits = allVesselVisits.filter((visit: any) => {
+                        const visitEta = new Date(visit.eta);
+                        const visitEtd = new Date(visit.etd);
+                        return visitEta <= endOfDay && visitEtd >= startOfDay;
+                    });
+                    
+                    request.log.info(`Found ${vesselVisits.length} vessel visits to generate plans for (from ${allVesselVisits.length} total)`);
                 } else {
-                    request.log.warn(`Could not fetch vessel visits: ${response.status}`);
+                    const errorText = await response.text();
+                    request.log.error(`MDR API returned ${response.status}: ${errorText}`);
                 }
             } catch (fetchError) {
                 request.log.error(`Failed to fetch vessel visits from MDR API: ${fetchError}`);

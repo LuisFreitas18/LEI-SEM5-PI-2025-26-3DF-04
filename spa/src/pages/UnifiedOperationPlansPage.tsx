@@ -475,8 +475,7 @@ const UnifiedOperationPlansPage: React.FC = () => {
 
             <div className="modal-body">
               <div className="alert alert-warning">
-                <strong>Warning:</strong> Regenerating plans will <strong>overwrite all existing plans</strong>{' '}
-                for {new Date(selectedDate).toLocaleDateString()}. This action cannot be undone.
+                <strong>Warning:</strong> Regenerating plans will <strong>overwrite all existing plans</strong> for {new Date(selectedDate).toLocaleDateString()}. This action cannot be undone.
               </div>
 
               <div className="form-group">
