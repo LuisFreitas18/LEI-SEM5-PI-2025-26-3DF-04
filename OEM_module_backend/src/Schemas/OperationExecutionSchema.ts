@@ -5,6 +5,16 @@ import { ChangeLogsSchema } from "./UtilsSchema";
 export const OperationExecutionSchema = new Schema({
     // ID: Mongoose uses _id as PK. The "id" from the interface will be a getter/setter for _id.
 
+    operationType: {
+        type: String,
+        enum: ['Loading', 'Unloading'],
+        required: false
+    },
+    containerCount: {
+        type: Number,
+        required: false,
+        min: 0
+    },
     executionStatus: {
         type: String,
         enum: Object.values(ExecutionStatus),

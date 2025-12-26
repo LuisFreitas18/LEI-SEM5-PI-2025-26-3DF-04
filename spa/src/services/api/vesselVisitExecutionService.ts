@@ -120,10 +120,25 @@ class VesselVisitExecutionService {
       actualDeparture: item.actualDeparture,
       berthingTime: item.berthingTime,
       status: item.executionStatus || item.status || 'Pending',
-      operations: item.operationExecutions || [],
+      operations: (item.operationExecutions || []).map((op: any) => ({
+        operationType: op.operationType || 'N/A',
+        containerCount: op.containerCount || 0,
+        actualStart: op.actualStartTime || op.actualStart,
+        actualEnd: op.actualEndTime || op.actualEnd,
+        assignedResourceId: op.actualResourcesUsed?.join(', ') || op.assignedResourceId || 'N/A',
+        notes: op.notes
+      })),
       incidents: item.incidentRecords || [],
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
+      // Performance metrics - US 4.1.10
+      totalTurnaroundTime: item.totalTurnaroundTime,
+      berthOccupancyTime: item.berthOccupancyTime,
+      waitingTimeForBerthing: item.waitingTimeForBerthing,
+      arrivalDelay: item.arrivalDelay,
+      departureDelay: item.departureDelay,
+      operationDelays: item.operationDelays,
+      efficiencyScore: item.efficiencyScore,
     }));
   }
 

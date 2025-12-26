@@ -29,12 +29,67 @@ export const VesselVisitExecutionSchema = new Schema({
         enum: Object.values(ExecutionStatus),
         default: ExecutionStatus.InProgress
     },
+    
+    // Reference to Operation Plan
+    operationPlanId: {
+        type: String,
+        required: false,
+        index: true
+    },
+    
+    // Timeline fields
+    plannedArrival: {
+        type: Date,
+        required: false
+    },
+    plannedDeparture: {
+        type: Date,
+        required: false
+    },
     actualArrivalTime: {
+        type: Date,
+        required: false
+    },
+    actualDeparture: {
+        type: Date,
+        required: false
+    },
+    berthingTime: {
         type: Date,
         required: false
     },
     dockId: {
         type: String,
+        required: false
+    },
+    
+    // Performance metrics (US 4.1.10)
+    totalTurnaroundTime: {
+        type: Number, // in minutes
+        required: false
+    },
+    berthOccupancyTime: {
+        type: Number, // in minutes
+        required: false
+    },
+    waitingTimeForBerthing: {
+        type: Number, // in minutes
+        required: false
+    },
+    arrivalDelay: {
+        type: Number, // in minutes (positive = late, negative = early)
+        required: false
+    },
+    departureDelay: {
+        type: Number, // in minutes
+        required: false
+    },
+    operationDelays: {
+        type: Number, // in minutes
+        required: false
+    },
+    efficiencyScore: {
+        type: Number, // percentage 0-100
         required: false
     },
 

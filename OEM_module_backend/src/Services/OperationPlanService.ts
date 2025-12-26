@@ -477,12 +477,15 @@ export class OperationPlanService {
                     
                     // Filter vessel visits that don't have operation plans
                     const missingPlans = vesselVisits.filter((visit: any) => {
-                        const visitId = visit.id || visit.visitId;
-                        const hasPlans = vvnsWithPlans.includes(visitId);
+                        // Check both id and visitId fields to match with vesselVisitId in plans
+                        const visitMainId = visit.id;
+                        const visitAltId = visit.visitId;
+                        const hasPlans = vvnsWithPlans.includes(visitMainId) || vvnsWithPlans.includes(visitAltId);
+                        
                         if (!hasPlans) {
-                            request.log.info(`✗ VVN ${visitId} is missing operation plan`);
+                            request.log.info(`✗ VVN ${visitMainId || visitAltId} is missing operation plan`);
                         } else {
-                            request.log.info(`✓ VVN ${visitId} already has operation plan`);
+                            request.log.info(`✓ VVN ${visitMainId || visitAltId} already has operation plan`);
                         }
                         return !hasPlans;
                     }).map((visit: any) => ({
@@ -679,13 +682,21 @@ export class OperationPlanService {
                 if (planningResponse.ok) {
                     const planningResult = await planningResponse.json();
                     generatedPlans = planningResult.plans || planningResult.schedule || [];
+                    
+                    // If Planning API returned empty array, use fallback
+                    if (generatedPlans.length === 0) {
+                        request.log.warn(`Planning API returned empty schedule, using fallback generation`);
+                    }
                 } else {
-                    request.log.warn(`Planning API returned status ${planningResponse.status}`);
+                    request.log.warn(`Planning API returned status ${planningResponse.status}, using fallback generation`);
                 }
             } catch (planningError) {
-                request.log.warn(`Planning API unavailable, using default plan generation: ${planningError}`);
-                
-                // Fallback: Create simple plans if Planning API is unavailable
+                request.log.warn(`Planning API unavailable, using fallback generation: ${planningError}`);
+            }
+            
+            // If no plans generated (Planning API failed or returned empty), create fallback plans
+            if (generatedPlans.length === 0 && vesselVisits.length > 0) {
+                request.log.info(`Creating ${vesselVisits.length} fallback plans for vessel visits`);
                 generatedPlans = vesselVisits.map((visit: any, index: number) => ({
                     vesselVisitId: visit.id || visit.visitId,
                     visitId: visit.visitId || `VISIT-${index + 1}`,

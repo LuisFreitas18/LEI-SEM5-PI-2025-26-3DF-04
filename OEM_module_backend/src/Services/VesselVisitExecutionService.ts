@@ -5,6 +5,91 @@ import { VesselVisitExecutionSchema } from '../Schemas/VesselVisitExecutionSchem
 // Create model
 const VesselVisitExecution = mongoose.model('VesselVisitExecution', VesselVisitExecutionSchema);
 
+/**
+ * Calculate performance metrics dynamically based on actual data
+ * NOT hard-coded - computed from real timestamps
+ */
+function calculatePerformanceMetrics(execution: any): any {
+    const metrics: any = {};
+    
+    // Only calculate if we have required data
+    if (!execution.actualArrivalTime) {
+        return metrics; // Return empty if no arrival
+    }
+    
+    const actualArrival = new Date(execution.actualArrivalTime);
+    const actualDeparture = execution.actualDeparture ? new Date(execution.actualDeparture) : null;
+    const plannedArrival = execution.plannedArrival ? new Date(execution.plannedArrival) : null;
+    const plannedDeparture = execution.plannedDeparture ? new Date(execution.plannedDeparture) : null;
+    const berthingTime = execution.berthingTime ? new Date(execution.berthingTime) : null;
+    
+    // 1. Total Turnaround Time (arrival to departure in minutes)
+    if (actualDeparture) {
+        metrics.totalTurnaroundTime = Math.round((actualDeparture.getTime() - actualArrival.getTime()) / (1000 * 60));
+    }
+    
+    // 2. Berth Occupancy Time (berthing to departure in minutes)
+    if (berthingTime && actualDeparture) {
+        metrics.berthOccupancyTime = Math.round((actualDeparture.getTime() - berthingTime.getTime()) / (1000 * 60));
+    }
+    
+    // 3. Waiting Time for Berthing (arrival to berthing in minutes)
+    if (berthingTime) {
+        metrics.waitingTimeForBerthing = Math.round((berthingTime.getTime() - actualArrival.getTime()) / (1000 * 60));
+    }
+    
+    // 4. Arrival Delay (positive = late, negative = early, in minutes)
+    if (plannedArrival) {
+        metrics.arrivalDelay = Math.round((actualArrival.getTime() - plannedArrival.getTime()) / (1000 * 60));
+    }
+    
+    // 5. Departure Delay (in minutes)
+    if (plannedDeparture && actualDeparture) {
+        metrics.departureDelay = Math.round((actualDeparture.getTime() - plannedDeparture.getTime()) / (1000 * 60));
+    }
+    
+    // 6. Operation Delays (sum of delays from operation executions)
+    if (execution.operationExecutions && execution.operationExecutions.length > 0) {
+        let totalOpDelay = 0;
+        execution.operationExecutions.forEach((op: any) => {
+            if (op.executionStatus === 'Delayed' && op.actualStartTime && op.plannedStartTime) {
+                const opDelay = Math.round((new Date(op.actualStartTime).getTime() - new Date(op.plannedStartTime).getTime()) / (1000 * 60));
+                totalOpDelay += opDelay;
+            }
+        });
+        metrics.operationDelays = totalOpDelay;
+    }
+    
+    // 7. Efficiency Score (0-100%)
+    // Based on: minimal delays, completed operations, no incidents
+    if (actualDeparture) {
+        let score = 100;
+        
+        // Penalize for arrival delay (up to -20%)
+        if (metrics.arrivalDelay > 0) {
+            score -= Math.min(20, metrics.arrivalDelay / 3); // -1% per 3 min delay
+        }
+        
+        // Penalize for departure delay (up to -20%)
+        if (metrics.departureDelay > 0) {
+            score -= Math.min(20, metrics.departureDelay / 3);
+        }
+        
+        // Penalize for operation delays (up to -30%)
+        if (metrics.operationDelays > 0) {
+            score -= Math.min(30, metrics.operationDelays / 2);
+        }
+        
+        // Penalize for incidents (up to -30%)
+        const incidentCount = execution.incidentRecords?.length || 0;
+        score -= Math.min(30, incidentCount * 10);
+        
+        metrics.efficiencyScore = Math.max(0, Math.round(score));
+    }
+    
+    return metrics;
+}
+
 export class VesselVisitExecutionService {
 
     async getAllVesselVisitExecutions(request: FastifyRequest, reply: FastifyReply) {
@@ -32,9 +117,16 @@ export class VesselVisitExecutionService {
                 .populate('operationExecutions')
                 .populate('incidentRecords');
 
+            // Calculate performance metrics dynamically for each execution
+            const executionsWithMetrics = vesselVisitExecutions.map(execution => {
+                const execObj = execution.toObject();
+                const metrics = calculatePerformanceMetrics(execObj);
+                return { ...execObj, ...metrics };
+            });
+
             return reply.code(200).send({
                 success: true,
-                data: vesselVisitExecutions
+                data: executionsWithMetrics
             });
         } catch (error) {
             request.log.error(error);
@@ -86,9 +178,14 @@ export class VesselVisitExecutionService {
                 });
             }
             
+            // Calculate performance metrics dynamically
+            const execObj = vesselVisitExecution.toObject();
+            const metrics = calculatePerformanceMetrics(execObj);
+            const executionWithMetrics = { ...execObj, ...metrics };
+            
             return reply.code(200).send({
                 success: true,
-                data: vesselVisitExecution
+                data: executionWithMetrics
             });
         } catch (error) {
             request.log.error(error);
