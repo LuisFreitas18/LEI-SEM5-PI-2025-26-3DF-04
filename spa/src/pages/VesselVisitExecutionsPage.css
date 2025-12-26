@@ -22,6 +22,13 @@
   border-left: 5px solid #667eea;
 }
 
+.page-header .header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+}
+
 .page-header h1 {
   font-size: 2.5rem;
   color: #1a202c;
@@ -33,6 +40,29 @@
   color: #4a5568;
   font-size: 1rem;
   font-weight: 500;
+}
+
+.create-vve-btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);
+}
+
+.create-vve-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+}
+
+.create-vve-btn:active {
+  transform: translateY(0);
 }
 
 /* Dark Mode */
@@ -1406,5 +1436,376 @@
 
   .metrics-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ================================
+   TAB INTERFACE STYLES
+   ================================ */
+
+.tabs-container {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.tab-button {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  background: transparent;
+  color: #4a5568;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-button:hover {
+  color: #667eea;
+  background: rgba(102, 126, 234, 0.05);
+}
+
+.tab-button.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+[data-theme="dark"] .tabs-container {
+  border-bottom-color: #4a5568;
+}
+
+[data-theme="dark"] .tab-button {
+  color: #cbd5e0;
+}
+
+[data-theme="dark"] .tab-button:hover {
+  color: #90cdf4;
+  background: rgba(144, 205, 244, 0.1);
+}
+
+[data-theme="dark"] .tab-button.active {
+  color: #90cdf4;
+  border-bottom-color: #90cdf4;
+}
+
+/* ================================
+   CREATE VVE TAB STYLES (US 4.1.7)
+   ================================ */
+
+.create-vve-tab {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.create-vve-tab .vve-form {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] .create-vve-tab .vve-form {
+  background: #2d3748;
+}
+
+.create-vve-tab .form-section {
+  padding: 2rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+[data-theme="dark"] .create-vve-tab .form-section {
+  border-bottom-color: #4a5568;
+}
+
+.create-vve-tab .form-section:last-of-type {
+  border-bottom: none;
+}
+
+.create-vve-tab .form-section h2 {
+  font-size: 1.5rem;
+  color: #1a202c;
+  margin-bottom: 1.5rem;
+}
+
+[data-theme="dark"] .create-vve-tab .form-section h2 {
+  color: #f7fafc;
+}
+
+.create-vve-tab .form-group {
+  margin-bottom: 1.5rem;
+}
+
+.create-vve-tab .form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #1a202c;
+}
+
+[data-theme="dark"] .create-vve-tab .form-group label {
+  color: #f7fafc;
+}
+
+.create-vve-tab .required {
+  color: #dc3545;
+  margin-left: 4px;
+}
+
+.create-vve-tab .form-group input,
+.create-vve-tab .form-group select,
+.create-vve-tab .form-group textarea {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+  border: 1px solid #cbd5e0;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #1a202c;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="dark"] .create-vve-tab .form-group input,
+[data-theme="dark"] .create-vve-tab .form-group select,
+[data-theme="dark"] .create-vve-tab .form-group textarea {
+  background-color: #1a202c;
+  color: #f7fafc;
+  border-color: #4a5568;
+}
+
+.create-vve-tab .form-group input:focus,
+.create-vve-tab .form-group select:focus,
+.create-vve-tab .form-group textarea:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.create-vve-tab .form-group input:disabled,
+.create-vve-tab .form-group select:disabled,
+.create-vve-tab .form-group textarea:disabled {
+  background-color: #e9ecef;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+[data-theme="dark"] .create-vve-tab .form-group input:disabled,
+[data-theme="dark"] .create-vve-tab .form-group select:disabled,
+[data-theme="dark"] .create-vve-tab .form-group textarea:disabled {
+  background-color: #4a5568;
+}
+
+.create-vve-tab .help-text {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #718096;
+}
+
+[data-theme="dark"] .create-vve-tab .help-text {
+  color: #cbd5e0;
+}
+
+/* Vessel Visit Details Card */
+.create-vve-tab .vv-details-card {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  color: white;
+  animation: slideIn 0.4s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.create-vve-tab .vv-details-card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  color: white;
+}
+
+.create-vve-tab .detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.create-vve-tab .detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.create-vve-tab .detail-item .label {
+  font-size: 0.875rem;
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+.create-vve-tab .detail-item .value {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Summary Section */
+.create-vve-tab .summary-section {
+  background: #f8f9fa;
+}
+
+[data-theme="dark"] .create-vve-tab .summary-section {
+  background: #1a202c;
+}
+
+.create-vve-tab .summary-card {
+  padding: 1.5rem;
+  background: #ffffff;
+  border-left: 4px solid #667eea;
+  border-radius: 4px;
+}
+
+[data-theme="dark"] .create-vve-tab .summary-card {
+  background: #2d3748;
+}
+
+.create-vve-tab .summary-card ul {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.create-vve-tab .summary-card li {
+  margin-bottom: 0.5rem;
+  color: #1a202c;
+}
+
+[data-theme="dark"] .create-vve-tab .summary-card li {
+  color: #f7fafc;
+}
+
+.create-vve-tab .info-note {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background-color: rgba(102, 126, 234, 0.1);
+  border-radius: 4px;
+  color: #004085;
+  font-size: 0.875rem;
+}
+
+[data-theme="dark"] .create-vve-tab .info-note {
+  background-color: rgba(144, 205, 244, 0.2);
+  color: #90cdf4;
+}
+
+/* Form Actions */
+.create-vve-tab .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 2rem;
+  background: #f8f9fa;
+  border-radius: 0 0 12px 12px;
+}
+
+[data-theme="dark"] .create-vve-tab .form-actions {
+  background: #1a202c;
+}
+
+.create-vve-tab .btn {
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.create-vve-tab .btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.create-vve-tab .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.create-vve-tab .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.create-vve-tab .btn-secondary {
+  background-color: #6c757d;
+  color: white;
+}
+
+[data-theme="dark"] .create-vve-tab .btn-secondary {
+  background-color: #4a5568;
+}
+
+/* Spinner */
+.spinner-small {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .create-vve-tab .form-section {
+    padding: 1.5rem;
+  }
+
+  .create-vve-tab .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .create-vve-tab .form-actions {
+    flex-direction: column;
+  }
+
+  .create-vve-tab .btn {
+    width: 100%;
+  }
+
+  .tabs-container {
+    overflow-x: auto;
+  }
+
+  .tab-button {
+    white-space: nowrap;
   }
 }

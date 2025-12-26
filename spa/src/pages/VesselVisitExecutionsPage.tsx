@@ -1,11 +1,17 @@
 /**
- * US 4.1.10 - Vessel Visit Executions Page
- * Search and list VVEs over a given period or for a specific vessel
- * Review execution history and analyze performance
+ * Unified Vessel Visit Executions Page
+ * US 4.1.10 - Search and list VVEs (List tab)
+ * US 4.1.7 - Create new VVE when vessel arrives (Create tab)
+ * 
+ * Tabbed Interface Pattern:
+ * - List VVEs: Search filters, statistics cards, table/timeline views, execution details modal
+ * - Create VVE: Multi-step form to record vessel arrival and start execution tracking
  */
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { VesselVisit } from '@/types/vesselVisit.types';
+import vesselVisitService from '@/services/api/vesselVisitService';
 import vesselVisitExecutionService, {
   VesselVisitExecution,
   SearchFilters,
@@ -14,9 +20,12 @@ import vesselVisitExecutionService, {
 import './VesselVisitExecutionsPage.css';
 
 const VesselVisitExecutionsPage: React.FC = () => {
-  const { hasRole } = useAuth();
+  const { hasRole, user } = useAuth();
   const isLogisticsOperator = hasRole('LogisticsOperator');
   const isAdmin = hasRole('Administrator');
+
+  // Tab state
+  const [activeTab, setActiveTab] = useState<'list' | 'create'>('list');
 
   // Authorization check
   if (!isLogisticsOperator && !isAdmin) {
@@ -45,10 +54,38 @@ const VesselVisitExecutionsPage: React.FC = () => {
   // View mode
   const [viewMode, setViewMode] = useState<'table' | 'timeline'>('table');
 
+  // Create VVE tab state (US 4.1.7)
+  const [vesselVisits, setVesselVisits] = useState<VesselVisit[]>([]);
+  const [loadingVVs, setLoadingVVs] = useState(false);
+  const [selectedVVN, setSelectedVVN] = useState('');
+  const [actualArrivalTime, setActualArrivalTime] = useState('');
+  const [dockId, setDockId] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Computed: selected vessel visit details
+  const selectedVesselVisit = vesselVisits.find(vv => vv.visitId === selectedVVN);
+  
+  // Debug logging
+  useEffect(() => {
+    if (selectedVVN) {
+      console.log('Selected VVN changed:', selectedVVN);
+      console.log('Found vessel visit:', selectedVesselVisit);
+      console.log('All vessel visits:', vesselVisits.map(vv => ({ id: vv.id, visitId: vv.visitId })));
+    }
+  }, [selectedVVN, selectedVesselVisit, vesselVisits]);
+
   useEffect(() => {
     loadExecutions();
     loadStatistics();
   }, []);
+
+  useEffect(() => {
+    // Load vessel visits when switching to create tab
+    if (activeTab === 'create' && vesselVisits.length === 0) {
+      loadVesselVisits();
+    }
+  }, [activeTab]);
 
   const loadExecutions = async () => {
     try {
@@ -109,6 +146,106 @@ const VesselVisitExecutionsPage: React.FC = () => {
     });
   };
 
+  // US 4.1.7: Load vessel visits for create form
+  const loadVesselVisits = async () => {
+    try {
+      setLoadingVVs(true);
+      setError(null);
+
+      const allVVs = await vesselVisitService.getAllVesselVisits();
+      console.log('Loaded vessel visits:', allVVs);
+      
+      setVesselVisits(allVVs);
+
+      if (allVVs.length === 0) {
+        setError('No vessel visits found. Please create vessel visits first.');
+      }
+    } catch (err) {
+      console.error('Error loading vessel visits:', err);
+      setError('Failed to load vessel visits. Please try again.');
+    } finally {
+      setLoadingVVs(false);
+    }
+  };
+
+  // US 4.1.7: Handle VVE creation form submission
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedVVN) {
+      setError('Please select a Vessel Visit Notification (VVN)');
+      return;
+    }
+    
+    if (!actualArrivalTime) {
+      setError('Actual arrival time is required');
+      return;
+    }
+    
+    if (!selectedVesselVisit) {
+      setError('Selected vessel visit not found');
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      setError(null);
+      setSuccess(null);
+      
+      // Prepare VVE creation data (US 4.1.7 requirements)
+      console.log('Selected vessel visit vessel:', selectedVesselVisit.vessel);
+      
+      const vveData = {
+        vesselVisitId: selectedVVN,
+        vesselId: selectedVesselVisit.vessel?.vesselName || selectedVesselVisit.vessel?.imo || 'UNKNOWN',
+        actualArrivalTime: new Date(actualArrivalTime).toISOString(),
+        createdBy: user?.profile?.sub || user?.profile?.email || 'unknown',
+        ...(dockId && { dockId }),
+        ...(noteText && { 
+          logs: [{
+            author: user?.profile?.sub || user?.profile?.email || 'unknown',
+            timestamp: new Date().toISOString(),
+            message: noteText
+          }]
+        })
+      };
+      
+      console.log('VVE Data to send:', vveData);
+      
+      const createdVVE = await vesselVisitExecutionService.createExecution(vveData);
+      
+      setSuccess(`✓ Vessel Visit Execution created successfully! ID: ${createdVVE.id}, Status: ${createdVVE.status}`);
+      
+      // Reset form
+      setSelectedVVN('');
+      setActualArrivalTime('');
+      setDockId('');
+      setNoteText('');
+      
+      // Refresh executions list
+      setTimeout(() => {
+        loadExecutions();
+        loadStatistics();
+        setActiveTab('list');
+        setSuccess(null);
+      }, 2000);
+      
+    } catch (err: any) {
+      console.error('Error creating VVE:', err);
+      console.error('Error response data:', err.response?.data);
+      
+      if (err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else if (err.message) {
+        setError(err.message);
+      } else {
+        setError('Failed to create Vessel Visit Execution. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const formatDuration = (minutes?: number) => {
     if (!minutes && minutes !== 0) return 'N/A';
     const hours = Math.floor(minutes / 60);
@@ -147,11 +284,44 @@ const VesselVisitExecutionsPage: React.FC = () => {
     <div className="vessel-visit-executions-page">
       <div className="page-header">
         <h1>📊 Vessel Visit Executions</h1>
-        <p>Search and analyze vessel visit execution history and performance</p>
+        <p className="subtitle">Search, analyze, and create vessel visit execution records</p>
       </div>
 
-      {/* Filters Section */}
-      <div className="filters-section">
+      {/* Alerts */}
+      {error && (
+        <div className="alert alert-error">
+          <strong>Error:</strong> {error}
+        </div>
+      )}
+
+      {success && (
+        <div className="alert alert-success">
+          {success}
+        </div>
+      )}
+
+      {/* Tabs Container */}
+      <div className="tabs-container">
+        <button
+          className={`tab-button ${activeTab === 'list' ? 'active' : ''}`}
+          onClick={() => setActiveTab('list')}
+        >
+          📋 List VVEs
+        </button>
+        <button
+          className={`tab-button ${activeTab === 'create' ? 'active' : ''}`}
+          onClick={() => setActiveTab('create')}
+        >
+          ➕ Create VVE
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      <div className="tab-content">
+        {activeTab === 'list' && (
+          <div className="list-vves-tab">
+            {/* Filters Section */}
+            <div className="filters-section">
         <h2>Search Filters</h2>
         <div className="filters-grid">
           <div className="filter-group">
@@ -549,6 +719,198 @@ const VesselVisitExecutionsPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
+    )}
+
+    {/* Create VVE Tab */}
+    {activeTab === 'create' && (
+      <div className="create-vve-tab">
+        {loadingVVs ? (
+          <div className="loading-state">
+            <div className="spinner"></div>
+            <p>Loading vessel visits...</p>
+          </div>
+        ) : (
+          <form onSubmit={handleCreateSubmit} className="vve-form">
+            {/* Step 1: Select Vessel Visit */}
+            <div className="form-section">
+              <h2>1. Select Vessel Visit Notification (VVN)</h2>
+              <div className="form-group">
+                <label htmlFor="vvn-select">
+                  Vessel Visit <span className="required">*</span>
+                </label>
+                <select
+                  id="vvn-select"
+                  value={selectedVVN}
+                  onChange={(e) => {
+                    console.log('Selected VVN:', e.target.value);
+                    setSelectedVVN(e.target.value);
+                  }}
+                  required
+                  disabled={loading}
+                >
+                  <option value="">-- Select a Vessel Visit --</option>
+                  {vesselVisits.map(vv => (
+                    <option key={vv.id} value={vv.visitId}>
+                      {vv.visitId} - {vv.vessel?.vesselName || 'Unknown'} (ETA: {new Date(vv.eta).toLocaleString()})
+                    </option>
+                  ))}
+                </select>
+                <small className="help-text">
+                  Select the vessel visit that has arrived at the port
+                </small>
+              </div>
+
+              {selectedVesselVisit && (
+                <div className="vv-details-card">
+                  <h3>Selected Vessel Visit Details</h3>
+                  <div className="detail-grid">
+                    <div className="detail-item">
+                      <span className="label">VVN ID:</span>
+                      <span className="value">{String(selectedVesselVisit.visitId)}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="label">Vessel:</span>
+                      <span className="value">{String(selectedVesselVisit.vessel?.vesselName || 'Unknown')}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="label">Vessel ID:</span>
+                      <span className="value">{String(selectedVesselVisit.vessel?.imo || selectedVesselVisit.vessel?.vesselId || selectedVesselVisit.vessel?.vesselName || 'N/A')}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="label">Estimated Arrival:</span>
+                      <span className="value">{selectedVesselVisit.eta ? new Date(selectedVesselVisit.eta).toLocaleString() : 'N/A'}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="label">Estimated Departure:</span>
+                      <span className="value">{selectedVesselVisit.etd ? new Date(selectedVesselVisit.etd).toLocaleString() : 'N/A'}</span>
+                    </div>
+                    {selectedVesselVisit.dock && (
+                      <div className="detail-item">
+                        <span className="label">Assigned Dock:</span>
+                        <span className="value">{String(selectedVesselVisit.dock.id)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Step 2: Record Actual Arrival */}
+            {selectedVesselVisit && (
+              <>
+                <div className="form-section">
+                  <h2>2. Record Actual Arrival Time</h2>
+                  <div className="form-group">
+                    <label htmlFor="actual-arrival">
+                      Actual Arrival Time at Port <span className="required">*</span>
+                    </label>
+                    <input
+                      type="datetime-local"
+                      id="actual-arrival"
+                      value={actualArrivalTime}
+                      onChange={(e) => setActualArrivalTime(e.target.value)}
+                      required
+                      disabled={loading}
+                    />
+                    <small className="help-text">
+                      Enter the actual time the vessel arrived at the port
+                    </small>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="dock-id">
+                      Dock ID (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      id="dock-id"
+                      value={dockId}
+                      onChange={(e) => setDockId(e.target.value)}
+                      placeholder="e.g., DOCK-001"
+                      disabled={loading}
+                    />
+                    <small className="help-text">
+                      Leave empty if dock not yet assigned
+                    </small>
+                  </div>
+                </div>
+
+                {/* Step 3: Add Notes (Optional) */}
+                <div className="form-section">
+                  <h2>3. Additional Notes (Optional)</h2>
+                  <div className="form-group">
+                    <label htmlFor="notes">Notes</label>
+                    <textarea
+                      id="notes"
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                      rows={4}
+                      placeholder="Add any relevant notes about the vessel arrival..."
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                {/* Summary */}
+                <div className="form-section summary-section">
+                  <h2>Summary</h2>
+                  <div className="summary-card">
+                    <p>
+                      <strong>Creating Vessel Visit Execution for:</strong>
+                    </p>
+                    <ul>
+                      <li>VVN: {selectedVVN}</li>
+                      <li>Vessel: {String(selectedVesselVisit.vessel?.vesselName || 'Unknown')} ({String(selectedVesselVisit.vessel?.id || 'N/A')})</li>
+                      <li>Actual Arrival: {actualArrivalTime ? new Date(actualArrivalTime).toLocaleString() : 'Not set'}</li>
+                      <li>Initial Status: <strong>In Progress</strong></li>
+                      <li>Created By: {user?.profile?.preferred_username || user?.profile?.name || user?.profile?.email || 'Current user'}</li>
+                    </ul>
+                    <p className="info-note">
+                      ℹ️ A unique VVE identifier will be automatically generated (format: VVE-YYYY-###)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Form Actions */}
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVVN('');
+                      setActualArrivalTime('');
+                      setDockId('');
+                      setNoteText('');
+                      setError(null);
+                      setSuccess(null);
+                    }}
+                    className="btn btn-secondary"
+                    disabled={loading}
+                  >
+                    Clear Form
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="spinner-small"></span>
+                        Creating VVE...
+                      </>
+                    ) : (
+                      'Create Vessel Visit Execution'
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        )}
+      </div>
+    )}
+    </div>
     </div>
   );
 };

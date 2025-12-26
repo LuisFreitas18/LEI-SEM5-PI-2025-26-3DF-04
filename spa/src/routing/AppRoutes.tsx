@@ -166,7 +166,8 @@ const AppRoutes = () => {
           } 
         />
         
-        {/* US 4.1.10 - Vessel Visit Executions (Logistics Operator only) */}
+        {/* US 4.1.10 & 4.1.7 - Vessel Visit Executions (Logistics Operator only) */}
+        {/* Includes list (4.1.10) and create (4.1.7) via tabbed interface */}
         <Route 
           path="vessel-visit-executions" 
           element={

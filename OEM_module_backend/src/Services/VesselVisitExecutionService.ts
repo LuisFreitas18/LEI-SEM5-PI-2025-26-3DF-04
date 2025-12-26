@@ -99,11 +99,108 @@ export class VesselVisitExecutionService {
         }
     }
 
+    /*
+     * US 4.1.7 - POST /vessel-visit-executions
+     * Create a new Vessel Visit Execution when vessel arrives at port
+     * Required fields: vesselVisitId (VVN), vesselId, actualArrivalTime, createdBy
+     * Automatically generates visitExecutionId (VVE-YYYY-###) and sets status to "InProgress"
+     */
     async createVesselVisitExecution(request: FastifyRequest, reply: FastifyReply) {
         try {
             const bodyData = request.body as any;
             
-            // Validate incidentRecords IDs exist
+            // US 4.1.7 - Validate required fields
+            if (!bodyData.vesselVisitId) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'vesselVisitId (VVN) is required'
+                });
+            }
+            
+            if (!bodyData.vesselId) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'vesselId (vessel identifier) is required'
+                });
+            }
+            
+            if (!bodyData.actualArrivalTime) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'actualArrivalTime is required'
+                });
+            }
+            
+            if (!bodyData.createdBy) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'createdBy (creator user ID) is required'
+                });
+            }
+            
+            // Validate that vesselVisitId (VVN) exists in .NET backend
+            const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+            const internalApiKey = process.env.INTERNAL_API_KEY;
+            
+            try {
+                const response = await fetch(`${mdrApiUrl}/api/VesselVisits/internal/all`, {
+                    headers: internalApiKey ? { 'X-Internal-API-Key': internalApiKey } : {}
+                });
+                
+                if (response.ok) {
+                    const allVesselVisits = await response.json();
+                    const vvnExists = allVesselVisits.some((vv: any) => vv.visitId === bodyData.vesselVisitId);
+                    
+                    if (!vvnExists) {
+                        return reply.code(404).send({
+                            success: false,
+                            error: `Vessel Visit Notification (VVN) '${bodyData.vesselVisitId}' not found`
+                        });
+                    }
+                    
+                    // Get vessel info for additional validation
+                    const vesselVisit = allVesselVisits.find((vv: any) => vv.id === bodyData.vesselVisitId);
+                    bodyData.visitId = vesselVisit.visitId || bodyData.vesselVisitId;
+                }
+            } catch (fetchError) {
+                request.log.warn(`Could not validate VVN with .NET backend: ${fetchError}`);
+                // Continue anyway - validation is optional if backend unavailable
+            }
+            
+            // US 4.1.7 - Check if VVE already exists for this VVN
+            const existingVVE = await VesselVisitExecution.findOne({ 
+                vesselVisitId: bodyData.vesselVisitId,
+                isDeleted: false 
+            });
+            
+            if (existingVVE) {
+                return reply.code(409).send({
+                    success: false,
+                    error: `Vessel Visit Execution already exists for VVN '${bodyData.vesselVisitId}'`,
+                    existingVVE: existingVVE.visitExecutionId
+                });
+            }
+            
+            // US 4.1.7 - Generate automatic VVE ID (pattern: VVE-YYYY-###)
+            const currentYear = new Date().getFullYear();
+            const yearPrefix = `VVE-${currentYear}-`;
+            
+            // Find highest number for this year
+            const lastVVE = await VesselVisitExecution.findOne({
+                visitExecutionId: new RegExp(`^${yearPrefix}`)
+            }).sort({ visitExecutionId: -1 });
+            
+            let nextNumber = 1;
+            if (lastVVE && lastVVE.visitExecutionId) {
+                const match = lastVVE.visitExecutionId.match(/VVE-\d{4}-(\d+)/);
+                if (match) {
+                    nextNumber = parseInt(match[1], 10) + 1;
+                }
+            }
+            
+            const visitExecutionId = `${yearPrefix}${String(nextNumber).padStart(3, '0')}`;
+            
+            // US 4.1.13 - Validate incidentRecords IDs exist (if provided - optional for US 4.1.7)
             if (bodyData.incidentRecords && Array.isArray(bodyData.incidentRecords) && bodyData.incidentRecords.length > 0) {
                 const IncidentRecord = mongoose.model('IncidentRecord');
                 for (const irId of bodyData.incidentRecords) {
@@ -123,10 +220,24 @@ export class VesselVisitExecutionService {
                 }
             }
             
-            const vesselVisitExecution = new VesselVisitExecution(request.body);
+            // US 4.1.7 - Create VVE with "InProgress" status
+            const vveData = {
+                ...bodyData,
+                visitExecutionId,
+                visitId: bodyData.visitId || bodyData.vesselVisitId, // Fallback
+                executionStatus: 'InProgress', // US 4.1.7 requirement
+                logs: bodyData.logs || [{
+                    author: bodyData.createdBy,
+                    timestamp: new Date(),
+                    message: `Vessel Visit Execution created when vessel arrived at port`
+                }],
+                isDeleted: false
+            };
+            
+            const vesselVisitExecution = new VesselVisitExecution(vveData);
             const savedRecord = await vesselVisitExecution.save();
             
-            // Update incident records with the vessel visit execution reference (many-to-many)
+            // US 4.1.13 - Update incident records with VVE reference (many-to-many, if provided)
             if (bodyData.incidentRecords && Array.isArray(bodyData.incidentRecords) && bodyData.incidentRecords.length > 0) {
                 const IncidentRecord = mongoose.model('IncidentRecord');
                 for (const incidentRecordId of bodyData.incidentRecords) {
@@ -137,8 +248,11 @@ export class VesselVisitExecutionService {
                 }
             }
             
+            request.log.info(`✓ Created VVE ${visitExecutionId} for VVN ${bodyData.vesselVisitId} by user ${bodyData.createdBy}`);
+            
             return reply.code(201).send({
                 success: true,
+                message: `Vessel Visit Execution '${visitExecutionId}' created successfully`,
                 data: savedRecord
             });
         } catch (error) {

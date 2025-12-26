@@ -10,12 +10,24 @@ const OEM_BASE_URL = 'http://localhost:5100/api';
 
 // Create a dedicated axios instance for OEM backend
 const oemClient = axios.create({
-  baseURL: 'http://localhost:5100',
+  baseURL: OEM_BASE_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
 });
+
+// Add auth token to all requests
+oemClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 export interface ExecutedOperation {
   operationType: string;
@@ -91,7 +103,7 @@ class VesselVisitExecutionService {
     if (filters.status) params.append('status', filters.status);
 
     const queryString = params.toString();
-    const url = `/api/vessel-visit-executions${queryString ? '?' + queryString : ''}`;
+    const url = `/vessel-visit-executions${queryString ? '?' + queryString : ''}`;
     
     const response = await oemClient.get<{ success: boolean; data: any[] }>(url);
     const rawData = response.data.data || [];
@@ -119,7 +131,7 @@ class VesselVisitExecutionService {
    * Get execution by ID
    */
   async getExecutionById(id: string): Promise<VesselVisitExecution> {
-    const response = await oemClient.get<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}`);
+    const response = await oemClient.get<{ success: boolean; data: VesselVisitExecution }>(`/vessel-visit-executions/${id}`);
     return response.data.data;
   }
 
@@ -148,26 +160,48 @@ class VesselVisitExecutionService {
     if (filters?.vesselName) params.append('vesselName', filters.vesselName);
 
     const queryString = params.toString();
-    const url = `/api/vessel-visit-executions/statistics${queryString ? '?' + queryString : ''}`;
+    const url = `/vessel-visit-executions/statistics${queryString ? '?' + queryString : ''}`;
     
     const response = await oemClient.get<any>(url);
     return response.data;
   }
 
   /**
-   * Create new execution
+   * US 4.1.7 - Create new Vessel Visit Execution when vessel arrives
+   * Required: vesselVisitId (VVN), vesselId, actualArrivalTime, createdBy
+   * Automatically generates VVE ID and sets status to "InProgress"
    */
   async createExecution(data: {
-    vesselVisitId: string;
-    operationPlanId: string;
-    vesselName?: string;
-    plannedArrival?: string;
-    plannedDeparture?: string;
-    actualArrival?: string;
-    berthingTime?: string;
+    vesselVisitId: string; // VVN reference (required)
+    vesselId: string;      // Vessel identifier (required)
+    actualArrivalTime: string; // Actual arrival time at port (required)
+    createdBy: string;     // Creator user ID (required)
+    dockId?: string;       // Optional dock assignment
+    note?: {
+      userId: string;
+      timestamp: string;
+      text: string;
+    };
   }): Promise<VesselVisitExecution> {
-    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions`, data);
-    return response.data.data;
+    const response = await oemClient.post<{ success: boolean; message: string; data: any }>(
+      `/vessel-visit-executions`, 
+      data
+    );
+    
+    const vve = response.data.data;
+    
+    // Transform to frontend interface
+    return {
+      id: vve._id || vve.id,
+      vesselVisitId: vve.vesselVisitId,
+      operationPlanId: '',
+      vesselName: vve.vesselId,
+      actualArrival: vve.actualArrivalTime,
+      status: vve.executionStatus || 'InProgress',
+      operations: [],
+      incidents: [],
+      createdAt: vve.createdAt || new Date().toISOString()
+    };
   }
 
   /**
@@ -191,7 +225,7 @@ class VesselVisitExecutionService {
    */
   async startExecution(id: string, arrivalTime?: string): Promise<VesselVisitExecution> {
     const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(
-      `/api/vessel-visit-executions/${id}/start`,
+      `/vessel-visit-executions/${id}/start`,
       { arrivalTime }
     );
     return response.data.data;
@@ -202,7 +236,7 @@ class VesselVisitExecutionService {
    */
   async completeExecution(id: string, departureTime?: string): Promise<VesselVisitExecution> {
     const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(
-      `/api/vessel-visit-executions/${id}/complete`,
+      `/vessel-visit-executions/${id}/complete`,
       { departureTime }
     );
     return response.data.data;
@@ -212,7 +246,7 @@ class VesselVisitExecutionService {
    * Mark as delayed
    */
   async markAsDelayed(id: string): Promise<VesselVisitExecution> {
-    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}/delay`, {});
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/vessel-visit-executions/${id}/delay`, {});
     return response.data.data;
   }
 
@@ -220,7 +254,7 @@ class VesselVisitExecutionService {
    * Cancel execution
    */
   async cancelExecution(id: string): Promise<VesselVisitExecution> {
-    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/api/vessel-visit-executions/${id}/cancel`, {});
+    const response = await oemClient.post<{ success: boolean; data: VesselVisitExecution }>(`/vessel-visit-executions/${id}/cancel`, {});
     return response.data.data;
   }
 
@@ -228,7 +262,7 @@ class VesselVisitExecutionService {
    * Delete execution
    */
   async deleteExecution(id: string): Promise<void> {
-    await oemClient.delete(`/api/vessel-visit-executions/${id}`);
+    await oemClient.delete(`/vessel-visit-executions/${id}`);
   }
 }
 

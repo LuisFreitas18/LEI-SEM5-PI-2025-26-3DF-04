@@ -6,16 +6,28 @@
 import axios from 'axios';
 
 // OEM API Base URL - Node.js backend (US 4.1.5)
-const OEM_BASE_URL = 'http://localhost:5100/api/operation-plans';
+const OEM_BASE_URL = 'http://localhost:5100/api';
 
 // Create a dedicated axios instance for OEM backend
 const oemClient = axios.create({
-  baseURL: 'http://localhost:5100',
+  baseURL: OEM_BASE_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
 });
+
+// Add auth token to all requests
+oemClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 export interface OperationPlan {
   id: string;
