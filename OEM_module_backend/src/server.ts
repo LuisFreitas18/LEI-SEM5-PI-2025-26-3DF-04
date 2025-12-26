@@ -16,6 +16,9 @@ app.setSerializerCompiler(serializerCompiler);
 
 app.register(fastifyCors, {
   origin: "*",
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Internal-API-Key"],
+  credentials: true,
 });
 
 app.register(fastifySwagger, {
