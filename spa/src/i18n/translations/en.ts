@@ -81,6 +81,22 @@ export const en = {
           title: "Scheduling",
           description: "Optimize vessel loading/unloading operations using algorithms"
         },
+        dockRebalancing: {
+          title: "Dock Rebalancing",
+          description: "Optimize and rebalance dock assignments"
+        },
+        operationPlans: {
+          title: "Operation Plans",
+          description: "Manage and view operation plans"
+        },
+        vesselVisitExecutions: {
+          title: "VV Executions",
+          description: "Track vessel visit execution status"
+        },
+        complementaryTasks: {
+          title: "Complementary Tasks",
+          description: "Manage complementary operational tasks"
+        },
         port3DView: {
           title: "3D Port View",
           description: "Visualize the port environment in 3D"

@@ -81,6 +81,22 @@
           title: "Agendamento",
           description: "Otimiza operações de carga/descarga de embarcações com algoritmos"
         },
+        dockRebalancing: {
+          title: "Rebalanceamento de Docas",
+          description: "Otimizar e rebalancear atribuições de docas"
+        },
+        operationPlans: {
+          title: "Planos de Operação",
+          description: "Gerir e visualizar planos de operação"
+        },
+        vesselVisitExecutions: {
+          title: "Execuções de Visitas",
+          description: "Acompanhar estado de execução de visitas de embarcações"
+        },
+        complementaryTasks: {
+          title: "Tarefas Complementares",
+          description: "Gerir tarefas operacionais complementares"
+        },
         port3DView: {
           title: "Vista 3D do Porto",
           description: "Visualizar o ambiente portuário em 3D"
