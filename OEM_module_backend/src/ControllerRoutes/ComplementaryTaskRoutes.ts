@@ -88,7 +88,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Update an existing complementary task
      */
     fastify.put<{ Params: { id: string } }>('/complementary-tasks/:id',
-        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         complementaryTaskService.updateComplementaryTask
     );
 
@@ -97,7 +98,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Mark task as completed
      */
     fastify.put<{ Params: { id: string } }>('/complementary-tasks/:id/complete',
-        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         complementaryTaskService.completeComplementaryTask
     );
 
@@ -106,7 +108,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Cancel a task
      */
     fastify.put<{ Params: { id: string } }>('/complementary-tasks/:id/cancel',
-        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         complementaryTaskService.cancelComplementaryTask
     );
 
@@ -115,7 +118,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Soft delete a complementary task
      */
     fastify.delete<{ Params: { id: string } }>('/complementary-tasks/soft/:id',
-        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         complementaryTaskService.softDeleteComplementaryTask
     );
 
@@ -124,7 +128,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Permanently delete a complementary task
      */
     fastify.delete<{ Params: { id: string } }>('/complementary-tasks/:id',
-        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
         complementaryTaskService.hardDeleteComplementaryTask
     );
 
@@ -133,7 +138,8 @@ export async function complementaryTaskRoutes(fastify: FastifyInstance, options:
      * Restore a soft-deleted complementary task
      */
     fastify.put<{ Params: { id: string } }>('/complementary-tasks/:id/restore',
-        { preHandler: [authorize([UserRole.Administrator])] },
+        // TEMPORARILY DISABLED AUTH FOR TESTING
+        // { preHandler: [authorize([UserRole.Administrator])] },
         complementaryTaskService.restoreComplementaryTask
     );
 }

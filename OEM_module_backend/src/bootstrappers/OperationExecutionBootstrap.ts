@@ -24,36 +24,79 @@ export const bootstrapOperationExecutions = async () => {
         const sampleOperationExecutions = [
             {
                 executionStatus: 'Started',
+                operationType: 'Loading',
+                containerCount: 45,
                 actualStartTime: new Date('2025-12-15T11:00:00Z'),
-                operationPlan: existingOperationPlans[0]._id
-            },
-            {
-                executionStatus: 'Completed',
-                actualStartTime: new Date('2025-12-14T10:00:00Z'),
-                actualEndTime: new Date('2025-12-14T14:00:00Z'),
-                operationPlan: existingOperationPlans[1]._id,
+                actualResourcesUsed: ['CRANE-01', 'FORKLIFT-03', 'TRUCK-05'],
+                operationPlan: existingOperationPlans[0]._id,
                 changeLogs: [
                     {
-                        timestamp: new Date('2025-12-14T14:00:00Z'),
+                        timestamp: new Date('2025-12-15T11:00:00Z'),
                         author: 'system-bootstrap',
-                        changeReason: 'Operation completed successfully'
+                        changeReason: 'Loading operation started with assigned resources'
                     }
                 ]
             },
             {
-                executionStatus: 'Delayed',
-                actualStartTime: new Date('2025-12-16T15:00:00Z'),
+                executionStatus: 'Completed',
+                operationType: 'Unloading',
+                containerCount: 120,
+                actualStartTime: new Date('2025-11-20T09:00:00Z'),
+                actualEndTime: new Date('2025-11-20T12:30:00Z'),
+                actualResourcesUsed: ['CRANE-02', 'FORKLIFT-02', 'TRUCK-01'],
+                operationPlan: existingOperationPlans[1]._id,
+                changeLogs: [
+                    {
+                        timestamp: new Date('2025-11-20T12:30:00Z'),
+                        author: 'system-bootstrap',
+                        changeReason: 'Unloading operation completed successfully'
+                    }
+                ]
+            },
+            {
+                executionStatus: 'Completed',
+                operationType: 'Loading',
+                containerCount: 85,
+                actualStartTime: new Date('2025-11-20T12:45:00Z'),
+                actualEndTime: new Date('2025-11-20T16:30:00Z'),
+                actualResourcesUsed: ['CRANE-02', 'FORKLIFT-01', 'TRUCK-03'],
                 operationPlan: existingOperationPlans[2]._id,
                 changeLogs: [
                     {
-                        timestamp: new Date('2025-12-16T15:30:00Z'),
+                        timestamp: new Date('2025-11-20T16:30:00Z'),
                         author: 'system-bootstrap',
-                        changeReason: 'Initial delay reported'
-                    },
+                        changeReason: 'Loading operation completed'
+                    }
+                ]
+            },
+            {
+                executionStatus: 'Completed',
+                operationType: 'Unloading',
+                containerCount: 62,
+                actualStartTime: new Date('2025-12-15T11:30:00Z'),
+                actualEndTime: new Date('2025-12-15T13:00:00Z'),
+                actualResourcesUsed: ['CRANE-01', 'TRUCK-02'],
+                operationPlan: existingOperationPlans[3]._id,
+                changeLogs: [
                     {
-                        timestamp: new Date('2025-12-16T16:00:00Z'),
+                        timestamp: new Date('2025-12-15T13:00:00Z'),
                         author: 'system-bootstrap',
-                        changeReason: 'Delay due to weather conditions'
+                        changeReason: 'Unloading completed ahead of schedule'
+                    }
+                ]
+            },
+            {
+                executionStatus: 'Started',
+                operationType: 'Loading',
+                containerCount: 38,
+                actualStartTime: new Date('2025-12-15T13:15:00Z'),
+                actualResourcesUsed: ['CRANE-03', 'FORKLIFT-05'],
+                operationPlan: existingOperationPlans[4]._id,
+                changeLogs: [
+                    {
+                        timestamp: new Date('2025-12-15T13:15:00Z'),
+                        author: 'system-bootstrap',
+                        changeReason: 'Loading operation phase 2 started'
                     }
                 ]
             }

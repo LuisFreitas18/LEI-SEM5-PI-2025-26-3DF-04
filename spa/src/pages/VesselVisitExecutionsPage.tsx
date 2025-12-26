@@ -495,28 +495,30 @@ const VesselVisitExecutionsPage: React.FC = () => {
               {selectedExecution.operations && selectedExecution.operations.length > 0 && (
                 <div className="detail-section">
                   <h3>🏗️ Operations</h3>
-                  <table className="detail-table">
-                    <thead>
-                      <tr>
-                        <th>Type</th>
-                        <th>Containers</th>
-                        <th>Start</th>
-                        <th>End</th>
-                        <th>Resource</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedExecution.operations.map((op, idx) => (
-                        <tr key={idx}>
-                          <td>{op.operationType}</td>
-                          <td>{op.containerCount}</td>
-                          <td>{new Date(op.actualStart).toLocaleString()}</td>
-                          <td>{new Date(op.actualEnd).toLocaleString()}</td>
-                          <td>{op.assignedResourceId || 'N/A'}</td>
+                  <div className="table-wrapper">
+                    <table className="detail-table">
+                      <thead>
+                        <tr>
+                          <th>Type</th>
+                          <th>Containers</th>
+                          <th>Start</th>
+                          <th>End</th>
+                          <th>Resource</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {selectedExecution.operations.map((op, idx) => (
+                          <tr key={idx}>
+                            <td>{op.operationType}</td>
+                            <td>{op.containerCount}</td>
+                            <td>{new Date(op.actualStart).toLocaleString()}</td>
+                            <td>{new Date(op.actualEnd).toLocaleString()}</td>
+                            <td>{op.assignedResourceId || 'N/A'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
