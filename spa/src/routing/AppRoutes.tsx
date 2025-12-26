@@ -10,6 +10,7 @@ import QualificationsPage from '@/pages/QualificationsPage';
 import StaffMembersPage from '@/pages/StaffMembersPage';
 import ResourcesPage from '@/pages/ResourcesPage';
 import SchedulingPage from '@/pages/SchedulingPage';
+import DockRebalancingPage from '@/pages/DockRebalancingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import OperationPlansPage from '@/pages/OperationPlansPage';
@@ -142,6 +143,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
               <SchedulingPage />
+            </RoleProtectedRoute>
+          } 
+        />
+        
+        {/* US 4.3.3 - Dock Rebalancing (Port Authority Officer only) */}
+        <Route 
+          path="dock-rebalancing" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <DockRebalancingPage />
             </RoleProtectedRoute>
           } 
         />

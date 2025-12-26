@@ -404,6 +404,9 @@ namespace PortManagement
             // Register HttpClient for PrologBridge
             services.AddHttpClient<PortManagement.PlanningScheduling.Services.PrologBridge>();
 
+            // Register RebalancingService
+            services.AddTransient<PortManagement.PlanningScheduling.Services.RebalancingService>();
+
             services.AddTransient<Bootstrap>();
         }
     }
