@@ -423,6 +423,26 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
         vessel.mesh.userData.baseY = baseY;
         vessel.mesh.position.y = Math.max(0, baseY + bobbing);
         vessel.mesh.rotation.z = Math.sin(timeValue * 0.6) * 0.007; // Slight rolling
+        
+        // US 4.2.4 - Animate status indicator (floating arrow + pulsating glow)
+        const statusGroup = vessel.mesh.getObjectByName('statusIndicatorGroup') as THREE.Group;
+        if (statusGroup) {
+          const offset = (statusGroup as any).animationOffset || 0;
+          
+          // LARGE vertical floating animation (up and down) - more visible movement
+          const floatAmount = Math.sin(timeValue * 1.2 + offset) * 30; // ±30 units
+          statusGroup.position.y = 1200 + floatAmount; // Base position + animation (extremely high)
+          
+          // Slow rotation for extra visibility from all angles
+          statusGroup.rotation.y = timeValue * 0.6;
+          
+          // Pulsating light intensity
+          const statusLight = (statusGroup as any).statusLight;
+          if (statusLight) {
+            const pulseFactor = 1 + Math.sin(timeValue * 2 + offset) * 0.5; // 0.5 to 1.5
+            statusLight.intensity = 600 * pulseFactor;
+          }
+        }
       }
       const cargoContainers = objectManager.getObjectsByType(PortElementType.CARGO);
       for (const container of cargoContainers) {

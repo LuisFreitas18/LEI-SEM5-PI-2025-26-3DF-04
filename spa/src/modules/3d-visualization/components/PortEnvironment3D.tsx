@@ -498,6 +498,9 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
           {/* US 4.2.4 - Vessel Status Colors */}
           <div style={{ marginTop: '12px', paddingTop: '8px', borderTop: '1px solid #555' }}>
             <div style={{ fontWeight: 'bold', marginBottom: '6px', fontSize: '11px' }}>🚦 Vessel Status</div>
+            <div style={{ fontSize: '9px', color: '#aaa', marginBottom: '8px', fontStyle: 'italic' }}>
+              ↕️ Animated arrow above each vessel
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
               <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ff00', marginRight: '6px', boxShadow: '0 0 4px #00ff00' }}></div>
               <span style={{ fontSize: '10px' }}>Loading</span>
