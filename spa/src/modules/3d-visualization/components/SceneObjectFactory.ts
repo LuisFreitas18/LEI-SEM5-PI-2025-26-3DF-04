@@ -537,7 +537,7 @@ export class SceneObjectFactory {
           },
           assignedResources: hasResources ? {
             meshId: `resources-${vesselVisit.id}`,
-            resourceType: 'assigned',
+            resourceType: 'movable',
           } : undefined,
           shippingAgentRepresentative: vesselVisit.shippingAgentRepresentative?.name || undefined,
         };
@@ -829,8 +829,12 @@ export class SceneObjectFactory {
           type: PortElementType.MOVABLE_RESOURCE,
           mesh: assignedResourceMesh,
           metadata: {
+            resourceCode: `MOB-CRANE-${cachedVessel.id.substring(0, 8)}`,
+            description: 'Mobile Shore Crane',
             resourceType: cachedVessel.assignedResources.resourceType,
             vesselId: cachedVessel.id,
+            vesselName: cachedVessel.vesselName,
+            status: 'Assigned'
           }
         });
         console.log(`📦 Created assigned resources for vessel: ${cachedVessel.vesselName}`);

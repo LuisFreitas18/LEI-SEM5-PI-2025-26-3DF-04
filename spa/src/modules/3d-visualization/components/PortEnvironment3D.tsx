@@ -284,8 +284,8 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
               const { resourceType, resourceCode, status } = obj.metadata || {};
               msg += `Resource "${resourceCode || obj.id}" | Type: ${resourceType || 'FIXED'} | Status: ${status || 'N/A'}`;
             } else if (obj.type === PortElementType.MOVABLE_RESOURCE) {
-              const { resourceType, vesselId, status } = obj.metadata || {};
-              msg += `Movable Resource "${obj.id}" | Type: ${resourceType || 'MOVABLE'}${vesselId ? ` | Vessel: ${vesselId}` : ''}${status ? ` | Status: ${status}` : ''}`;
+              const { resourceCode, description, resourceType, vesselName, status } = obj.metadata || {};
+              msg += `${description || 'Movable Resource'} "${resourceCode || obj.id}" | Type: ${resourceType || 'movable'}${vesselName ? ` | Vessel: ${vesselName}` : ''}${status ? ` | Status: ${status}` : ''}`;
             } else {
               msg += `${obj.type} "${obj.id}"`;
             }
@@ -607,14 +607,24 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
                   ) : null}
                   {selectedObject.type === PortElementType.MOVABLE_RESOURCE && (
                     <>
+                      {selectedObject.metadata?.description && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Description:</strong> {String(selectedObject.metadata.description)}
+                        </div>
+                      )}
                       {selectedObject.metadata?.resourceType && (
                         <div style={{ marginBottom: '6px' }}>
                           <strong>Resource Type:</strong> {String(selectedObject.metadata.resourceType)}
                         </div>
                       )}
-                      {selectedObject.metadata?.description && (
+                      {selectedObject.metadata?.status && (
                         <div style={{ marginBottom: '6px' }}>
-                          <strong>Description:</strong> {String(selectedObject.metadata.description)}
+                          <strong>Status:</strong> {String(selectedObject.metadata.status)}
+                        </div>
+                      )}
+                      {selectedObject.metadata?.vesselName && (
+                        <div style={{ marginBottom: '6px' }}>
+                          <strong>Currently Assigned to:</strong> {String(selectedObject.metadata.vesselName)}
                         </div>
                       )}
                     </>
