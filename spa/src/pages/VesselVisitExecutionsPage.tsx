@@ -11,7 +11,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { VesselVisit } from '@/types/vesselVisit.types';
+import { Dock } from '@/types/dock.types';
 import vesselVisitService from '@/services/api/vesselVisitService';
+import dockService from '@/services/api/dockService';
 import vesselVisitExecutionService, {
   VesselVisitExecution,
   SearchFilters,
@@ -56,7 +58,9 @@ const VesselVisitExecutionsPage: React.FC = () => {
 
   // Create VVE tab state (US 4.1.7)
   const [vesselVisits, setVesselVisits] = useState<VesselVisit[]>([]);
+  const [docks, setDocks] = useState<Dock[]>([]);
   const [loadingVVs, setLoadingVVs] = useState(false);
+  const [loadingDocks, setLoadingDocks] = useState(false);
   const [selectedVVN, setSelectedVVN] = useState('');
   const [actualArrivalTime, setActualArrivalTime] = useState('');
   const [dockId, setDockId] = useState('');
@@ -66,24 +70,20 @@ const VesselVisitExecutionsPage: React.FC = () => {
   // Computed: selected vessel visit details
   const selectedVesselVisit = vesselVisits.find(vv => vv.visitId === selectedVVN);
   
-  // Debug logging
-  useEffect(() => {
-    if (selectedVVN) {
-      console.log('Selected VVN changed:', selectedVVN);
-      console.log('Found vessel visit:', selectedVesselVisit);
-      console.log('All vessel visits:', vesselVisits.map(vv => ({ id: vv.id, visitId: vv.visitId })));
-    }
-  }, [selectedVVN, selectedVesselVisit, vesselVisits]);
-
   useEffect(() => {
     loadExecutions();
     loadStatistics();
   }, []);
 
   useEffect(() => {
-    // Load vessel visits when switching to create tab
-    if (activeTab === 'create' && vesselVisits.length === 0) {
-      loadVesselVisits();
+    // Load vessel visits and docks when switching to create tab
+    if (activeTab === 'create') {
+      if (vesselVisits.length === 0) {
+        loadVesselVisits();
+      }
+      if (docks.length === 0) {
+        loadDocks();
+      }
     }
   }, [activeTab]);
 
@@ -175,6 +175,21 @@ const VesselVisitExecutionsPage: React.FC = () => {
     }
   };
 
+  // US 4.1.7: Load docks for dropdown
+  const loadDocks = async () => {
+    try {
+      setLoadingDocks(true);
+      const allDocks = await dockService.getAllDocks();
+      console.log('Loaded docks:', allDocks);
+      setDocks(allDocks);
+    } catch (err) {
+      console.error('Error loading docks:', err);
+      // Non-critical error - docks are optional
+    } finally {
+      setLoadingDocks(false);
+    }
+  };
+
   // US 4.1.7: Handle VVE creation form submission
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,8 +215,6 @@ const VesselVisitExecutionsPage: React.FC = () => {
       setSuccess(null);
       
       // Prepare VVE creation data (US 4.1.7 requirements)
-      console.log('Selected vessel visit vessel:', selectedVesselVisit.vessel);
-      
       const vveData = {
         vesselVisitId: selectedVVN,
         vesselId: selectedVesselVisit.vessel?.vesselName || selectedVesselVisit.vessel?.imo || 'UNKNOWN',
@@ -217,11 +230,9 @@ const VesselVisitExecutionsPage: React.FC = () => {
         })
       };
       
-      console.log('VVE Data to send:', vveData);
-      
       const createdVVE = await vesselVisitExecutionService.createExecution(vveData);
       
-      setSuccess(`✓ Vessel Visit Execution created successfully! ID: ${createdVVE.id}, Status: ${createdVVE.status}`);
+      setSuccess(`✓ Vessel Visit Execution created successfully! ID: ${createdVVE.visitExecutionId || createdVVE.id}, Status: ${createdVVE.status}`);
       
       // Reset form
       setSelectedVVN('');
@@ -239,7 +250,6 @@ const VesselVisitExecutionsPage: React.FC = () => {
       
     } catch (err: any) {
       console.error('Error creating VVE:', err);
-      console.error('Error response data:', err.response?.data);
       
       if (err.response?.data?.error) {
         setError(err.response.data.error);
@@ -252,7 +262,28 @@ const VesselVisitExecutionsPage: React.FC = () => {
       setLoading(false);
     }
   };
+  const handleDelete = async (executionId: string, vesselVisitId: string) => {
+    if (!window.confirm(`Are you sure you want to delete VVE for ${vesselVisitId}?`)) {
+      return;
+    }
 
+    try {
+      setLoading(true);
+      await vesselVisitExecutionService.deleteExecution(executionId);
+      setSuccess(`✓ Vessel Visit Execution deleted successfully!`);
+      
+      // Refresh list
+      await loadExecutions();
+      await loadStatistics();
+      
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err: any) {
+      console.error('Error deleting VVE:', err);
+      setError(err.response?.data?.error || 'Failed to delete execution');
+    } finally {
+      setLoading(false);
+    }
+  };
   const formatDuration = (minutes?: number) => {
     if (!minutes && minutes !== 0) return 'N/A';
     const hours = Math.floor(minutes / 60);
@@ -481,6 +512,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                   <th>Arrival</th>
                   <th>Departure</th>
                   <th>Status</th>
+                  <th>Dock</th>
                   <th>Turnaround</th>
                   <th>Berth Time</th>
                   <th>Waiting</th>
@@ -488,6 +520,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                   <th>Dep. Delay</th>
                   <th>Efficiency</th>
                   <th>Incidents</th>
+                  <th>Notes</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -503,6 +536,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                         {formatStatusLabel(execution.status)}
                       </span>
                     </td>
+                    <td>{execution.dockId ? (docks.find(d => d.id === execution.dockId)?.dockName || execution.dockId) : '-'}</td>
                     <td>{formatDuration(execution.totalTurnaroundTime)}</td>
                     <td>{formatDuration(execution.berthOccupancyTime)}</td>
                     <td>{formatDuration(execution.waitingTimeForBerthing)}</td>
@@ -527,15 +561,34 @@ const VesselVisitExecutionsPage: React.FC = () => {
                       )}
                     </td>
                     <td>
-                      <button
-                        className="btn btn-sm btn-info"
-                        onClick={() => {
-                          console.log('Opening details for:', execution);
-                          setSelectedExecution(execution);
-                        }}
-                      >
-                        👁️ Details
-                      </button>
+                      {execution.operations && execution.operations.length > 0 && execution.operations[0].notes ? (
+                        <span title={execution.operations[0].notes}>
+                          {execution.operations[0].notes.length > 30 
+                            ? execution.operations[0].notes.substring(0, 30) + '...' 
+                            : execution.operations[0].notes}
+                        </span>
+                      ) : (
+                        <span className="text-muted">-</span>
+                      )}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '5px', justifyContent: 'flex-start' }}>
+                        <button
+                          className="btn btn-sm btn-info"
+                          onClick={() => setSelectedExecution(execution)}
+                          style={{ minWidth: '80px' }}
+                        >
+                          👁️ Details
+                        </button>
+                        <button
+                          className="btn btn-sm btn-danger"
+                          onClick={() => handleDelete(execution.id, execution.vesselVisitId)}
+                          disabled={loading}
+                          style={{ minWidth: '80px' }}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -831,16 +884,21 @@ const VesselVisitExecutionsPage: React.FC = () => {
                     <label htmlFor="dock-id">
                       Dock ID (Optional)
                     </label>
-                    <input
-                      type="text"
+                    <select
                       id="dock-id"
                       value={dockId}
                       onChange={(e) => setDockId(e.target.value)}
-                      placeholder="e.g., DOCK-001"
-                      disabled={loading}
-                    />
+                      disabled={loading || loadingDocks}
+                    >
+                      <option value="">-- Select a dock --</option>
+                      {docks.map((dock) => (
+                        <option key={dock.id} value={dock.id}>
+                          {dock.dockName} - {dock.dockLocation}
+                        </option>
+                      ))}
+                    </select>
                     <small className="help-text">
-                      Leave empty if dock not yet assigned
+                      {loadingDocks ? 'Loading docks...' : 'Leave empty if dock not yet assigned'}
                     </small>
                   </div>
                 </div>
@@ -870,7 +928,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                     </p>
                     <ul>
                       <li>VVN: {selectedVVN}</li>
-                      <li>Vessel: {String(selectedVesselVisit.vessel?.vesselName || 'Unknown')} ({String(selectedVesselVisit.vessel?.id || 'N/A')})</li>
+                      <li>Vessel: {String(selectedVesselVisit.vessel?.vesselName || 'Unknown')} (IMO: {String(selectedVesselVisit.vessel?.imoNumber || 'N/A')})</li>
                       <li>Actual Arrival: {actualArrivalTime ? new Date(actualArrivalTime).toLocaleString() : 'Not set'}</li>
                       <li>Initial Status: <strong>In Progress</strong></li>
                       <li>Created By: {user?.profile?.preferred_username || user?.profile?.name || user?.profile?.email || 'Current user'}</li>

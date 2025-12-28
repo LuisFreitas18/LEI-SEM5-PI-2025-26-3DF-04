@@ -148,8 +148,8 @@
   border: 2px solid #cbd5e0;
   border-radius: 8px;
   font-size: 0.938rem;
-  background: #1a1a1a;
-  color: #ffffff;
+  background: #ffffff;
+  color: #1a202c;
   transition: all 0.2s ease;
 }
 
@@ -169,7 +169,8 @@
 .filter-group select:focus {
   outline: none;
   border-color: #3498db;
-  background: #1a1a1a;
+  background: #ffffff !important;
+  color: #1a202c !important;
   box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.15);
   transform: translateY(-1px);
 }
@@ -177,6 +178,8 @@
 [data-theme="dark"] .filter-group input:focus,
 [data-theme="dark"] .filter-group select:focus {
   border-color: #4a9eff;
+  background: #3a3b3c !important;
+  color: #e4e6eb !important;
   box-shadow: 0 0 0 3px rgba(74, 158, 255, 0.2);
 }
 
@@ -1549,16 +1552,20 @@
 }
 
 [data-theme="dark"] .create-vve-tab .vve-form {
-  background: #2d3748;
+  background: #18191a !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  border: 1px solid #3a3b3c;
 }
 
 .create-vve-tab .form-section {
   padding: 2rem;
   border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
 }
 
 [data-theme="dark"] .create-vve-tab .form-section {
-  border-bottom-color: #4a5568;
+  border-bottom-color: #3e3f40;
+  background: #18191a !important;
 }
 
 .create-vve-tab .form-section:last-of-type {
@@ -1567,12 +1574,13 @@
 
 .create-vve-tab .form-section h2 {
   font-size: 1.5rem;
-  color: #1a202c;
+  color: #2d3748;
   margin-bottom: 1.5rem;
+  font-weight: 700;
 }
 
 [data-theme="dark"] .create-vve-tab .form-section h2 {
-  color: #f7fafc;
+  color: #4a9eff;
 }
 
 .create-vve-tab .form-group {
@@ -1583,11 +1591,11 @@
   display: block;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #1a202c;
+  color: #2d3748;
 }
 
 [data-theme="dark"] .create-vve-tab .form-group label {
-  color: #f7fafc;
+  color: #cbd5e0;
 }
 
 .create-vve-tab .required {
@@ -1611,9 +1619,9 @@
 [data-theme="dark"] .create-vve-tab .form-group input,
 [data-theme="dark"] .create-vve-tab .form-group select,
 [data-theme="dark"] .create-vve-tab .form-group textarea {
-  background-color: #1a202c;
-  color: #f7fafc;
-  border-color: #4a5568;
+  background-color: #2a2b2c;
+  color: #e4e6eb;
+  border-color: #4a4b4c;
 }
 
 .create-vve-tab .form-group input:focus,
@@ -1635,7 +1643,8 @@
 [data-theme="dark"] .create-vve-tab .form-group input:disabled,
 [data-theme="dark"] .create-vve-tab .form-group select:disabled,
 [data-theme="dark"] .create-vve-tab .form-group textarea:disabled {
-  background-color: #4a5568;
+  background-color: #3a3b3c;
+  opacity: 0.6;
 }
 
 .create-vve-tab .help-text {
@@ -1646,7 +1655,7 @@
 }
 
 [data-theme="dark"] .create-vve-tab .help-text {
-  color: #cbd5e0;
+  color: #a0aec0;
 }
 
 /* Vessel Visit Details Card */
@@ -1701,11 +1710,11 @@
 
 /* Summary Section */
 .create-vve-tab .summary-section {
-  background: #f8f9fa;
+  background: #f7fafc;
 }
 
 [data-theme="dark"] .create-vve-tab .summary-section {
-  background: #1a202c;
+  background: #18191a !important;
 }
 
 .create-vve-tab .summary-card {
@@ -1713,10 +1722,13 @@
   background: #ffffff;
   border-left: 4px solid #667eea;
   border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="dark"] .create-vve-tab .summary-card {
-  background: #2d3748;
+  background: #2a2b2c;
+  border-left-color: #4a9eff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .create-vve-tab .summary-card ul {
@@ -1730,7 +1742,7 @@
 }
 
 [data-theme="dark"] .create-vve-tab .summary-card li {
-  color: #f7fafc;
+  color: #e4e6eb;
 }
 
 .create-vve-tab .info-note {
@@ -1753,12 +1765,14 @@
   justify-content: flex-end;
   gap: 1rem;
   padding: 2rem;
-  background: #f8f9fa;
+  background: #f7fafc;
   border-radius: 0 0 12px 12px;
+  border-top: 1px solid #e2e8f0;
 }
 
 [data-theme="dark"] .create-vve-tab .form-actions {
-  background: #1a202c;
+  background: #18191a !important;
+  border-top-color: #3a3b3c;
 }
 
 .create-vve-tab .btn {

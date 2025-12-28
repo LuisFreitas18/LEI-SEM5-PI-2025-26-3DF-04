@@ -49,9 +49,11 @@ export interface Incident {
 
 export interface VesselVisitExecution {
   id: string;
+  visitExecutionId?: string; // VVE-YYYY-### format
   vesselVisitId: string;
   operationPlanId: string;
   vesselName?: string;
+  dockId?: string;
   plannedArrival?: string;
   plannedDeparture?: string;
   actualArrival?: string;
@@ -111,22 +113,24 @@ class VesselVisitExecutionService {
     // Transform backend data to match frontend interface
     return rawData.map((item: any) => ({
       id: item.id,
+      visitExecutionId: item.visitExecutionId,
       vesselVisitId: item.vesselVisitId,
       operationPlanId: item.operationPlanId || '',
       vesselName: item.vesselName || item.vesselId || '',
+      dockId: item.dockId,
       plannedArrival: item.plannedArrival,
       plannedDeparture: item.plannedDeparture,
       actualArrival: item.actualArrivalTime || item.actualArrival,
       actualDeparture: item.actualDeparture,
       berthingTime: item.berthingTime,
       status: item.executionStatus || item.status || 'Pending',
-      operations: (item.operationExecutions || []).map((op: any) => ({
-        operationType: op.operationType || 'N/A',
+      operations: (item.logs || item.operationExecutions || []).map((op: any) => ({
+        operationType: op.operationType || 'Note',
         containerCount: op.containerCount || 0,
-        actualStart: op.actualStartTime || op.actualStart,
-        actualEnd: op.actualEndTime || op.actualEnd,
-        assignedResourceId: op.actualResourcesUsed?.join(', ') || op.assignedResourceId || 'N/A',
-        notes: op.notes
+        actualStart: op.actualStartTime || op.actualStart || op.timestamp,
+        actualEnd: op.actualEndTime || op.actualEnd || op.timestamp,
+        assignedResourceId: op.actualResourcesUsed?.join(', ') || op.assignedResourceId || op.author || 'N/A',
+        notes: op.notes || op.message
       })),
       incidents: item.incidentRecords || [],
       createdAt: item.createdAt,
@@ -208,12 +212,20 @@ class VesselVisitExecutionService {
     // Transform to frontend interface
     return {
       id: vve._id || vve.id,
+      visitExecutionId: vve.visitExecutionId,
       vesselVisitId: vve.vesselVisitId,
       operationPlanId: '',
       vesselName: vve.vesselId,
+      dockId: vve.dockId,
       actualArrival: vve.actualArrivalTime,
       status: vve.executionStatus || 'InProgress',
-      operations: [],
+      operations: vve.logs ? vve.logs.map((log: any) => ({
+        operationType: 'Note',
+        containerCount: 0,
+        actualStart: log.timestamp,
+        actualEnd: log.timestamp,
+        notes: log.message
+      })) : [],
       incidents: [],
       createdAt: vve.createdAt || new Date().toISOString()
     };
