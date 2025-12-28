@@ -93,7 +93,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
       setError(null);
 
       const searchFilters: SearchFilters = {};
-      if (filters.vesselName) searchFilters.vesselName = filters.vesselName;
+      if (filters.vesselName?.trim()) searchFilters.vesselName = filters.vesselName.trim();
       if (filters.startDate) searchFilters.startDate = new Date(filters.startDate).toISOString();
       if (filters.endDate) {
         const endDate = new Date(filters.endDate);
@@ -102,6 +102,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
       }
       if (filters.status) searchFilters.status = filters.status;
 
+      console.log('Search filters being sent:', searchFilters);
       const data = await vesselVisitExecutionService.searchExecutions(searchFilters);
       console.log('Loaded executions:', data);
       setExecutions(data);
@@ -123,8 +124,9 @@ const VesselVisitExecutionsPage: React.FC = () => {
         endDate.setHours(23, 59, 59, 999);
         statsFilters.endDate = endDate.toISOString();
       }
-      if (filters.vesselName) statsFilters.vesselName = filters.vesselName;
+      if (filters.vesselName?.trim()) statsFilters.vesselName = filters.vesselName.trim();
 
+      console.log('Statistics filters being sent:', statsFilters);
       const stats = await vesselVisitExecutionService.getStatistics(statsFilters);
       setStatistics(stats);
     } catch (err: any) {
@@ -144,6 +146,11 @@ const VesselVisitExecutionsPage: React.FC = () => {
       startDate: new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0],
       endDate: new Date().toISOString().split('T')[0],
     });
+    // Automatically reload with cleared filters
+    setTimeout(() => {
+      loadExecutions();
+      loadStatistics();
+    }, 0);
   };
 
   // US 4.1.7: Load vessel visits for create form

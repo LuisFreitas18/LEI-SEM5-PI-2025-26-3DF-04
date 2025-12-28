@@ -7,6 +7,16 @@ export async function vesselVisitExecutionRoutes(fastify: FastifyInstance, optio
     const vesselVisitExecutionService = new VesselVisitExecutionService();
 
     /*
+    * GET /vessel-visit-executions/statistics
+    * Get performance statistics for vessel visit executions
+    * IMPORTANT: Must be before /:id route to avoid conflicts
+    */
+    fastify.get('/vessel-visit-executions/statistics',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        vesselVisitExecutionService.getStatistics
+    );
+
+    /*
     * GET /vessel-visit-executions/all
     * Get all vessel visit executions
     */

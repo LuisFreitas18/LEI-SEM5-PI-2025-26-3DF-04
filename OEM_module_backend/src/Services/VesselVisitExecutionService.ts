@@ -113,9 +113,46 @@ export class VesselVisitExecutionService {
 
     async getNonDeletedVesselVisitExecutions(request: FastifyRequest, reply: FastifyReply) {
         try {
-            const vesselVisitExecutions = await VesselVisitExecution.find({ isDeleted: false })
+            // Build query filter from query parameters
+            const queryFilter: any = { isDeleted: false };
+            
+            // Extract query parameters
+            const { vesselName, vesselVisitId, startDate, endDate, status } = request.query as any;
+            
+            // Filter by vessel name (case-insensitive partial match)
+            if (vesselName) {
+                queryFilter.vesselId = { $regex: vesselName, $options: 'i' };
+            }
+            
+            // Filter by vessel visit ID
+            if (vesselVisitId) {
+                queryFilter.vesselVisitId = vesselVisitId;
+            }
+            
+            // Filter by date range (based on actualArrivalTime)
+            if (startDate || endDate) {
+                queryFilter.actualArrivalTime = {};
+                if (startDate) {
+                    queryFilter.actualArrivalTime.$gte = new Date(startDate);
+                }
+                if (endDate) {
+                    queryFilter.actualArrivalTime.$lte = new Date(endDate);
+                }
+            }
+            
+            // Filter by execution status
+            if (status) {
+                queryFilter.executionStatus = status;
+            }
+            
+            console.log('Query filter:', JSON.stringify(queryFilter, null, 2));
+            
+            const vesselVisitExecutions = await VesselVisitExecution.find(queryFilter)
                 .populate('operationExecutions')
-                .populate('incidentRecords');
+                .populate('incidentRecords')
+                .sort({ actualArrivalTime: -1 }); // Sort by most recent first
+
+            console.log(`Found ${vesselVisitExecutions.length} executions matching filter`);
 
             // Calculate performance metrics dynamically for each execution
             const executionsWithMetrics = vesselVisitExecutions.map(execution => {
@@ -493,6 +530,87 @@ export class VesselVisitExecutionService {
             return reply.code(500).send({
                 success: false,
                 error: 'Failed to delete vessel visit execution'
+            });
+        }
+    }
+
+    /**
+     * US 4.1.10 - Get performance statistics for vessel visit executions
+     * Supports filtering by date range and vessel name
+     */
+    async getStatistics(request: FastifyRequest, reply: FastifyReply) {
+        try {
+            // Build query filter from query parameters
+            const queryFilter: any = { isDeleted: false };
+            const { vesselName, startDate, endDate } = request.query as any;
+            
+            // Filter by vessel name
+            if (vesselName) {
+                queryFilter.vesselId = { $regex: vesselName, $options: 'i' };
+            }
+            
+            // Filter by date range
+            if (startDate || endDate) {
+                queryFilter.actualArrivalTime = {};
+                if (startDate) {
+                    queryFilter.actualArrivalTime.$gte = new Date(startDate);
+                }
+                if (endDate) {
+                    queryFilter.actualArrivalTime.$lte = new Date(endDate);
+                }
+            }
+            
+            console.log('Statistics filter:', JSON.stringify(queryFilter, null, 2));
+            
+            // Get filtered executions
+            const executions = await VesselVisitExecution.find(queryFilter)
+                .populate('operationExecutions')
+                .populate('incidentRecords');
+            
+            // Calculate metrics dynamically for each execution
+            const executionsWithMetrics = executions.map(execution => {
+                const execObj = execution.toObject();
+                return { ...execObj, ...calculatePerformanceMetrics(execObj) };
+            });
+            
+            // Aggregate statistics
+            const totalExecutions = executionsWithMetrics.length;
+            const completedExecutions = executionsWithMetrics.filter(
+                (e: any) => e.executionStatus === 'Completed'
+            ).length;
+            
+            // Calculate averages (only for completed executions with data)
+            const executionsWithEfficiency = executionsWithMetrics.filter(
+                (e: any) => e.efficiencyScore !== undefined
+            );
+            const averageEfficiency = executionsWithEfficiency.length > 0
+                ? executionsWithEfficiency.reduce((sum: number, e: any) => sum + (e.efficiencyScore || 0), 0) / executionsWithEfficiency.length
+                : 0;
+            
+            const executionsWithDelay = executionsWithMetrics.filter(
+                (e: any) => e.arrivalDelay !== undefined
+            );
+            const averageDelay = executionsWithDelay.length > 0
+                ? executionsWithDelay.reduce((sum: number, e: any) => sum + (e.arrivalDelay || 0), 0) / executionsWithDelay.length
+                : 0;
+            
+            const totalIncidents = executionsWithMetrics.reduce(
+                (sum: number, e: any) => sum + (e.incidentRecords?.length || 0),
+                0
+            );
+            
+            return reply.code(200).send({
+                totalExecutions,
+                completedExecutions,
+                averageEfficiency: Math.round(averageEfficiency * 10) / 10, // Round to 1 decimal
+                averageDelay: Math.round(averageDelay), // Round to whole minutes
+                totalIncidents
+            });
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to calculate statistics'
             });
         }
     }
