@@ -155,7 +155,7 @@ export class VesselVisitExecutionService {
             console.log(`Found ${vesselVisitExecutions.length} executions matching filter`);
 
             // Calculate performance metrics dynamically for each execution
-            const executionsWithMetrics = vesselVisitExecutions.map(execution => {
+            const executionsWithMetrics = vesselVisitExecutions.map((execution: any) => {
                 const execObj = execution.toObject();
                 const metrics = calculatePerformanceMetrics(execObj);
                 return { ...execObj, ...metrics };
@@ -452,7 +452,7 @@ export class VesselVisitExecutionService {
             // Synchronize many-to-many relationship with IncidentRecord
             if (bodyData.incidentRecords !== undefined) {
                 const IncidentRecord = mongoose.model('IncidentRecord');
-                const oldIncidentRecords = (oldRecord.incidentRecords || []).map(id => id.toString());
+                const oldIncidentRecords = (oldRecord.incidentRecords || []).map((id: any) => id.toString());
                 const newIncidentRecords = bodyData.incidentRecords || [];
                 
                 // Remove vessel visit execution from incident records that are no longer associated
@@ -568,7 +568,7 @@ export class VesselVisitExecutionService {
                 .populate('incidentRecords');
             
             // Calculate metrics dynamically for each execution
-            const executionsWithMetrics = executions.map(execution => {
+            const executionsWithMetrics = executions.map((execution: any) => {
                 const execObj = execution.toObject();
                 return { ...execObj, ...calculatePerformanceMetrics(execObj) };
             });
@@ -647,6 +647,121 @@ export class VesselVisitExecutionService {
                 error: 'Failed to soft-delete vessel visit execution'
             });
         }  
+    }
+
+    /**
+     * US 4.1.8 - Update berthing details for an in-progress VVE
+     * Updates actual berth time and dock used
+     * Automatically adds warning/note if actual dock differs from planned dock
+     */
+    async updateBerthingDetails(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
+        try {
+            const { id } = request.params;
+            
+            if (!mongoose.Types.ObjectId.isValid(id)) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Invalid vessel visit execution ID format'
+                });
+            }
+
+            const bodyData = request.body as {
+                actualBerthTime?: Date;
+                actualDockId?: string;
+                author?: string; // For logging purposes
+            };
+
+            // Validate required fields
+            if (!bodyData.actualBerthTime && !bodyData.actualDockId) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'At least one of actualBerthTime or actualDockId must be provided'
+                });
+            }
+
+            // Find the existing VVE
+            const existingVVE = await VesselVisitExecution.findById(id);
+            if (!existingVVE) {
+                return reply.code(404).send({
+                    success: false,
+                    error: 'Vessel visit execution not found'
+                });
+            }
+
+            // Check if VVE is in InProgress status (US requirement)
+            if (existingVVE.executionStatus !== 'InProgress') {
+                return reply.code(400).send({
+                    success: false,
+                    error: `Cannot update berthing details. VVE must be in 'InProgress' status, current status: ${existingVVE.executionStatus}`
+                });
+            }
+
+            // Prepare update data
+            const updateData: any = {};
+            const logs: any[] = existingVVE.logs || [];
+            const author = bodyData.author || 'LogisticsOperator';
+            const timestamp = new Date();
+
+            // Update actual berth time if provided
+            if (bodyData.actualBerthTime) {
+                updateData.actualBerthTime = new Date(bodyData.actualBerthTime);
+                logs.push({
+                    timestamp,
+                    author,
+                    message: `Actual berth time updated to ${updateData.actualBerthTime.toISOString()}`
+                });
+            }
+
+            // Update actual dock if provided
+            if (bodyData.actualDockId) {
+                updateData.actualDockId = bodyData.actualDockId;
+                logs.push({
+                    timestamp,
+                    author,
+                    message: `Actual dock updated to ${bodyData.actualDockId}`
+                });
+
+                // US 4.1.8 - Check for dock discrepancy and add warning/note
+                const plannedDockId = existingVVE.plannedDockId || existingVVE.dockId;
+                if (plannedDockId && plannedDockId !== bodyData.actualDockId) {
+                    const warningNote = {
+                        type: 'Warning',
+                        content: `Dock discrepancy detected: Planned dock was '${plannedDockId}', but actual dock used is '${bodyData.actualDockId}'. This may require investigation.`
+                    };
+                    
+                    updateData.note = warningNote;
+                    logs.push({
+                        timestamp,
+                        author: 'System',
+                        message: `Warning: Dock assignment changed from planned '${plannedDockId}' to actual '${bodyData.actualDockId}'`
+                    });
+                }
+            }
+
+            // Add all logs to update
+            updateData.logs = logs;
+
+            // Perform the update
+            const updatedVVE = await VesselVisitExecution.findByIdAndUpdate(
+                id,
+                updateData,
+                { new: true, runValidators: true }
+            );
+
+            return reply.code(200).send({
+                success: true,
+                message: 'Berthing details updated successfully',
+                data: updatedVVE,
+                dockDiscrepancy: updateData.note ? true : false
+            });
+
+        } catch (error) {
+            request.log.error(error);
+            return reply.code(500).send({
+                success: false,
+                error: 'Failed to update berthing details'
+            });
+        }
     }
 }
 

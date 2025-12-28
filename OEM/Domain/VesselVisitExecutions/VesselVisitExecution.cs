@@ -19,6 +19,12 @@ namespace OEM.Domain.VesselVisitExecutions
         public DateTime? ActualArrival { get; private set; }
         public DateTime? ActualDeparture { get; private set; }
         
+        // US 4.1.8 - Berthing details
+        public DateTime? ActualBerthTime { get; private set; }
+        public string? PlannedDockId { get; private set; }
+        public string? ActualDockId { get; private set; }
+        public string? DockDiscrepancyNote { get; private set; }
+        
         // Execution tracking
         public ExecutionStatus Status { get; private set; }
         
@@ -97,6 +103,37 @@ namespace OEM.Domain.VesselVisitExecutions
                 throw new BusinessRuleValidationException("Cannot cancel completed execution");
 
             Status = ExecutionStatus.Cancelled;
+        }
+
+        /// <summary>
+        /// US 4.1.8 - Update berthing details for an in-progress VVE
+        /// </summary>
+        public void UpdateBerthingDetails(DateTime actualBerthTime, string actualDockId, string? plannedDockId = null)
+        {
+            if (Status != ExecutionStatus.InProgress)
+                throw new BusinessRuleValidationException("Can only update berthing details for in-progress executions");
+
+            if (string.IsNullOrWhiteSpace(actualDockId))
+                throw new ArgumentException("Actual dock ID is required", nameof(actualDockId));
+
+            ActualBerthTime = actualBerthTime;
+            ActualDockId = actualDockId;
+            
+            // Set planned dock if provided
+            if (!string.IsNullOrWhiteSpace(plannedDockId))
+            {
+                PlannedDockId = plannedDockId;
+            }
+
+            // Check for dock discrepancy and record warning
+            if (!string.IsNullOrWhiteSpace(PlannedDockId) && PlannedDockId != actualDockId)
+            {
+                DockDiscrepancyNote = $"WARNING: Dock discrepancy detected. Planned dock: {PlannedDockId}, Actual dock: {actualDockId}. Updated at {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC";
+            }
+            else
+            {
+                DockDiscrepancyNote = null; // Clear if docks match
+            }
         }
 
         public void AddOperation(ExecutedOperation operation)

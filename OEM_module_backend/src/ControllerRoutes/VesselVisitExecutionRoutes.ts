@@ -71,6 +71,16 @@ export async function vesselVisitExecutionRoutes(fastify: FastifyInstance, optio
     );
 
     /*
+    * PATCH /vessel-visit-executions/:id/berthing
+    * US 4.1.8 - Update berthing details (actual berth time and dock) for in-progress VVE
+    * Automatically records discrepancies if actual dock differs from planned dock
+    */
+    fastify.patch<{ Params: { id: string } }>('/vessel-visit-executions/:id/berthing',
+        { preHandler: [authorize([UserRole.Administrator, UserRole.LogisticsOperator])] },
+        vesselVisitExecutionService.updateBerthingDetails
+    );
+
+    /*
     * (Soft) DELETE /vessel-visit-executions/soft/:id
     * Delete an vessel visit execution (soft delete)
     */

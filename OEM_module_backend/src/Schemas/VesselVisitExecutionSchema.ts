@@ -58,7 +58,19 @@ export const VesselVisitExecutionSchema = new Schema({
         type: Date,
         required: false
     },
+    plannedDockId: {
+        type: String,
+        required: false
+    },
     dockId: {
+        type: String,
+        required: false
+    },
+    actualBerthTime: {
+        type: Date,
+        required: false
+    },
+    actualDockId: {
         type: String,
         required: false
     },
@@ -131,7 +143,7 @@ export const VesselVisitExecutionSchema = new Schema({
     timestamps: true,  // Adds createdAt and updatedAt fields
     toJSON: {
         virtuals: true,
-        transform: (_doc, ret: any) => {
+        transform: (_doc: any, ret: any) => {
             if (ret._id) {
                 ret.id = ret._id.toString();
             }
@@ -142,7 +154,7 @@ export const VesselVisitExecutionSchema = new Schema({
     },
     toObject: {
         virtuals: true,
-        transform: (_doc, ret: any) => {
+        transform: (_doc: any, ret: any) => {
             if (ret._id) {
                 ret.id = ret._id.toString();
             }

@@ -20,6 +20,9 @@ export interface IVesselVisitExecution extends Document {
     executionStatus: ExecutionStatus;
     actualArrivalTime?: Date;
     dockId?: string;
+    plannedDockId?: string;
+    actualBerthTime?: Date;
+    actualDockId?: string;
     note?: Note;
     logs?: Logs[];
 
