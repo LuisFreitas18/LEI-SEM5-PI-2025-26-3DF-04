@@ -6,7 +6,7 @@
 import axios from 'axios';
 
 // OEM API Base URL - Node.js backend (US 4.1.5)
-const OEM_BASE_URL = 'http://localhost:5100/api';
+const OEM_BASE_URL = 'http://localhost:5100';
 
 // Create a dedicated axios instance for OEM backend
 const oemClient = axios.create({

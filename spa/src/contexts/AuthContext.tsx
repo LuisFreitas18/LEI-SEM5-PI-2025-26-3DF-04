@@ -265,13 +265,21 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     let cancelled = false;
     const loadInternalUser = async () => {
       try {
-        const user = await httpClient.get<{ roles?: string[] }>(`/api/users/${encodeURIComponent(sub)}`);
+        // Suppress 404 error logs since user might not be registered yet
+        const user = await httpClient.get<{ roles?: string[] }>(
+          `/api/users/${encodeURIComponent(sub)}`,
+          undefined,
+          { suppressErrorLog: true }
+        );
         if (!cancelled) {
           setInternalRoles(user?.roles || null);
         }
-      } catch (error) {
+      } catch (error: any) {
         if (!cancelled) {
-          console.warn('⚠️ Failed to load internal user for role sync:', error);
+          // Only show warning if it's not a 404 (user not registered yet is expected)
+          if (error?.response?.status !== 404) {
+            console.warn('⚠️ Failed to load internal user for role sync:', error);
+          }
           setInternalRoles(null);
         }
       }

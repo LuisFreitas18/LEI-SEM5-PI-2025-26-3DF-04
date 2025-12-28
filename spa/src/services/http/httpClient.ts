@@ -87,7 +87,10 @@ class HttpClient {
         return response;
       },
       (error: AxiosError) => {
-        if (error.response) {
+        // Check if error logging should be suppressed
+        const suppressLog = (error.config as any)?._suppressErrorLog;
+        
+        if (error.response && !suppressLog) {
           const status = error.response.status;
 
           switch (status) {
@@ -108,9 +111,9 @@ class HttpClient {
             default:
               console.error(`Error ${status}:`, error.response.data);
           }
-        } else if (error.request) {
+        } else if (error.request && !suppressLog) {
           console.error('Network Error - No response from server');
-        } else {
+        } else if (!suppressLog) {
           console.error('Error:', error.message);
         }
 
@@ -119,8 +122,12 @@ class HttpClient {
     );
   }
 
-  public async get<T>(url: string, params?: any): Promise<T> {
-    const response = await this.instance.get<T>(url, { params });
+  public async get<T>(url: string, params?: any, config?: { suppressErrorLog?: boolean }): Promise<T> {
+    const response = await this.instance.get<T>(url, { 
+      params,
+      // Use custom config to pass suppressErrorLog flag
+      ...(config?.suppressErrorLog && { _suppressErrorLog: true } as any)
+    });
     return response.data;
   }
 
