@@ -5,6 +5,7 @@ export interface IOperationPlan extends Document {
     vesselVisitId: string;
     visitId: string;
     assignedResourcesIds: string[];
+    staffMemberIds?: string[]; // Optional: IDs of staff members assigned to this plan
     timeWindowLoading: TimeWindow;
     timeWindowUnloading: TimeWindow;
     metadata: Metadata;

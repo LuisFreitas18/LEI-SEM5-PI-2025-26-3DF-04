@@ -28,6 +28,12 @@ export const OperationPlanSchema = new Schema({
     required: true
   }],
 
+  // Optional: List of staff member IDs assigned to this operation plan
+  staffMemberIds: [{
+    type: String,
+    required: false
+  }],
+
   // Embedded sub-document (One-to-One: TimeWindow Loading)
   timeWindowLoading: {
     type: TimeWindowSchema,
