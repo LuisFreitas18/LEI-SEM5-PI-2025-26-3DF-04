@@ -86,8 +86,8 @@ const UnifiedOperationPlansPage: React.FC = () => {
       // Handle both array response and object response
       if (Array.isArray(response)) {
         setDocks(response);
-      } else if (response.success && response.data) {
-        setDocks(response.data);
+      } else if ((response as any).success && (response as any).data) {
+        setDocks((response as any).data);
       }
     } catch (error) {
       console.error('Failed to load docks:', error);
