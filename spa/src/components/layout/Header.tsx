@@ -63,6 +63,7 @@ const Header = () => {
                 <li><Link to="/operation-plans">{t('nav.operationPlans', 'Operation Plans')}</Link></li>
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
+                <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
                 <li><Link to="/users">Users</Link></li>
               </>
@@ -91,6 +92,7 @@ const Header = () => {
                 <li><Link to="/operation-plans">{t('nav.operationPlans', 'Operation Plans')}</Link></li>
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
+                <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}

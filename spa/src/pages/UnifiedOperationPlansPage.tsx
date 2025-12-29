@@ -11,6 +11,10 @@ import operationPlanService, {
   RegeneratePlansRequest,
   RegeneratePlansResponse,
 } from '@/services/api/operationPlanService';
+import dockService from '@/services/api/dockService';
+import { Dock } from '@/types/dock.types';
+import staffMemberService from '@/services/api/staffMemberService';
+import { StaffMember } from '@/types/staffMember.types';
 import './UnifiedOperationPlansPage.css';
 
 type TabType = 'search' | 'missing';
@@ -52,11 +56,66 @@ const UnifiedOperationPlansPage: React.FC = () => {
   const [regenerating, setRegenerating] = useState(false);
   const [regenerationResult, setRegenerationResult] = useState<RegeneratePlansResponse | null>(null);
 
+  // === US 4.1.4 - Edit Plan State ===
+  const [editingPlan, setEditingPlan] = useState<OperationPlanDetailed | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    assignedResourcesIds: [] as string[],
+    staffMemberIds: [] as string[],
+    timeWindowLoadingStart: '',
+    timeWindowLoadingEnd: '',
+    timeWindowUnloadingStart: '',
+    timeWindowUnloadingEnd: '',
+    dockId: '',
+    changeReason: '',
+  });
+  const [editWarnings, setEditWarnings] = useState<string[]>([]);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSuccess, setEditSuccess] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [docks, setDocks] = useState<Dock[]>([]);
+  const [docksLoading, setDocksLoading] = useState(false);
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+
+  // === Load Docks ===
+  const loadDocks = async () => {
+    setDocksLoading(true);
+    try {
+      const response = await dockService.getAllDocks();
+      // Handle both array response and object response
+      if (Array.isArray(response)) {
+        setDocks(response);
+      } else if ((response as any).success && (response as any).data) {
+        setDocks((response as any).data);
+      }
+    } catch (error) {
+      console.error('Failed to load docks:', error);
+    } finally {
+      setDocksLoading(false);
+    }
+  };
+
+  // === Load Staff Members ===
+  const loadStaffMembers = async () => {
+    setStaffLoading(true);
+    try {
+      const response = await staffMemberService.getAllStaffMembers({ status: 'Available' });
+      setStaffMembers(response);
+    } catch (error) {
+      console.error('Failed to load staff members:', error);
+    } finally {
+      setStaffLoading(false);
+    }
+  };
+
   // Load search results on mount
   useEffect(() => {
     if (activeTab === 'search') {
       handleSearch();
     }
+    loadDocks();
+    loadStaffMembers();
   }, []);
 
   // Load missing plans when tab changes or date changes
@@ -154,6 +213,112 @@ const UnifiedOperationPlansPage: React.FC = () => {
     } finally {
       setRegenerating(false);
     }
+  };
+
+  // === US 4.1.4 - Edit Functionality ===
+  const handleOpenEditModal = (plan: OperationPlanDetailed) => {
+    setEditingPlan(plan);
+    setEditFormData({
+      assignedResourcesIds: plan.assignedResourcesIds || [],
+      staffMemberIds: plan.staffMemberIds || [],
+      timeWindowLoadingStart: plan.timeWindowLoading.start,
+      timeWindowLoadingEnd: plan.timeWindowLoading.end,
+      timeWindowUnloadingStart: plan.timeWindowUnloading.start,
+      timeWindowUnloadingEnd: plan.timeWindowUnloading.end,
+      dockId: plan.dockId || '',
+      changeReason: '',
+    });
+    setEditWarnings([]);
+    setEditError(null);
+    setEditSuccess(null);
+    setShowEditModal(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setShowEditModal(false);
+    setEditingPlan(null);
+    setEditFormData({
+      assignedResourcesIds: [],
+      staffMemberIds: [],
+      timeWindowLoadingStart: '',
+      timeWindowLoadingEnd: '',
+      timeWindowUnloadingStart: '',
+      timeWindowUnloadingEnd: '',
+      dockId: '',
+      changeReason: '',
+    });
+    setEditWarnings([]);
+    setEditError(null);
+    setEditSuccess(null);
+  };
+
+  const handleUpdatePlan = async () => {
+    if (!editingPlan) return;
+
+    if (!editFormData.changeReason.trim()) {
+      setEditError('Change reason is required');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setEditError(null);
+      setEditWarnings([]);
+
+      const updates = {
+        assignedResourcesIds: editFormData.assignedResourcesIds,
+        staffMemberIds: editFormData.staffMemberIds,
+        timeWindowLoading: {
+          start: editFormData.timeWindowLoadingStart,
+          end: editFormData.timeWindowLoadingEnd,
+        },
+        timeWindowUnloading: {
+          start: editFormData.timeWindowUnloadingStart,
+          end: editFormData.timeWindowUnloadingEnd,
+        },
+        dockId: editFormData.dockId,
+        changeReason: editFormData.changeReason,
+        author: 'Current User', // TODO: Get from auth context
+      };
+
+      const response = await operationPlanService.updateOperationPlan(editingPlan.id, updates);
+
+      if (response.warnings && response.warnings.length > 0) {
+        setEditWarnings(response.warnings);
+        setEditSuccess('Operation Plan updated with warnings. Please review.');
+        // Refresh the list but keep modal open so user can see warnings
+        handleSearch();
+      } else {
+        setEditSuccess('Operation Plan updated successfully!');
+        // Only close modal if no warnings - after 2 seconds
+        setTimeout(() => {
+          handleSearch();
+          handleCloseEditModal();
+        }, 2000);
+      }
+    } catch (err: any) {
+      setEditError(err.response?.data?.error || err.message || 'Failed to update operation plan');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResourceToggle = (resourceId: string) => {
+    setEditFormData(prev => ({
+      ...prev,
+      assignedResourcesIds: prev.assignedResourcesIds.includes(resourceId)
+        ? prev.assignedResourcesIds.filter(id => id !== resourceId)
+        : [...prev.assignedResourcesIds, resourceId],
+    }));
+  };
+
+  const handleStaffToggle = (staffId: string) => {
+    setEditFormData(prev => ({
+      ...prev,
+      staffMemberIds: prev.staffMemberIds.includes(staffId)
+        ? prev.staffMemberIds.filter(id => id !== staffId)
+        : [...prev.staffMemberIds, staffId],
+    }));
   };
 
   // === Utility Functions ===
@@ -314,9 +479,11 @@ const UnifiedOperationPlansPage: React.FC = () => {
                         <th>Loading Window</th>
                         <th>Unloading Window</th>
                         <th>Resources</th>
+                        <th>Staff</th>
                         <th>Algorithm</th>
                         <th>Created By</th>
                         <th>Created At</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -326,7 +493,9 @@ const UnifiedOperationPlansPage: React.FC = () => {
                           <td>{plan.visitId}</td>
                           <td>
                             {plan.dockId ? (
-                              <span className="dock-badge">{plan.dockId}</span>
+                              <span className="dock-badge">
+                                {docks.find(d => d.id === plan.dockId)?.dockName || plan.dockId}
+                              </span>
                             ) : (
                               'N/A'
                             )}
@@ -349,12 +518,37 @@ const UnifiedOperationPlansPage: React.FC = () => {
                             </div>
                           </td>
                           <td>
+                            <div className="resource-list">
+                              {plan.staffMemberIds && plan.staffMemberIds.length > 0 ? (
+                                plan.staffMemberIds.map((staffId) => {
+                                  const staff = staffMembers.find(s => s.id === staffId);
+                                  return (
+                                    <span key={staffId} className="resource-badge staff-badge">
+                                      {staff?.shortName || staffId}
+                                    </span>
+                                  );
+                                })
+                              ) : (
+                                <span className="text-muted">None</span>
+                              )}
+                            </div>
+                          </td>
+                          <td>
                             <span className="algorithm-badge">
                               {plan.metadata.algorithmUsed}
                             </span>
                           </td>
                           <td>{plan.metadata.author}</td>
                           <td>{formatDate(plan.metadata.creationDate)}</td>
+                          <td>
+                            <button
+                              className="btn btn-sm btn-edit"
+                              onClick={() => handleOpenEditModal(plan)}
+                              title="Edit Operation Plan (US 4.1.4)"
+                            >
+                              ✏️ Edit
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -526,6 +720,225 @@ const UnifiedOperationPlansPage: React.FC = () => {
                 disabled={regenerating}
               >
                 {regenerating ? '⏳ Regenerating...' : '🔄 Confirm & Regenerate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* US 4.1.4 - Edit Operation Plan Modal */}
+      {showEditModal && editingPlan && (
+        <div className="modal-overlay">
+          <div className="modal-content modal-large">
+            <div className="modal-header">
+              <h2>✏️ Edit Operation Plan</h2>
+              <button className="close-btn" onClick={handleCloseEditModal}>×</button>
+            </div>
+
+            <div className="modal-body">
+              <div className="plan-info-section">
+                <h3>📋 Plan Information</h3>
+                <div className="info-grid">
+                  <div><strong>Vessel Visit:</strong> {editingPlan.vesselVisitId}</div>
+                  <div><strong>Visit ID:</strong> {editingPlan.visitId}</div>
+                  <div><strong>Current Dock:</strong> {editingPlan.dockId ? (docks.find(d => d.id === editingPlan.dockId)?.dockName || editingPlan.dockId) : 'Not assigned'}</div>
+                  <div><strong>Algorithm:</strong> {editingPlan.metadata.algorithmUsed}</div>
+                </div>
+              </div>
+
+              {editError && (
+                <div className="alert alert-error">
+                  {editError}
+                </div>
+              )}
+
+              {editSuccess && (
+                <div className="alert alert-success">
+                  {editSuccess}
+                </div>
+              )}
+
+              {editWarnings.length > 0 && (
+                <div className="alert alert-warning">
+                  <strong>⚠️ Warnings:</strong>
+                  <ul>
+                    {editWarnings.map((warning, idx) => (
+                      <li key={idx}>{warning}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="edit-form">
+                <div className="form-section">
+                  <h3>⏰ Time Windows</h3>
+                  <div className="time-windows-grid">
+                    <div className="form-group">
+                      <label>Loading Start</label>
+                      <input
+                        type="datetime-local"
+                        value={editFormData.timeWindowLoadingStart.slice(0, 16)}
+                        onChange={(e) => setEditFormData(prev => ({
+                          ...prev,
+                          timeWindowLoadingStart: e.target.value + ':00.000Z'
+                        }))}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Loading End</label>
+                      <input
+                        type="datetime-local"
+                        value={editFormData.timeWindowLoadingEnd.slice(0, 16)}
+                        onChange={(e) => setEditFormData(prev => ({
+                          ...prev,
+                          timeWindowLoadingEnd: e.target.value + ':00.000Z'
+                        }))}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Unloading Start</label>
+                      <input
+                        type="datetime-local"
+                        value={editFormData.timeWindowUnloadingStart.slice(0, 16)}
+                        onChange={(e) => setEditFormData(prev => ({
+                          ...prev,
+                          timeWindowUnloadingStart: e.target.value + ':00.000Z'
+                        }))}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Unloading End</label>
+                      <input
+                        type="datetime-local"
+                        value={editFormData.timeWindowUnloadingEnd.slice(0, 16)}
+                        onChange={(e) => setEditFormData(prev => ({
+                          ...prev,
+                          timeWindowUnloadingEnd: e.target.value + ':00.000Z'
+                        }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-section">
+                  <h3>🏗️ Assigned Resources</h3>
+                  <p className="help-text">Select/deselect resources (cranes, equipment)</p>
+                  <div className="resources-checkboxes">
+                    {['CRANE-01', 'CRANE-02', 'CRANE-03', 'CRANE-04', 'CRANE-05', 
+                      'FORKLIFT-01', 'FORKLIFT-02', 'TRUCK-01', 'TRUCK-02'].map(resourceId => (
+                      <label key={resourceId} className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          checked={editFormData.assignedResourcesIds.includes(resourceId)}
+                          onChange={() => handleResourceToggle(resourceId)}
+                        />
+                        {resourceId}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-section">
+                  <h3>� Assigned Staff Members</h3>
+                  <p className="help-text">Select/deselect staff members</p>
+                  {staffLoading ? (
+                    <p className="help-text">Loading staff members...</p>
+                  ) : staffMembers.length === 0 ? (
+                    <p className="help-text">No staff members available</p>
+                  ) : (
+                    <div className="resources-checkboxes">
+                      {staffMembers.map(staff => (
+                        <label key={staff.id} className="checkbox-label">
+                          <input
+                            type="checkbox"
+                            checked={editFormData.staffMemberIds.includes(staff.id)}
+                            onChange={() => handleStaffToggle(staff.id)}
+                          />
+                          {staff.shortName}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-section">
+                  <h3>�🚢 Dock Assignment</h3>
+                  <div className="form-group">
+                    <label>Dock (Optional)</label>
+                    {docksLoading ? (
+                      <p className="help-text">Loading docks...</p>
+                    ) : (
+                      <>
+                        <select
+                          value={editFormData.dockId}
+                          onChange={(e) => setEditFormData(prev => ({
+                            ...prev,
+                            dockId: e.target.value
+                          }))}
+                        >
+                          <option value="">-- No Dock Assigned --</option>
+                          {docks.map((dock) => (
+                            <option key={dock.id} value={dock.id}>
+                              {dock.dockName} ({dock.dockLocation})
+                            </option>
+                          ))}
+                        </select>
+                        <small className="help-text">
+                          {docks.length === 0 ? 'No docks available' : `${docks.length} dock(s) available`}
+                        </small>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="form-section">
+                  <h3>📝 Change Reason (Required)</h3>
+                  <div className="form-group">
+                    <textarea
+                      value={editFormData.changeReason}
+                      onChange={(e) => setEditFormData(prev => ({
+                        ...prev,
+                        changeReason: e.target.value
+                      }))}
+                      placeholder="Explain why this plan is being modified (e.g., resource maintenance, time adjustment, etc.)"
+                      rows={3}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {editingPlan.changeLogs && editingPlan.changeLogs.length > 0 && (
+                  <div className="form-section">
+                    <h3>📜 Change History</h3>
+                    <div className="change-logs">
+                      {editingPlan.changeLogs.map((log, idx) => (
+                        <div key={idx} className="change-log-item">
+                          <div><strong>{formatDateTime(log.timestamp)}</strong></div>
+                          <div>By: {log.author}</div>
+                          <div>Reason: {log.changeReason}</div>
+                          <div>Algorithm: {log.algorithmUsed}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                className="btn btn-secondary"
+                onClick={handleCloseEditModal}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={handleUpdatePlan}
+                disabled={saving || !editFormData.changeReason.trim()}
+              >
+                {saving ? '⏳ Saving...' : '💾 Save Changes'}
               </button>
             </div>
           </div>

@@ -13,11 +13,10 @@ import SchedulingPage from '@/pages/SchedulingPage';
 import DockRebalancingPage from '@/pages/DockRebalancingPage';
 import PortVisualization3DPage from '@/pages/PortVisualization3DPage';
 import PublicResourcesPage from '@/pages/PublicResourcesPage';
-import OperationPlansPage from '@/pages/OperationPlansPage';
-import SearchOperationPlansPage from '@/pages/SearchOperationPlansPage';
 import UnifiedOperationPlansPage from '@/pages/UnifiedOperationPlansPage';
 import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
+import IncidentRecordsPage from '@/pages/IncidentRecordsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
 import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
@@ -194,6 +193,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'PortAuthorityOfficer', 'Administrator']}>
               <ComplementaryTasksPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
+        {/* US 4.1.13 - Incident Records Management (Logistics Operator only) */}
+        <Route 
+          path="incidents" 
+          element={
+            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
+              <IncidentRecordsPage />
             </RoleProtectedRoute>
           }
         />

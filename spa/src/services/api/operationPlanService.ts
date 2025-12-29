@@ -100,6 +100,7 @@ export interface OperationPlanDetailed {
   visitId: string;
   dockId?: string;
   assignedResourcesIds: string[];
+  staffMemberIds?: string[];
   timeWindowLoading: TimeWindow;
   timeWindowUnloading: TimeWindow;
   metadata: Metadata;
@@ -220,6 +221,26 @@ const operationPlanService = {
       : `/api/operation-plans/day/${date}`;
 
     const response = await oemClient.get<any>(url);
+    return response.data;
+  },
+
+  /**
+   * US 4.1.4 - Update Operation Plan manually
+   * @param id - Operation Plan ID
+   * @param updates - Fields to update
+   */
+  async updateOperationPlan(
+    id: string,
+    updates: {
+      assignedResourcesIds?: string[];
+      timeWindowLoading?: TimeWindow;
+      timeWindowUnloading?: TimeWindow;
+      dockId?: string;
+      changeReason: string;
+      author: string;
+    }
+  ): Promise<{ success: boolean; data: OperationPlanDetailed; warnings?: string[] }> {
+    const response = await oemClient.put<any>(`/api/operation-plans/${id}`, updates);
     return response.data;
   },
 };

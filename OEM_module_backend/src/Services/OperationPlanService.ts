@@ -1,5 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import mongoose from 'mongoose';
+import axios from 'axios';
 import { OperationPlanSchema } from '../Schemas/OperationPlanSchema';
 
 // Create model
@@ -108,9 +109,15 @@ export class OperationPlanService {
         }
     }
 
+    /*
+     * US 4.1.4 - PUT /operation-plans/:id
+     * Manually update an Operation Plan with validation and logging
+     * Validates resource conflicts, time overlaps, and logs changes
+     */
     async updateOperationPlan(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
         try {
             const { id } = request.params;
+            const bodyData = request.body as any;
 
             if (!mongoose.Types.ObjectId.isValid(id)) {
                 return reply.code(400).send({
@@ -119,28 +126,142 @@ export class OperationPlanService {
                 });
             }
 
-            const updatedPlan = await OperationPlan.findByIdAndUpdate(
-                id,
-                request.body as any,
-                { new: true, runValidators: true }
-            );
-
-            if (!updatedPlan) {
+            // Find existing plan
+            const existingPlan = await OperationPlan.findById(id);
+            if (!existingPlan) {
                 return reply.code(404).send({
                     success: false,
                     error: 'Operation plan not found'
                 });
             }
 
+            // === VALIDATION & WARNINGS ===
+            const warnings: string[] = [];
+
+            // 1. Validate time windows (loading must end before unloading starts)
+            if (bodyData.timeWindowLoading && bodyData.timeWindowUnloading) {
+                const loadingEnd = new Date(bodyData.timeWindowLoading.end);
+                const unloadingStart = new Date(bodyData.timeWindowUnloading.start);
+                
+                if (loadingEnd > unloadingStart) {
+                    return reply.code(400).send({
+                        success: false,
+                        error: 'Loading time window must end before unloading starts'
+                    });
+                }
+            }
+
+            // 2. Check for resource conflicts (if resources changed)
+            if (bodyData.assignedResourcesIds && bodyData.assignedResourcesIds.length > 0) {
+                const loadingStart = bodyData.timeWindowLoading?.start || existingPlan.timeWindowLoading.start;
+                const unloadingEnd = bodyData.timeWindowUnloading?.end || existingPlan.timeWindowUnloading.end;
+
+                // Check if any resource is already assigned to another plan in the same time window
+                const conflictingPlans = await OperationPlan.find({
+                    _id: { $ne: id }, // Exclude current plan
+                    assignedResourcesIds: { $in: bodyData.assignedResourcesIds },
+                    isDeleted: { $ne: true },
+                    $or: [
+                        {
+                            'timeWindowLoading.start': { $lte: unloadingEnd },
+                            'timeWindowUnloading.end': { $gte: loadingStart }
+                        }
+                    ]
+                });
+
+                if (conflictingPlans.length > 0) {
+                    const conflictingResources = new Set<string>();
+                    conflictingPlans.forEach(plan => {
+                        plan.assignedResourcesIds.forEach((resId: string) => {
+                            if (bodyData.assignedResourcesIds.includes(resId)) {
+                                conflictingResources.add(resId);
+                            }
+                        });
+                    });
+
+                    warnings.push(
+                        `⚠️ Resource conflict detected: ${Array.from(conflictingResources).join(', ')} already assigned to ${conflictingPlans.length} other plan(s) in overlapping time windows.`
+                    );
+                }
+            }
+
+            // 3. Check dock availability (if dock changed)
+            if (bodyData.dockId && bodyData.dockId !== existingPlan.dockId) {
+                const loadingStart = bodyData.timeWindowLoading?.start || existingPlan.timeWindowLoading.start;
+                const unloadingEnd = bodyData.timeWindowUnloading?.end || existingPlan.timeWindowUnloading.end;
+
+                const dockConflicts = await OperationPlan.find({
+                    _id: { $ne: id },
+                    dockId: bodyData.dockId,
+                    isDeleted: { $ne: true },
+                    $or: [
+                        {
+                            'timeWindowLoading.start': { $lte: unloadingEnd },
+                            'timeWindowUnloading.end': { $gte: loadingStart }
+                        }
+                    ]
+                });
+
+                if (dockConflicts.length > 0) {
+                    // Fetch dock name from MDR API
+                    let dockDisplayName = bodyData.dockId;
+                    try {
+                        const dockResponse = await axios.get(`http://localhost:5000/api/docks/${bodyData.dockId}`);
+                        if (dockResponse.data && dockResponse.data.dockName) {
+                            dockDisplayName = dockResponse.data.dockName;
+                        }
+                    } catch (dockErr) {
+                        // Fallback to ID if dock name fetch fails
+                        console.warn('Could not fetch dock name, using ID as fallback');
+                    }
+                    
+                    warnings.push(
+                        `⚠️ Dock ${dockDisplayName} is already occupied by ${dockConflicts.length} vessel(s) during this time period.`
+                    );
+                }
+            }
+
+            // === AUTO-LOGGING ===
+            const changeLog = {
+                timestamp: new Date(),
+                author: bodyData.author || 'Unknown User',
+                changeReason: bodyData.changeReason || 'Manual update',
+                algorithmUsed: existingPlan.metadata.algorithmUsed || 'manual'
+            };
+
+            // Prepare update data
+            const updateData: any = {};
+            
+            if (bodyData.assignedResourcesIds) updateData.assignedResourcesIds = bodyData.assignedResourcesIds;
+            if (bodyData.staffMemberIds !== undefined) updateData.staffMemberIds = bodyData.staffMemberIds;
+            if (bodyData.timeWindowLoading) updateData.timeWindowLoading = bodyData.timeWindowLoading;
+            if (bodyData.timeWindowUnloading) updateData.timeWindowUnloading = bodyData.timeWindowUnloading;
+            if (bodyData.dockId !== undefined) updateData.dockId = bodyData.dockId;
+
+            // Add change log to existing logs
+            updateData.$push = { changeLogs: changeLog };
+
+            // Perform update
+            const updatedPlan = await OperationPlan.findByIdAndUpdate(
+                id,
+                updateData,
+                { new: true, runValidators: true }
+            );
+
+            request.log.info(`✓ Operation Plan ${id} updated by ${changeLog.author}. Reason: ${changeLog.changeReason}`);
+
             return reply.code(200).send({
                 success: true,
-                data: updatedPlan
+                message: 'Operation Plan updated successfully',
+                data: updatedPlan,
+                warnings: warnings.length > 0 ? warnings : undefined
             });
         } catch (error) {
             request.log.error(error);
             return reply.code(400).send({
                 success: false,
-                error: 'Failed to update operation plan'
+                error: 'Failed to update operation plan',
+                message: error instanceof Error ? error.message : 'Unknown error'
             });
         }
     }
