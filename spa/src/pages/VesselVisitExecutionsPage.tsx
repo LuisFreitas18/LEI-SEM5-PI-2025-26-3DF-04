@@ -217,7 +217,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
       // Prepare VVE creation data (US 4.1.7 requirements)
       const vveData = {
         vesselVisitId: selectedVVN,
-        vesselId: selectedVesselVisit.vessel?.vesselName || selectedVesselVisit.vessel?.imo || 'UNKNOWN',
+        vesselId: selectedVesselVisit.vessel?.imoNumber || selectedVesselVisit.vessel?.vesselName || 'UNKNOWN',
         actualArrivalTime: new Date(actualArrivalTime).toISOString(),
         createdBy: user?.profile?.sub || user?.profile?.email || 'unknown',
         ...(dockId && { dockId }),
@@ -837,7 +837,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                     </div>
                     <div className="detail-item">
                       <span className="label">Vessel ID:</span>
-                      <span className="value">{String(selectedVesselVisit.vessel?.imo || selectedVesselVisit.vessel?.vesselId || selectedVesselVisit.vessel?.vesselName || 'N/A')}</span>
+                      <span className="value">{String(selectedVesselVisit.vessel?.imoNumber || selectedVesselVisit.vessel?.id || selectedVesselVisit.vessel?.vesselName || 'N/A')}</span>
                     </div>
                     <div className="detail-item">
                       <span className="label">Estimated Arrival:</span>

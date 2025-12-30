@@ -606,7 +606,7 @@ const IncidentRecordsPage: React.FC = () => {
                     <td>
                       <div className="vve-list">
                         {incident.vesselVisitExecutions && incident.vesselVisitExecutions.length > 0 ? (
-                          incident.vesselVisitExecutions.map(vve => {
+                          (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => {
                             // VVE pode ser string (ID) ou objeto
                             const vveId = typeof vve === 'string' ? vve : vve.id;
                             return (

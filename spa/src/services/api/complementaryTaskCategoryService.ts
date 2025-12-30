@@ -118,6 +118,12 @@ class ComplementaryTaskCategoryService {
     }
     return response.data.data;
   }
+
+  // Alias methods for backward compatibility
+  getComplementaryTaskCategories = this.getAllCategories;
+  createComplementaryTaskCategory = this.createCategory;
+  updateComplementaryTaskCategory = this.updateCategory;
+  softDeleteComplementaryTaskCategory = this.deleteCategory;
 }
 
 export const complementaryTaskCategoryService = new ComplementaryTaskCategoryService();
