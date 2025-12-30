@@ -16,6 +16,7 @@ import PublicResourcesPage from '@/pages/PublicResourcesPage';
 import UnifiedOperationPlansPage from '@/pages/UnifiedOperationPlansPage';
 import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
+import ComplementaryTaskCategoriesPage from '@/pages/ComplementaryTaskCategoriesPage';
 import IncidentRecordsPage from '@/pages/IncidentRecordsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
@@ -187,11 +188,11 @@ const AppRoutes = () => {
           }
         />
         
-        {/* US 4.1.15 - Complementary Tasks Management (Logistics Operator, Port Authority Officer) */}
+        {/* US 4.1.15 - Complementary Tasks Management (Logistics Operator, Port Operations Supervisor) */}
         <Route 
           path="complementary-tasks" 
           element={
-            <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'PortAuthorityOfficer', 'Administrator']}>
+            <RoleProtectedRoute requiredRoles={['PortOperationsSupervisor', 'LogisticsOperator', 'Administrator']}>
               <ComplementaryTasksPage />
             </RoleProtectedRoute>
           }
@@ -203,6 +204,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
               <IncidentRecordsPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
+        {/* US 4.1.14 - Complementary Task Categories Management (Port Operations Supervisor) */}
+        <Route 
+          path="complementary-task-categories" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortOperationsSupervisor', 'Administrator']}>
+              <ComplementaryTaskCategoriesPage />
             </RoleProtectedRoute>
           }
         />

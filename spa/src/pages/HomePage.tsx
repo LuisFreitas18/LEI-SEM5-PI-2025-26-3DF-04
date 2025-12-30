@@ -25,9 +25,11 @@ const HomePage = () => {
     { icon: '⚖️', titleKey: 'home.features.dockRebalancing.title', descriptionKey: 'home.features.dockRebalancing.description', path: '/dock-rebalancing', requiredRoles: ['PortAuthorityOfficer', 'Administrator'] },
     { icon: '📋', titleKey: 'home.features.operationPlans.title', descriptionKey: 'home.features.operationPlans.description', path: '/operation-plans', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '✅', titleKey: 'home.features.vesselVisitExecutions.title', descriptionKey: 'home.features.vesselVisitExecutions.description', path: '/vessel-visit-executions', requiredRoles: ['LogisticsOperator', 'Administrator'] },
-    { icon: '📝', titleKey: 'home.features.complementaryTasks.title', descriptionKey: 'home.features.complementaryTasks.description', path: '/complementary-tasks', requiredRoles: ['PortAuthorityOfficer', 'LogisticsOperator', 'Administrator'] },
-    { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
-    { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
+    { icon: '📝', titleKey: 'home.features.complementaryTasks.title', descriptionKey: 'home.features.complementaryTasks.description', path: '/complementary-tasks', requiredRoles: ['PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'Administrator'] },
+    { icon: '📁', titleKey: 'home.features.complementaryTaskCategories.title', descriptionKey: 'home.features.complementaryTaskCategories.description', path: '/complementary-task-categories', requiredRoles: ['PortOperationsSupervisor', 'Administrator'] },
+    { icon: '⚠️', titleKey: 'home.features.incidents.title', descriptionKey: 'home.features.incidents.description', path: '/incidents', requiredRoles: ['LogisticsOperator', 'Administrator'] },
+    { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
+    { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
     { icon: '🔐', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] }
   ];
 

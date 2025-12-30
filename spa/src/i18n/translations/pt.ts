@@ -97,6 +97,14 @@
           title: "Tarefas Complementares",
           description: "Gerir tarefas operacionais complementares"
         },
+        complementaryTaskCategories: {
+          title: "Categorias de Tarefas",
+          description: "Gerir catálogo de categorias de tarefas complementares"
+        },
+        incidents: {
+          title: "Incidentes",
+          description: "Registar e gerir incidentes operacionais"
+        },
         port3DView: {
           title: "Vista 3D do Porto",
           description: "Visualizar o ambiente portuário em 3D"

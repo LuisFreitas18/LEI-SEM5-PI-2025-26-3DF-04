@@ -10,6 +10,8 @@ export const usersService = {
     httpClient.post<InternalUser>(`${API_CONFIG.ENDPOINTS.USERS}/${encodeURIComponent(userId)}/resend-activation`),
   activate: (token: string) =>
     httpClient.post<InternalUser>(API_CONFIG.ENDPOINTS.USER_ACTIVATE, { token }),
+  manualActivate: (userId: string) =>
+    httpClient.post<InternalUser>(`${API_CONFIG.ENDPOINTS.USERS}/activate-manual/${encodeURIComponent(userId)}`),
 };
 
 export default usersService;

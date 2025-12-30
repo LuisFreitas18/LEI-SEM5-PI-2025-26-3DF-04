@@ -49,6 +49,9 @@ namespace PortManagement.Infrastructure
 
                 using (var scope = _serviceProvider.CreateScope())
                 {
+                    // Seed users first (no dependencies)
+                    await SeedUsers(scope);
+                    
                     // Seed in order of dependencies
                     await SeedVesselTypes(scope);
                     await SeedStorageAreas(scope);
@@ -742,6 +745,42 @@ namespace PortManagement.Infrastructure
                 'X' => 36, 'Y' => 37, 'Z' => 38,
                 _ => throw new ArgumentException($"Invalid letter '{letter}' in container ID")
             };
+        }
+
+        private async Task SeedUsers(IServiceScope scope)
+        {
+            var userService = scope.ServiceProvider.GetRequiredService<PortManagement.Domain.Users.UserService>();
+            var userRepo = scope.ServiceProvider.GetRequiredService<PortManagement.Domain.Users.IUserRepository>();
+
+            _logger.LogInformation("Seeding Users...");
+
+            // Check if supervisor already exists
+            var existingSupervisor = await userRepo.GetByExternalUserIdAsync("auth0|6952dc518bce44d8459fd1c9");
+            
+            if (existingSupervisor == null)
+            {
+                _logger.LogInformation("Creating Port Operations Supervisor user...");
+                
+                var supervisorDto = new PortManagement.Domain.Users.AssignUserRolesDto
+                {
+                    UserId = "auth0|6952dc518bce44d8459fd1c9",
+                    Email = "supervisor@portmanagement.com",
+                    Name = "Port Operations Supervisor",
+                    Roles = new List<string> { "PortOperationsSupervisor" },
+                    ResendActivationLink = false
+                };
+
+                var supervisor = await userService.AssignRolesAsync(supervisorDto);
+                
+                // Manually activate the user
+                await userService.ManualActivateAsync("auth0|6952dc518bce44d8459fd1c9");
+                
+                _logger.LogInformation($"Created and activated user: {supervisor.Email}");
+            }
+            else
+            {
+                _logger.LogInformation("Port Operations Supervisor already exists, skipping...");
+            }
         }
     }
 }
