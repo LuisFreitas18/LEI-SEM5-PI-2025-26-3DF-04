@@ -6,6 +6,7 @@ import { bootstrapIncidentTypes } from './bootstrappers/IncidentTypeBootstrap';
 import { bootstrapIncidentRecords } from './bootstrappers/IncidentRecordBootstrap';
 import { bootstrapOperationExecutions } from './bootstrappers/OperationExecutionBootstrap';
 import { bootstrapVesselVisitExecutions } from './bootstrappers/VesselVisitExecutionBootstrap';
+import { bootstrapComplementaryTaskCategories } from './bootstrappers/ComplementaryTaskCategoryBootstrap';
 
 // Run bootstrap if executed directly
 if (require.main === module) {
@@ -16,6 +17,7 @@ if (require.main === module) {
 
             await bootstrapOperationPlans();
             await bootstrapIncidentTypes();
+            await bootstrapComplementaryTaskCategories();
             await bootstrapIncidentRecords();
             await bootstrapOperationExecutions();
             await bootstrapVesselVisitExecutions();

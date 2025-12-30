@@ -88,5 +88,24 @@ namespace PortManagement.Controllers.Users
                 return StatusCode(500, new { Message = ex.Message });
             }
         }
+
+        [HttpPost("activate-manual/{userId}")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<ActionResult<UserDto>> ManualActivate(string userId)
+        {
+            try
+            {
+                var user = await _service.ManualActivateAsync(userId);
+                return Ok(user);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = ex.Message });
+            }
+        }
     }
 }

@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 const ROLE_OPTIONS = [
   'Administrator',
   'PortAuthorityOfficer',
+  'PortOperationsSupervisor',
   'LogisticsOperator',
   'ShippingAgentRepresentative',
   'PortOperator',
@@ -99,6 +100,29 @@ const UserManagementPage = () => {
       console.error(err);
       const apiError = err?.response?.data?.message || err?.response?.data?.Message;
       setError(apiError || 'Failed to resend activation.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleManualActivate = async (userId: string, userName: string) => {
+    if (!confirm(`Activate user ${userName} manually without email confirmation?`)) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+    setActivationPreview(null);
+
+    try {
+      const response = await usersService.manualActivate(userId);
+      setMessage(`✅ User ${response.name} activated successfully!`);
+      await fetchUsers();
+    } catch (err: any) {
+      console.error(err);
+      const apiError = err?.response?.data?.message || err?.response?.data?.Message;
+      setError(apiError || 'Failed to activate user.');
     } finally {
       setLoading(false);
     }
@@ -253,9 +277,19 @@ const UserManagementPage = () => {
                     </td>
                     <td>
                       {u.status !== 'Active' && (
-                        <button className="small" onClick={() => handleResend(u.userId)} disabled={loading}>
-                          Resend activation
-                        </button>
+                        <>
+                          <button className="small" onClick={() => handleResend(u.userId)} disabled={loading}>
+                            Resend activation
+                          </button>
+                          <button 
+                            className="small primary" 
+                            onClick={() => handleManualActivate(u.userId, u.name)} 
+                            disabled={loading}
+                            style={{ marginLeft: '8px' }}
+                          >
+                            ✓ Activate now
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>

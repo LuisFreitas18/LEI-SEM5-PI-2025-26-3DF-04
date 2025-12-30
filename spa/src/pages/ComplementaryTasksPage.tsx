@@ -17,15 +17,16 @@ import './ComplementaryTasksPage.css';
 
 const ComplementaryTasksPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const isPortOperationsSupervisor = hasRole('PortOperationsSupervisor');
   const isLogisticsOperator = hasRole('LogisticsOperator');
   const isAdmin = hasRole('Administrator');
 
   // Authorization check
-  if (!isLogisticsOperator && !isAdmin) {
+  if (!isPortOperationsSupervisor && !isLogisticsOperator && !isAdmin) {
     return (
       <div className="access-denied">
         <h1>🚫 Access Denied</h1>
-        <p>Only Logistics Operators and Administrators can access this page.</p>
+        <p>Only Port Operations Supervisors, Logistics Operators and Administrators can access this page.</p>
       </div>
     );
   }
@@ -618,7 +619,7 @@ const ComplementaryTasksPage: React.FC = () => {
               <div className="detail-section">
                 <h3>Vessel Visit Information</h3>
                 <div className="detail-grid">
-                  {typeof selectedTask.vesselVisitExecutionId === 'object' ? (
+                  {selectedTask.vesselVisitExecutionId && typeof selectedTask.vesselVisitExecutionId === 'object' ? (
                     <>
                       <div><strong>Visit ID:</strong> {(selectedTask.vesselVisitExecutionId as any).visitId || 'N/A'}</div>
                       <div><strong>Vessel ID:</strong> {(selectedTask.vesselVisitExecutionId as any).vesselId || 'N/A'}</div>

@@ -2,6 +2,7 @@ export enum UserRole {
   Administrator = 'Administrator',
   LogisticsOperator = 'LogisticsOperator',
   PortAuthorityOfficer = 'PortAuthorityOfficer',
+  PortOperationsSupervisor = 'PortOperationsSupervisor',
   ShippingAgentRepresentative = 'ShippingAgentRepresentative'
 }
 

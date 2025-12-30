@@ -154,6 +154,23 @@ namespace PortManagement.Domain.Users
             return ToDto(user, includeActivationLink: false);
         }
 
+        public async Task<UserDto> ManualActivateAsync(string externalUserId)
+        {
+            if (string.IsNullOrWhiteSpace(externalUserId))
+                throw new BusinessRuleValidationException("User ID is required.");
+
+            var user = await _repo.GetByExternalUserIdAsync(externalUserId);
+            if (user == null)
+                throw new BusinessRuleValidationException("User not found.");
+
+            if (user.Status == UserStatus.Active)
+                throw new BusinessRuleValidationException("User is already active.");
+
+            user.Activate();
+            await _unitOfWork.CommitAsync();
+            return ToDto(user, includeActivationLink: false);
+        }
+
         private List<UserRole> ParseRoles(IEnumerable<string> roles)
         {
             var invalidRoles = new List<string>();

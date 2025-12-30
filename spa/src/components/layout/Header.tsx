@@ -14,7 +14,7 @@ const Header = () => {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated, user, login, logout, hasRole } = useAuth();
-  const anyRole = ['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative']
+  const anyRole = ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative']
     .some(role => hasRole(role));
 
   const toggleLanguage = () => {
@@ -27,6 +27,7 @@ const Header = () => {
   const getRoleEmoji = () => {
     if (hasRole('Administrator')) return '👑';
     if (hasRole('PortAuthorityOfficer')) return '⚓';
+    if (hasRole('PortOperationsSupervisor')) return '🎯';
     if (hasRole('LogisticsOperator')) return '📦';
     if (hasRole('ShippingAgentRepresentative')) return '🚢';
     return '👤';
@@ -63,6 +64,7 @@ const Header = () => {
                 <li><Link to="/operation-plans">{t('nav.operationPlans', 'Operation Plans')}</Link></li>
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
+                <li><Link to="/complementary-task-categories">{t('nav.complementaryTaskCategories', 'Task Categories')}</Link></li>
                 <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
                 <li><Link to="/users">Users</Link></li>
@@ -80,6 +82,7 @@ const Header = () => {
                 <li><Link to="/scheduling">{t('nav.scheduling', 'Scheduling')}</Link></li>
                 <li><Link to="/dock-rebalancing">{t('nav.dockRebalancing', 'Rebalancing')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
+                <li><Link to="/complementary-task-categories">{t('nav.complementaryTaskCategories', 'Task Categories')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
@@ -93,6 +96,14 @@ const Header = () => {
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
                 <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
+                <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
+              </>
+            )}
+            
+            {(hasRole('PortOperationsSupervisor')) && (
+              <>
+                <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
+                <li><Link to="/complementary-task-categories">{t('nav.complementaryTaskCategories', 'Task Categories')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}

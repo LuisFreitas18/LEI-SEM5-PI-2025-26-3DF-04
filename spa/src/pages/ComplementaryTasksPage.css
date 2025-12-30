@@ -586,6 +586,7 @@
   border: 1px solid #404040;
   transition: all 0.2s ease;
   word-break: break-word;
+  color: #ffffff;
 }
 
 .detail-grid > div:hover {
@@ -595,7 +596,7 @@
 }
 
 .detail-grid strong {
-  color: #b0b0b0;
+  color: #ffffff;
   font-size: 0.85rem;
   display: block;
   margin-bottom: 0.25rem;
@@ -605,7 +606,7 @@
 }
 
 .detail-grid > div:not(:has(strong)) {
-  color: #e0e0e0;
+  color: #ffffff;
   font-size: 0.95rem;
 }
 

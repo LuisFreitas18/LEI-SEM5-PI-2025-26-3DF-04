@@ -97,6 +97,14 @@ export const en = {
           title: "Complementary Tasks",
           description: "Manage complementary operational tasks"
         },
+        complementaryTaskCategories: {
+          title: "Task Categories",
+          description: "Manage complementary task categories catalog"
+        },
+        incidents: {
+          title: "Incidents",
+          description: "Track and manage operational incidents"
+        },
         port3DView: {
           title: "3D Port View",
           description: "Visualize the port environment in 3D"

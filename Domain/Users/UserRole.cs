@@ -10,6 +10,7 @@ namespace PortManagement.Domain.Users
         LogisticsOperator = 2,
         ShippingAgentRepresentative = 3,
         PortOperator = 4,
-        HRManager = 5
+        HRManager = 5,
+        PortOperationsSupervisor = 6
     }
 }
