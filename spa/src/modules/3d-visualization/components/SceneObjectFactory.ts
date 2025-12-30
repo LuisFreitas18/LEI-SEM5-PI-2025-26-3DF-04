@@ -651,7 +651,7 @@ export class SceneObjectFactory {
       statusGroup.add(statusCone);
       
       // Create thick cylinder for arrow shaft
-      const cylinderGeometry = new THREE.CylinderGeometry(60, 60, 320, 16);
+      // const cylinderGeometry = new THREE.CylinderGeometry(60, 60, 320, 16);
       const cylinderMaterial = new THREE.MeshBasicMaterial({
         color: statusInfo.color,
         transparent: false

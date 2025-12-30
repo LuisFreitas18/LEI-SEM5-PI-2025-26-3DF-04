@@ -144,7 +144,7 @@ class IncidentRecordService {
       filtered = filtered.filter(record => {
         if (!record.vesselVisitExecutions) return false;
         // Handle both string IDs and objects with .id property
-        const vveIds = record.vesselVisitExecutions.map(vve => 
+        const vveIds = (record.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => 
           typeof vve === 'string' ? vve : vve.id
         );
         return vveIds.includes(filters.vesselVisitExecutionId!);
@@ -259,7 +259,7 @@ class IncidentRecordService {
     
     // Merge existing VVEs with new ones (avoid duplicates)
     const currentVVEs = Array.isArray(incident.vesselVisitExecutions) 
-      ? incident.vesselVisitExecutions.map(vve => typeof vve === 'string' ? vve : vve.id)
+      ? (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => typeof vve === 'string' ? vve : vve.id)
       : [];
     const uniqueVVEs = Array.from(new Set([...currentVVEs, ...vveIds]));
 
@@ -282,7 +282,7 @@ class IncidentRecordService {
     const incident = await this.getIncidentRecordById(incidentId);
     
     const currentVVEs = Array.isArray(incident.vesselVisitExecutions)
-      ? incident.vesselVisitExecutions.map(vve => typeof vve === 'string' ? vve : vve.id)
+      ? (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => typeof vve === 'string' ? vve : vve.id)
       : [];
     const updatedVVEs = currentVVEs.filter(id => id !== vveId);
 

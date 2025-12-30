@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { complementaryTaskService, vesselVisitService } from '@/services';
 import { 
   ComplementaryTask, 
-  CreatingComplementaryTaskDto, 
   UpdateComplementaryTaskDto 
 } from '@/services/api/complementaryTaskService';
 import { VesselVisit } from '@/types/vesselVisit.types';
@@ -149,7 +148,7 @@ const ComplementaryTasksPage = () => {
       startTime: new Date(task.startTime).toISOString().slice(0, 16),
       endTime: task.endTime ? new Date(task.endTime).toISOString().slice(0, 16) : '',
       suspendCargoOperations: task.suspendCargoOperations,
-      vesselVisitId: task.vesselVisitId,
+      vesselVisitId: task.vesselVisitExecutionId || '',
       notes: task.notes || ''
     });
     setShowForm(true);
@@ -175,7 +174,17 @@ const ComplementaryTasksPage = () => {
         setSuccessMessage('Task updated successfully');
       } else {
         // Create
-        await complementaryTaskService.createTask(formData as CreatingComplementaryTaskDto);
+        await complementaryTaskService.createTask({
+          taskId: formData.taskId,
+          vesselVisitExecutionId: formData.vesselVisitId,
+          category: formData.category,
+          description: formData.description,
+          responsibleTeam: 'Default Team', // TODO: Get from user selection
+          startTime: formData.startTime,
+          endTime: formData.endTime || undefined,
+          suspendCargoOperations: formData.suspendCargoOperations,
+          notes: formData.notes || undefined
+        });
         setSuccessMessage('Task created successfully');
       }
 
@@ -191,7 +200,7 @@ const ComplementaryTasksPage = () => {
 
     try {
       setError(null);
-      await complementaryTaskService.completeTask(selectedTask.id, completeEndTime);
+      await complementaryTaskService.completeTask(selectedTask.id);
       setSuccessMessage('Task completed successfully');
       setShowCompleteModal(false);
       setSelectedTask(null);
