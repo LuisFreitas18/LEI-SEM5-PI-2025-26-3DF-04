@@ -40,7 +40,7 @@ DUMP_STATUS=${PIPESTATUS[0]}
 
 if [ $DUMP_STATUS -ne 0 ]; then
   log "err" "mongodump failed with exit code $DUMP_STATUS. Aborting upload."
-  echo "CRITICAL: MongoDB backup failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "ERROR: MongoDB backup failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   rm -f "$TMP_DIR/$FILENAME"
   exit 1
 fi
@@ -48,7 +48,7 @@ fi
 # 2. Verify if the backup file has content (greater than 0 bytes)
 if [ ! -s "$TMP_DIR/$FILENAME" ]; then
   log "err" "Backup file is empty (0 bytes). Aborting upload."
-  echo "CRITICAL: MongoDB backup file is empty on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "ERROR: MongoDB backup file is empty on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   rm -f "$TMP_DIR/$FILENAME"
   exit 1
 fi
@@ -69,6 +69,6 @@ if /usr/bin/aws s3 cp "$TMP_DIR/$FILENAME" "$BUCKET/$FILENAME" 2>&1 | tee -a "$L
   log "info" "MongoDB backup completed successfully"
 else
   log "err" "AWS Cloud upload failed. Check output above."
-  echo "CRITICAL: MongoDB backup upload to AWS S3 failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "WARNING: MongoDB backup upload to AWS S3 failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   exit 1
 fi

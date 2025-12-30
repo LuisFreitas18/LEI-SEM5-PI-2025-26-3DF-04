@@ -28,7 +28,7 @@ DUMP_STATUS=${PIPESTATUS[0]}
 
 if [ $DUMP_STATUS -ne 0 ]; then
   log "err" "pg_dump failed with exit code $DUMP_STATUS. Aborting upload."
-  echo "CRITICAL: PostgreSQL backup failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "ERROR: PostgreSQL backup failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   rm -f "$TMP_DIR/$FILENAME"
   exit 1
 fi
@@ -36,7 +36,7 @@ fi
 # 2. Verify if the backup file is not empty (this can happen if the dump fails but still creates the .gz)
 if [ ! -s "$TMP_DIR/$FILENAME" ]; then
   log "err" "Backup file is empty. Aborting upload."
-  echo "CRITICAL: PostgreSQL backup file is empty on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "ERROR: PostgreSQL backup file is empty on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   rm -f "$TMP_DIR/$FILENAME"
   exit 1
 fi
@@ -57,6 +57,6 @@ if /usr/bin/aws s3 cp "$TMP_DIR/$FILENAME" "$BUCKET/$FILENAME" >> "$LOG_FILE" 2>
   log "info" "PostgreSQL backup completed successfully"
 else
   log "err" "AWS Cloud upload failed. Check log above."
-  echo "CRITICAL: PostgreSQL backup upload to AWS S3 failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
+  echo "WARNING: PostgreSQL backup upload to AWS S3 failed on $(date '+%Y-%m-%d %H:%M:%S')" > "$ALERT_FILE"
   exit 1
 fi
