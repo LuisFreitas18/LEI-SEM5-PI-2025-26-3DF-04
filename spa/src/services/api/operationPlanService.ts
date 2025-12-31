@@ -66,8 +66,9 @@ export interface VesselVisitWithoutPlan {
 
 export interface RegeneratePlansRequest {
   date: string; // yyyy-MM-dd format
-  algorithm: string; // optimal, eat, edt, spt, mst, spt_improved, custom
+  algorithm: string; // auto-select, optimal, genetic, eat, edt, spt, mst, spt_improved, custom
   createdBy: string;
+  applyRebalancing?: boolean; // Optional: Apply dock rebalancing before generating plans
 }
 
 export interface RegeneratePlansResponse {

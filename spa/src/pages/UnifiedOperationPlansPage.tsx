@@ -20,7 +20,9 @@ import './UnifiedOperationPlansPage.css';
 type TabType = 'search' | 'missing';
 
 const ALGORITHMS = [
+  { value: 'auto-select', label: '🤖 Auto-Select (Recommended)' },
   { value: 'optimal', label: 'Optimal (Shortest Delay)' },
+  { value: 'genetic', label: '🧬 Genetic Algorithm' },
   { value: 'eat', label: 'EAT (Earliest Arrival Time)' },
   { value: 'edt', label: 'EDT (Earliest Departure Time)' },
   { value: 'spt', label: 'SPT (Shortest Processing Time)' },
@@ -52,7 +54,8 @@ const UnifiedOperationPlansPage: React.FC = () => {
   const [missingError, setMissingError] = useState<string | null>(null);
   const [missingSuccess, setMissingSuccess] = useState<string | null>(null);
   const [showDialog, setShowDialog] = useState(false);
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState('edt');
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState('auto-select');
+  const [applyRebalancing, setApplyRebalancing] = useState(true);
   const [regenerating, setRegenerating] = useState(false);
   const [regenerationResult, setRegenerationResult] = useState<RegeneratePlansResponse | null>(null);
 
@@ -194,6 +197,7 @@ const UnifiedOperationPlansPage: React.FC = () => {
         date: selectedDate,
         algorithm: selectedAlgorithm,
         createdBy: 'Current User',
+        applyRebalancing: applyRebalancing,
       };
 
       const response = await operationPlanService.regeneratePlansForDay(request);
@@ -687,6 +691,22 @@ const UnifiedOperationPlansPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '16px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={applyRebalancing}
+                    onChange={(e) => setApplyRebalancing(e.target.checked)}
+                    disabled={regenerating}
+                    style={{ marginRight: '8px' }}
+                  />
+                  <span>🔄 Apply Dock Rebalancing (if beneficial)</span>
+                </label>
+                <small style={{ display: 'block', marginTop: '4px', color: '#666' }}>
+                  Optimize dock assignments before generating plans to minimize delays (applied if improvement &gt; 5%)
+                </small>
               </div>
 
               <p className="help-text">

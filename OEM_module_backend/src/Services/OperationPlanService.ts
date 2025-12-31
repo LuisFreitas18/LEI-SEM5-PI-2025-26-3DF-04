@@ -1,6 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import mongoose from 'mongoose';
-import axios from 'axios';
 import { OperationPlanSchema } from '../Schemas/OperationPlanSchema';
 
 // Create model
@@ -206,13 +205,17 @@ export class OperationPlanService {
                     // Fetch dock name from MDR API
                     let dockDisplayName = bodyData.dockId;
                     try {
-                        const dockResponse = await axios.get(`http://localhost:5000/api/docks/${bodyData.dockId}`);
-                        if (dockResponse.data && dockResponse.data.dockName) {
-                            dockDisplayName = dockResponse.data.dockName;
+                        const mdrApiUrl = process.env.MDR_API_BASE_URL || 'http://localhost:5000';
+                        const dockResponse = await fetch(`${mdrApiUrl}/api/docks/${bodyData.dockId}`);
+                        if (dockResponse.ok) {
+                            const dockData = await dockResponse.json();
+                            if (dockData && dockData.dockName) {
+                                dockDisplayName = dockData.dockName;
+                            }
                         }
                     } catch (dockErr) {
                         // Fallback to ID if dock name fetch fails
-                        console.warn('Could not fetch dock name, using ID as fallback');
+                        request.log.warn('Could not fetch dock name, using ID as fallback');
                     }
                     
                     warnings.push(
@@ -675,12 +678,13 @@ export class OperationPlanService {
                 date: string; 
                 algorithm: string; 
                 createdBy: string;
+                applyRebalancing?: boolean;
             } 
         }>,
         reply: FastifyReply
     ) {
         try {
-            const { date, algorithm, createdBy } = request.body;
+            const { date, algorithm, createdBy, applyRebalancing } = request.body;
 
             // Validate inputs
             if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -697,7 +701,7 @@ export class OperationPlanService {
                 });
             }
 
-            const validAlgorithms = ['optimal', 'eat', 'edt', 'spt', 'mst', 'spt_improved', 'custom'];
+            const validAlgorithms = ['auto-select', 'optimal', 'genetic', 'eat', 'edt', 'spt', 'mst', 'spt_improved', 'custom'];
             if (!validAlgorithms.includes(algorithm)) {
                 return reply.code(400).send({
                     success: false,
@@ -785,7 +789,79 @@ export class OperationPlanService {
                 });
             }
 
-            // Step 3: Call Planning API (Prolog) to generate optimal schedule
+            // Step 3: Apply Dock Rebalancing (if requested and beneficial)
+            if (applyRebalancing && vesselVisits.length > 0) {
+                try {
+                    const planningApiUrl = process.env.PLANNING_API_BASE_URL || 'http://localhost:8080';
+                    
+                    // Simulate rebalancing to check if it's beneficial
+                    request.log.info(`Checking if dock rebalancing is beneficial for ${date}...`);
+                    const rebalancingSimulation = await fetch(`${planningApiUrl}/api/dock-rebalancing/simulate`, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            date: date,
+                            considerCraneAvailability: true
+                        })
+                    });
+
+                    if (rebalancingSimulation.ok) {
+                        const rebalanceResult = await rebalancingSimulation.json();
+                        
+                        // Apply rebalancing if it's needed and provides significant improvement (>5%)
+                        if (rebalanceResult.needsRebalancing && 
+                            rebalanceResult.improvement?.delayReductionPercentage > 5) {
+                            
+                            request.log.info(`✅ Applying dock rebalancing: ${rebalanceResult.improvement.delayReductionPercentage.toFixed(1)}% delay reduction expected`);
+                            
+                            // Apply the rebalancing
+                            const applyResponse = await fetch(`${planningApiUrl}/api/dock-rebalancing/apply`, {
+                                method: 'POST',
+                                headers: { 
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    date: date,
+                                    reassignments: rebalanceResult.reassignments,
+                                    officerId: createdBy || 'system'
+                                })
+                            });
+
+                            if (applyResponse.ok) {
+                                request.log.info(`✅ Dock rebalancing applied successfully. Reloading vessel visits...`);
+                                
+                                // Reload vessel visits with updated dock assignments
+                                const updatedResponse = await fetch(`${mdrApiUrl}/api/VesselVisits/internal/all`, {
+                                    headers: { 'X-Internal-API-Key': internalApiKey }
+                                });
+                                
+                                if (updatedResponse.ok) {
+                                    const allVesselVisits = await updatedResponse.json();
+                                    vesselVisits = allVesselVisits.filter((visit: any) => {
+                                        const visitEta = new Date(visit.eta);
+                                        const visitEtd = new Date(visit.etd);
+                                        return visitEta <= endOfDay && visitEtd >= startOfDay;
+                                    });
+                                    request.log.info(`✅ Reloaded ${vesselVisits.length} vessel visits with updated dock assignments`);
+                                }
+                            } else {
+                                request.log.warn(`⚠️ Failed to apply dock rebalancing: ${applyResponse.status}`);
+                            }
+                        } else {
+                            request.log.info(`ℹ️ Dock rebalancing not needed or improvement insufficient (<5%)`);
+                        }
+                    } else {
+                        request.log.warn(`⚠️ Dock rebalancing simulation failed: ${rebalancingSimulation.status}`);
+                    }
+                } catch (rebalanceError) {
+                    request.log.warn(`⚠️ Dock rebalancing failed: ${rebalanceError}`);
+                    // Continue with plan generation even if rebalancing fails
+                }
+            }
+
+            // Step 4: Call Planning API (Prolog) to generate optimal schedule
             const planningApiUrl = process.env.PLANNING_API_BASE_URL || 'http://localhost:8080';
             let generatedPlans: any[] = [];
 
