@@ -46,6 +46,7 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
   const sceneObjectFactoryRef = useRef<SceneObjectFactory | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const deselectCallbackRef = useRef<(() => void) | null>(null);
+  const cameraResetCallbackRef = useRef<(() => void) | null>(null);
   const { hasRole } = useAuth();
 
   // Propagate hover info to parent when it changes
@@ -297,6 +298,10 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             // Store the deselect callback so the button can trigger it
             deselectCallbackRef.current = callback;
           }}
+          onCameraResetRequest={(callback) => {
+            // US 4.2.7 - Store the camera reset callback so the button can trigger it
+            cameraResetCallbackRef.current = callback;
+          }}
         />
         
         {/* Control Panel */}
@@ -370,6 +375,35 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
             >
               {isRefreshing ? '🔄 Refreshing...' : '🔄 Refresh Data'}
             </button>
+
+            {/* US 4.2.7 - Reset Camera Button */}
+            <button
+              onClick={() => {
+                if (cameraResetCallbackRef.current) {
+                  cameraResetCallbackRef.current();
+                }
+              }}
+              style={{
+                padding: '8px 16px',
+                backgroundColor: '#28a745',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: 'bold',
+                transition: 'background-color 0.3s',
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor = '#218838';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = '#28a745';
+              }}
+              title="Reset camera to default overview position (or press 'R' key)"
+            >
+              🎥 Reset Camera (R)
+            </button>
           </div>
         )}
         
@@ -405,6 +439,9 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
           </div>
           <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.8 }}>
             ✨ Clique em objetos para selecionar | Clique no vazio ou botão para deselecionar
+          </div>
+          <div style={{ marginTop: '5px', fontSize: '10px', opacity: 0.9, color: '#90EE90' }}>
+            🎥 Press 'R' to reset camera to default view
           </div>
         </div>
 

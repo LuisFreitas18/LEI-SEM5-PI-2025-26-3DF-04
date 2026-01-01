@@ -23,6 +23,7 @@ interface ThreeSceneProps {
   onHoverObjectChange?: (object: Port3DObject | null) => void;
   onObjectSelected?: (object: Port3DObject | null) => void;
   onDeselectRequest?: (callback: () => void) => void;
+  onCameraResetRequest?: (callback: () => void) => void;
 }
 
 /**
@@ -202,6 +203,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   onHoverObjectChange,
   onObjectSelected,
   onDeselectRequest,
+  onCameraResetRequest,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -321,6 +323,51 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       }, 100);
 
       console.log('✅ OrbitControls initialized');
+    }
+
+    // US 4.2.7 - Camera reset function to default overview position
+    const resetCameraToDefault = () => {
+      if (controlsRef.current && cameraRef.current) {
+        console.log('🎥 Resetting camera to default overview position...');
+        
+        // Store damping state
+        const wasDamping = controlsRef.current.enableDamping;
+        const wasDampingFactor = controlsRef.current.dampingFactor;
+        
+        // Disable damping and reset controls
+        controlsRef.current.enableDamping = false;
+        controlsRef.current.dampingFactor = 1.0;
+        controlsRef.current.reset();
+        
+        // Set default bird's eye view position
+        controlsRef.current.target.set(-300, -60, 70);
+        controlsRef.current.target0.set(-300, -60, 70);
+        cameraRef.current.position.set(250, 150, 150);
+        controlsRef.current.position0.set(250, 150, 150);
+        
+        // Update controls
+        controlsRef.current.update();
+        
+        // Restore damping settings
+        controlsRef.current.enableDamping = wasDamping;
+        controlsRef.current.dampingFactor = wasDampingFactor;
+        
+        console.log('✅ Camera reset to default position');
+      }
+    };
+
+    // US 4.2.7 - Keyboard shortcut for camera reset (R key)
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (event.key === 'r' || event.key === 'R') {
+        resetCameraToDefault();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+
+    // US 4.2.7 - Expose reset function to parent component
+    if (onCameraResetRequest) {
+      onCameraResetRequest(resetCameraToDefault);
     }
 
     // Adjust lighting to work with Sky.js
@@ -640,6 +687,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     // Cleanup
     return () => {
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyPress);
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerleave', handlePointerLeave);
       renderer.domElement.removeEventListener('click', handlePointerClick);
