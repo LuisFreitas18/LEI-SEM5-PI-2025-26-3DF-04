@@ -42,6 +42,7 @@ const IncidentRecordsPage: React.FC = () => {
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [incidentTypes, setIncidentTypes] = useState<IncidentType[]>([]);
   const [vveList, setVVEList] = useState<VesselVisitExecution[]>([]);
+  const [vveIdToVisitIdMap, setVveIdToVisitIdMap] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -108,6 +109,11 @@ const IncidentRecordsPage: React.FC = () => {
     try {
       const executions = await vesselVisitExecutionService.searchExecutions({});
       setVVEList(executions);
+
+      // Load VVE ID to Visit ID mapping (OEM MongoDB ID -> .NET Visit ID like VVE-2025-001)
+      const idMap = await incidentRecordService.getMapWithIdToVisitConversion();
+      setVveIdToVisitIdMap(idMap);
+      console.log('✅ Loaded VVE ID to Visit ID mapping:', idMap.size, 'entries');
     } catch (err) {
       console.error('Failed to load VVEs:', err);
     }
@@ -117,7 +123,7 @@ const IncidentRecordsPage: React.FC = () => {
     try {
       setLoading(true);
       const filterParams: GetIncidentRecordsFilters = {};
-      
+
       if (searchVVEId) filterParams.vesselVisitExecutionId = searchVVEId;
       if (searchStartDate) filterParams.startDate = searchStartDate;
       if (searchEndDate) filterParams.endDate = searchEndDate;
@@ -180,7 +186,7 @@ const IncidentRecordsPage: React.FC = () => {
 
       await incidentRecordService.createIncidentRecord(request);
       setSuccess('Incident created successfully!');
-      
+
       setTimeout(() => {
         handleCloseCreateModal();
         loadIncidents();
@@ -208,12 +214,12 @@ const IncidentRecordsPage: React.FC = () => {
       setError('Cannot edit incident: missing incident type');
       return;
     }
-    
+
     setEditingIncident(incident);
-    const incidentTypeId = typeof incident.incidentType === 'string' 
-      ? incident.incidentType 
+    const incidentTypeId = typeof incident.incidentType === 'string'
+      ? incident.incidentType
       : incident.incidentType.id;
-    
+
     setFormData({
       incidentTypeId,
       severityLevel: incident.severityLevel,
@@ -246,7 +252,7 @@ const IncidentRecordsPage: React.FC = () => {
 
       await incidentRecordService.updateIncidentRecord(editingIncident.id, request);
       setSuccess('Incident updated successfully!');
-      
+
       setTimeout(() => {
         handleCloseEditModal();
         loadIncidents();
@@ -313,8 +319,8 @@ const IncidentRecordsPage: React.FC = () => {
   };
 
   const handleVVEToggle = (vveId: string) => {
-    setSelectedVVEs(prev => 
-      prev.includes(vveId) 
+    setSelectedVVEs(prev =>
+      prev.includes(vveId)
         ? prev.filter(id => id !== vveId)
         : [...prev, vveId]
     );
@@ -338,9 +344,9 @@ const IncidentRecordsPage: React.FC = () => {
         // Get all upcoming VVEs today (status = Pending, actualArrival today or future)
         const today = new Date().toISOString().split('T')[0];
         vveIds = vveList
-          .filter(vve => 
-            vve.status === 'Pending' && 
-            vve.actualArrival && 
+          .filter(vve =>
+            vve.status === 'Pending' &&
+            vve.actualArrival &&
             vve.actualArrival.startsWith(today)
           )
           .map(vve => vve.id);
@@ -413,10 +419,15 @@ const IncidentRecordsPage: React.FC = () => {
     }
     return incidentType?.name || 'N/A';
   };
-
   const getVVELabel = (vveId: string): string => {
-    const vve = vveList.find(v => v.id === vveId);
-    return vve?.vesselVisitId || vveId;
+    // First try to get from the ID->VisitId map (OEM MongoDB ID -> .NET Visit ID)
+    const visitId = vveIdToVisitIdMap.get(vveId);
+    if (visitId) {
+      return visitId; // Returns VVE-YYYY-### format
+    }
+
+    // Fallback to last 8 chars of ID
+    return vveId.substring(vveId.length - 8);
   };
 
   // Statistics
@@ -478,15 +489,15 @@ const IncidentRecordsPage: React.FC = () => {
         <div className="filters-grid">
           <div className="filter-group">
             <label>VVE ID</label>
-            <select 
-              value={searchVVEId} 
+            <select
+              value={searchVVEId}
               onChange={(e) => setSearchVVEId(e.target.value)}
               className="select-input"
             >
               <option value="">All VVEs</option>
               {vveList.map(vve => (
                 <option key={vve.id} value={vve.id}>
-                  {vve.vesselVisitId}
+                  {vveIdToVisitIdMap.get(vve.id) || vve.id.substring(vve.id.length - 8)}
                 </option>
               ))}
             </select>
@@ -494,8 +505,8 @@ const IncidentRecordsPage: React.FC = () => {
 
           <div className="filter-group">
             <label>Start Date</label>
-            <input 
-              type="date" 
+            <input
+              type="date"
               value={searchStartDate}
               onChange={(e) => setSearchStartDate(e.target.value)}
               className="date-input"
@@ -504,8 +515,8 @@ const IncidentRecordsPage: React.FC = () => {
 
           <div className="filter-group">
             <label>End Date</label>
-            <input 
-              type="date" 
+            <input
+              type="date"
               value={searchEndDate}
               onChange={(e) => setSearchEndDate(e.target.value)}
               className="date-input"
@@ -514,8 +525,8 @@ const IncidentRecordsPage: React.FC = () => {
 
           <div className="filter-group">
             <label>Severity</label>
-            <select 
-              value={searchSeverity} 
+            <select
+              value={searchSeverity}
               onChange={(e) => setSearchSeverity(e.target.value as SeverityLevel | '')}
               className="select-input"
             >
@@ -528,8 +539,8 @@ const IncidentRecordsPage: React.FC = () => {
 
           <div className="filter-group">
             <label>Status</label>
-            <select 
-              value={searchStatus} 
+            <select
+              value={searchStatus}
               onChange={(e) => setSearchStatus(e.target.value as IncidentStatus | '')}
               className="select-input"
             >
@@ -550,7 +561,7 @@ const IncidentRecordsPage: React.FC = () => {
       {/* Incidents Table */}
       <div className="table-card">
         <h2>📋 Incident Records ({incidents.length})</h2>
-        
+
         {loading ? (
           <div className="loading-spinner">
             <div className="spinner"></div>
@@ -579,90 +590,90 @@ const IncidentRecordsPage: React.FC = () => {
               </thead>
               <tbody>
                 {incidents.map((incident) => {
-                  const rowClass = incident.incidentStatus === IncidentStatus.Active 
-                    ? 'incident-active-row' 
-                    : incident.incidentStatus === IncidentStatus.Resolved 
-                    ? 'incident-resolved-row' 
-                    : '';
-                  
+                  const rowClass = incident.incidentStatus === IncidentStatus.Active
+                    ? 'incident-active-row'
+                    : incident.incidentStatus === IncidentStatus.Resolved
+                      ? 'incident-resolved-row'
+                      : '';
+
                   return (
                     <tr key={incident.id} className={rowClass}>
-                    <td>
-                      <span className={`status-badge status-${incident.incidentStatus.toLowerCase()}`}>
-                        {incident.incidentStatus === IncidentStatus.Active && '🔴 '}
-                        {incident.incidentStatus}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`severity-badge severity-${incident.severityLevel.toLowerCase()}`}>
-                        {incident.severityLevel}
-                      </span>
-                    </td>
-                    <td>{getIncidentTypeName(incident.incidentType)}</td>
-                    <td className="description-cell">{incident.description}</td>
-                    <td>{formatDateTime(incident.startTime)}</td>
-                    <td>{incident.endTime ? formatDateTime(incident.endTime) : '—'}</td>
-                    <td>{formatDuration(incident.durationMinutes)}</td>
-                    <td>
-                      <div className="vve-list">
-                        {incident.vesselVisitExecutions && incident.vesselVisitExecutions.length > 0 ? (
-                          (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => {
-                            // VVE pode ser string (ID) ou objeto
-                            const vveId = typeof vve === 'string' ? vve : vve.id;
-                            return (
-                              <span key={vveId} className="vve-badge">
-                                {getVVELabel(vveId)}
-                                <button 
-                                  className="detach-btn" 
-                                  onClick={() => handleDetachVVE(incident.id, vveId)}
-                                  title="Detach VVE"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            );
-                          })
-                        ) : (
-                          <span className="text-muted">None</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>{incident.responsibleSystemUser}</td>
-                    <td>
-                      <div className="action-buttons">
-                        <button 
-                          className="btn btn-sm btn-secondary"
-                          onClick={() => handleOpenEditModal(incident)}
-                          title="Edit Incident"
-                        >
-                          ✏️
-                        </button>
-                        <button 
-                          className="btn btn-sm btn-info"
-                          onClick={() => handleOpenVVEModal(incident)}
-                          title="Manage VVEs"
-                        >
-                          🔗
-                        </button>
-                        {incident.incidentStatus === IncidentStatus.Active && (
-                          <button 
-                            className="btn btn-sm btn-success"
-                            onClick={() => handleResolveIncident(incident.id)}
-                            title="Resolve Incident"
+                      <td>
+                        <span className={`status-badge status-${incident.incidentStatus.toLowerCase()}`}>
+                          {incident.incidentStatus === IncidentStatus.Active && '🔴 '}
+                          {incident.incidentStatus}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`severity-badge severity-${incident.severityLevel.toLowerCase()}`}>
+                          {incident.severityLevel}
+                        </span>
+                      </td>
+                      <td>{getIncidentTypeName(incident.incidentType)}</td>
+                      <td className="description-cell">{incident.description}</td>
+                      <td>{formatDateTime(incident.startTime)}</td>
+                      <td>{incident.endTime ? formatDateTime(incident.endTime) : '—'}</td>
+                      <td>{formatDuration(incident.durationMinutes)}</td>
+                      <td>
+                        <div className="vve-list">
+                          {incident.vesselVisitExecutions && incident.vesselVisitExecutions.length > 0 ? (
+                            (incident.vesselVisitExecutions as Array<string | { id: string }>).map((vve: string | { id: string }) => {
+                              // VVE pode ser string (ID) ou objeto
+                              const vveId = typeof vve === 'string' ? vve : vve.id;
+                              return (
+                                <span key={vveId} className="vve-badge">
+                                  {getVVELabel(vveId)}
+                                  <button
+                                    className="detach-btn"
+                                    onClick={() => handleDetachVVE(incident.id, vveId)}
+                                    title="Detach VVE"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              );
+                            })
+                          ) : (
+                            <span className="text-muted">None</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>{incident.responsibleSystemUser}</td>
+                      <td>
+                        <div className="action-buttons">
+                          <button
+                            className="btn btn-sm btn-secondary"
+                            onClick={() => handleOpenEditModal(incident)}
+                            title="Edit Incident"
                           >
-                            ✅
+                            ✏️
                           </button>
-                        )}
-                        <button 
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDeleteIncident(incident.id)}
-                          title="Delete Incident"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                          <button
+                            className="btn btn-sm btn-info"
+                            onClick={() => handleOpenVVEModal(incident)}
+                            title="Manage VVEs"
+                          >
+                            🔗
+                          </button>
+                          {incident.incidentStatus === IncidentStatus.Active && (
+                            <button
+                              className="btn btn-sm btn-success"
+                              onClick={() => handleResolveIncident(incident.id)}
+                              title="Resolve Incident"
+                            >
+                              ✅
+                            </button>
+                          )}
+                          <button
+                            className="btn btn-sm btn-danger"
+                            onClick={() => handleDeleteIncident(incident.id)}
+                            title="Delete Incident"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>
@@ -741,8 +752,8 @@ const IncidentRecordsPage: React.FC = () => {
               <button className="btn btn-secondary" onClick={handleCloseCreateModal}>
                 Cancel
               </button>
-              <button 
-                className="btn btn-primary" 
+              <button
+                className="btn btn-primary"
                 onClick={handleCreateIncident}
                 disabled={loading || !formData.incidentTypeId || !formData.description.trim()}
               >
@@ -846,8 +857,8 @@ const IncidentRecordsPage: React.FC = () => {
               <button className="btn btn-secondary" onClick={handleCloseEditModal}>
                 Cancel
               </button>
-              <button 
-                className="btn btn-primary" 
+              <button
+                className="btn btn-primary"
                 onClick={handleUpdateIncident}
                 disabled={loading}
               >
@@ -919,7 +930,7 @@ const IncidentRecordsPage: React.FC = () => {
                             onChange={() => handleVVEToggle(vve.id)}
                           />
                           <span>
-                            {vve.vesselVisitId} - {vve.status}
+                            {getVVELabel(vve.id)} - {vve.status}
                             {vve.actualArrival && ` (Arrived: ${formatDateTime(vve.actualArrival)})`}
                           </span>
                         </label>
@@ -946,8 +957,8 @@ const IncidentRecordsPage: React.FC = () => {
               <button className="btn btn-secondary" onClick={handleCloseVVEModal}>
                 Cancel
               </button>
-              <button 
-                className="btn btn-primary" 
+              <button
+                className="btn btn-primary"
                 onClick={handleAssociateVVEs}
                 disabled={loading || (vveAssociationMode === 'specific' && selectedVVEs.length === 0)}
               >

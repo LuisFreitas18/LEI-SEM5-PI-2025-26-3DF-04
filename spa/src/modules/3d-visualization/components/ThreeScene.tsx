@@ -217,6 +217,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
   const pointerRef = useRef<THREE.Vector2 | null>(null);
   const selectedObjectRef = useRef<Port3DObject | null>(null);
   const outlineMeshesRef = useRef<THREE.Mesh[]>([]);
+  const selectionSpotlightRef = useRef<THREE.SpotLight | null>(null);
 
   // Global time state
   const [currentTime, setCurrentTime] = useState<Date>(getGlobalTime());
@@ -293,9 +294,9 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    // Enhanced tone mapping and exposure
+    // Enhanced tone mapping and exposure - INCREASED FOR SPOTLIGHT VISIBILITY
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.5;
+    renderer.toneMappingExposure = 1.2; // Increased from 0.5 to allow spotlight to shine through
     containerRef.current.appendChild(renderer.domElement);
     rendererRef.current = renderer;
     raycasterRef.current = new THREE.Raycaster();
@@ -392,6 +393,22 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
     hemisphereLight.position.set(0, 50, 0);
     scene.add(hemisphereLight);
+
+    // Dynamic selection spotlight - subtle and focused
+    const selectionSpotlight = new THREE.SpotLight(0xffffff, 4.0); // Subtle intensity
+    selectionSpotlight.penumbra = 0.75; // Smooth, beautiful penumbra
+    selectionSpotlight.decay = 0; // No decay
+    selectionSpotlight.distance = 0; // Infinite
+    selectionSpotlight.castShadow = true;
+    selectionSpotlight.shadow.mapSize.width = 2048;
+    selectionSpotlight.shadow.mapSize.height = 2048;
+    selectionSpotlight.position.set(0, 200, 0);
+    selectionSpotlight.visible = false;
+    scene.add(selectionSpotlight);
+    scene.add(selectionSpotlight.target);
+    selectionSpotlightRef.current = selectionSpotlight;
+    
+    console.log('✅ Inclined selection spotlight created - Intensity:', selectionSpotlight.intensity);
 
     // SCENE OBJECTS MANAGEMENT
     const sceneObjectFactory = new SceneObjectFactory(objectManager);
@@ -501,6 +518,11 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       // Update sound effects based on scene objects
       const fixedResources = objectManager.getObjectsByType(PortElementType.FIXED_RESOURCE);
       audioManager.updateSoundEffects(vessels, fixedResources);
+
+      // Update selection spotlight to maintain inclined position
+      if (selectionSpotlightRef.current && selectionSpotlightRef.current.visible) {
+        // Spotlight stays fixed in position
+      }
 
       renderer.render(scene, camera);
     };
@@ -623,6 +645,49 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           // Smooth camera transition - maintains current distance to avoid excessive zoom
           animateCameraToTarget(cameraRef.current, controlsRef.current, center, true);
           
+          // Update selection spotlight to illuminate the selected object
+          if (selectionSpotlightRef.current) {
+            // Calculate object size from bounding box
+            const size = new THREE.Vector3();
+            combinedBoundingBox.getSize(size);
+            
+            // Calculate diagonal size of object for proper coverage
+            const maxDimension = Math.max(size.x, size.z);
+            const objectRadius = Math.sqrt(size.x * size.x + size.z * size.z) / 2;
+            
+            // Calculate spotlight angle - very focused beam for subtle effect
+            const spotlightDistance = Math.max(120, maxDimension * 3.5); // Further away for tighter focus
+            const coverageRadius = objectRadius * 0.65; // Much smaller coverage - just highlights center
+            const spotlightAngle = Math.atan(coverageRadius / spotlightDistance) * 2; // Full cone angle
+            
+            // Position spotlight at gentle incline (25 degrees from vertical)
+            const inclineAngle = Math.PI / 7.2; // ~25 degrees - much more vertical
+            const offsetDistance = spotlightDistance;
+            const offsetX = Math.sin(inclineAngle) * offsetDistance;
+            const offsetY = Math.cos(inclineAngle) * offsetDistance;
+            
+            const spotlightPosition = center.clone();
+            spotlightPosition.x += offsetX; // Offset to the side
+            spotlightPosition.y += offsetY; // Height above object
+            
+            // Update spotlight properties
+            selectionSpotlightRef.current.angle = Math.min(spotlightAngle, Math.PI / 6); // Max 30 degrees - focused and beautiful
+            selectionSpotlightRef.current.position.copy(spotlightPosition);
+            selectionSpotlightRef.current.target.position.copy(center);
+            selectionSpotlightRef.current.target.updateMatrixWorld();
+            selectionSpotlightRef.current.visible = true;
+            
+            console.log('💡💡💡 SPOTLIGHT ACTIVATED 💡💡💡');
+            console.log('  - Position:', spotlightPosition);
+            console.log('  - Target:', center);
+            console.log('  - Angle:', (spotlightAngle * 180 / Math.PI).toFixed(1), '°');
+            console.log('  - Distance:', spotlightDistance.toFixed(2));
+            console.log('  - Intensity:', selectionSpotlightRef.current.intensity);
+            console.log('  - Visible:', selectionSpotlightRef.current.visible);
+            console.log('  - Decay:', selectionSpotlightRef.current.decay);
+            console.log('  - Penumbra:', selectionSpotlightRef.current.penumbra);
+          }
+          
           // Notify parent component
           onObjectSelected?.(portObj);
           
@@ -645,6 +710,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           }
         });
         outlineMeshesRef.current = [];
+        
+        // Hide selection spotlight when deselecting
+        if (selectionSpotlightRef.current) {
+          selectionSpotlightRef.current.visible = false;
+        }
+        
+        console.log('💡 Spotlight hidden (deselection)');
         
         onObjectSelected?.(null);
         console.log('🔓 Object deselected');
@@ -669,6 +741,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
           });
           outlineMeshesRef.current = [];
         }
+        
+        // Hide selection spotlight
+        if (selectionSpotlightRef.current) {
+          selectionSpotlightRef.current.visible = false;
+        }
+        
+        console.log('💡 Spotlight hidden (external deselect)');
         
         onObjectSelected?.(null);
         console.log('🔓 Object deselected');
@@ -714,6 +793,13 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
       if (objectManagerRef.current) {
         objectManagerRef.current.dispose();
+      }
+
+      // Cleanup selection spotlight
+      if (selectionSpotlightRef.current) {
+        scene.remove(selectionSpotlightRef.current);
+        scene.remove(selectionSpotlightRef.current.target);
+        selectionSpotlightRef.current.dispose();
       }
 
       if (containerRef.current && renderer.domElement) {

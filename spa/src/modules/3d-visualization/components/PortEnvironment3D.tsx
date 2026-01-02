@@ -71,6 +71,8 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
     };
   }, [showInfoOverlay]);
 
+  /*
+  
   // US 4.2.4 - Periodic data refresh for vessel status updates (every 30 seconds)
   useEffect(() => {
     const AUTO_REFRESH_INTERVAL = 30000; // 30 seconds
@@ -92,6 +94,8 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
       clearInterval(intervalId);
     };
   }, [isRefreshing]);
+
+  */
 
   const handleSceneSetup = (scene: THREE.Scene, camera: THREE.PerspectiveCamera) => {
     console.log('Setting up port environment...');

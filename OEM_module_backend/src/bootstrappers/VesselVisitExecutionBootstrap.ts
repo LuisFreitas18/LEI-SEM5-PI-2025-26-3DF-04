@@ -31,7 +31,7 @@ export const bootstrapVesselVisitExecutions = async () => {
         // Sample data for bootstrap
         const sampleVesselVisitExecutions = [
             {
-                vesselVisitId: '694707eec7629b8f38ea36c4',
+                vesselVisitId: '1a43bfa0-4b95-4183-a066-9b70784efb73',
                 visitId: 'VV-001',
                 vesselId: 'VESSEL-001',
                 visitExecutionId: 'VVE-001',
@@ -64,7 +64,7 @@ export const bootstrapVesselVisitExecutions = async () => {
                 operationExecutions: [existingOperationExecutions[0]._id, existingOperationExecutions[3]._id, existingOperationExecutions[4]._id]
             },
             {
-                vesselVisitId: '794707eec7629b8f38ea36c5',
+                vesselVisitId: 'd91a88f3-a743-45f4-900f-19e9f71416f4',
                 visitId: 'VV-002',
                 vesselId: 'VESSEL-002',
                 visitExecutionId: 'VVE-002',

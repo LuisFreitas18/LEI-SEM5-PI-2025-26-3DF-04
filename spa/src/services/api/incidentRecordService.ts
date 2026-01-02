@@ -4,6 +4,8 @@
  */
 
 import axios from 'axios';
+import vesselVisitService from './vesselVisitService';
+import { VesselVisitExecution } from './vesselVisitExecutionService';
 
 // OEM Backend base URL (Node.js API)
 const OEM_BASE_URL = 'http://localhost:5100/api';
@@ -136,7 +138,7 @@ class IncidentRecordService {
    */
   async getIncidentRecordsWithFilters(filters: GetIncidentRecordsFilters): Promise<IncidentRecord[]> {
     const allRecords = await this.getIncidentRecords();
-    
+
     let filtered = allRecords;
 
     // Filter by VVE
@@ -144,7 +146,7 @@ class IncidentRecordService {
       filtered = filtered.filter(record => {
         if (!record.vesselVisitExecutions) return false;
         // Handle both string IDs and objects with .id property
-        const vveIds = (record.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => 
+        const vveIds = (record.vesselVisitExecutions as Array<string | { id: string }>).map((vve: string | { id: string }) =>
           typeof vve === 'string' ? vve : vve.id
         );
         return vveIds.includes(filters.vesselVisitExecutionId!);
@@ -163,13 +165,13 @@ class IncidentRecordService {
 
     // Filter by date range
     if (filters.startDate) {
-      filtered = filtered.filter(record => 
+      filtered = filtered.filter(record =>
         new Date(record.startTime) >= new Date(filters.startDate!)
       );
     }
 
     if (filters.endDate) {
-      filtered = filtered.filter(record => 
+      filtered = filtered.filter(record =>
         new Date(record.startTime) <= new Date(filters.endDate!)
       );
     }
@@ -214,7 +216,7 @@ class IncidentRecordService {
    */
   async resolveIncident(id: string): Promise<IncidentRecord> {
     const incident = await this.getIncidentRecordById(id);
-    
+
     const endTime = new Date().toISOString();
     const startTime = new Date(incident.startTime);
     const durationMinutes = Math.floor((new Date(endTime).getTime() - startTime.getTime()) / (1000 * 60));
@@ -256,10 +258,10 @@ class IncidentRecordService {
   async associateVVEs(incidentId: string, vveIds: string[]): Promise<IncidentRecord> {
     // Get current incident
     const incident = await this.getIncidentRecordById(incidentId);
-    
+
     // Merge existing VVEs with new ones (avoid duplicates)
-    const currentVVEs = Array.isArray(incident.vesselVisitExecutions) 
-      ? (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => typeof vve === 'string' ? vve : vve.id)
+    const currentVVEs = Array.isArray(incident.vesselVisitExecutions)
+      ? (incident.vesselVisitExecutions as Array<string | { id: string }>).map((vve: string | { id: string }) => typeof vve === 'string' ? vve : vve.id)
       : [];
     const uniqueVVEs = Array.from(new Set([...currentVVEs, ...vveIds]));
 
@@ -280,9 +282,9 @@ class IncidentRecordService {
    */
   async detachVVE(incidentId: string, vveId: string): Promise<IncidentRecord> {
     const incident = await this.getIncidentRecordById(incidentId);
-    
+
     const currentVVEs = Array.isArray(incident.vesselVisitExecutions)
-      ? (incident.vesselVisitExecutions as Array<string | {id: string}>).map((vve: string | {id: string}) => typeof vve === 'string' ? vve : vve.id)
+      ? (incident.vesselVisitExecutions as Array<string | { id: string }>).map((vve: string | { id: string }) => typeof vve === 'string' ? vve : vve.id)
       : [];
     const updatedVVEs = currentVVEs.filter(id => id !== vveId);
 
@@ -297,6 +299,24 @@ class IncidentRecordService {
 
     return response.data.data;
   }
+
+  async getMapWithIdToVisitConversion(): Promise<Map<string, string>> {
+    const vveOEM = await oemClient.get<{ vesselVisitExecutions: VesselVisitExecution[] }>('/vessel-visit-executions/all');
+    const vvNET = await vesselVisitService.getAllVesselVisits();
+
+    const map = new Map<string, string>();
+
+    for (const vve of vveOEM.data.vesselVisitExecutions) {
+      for (const vv of vvNET) {
+        if (vve.vesselVisitId == vv.id) {
+          map.set(vve.id || vve.id, vv.visitId);
+          console.log('Mapping VVE ID OEM', vve.id || vve.id, 'to Visit ID .NET', vv.visitId);
+        }
+      }
+    }
+    return map;
+  }
+
 }
 
 export default new IncidentRecordService();
