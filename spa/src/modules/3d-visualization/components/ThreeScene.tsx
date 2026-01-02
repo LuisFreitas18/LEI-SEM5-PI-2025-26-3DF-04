@@ -450,13 +450,11 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     scene.add(hemisphereLight);
 
     // Dynamic selection spotlight - subtle and focused
-    const selectionSpotlight = new THREE.SpotLight(0xffffff, 5.0); // Adequate intensity for visibility
-    selectionSpotlight.penumbra = 0.75; // Smooth, beautiful penumbra
+    const selectionSpotlight = new THREE.SpotLight(0xffffff, 5.3); // Increased intensity for better visibility
+    selectionSpotlight.penumbra = 1.5; // Very soft, gradual penumbra
     selectionSpotlight.decay = 0; // No decay
     selectionSpotlight.distance = 0; // Infinite
-    selectionSpotlight.castShadow = true;
-    selectionSpotlight.shadow.mapSize.width = 2048;
-    selectionSpotlight.shadow.mapSize.height = 2048;
+    selectionSpotlight.castShadow = false; // Don't cast shadows - only highlight, preserve sun shadows
     selectionSpotlight.position.set(0, 200, 0);
     selectionSpotlight.visible = false;
     scene.add(selectionSpotlight);
@@ -710,23 +708,36 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
             const maxDimension = Math.max(size.x, size.z);
             const objectRadius = Math.sqrt(size.x * size.x + size.z * size.z) / 2;
             
-            // Calculate spotlight angle - very focused beam for subtle effect
-            const spotlightDistance = Math.max(120, maxDimension * 3.5); // Further away for tighter focus
-            const coverageRadius = objectRadius * 0.65; // Much smaller coverage - just highlights center
-            const spotlightAngle = Math.atan(coverageRadius / spotlightDistance) * 2; // Full cone angle
+            // Determine if object is small (vessel, crane) or large (dock)
+            const isSmallObject = maxDimension < 80;
             
-            // Position spotlight at gentle incline (25 degrees from vertical)
-            const inclineAngle = Math.PI / 7.2; // ~25 degrees - much more vertical
+            // Calculate spotlight angle - adaptive based on object size
+            const spotlightDistance = Math.max(120, maxDimension * 3.5);
+            const coverageRadius = isSmallObject 
+              ? objectRadius * 0.5  // Tighter coverage for small objects (vessels, cranes)
+              : objectRadius * 0.55; // More focused coverage for large objects (docks)
+            const spotlightAngle = Math.atan(coverageRadius / spotlightDistance) * 2;
+            
+            // Position spotlight at 25-degree angle from the RIGHT side
+            // This creates side lighting with circular projection and soft penumbra
+            const inclineAngle = Math.PI / 7.2; // 25 degrees from vertical (more overhead)
+            const sideAngle = Math.PI / 6; // 30 degrees to the right (less offset for better centering)
+            
             const offsetDistance = spotlightDistance;
-            const offsetX = Math.sin(inclineAngle) * offsetDistance;
-            const offsetY = Math.cos(inclineAngle) * offsetDistance;
+            const verticalOffset = Math.cos(inclineAngle) * offsetDistance; // Height
+            const horizontalDistance = Math.sin(inclineAngle) * offsetDistance; // Distance from center on XZ plane
+            
+            // Position to the right using sideAngle
+            const offsetX = Math.cos(sideAngle) * horizontalDistance; // Right side (positive X)
+            const offsetZ = Math.sin(sideAngle) * horizontalDistance; // Forward (positive Z)
             
             const spotlightPosition = center.clone();
-            spotlightPosition.x += offsetX; // Offset to the side
-            spotlightPosition.y += offsetY; // Height above object
+            spotlightPosition.x += offsetX; // Move to the right
+            spotlightPosition.y += verticalOffset; // Height above object
+            spotlightPosition.z += offsetZ; // Slight forward offset
             
-            // Update spotlight properties
-            selectionSpotlightRef.current.angle = Math.min(spotlightAngle, Math.PI / 6); // Max 30 degrees - focused and beautiful
+            // Update spotlight properties - emphasize penumbra
+            selectionSpotlightRef.current.angle = Math.min(spotlightAngle, isSmallObject ? Math.PI / 2.5 : Math.PI / 6); // Wider for small objects
             selectionSpotlightRef.current.position.copy(spotlightPosition);
             selectionSpotlightRef.current.target.position.copy(center);
             selectionSpotlightRef.current.target.updateMatrixWorld();
@@ -738,9 +749,8 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
             console.log('  - Angle:', (spotlightAngle * 180 / Math.PI).toFixed(1), '°');
             console.log('  - Distance:', spotlightDistance.toFixed(2));
             console.log('  - Intensity:', selectionSpotlightRef.current.intensity);
-            console.log('  - Visible:', selectionSpotlightRef.current.visible);
-            console.log('  - Decay:', selectionSpotlightRef.current.decay);
-            console.log('  - Penumbra:', selectionSpotlightRef.current.penumbra);
+            console.log('  - Penumbra:', selectionSpotlightRef.current.penumbra, '(very soft edge)');
+            console.log('  - From RIGHT side at 25° incline for circular projection');
           }
           
           // Notify parent component
