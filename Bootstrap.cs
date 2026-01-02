@@ -14,6 +14,7 @@ using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.ShippingAgents.Representatives;
 using PortManagement.Domain.Vessels.VesselRecords;
 using PortManagement.Domain.Vessels.VesselVisits;
+using PortManagement.Domain.PrivacyPolicies;
 using Xunit.Sdk;
 using PortManagement.Domain.Vessels.VesselVisits.Cargo;
 
@@ -51,6 +52,9 @@ namespace PortManagement.Infrastructure
                 {
                     // Seed users first (no dependencies)
                     await SeedUsers(scope);
+                    
+                    // Seed privacy policy
+                    await SeedPrivacyPolicy(scope);
                     
                     // Seed in order of dependencies
                     await SeedVesselTypes(scope);
@@ -121,6 +125,86 @@ namespace PortManagement.Infrastructure
                         _logger.LogInformation($"Retrieved existing VesselType ID: {existing.Id}");
                     }
                 }
+            }
+        }
+        
+        private async Task SeedPrivacyPolicy(IServiceScope scope)
+        {
+            var service = scope.ServiceProvider.GetRequiredService<PrivacyPolicyService>();
+
+            _logger.LogInformation("Seeding Privacy Policy...");
+
+            // Check if active policy already exists
+            var existingPolicy = await service.GetCurrentPolicyAsync();
+            
+            if (existingPolicy == null)
+            {
+                _logger.LogInformation("Creating initial privacy policy v1.0...");
+                
+                var policyDto = new CreatePrivacyPolicyDto
+                {
+                    Version = "1.0",
+                    Content = @"# Privacy Policy - Port Management System
+
+## 1. Introduction
+This Privacy Policy describes how we collect, use, and protect your personal information when using the Port Management System.
+
+## 2. Information We Collect
+We collect the following types of information:
+- User identification and contact details (name, email)
+- Authentication information (Auth0 user ID)
+- Role and access permissions
+- Activity logs and system usage data
+- IP addresses for security purposes
+
+## 3. How We Use Your Information
+Your information is used to:
+- Provide access to the Port Management System
+- Manage user accounts and permissions
+- Monitor system security and prevent unauthorized access
+- Improve system functionality and user experience
+- Comply with legal obligations
+
+## 4. Data Sharing
+We do not sell, rent, or share your personal information with third parties except:
+- When required by law or legal process
+- To protect the rights, property, or safety of the Port Management System
+- With your explicit consent
+
+## 5. Data Security
+We implement appropriate technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction.
+
+## 6. Your Rights
+Under GDPR, you have the right to:
+- Access your personal data
+- Correct inaccurate data
+- Request deletion of your data
+- Object to data processing
+- Data portability
+
+To exercise these rights, contact your system administrator.
+
+## 7. Data Retention
+We retain your personal information for as long as necessary to provide services and comply with legal obligations.
+
+## 8. Changes to This Policy
+We may update this Privacy Policy from time to time. You will be notified of any significant changes and required to accept the new policy.
+
+## 9. Contact
+For questions about this Privacy Policy, contact your Port Authority administrator.
+
+**Effective Date:** " + DateTime.UtcNow.ToString("yyyy-MM-dd") + @"
+**Last Updated:** " + DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                    EffectiveDate = DateTime.UtcNow
+                };
+
+                await service.CreatePolicyAsync(policyDto, "System");
+                
+                _logger.LogInformation("Privacy policy v1.0 created successfully");
+            }
+            else
+            {
+                _logger.LogInformation($"Active privacy policy already exists (v{existingPolicy.Version}), skipping...");
             }
         }
 

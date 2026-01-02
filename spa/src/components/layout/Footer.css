@@ -11,9 +11,28 @@
   margin: 0 auto;
   padding: 0 2rem;
   text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2rem;
 }
 
 .footer p {
   margin: 0;
   opacity: 0.9;
+}
+
+.privacy-policy-link {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  padding: 0;
+  transition: color 0.3s;
+}
+
+.privacy-policy-link:hover {
+  color: #60a5fa;
 }

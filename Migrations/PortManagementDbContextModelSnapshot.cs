@@ -139,6 +139,75 @@ namespace DDDNetCore.Migrations
                     b.ToTable("Docks", "ddd");
                 });
 
+            modelBuilder.Entity("PortManagement.Domain.PrivacyPolicies.PrivacyPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Version")
+                        .IsUnique();
+
+                    b.ToTable("PrivacyPolicies", "ddd");
+                });
+
+            modelBuilder.Entity("PortManagement.Domain.PrivacyPolicies.UserPolicyAcceptance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid?>("PrivacyPolicyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrivacyPolicyId");
+
+                    b.HasIndex("UserId", "PrivacyPolicyId")
+                        .IsUnique();
+
+                    b.ToTable("UserPolicyAcceptances", "ddd");
+                });
+
             modelBuilder.Entity("PortManagement.Domain.Qualifications.Qualification", b =>
                 {
                     b.Property<string>("Id")
@@ -601,6 +670,16 @@ namespace DDDNetCore.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("VesselVisit");
+                });
+
+            modelBuilder.Entity("PortManagement.Domain.PrivacyPolicies.UserPolicyAcceptance", b =>
+                {
+                    b.HasOne("PortManagement.Domain.PrivacyPolicies.PrivacyPolicy", "PrivacyPolicy")
+                        .WithMany()
+                        .HasForeignKey("PrivacyPolicyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PrivacyPolicy");
                 });
 
             modelBuilder.Entity("PortManagement.Domain.Qualifications.Qualification", b =>

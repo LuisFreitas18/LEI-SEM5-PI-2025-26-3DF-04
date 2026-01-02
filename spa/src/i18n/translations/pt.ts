@@ -113,6 +113,10 @@
           title: "Recursos Públicos",
           description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
         },
+        privacyPolicy: {
+          title: "Política de Privacidade",
+          description: "Gerir políticas de privacidade RGPD"
+        },
         users: {
           title: "Gestão de Utilizadores",
           description: "Atribui papéis internos e envia links de ativação"

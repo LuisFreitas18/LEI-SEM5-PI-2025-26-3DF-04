@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useEffect, useMemo, useState } fr
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
 import { User } from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
+import PrivacyPolicyAcceptance from '../components/PrivacyPolicyAcceptance';
 
 const POST_LOGIN_REDIRECT_KEY = 'postLoginRedirect';
 
@@ -212,6 +213,7 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     return 'light';
   });
   const [internalRoles, setInternalRoles] = useState<string[] | null>(null);
+  const [showPrivacyAcceptance, setShowPrivacyAcceptance] = useState(false);
 
   // Apply theme to root and persist
   useEffect(() => {
@@ -259,6 +261,7 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const sub = auth.user?.profile?.sub;
     if (!sub) {
       setInternalRoles(null);
+      setShowPrivacyAcceptance(false); // Reset when logged out
       return;
     }
 
@@ -273,6 +276,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!cancelled) {
           setInternalRoles(user?.roles || null);
+          // ALWAYS trigger privacy check on new login (forces re-check even if was false)
+          setShowPrivacyAcceptance(false); // Reset first
+          setTimeout(() => setShowPrivacyAcceptance(true), 100); // Then trigger
         }
       } catch (error: any) {
         if (!cancelled) {
@@ -281,6 +287,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
             console.warn('⚠️ Failed to load internal user for role sync:', error);
           }
           setInternalRoles(null);
+          // Still show privacy check for non-internal users
+          setShowPrivacyAcceptance(false);
+          setTimeout(() => setShowPrivacyAcceptance(true), 100);
         }
       }
     };
@@ -449,7 +458,14 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     toggleTheme: () => setTheme(prev => (prev === 'light' ? 'dark' : 'light')),
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {showPrivacyAcceptance && auth.isAuthenticated && (
+        <PrivacyPolicyAcceptance onAccepted={() => setShowPrivacyAcceptance(false)} />
+      )}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {
