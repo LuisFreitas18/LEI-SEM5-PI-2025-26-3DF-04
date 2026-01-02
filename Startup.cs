@@ -31,6 +31,7 @@ using PortManagement.Domain.ShippingAgents.ShippingAgentOrganizations;
 using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.Users;
 using PortManagement.Domain.ComplementaryTasks;
+using PortManagement.Domain.PrivacyPolicies;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -45,6 +46,7 @@ using PortManagement.Infrastructure.ShippingAgents;
 using PortManagement.Infrastructure.Vessels.VesselVisits;
 using PortManagement.Infrastructure.Users;
 using PortManagement.Infrastructure.ComplementaryTasks;
+using PortManagement.Infraestructure.PrivacyPolicies;
 
 namespace PortManagement
 {
@@ -395,6 +397,10 @@ namespace PortManagement
 
             services.AddTransient<IComplementaryTaskRepository, ComplementaryTaskRepository>();
             services.AddTransient<ComplementaryTaskService>();
+
+            services.AddTransient<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
+            services.AddTransient<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
+            services.AddTransient<PrivacyPolicyService>();
 
             services.Configure<ActivationOptions>(Configuration.GetSection("Activation"));
             services.AddTransient<IUserRepository, UserRepository>();

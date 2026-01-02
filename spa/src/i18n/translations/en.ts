@@ -113,6 +113,10 @@ export const en = {
           title: "Public Resources",
           description: "Shared documents for all authenticated users; only admins manage uploads"
         },
+        privacyPolicy: {
+          title: "Privacy Policy",
+          description: "Manage GDPR privacy policies"
+        },
         users: {
           title: "User Access",
           description: "Assign internal roles and send activation links"

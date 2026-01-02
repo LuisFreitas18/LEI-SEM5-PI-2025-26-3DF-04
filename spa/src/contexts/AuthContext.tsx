@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useEffect, useMemo, useState } fr
 import { AuthProvider as OidcAuthProvider, useAuth as useOidcAuth, AuthProviderProps } from 'react-oidc-context';
 import { User } from 'oidc-client-ts';
 import { httpClient } from '../services/http/httpClient';
+import PrivacyPolicyAcceptance from '../components/PrivacyPolicyAcceptance';
 
 const POST_LOGIN_REDIRECT_KEY = 'postLoginRedirect';
 
@@ -212,6 +213,7 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     return 'light';
   });
   const [internalRoles, setInternalRoles] = useState<string[] | null>(null);
+  const [showPrivacyAcceptance, setShowPrivacyAcceptance] = useState(false);
 
   // Apply theme to root and persist
   useEffect(() => {
@@ -273,6 +275,8 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!cancelled) {
           setInternalRoles(user?.roles || null);
+          // After loading roles, show privacy acceptance check
+          setShowPrivacyAcceptance(true);
         }
       } catch (error: any) {
         if (!cancelled) {
@@ -449,7 +453,14 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     toggleTheme: () => setTheme(prev => (prev === 'light' ? 'dark' : 'light')),
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {showPrivacyAcceptance && auth.isAuthenticated && (
+        <PrivacyPolicyAcceptance onAccepted={() => setShowPrivacyAcceptance(false)} />
+      )}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {

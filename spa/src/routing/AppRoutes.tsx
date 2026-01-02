@@ -17,6 +17,7 @@ import UnifiedOperationPlansPage from '@/pages/UnifiedOperationPlansPage';
 import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
 import ComplementaryTaskCategoriesPage from '@/pages/ComplementaryTaskCategoriesPage';
+import PrivacyPolicyManagement from '@/pages/PrivacyPolicyManagement';
 import IncidentRecordsPage from '@/pages/IncidentRecordsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
@@ -214,6 +215,16 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['PortOperationsSupervisor', 'Administrator']}>
               <ComplementaryTaskCategoriesPage />
+            </RoleProtectedRoute>
+          }
+        />
+        
+        {/* US 4.5.1 - Privacy Policy Management (Administrator only) */}
+        <Route 
+          path="privacy-policy-management" 
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator']}>
+              <PrivacyPolicyManagement />
             </RoleProtectedRoute>
           }
         />

@@ -30,7 +30,8 @@ const HomePage = () => {
     { icon: '⚠️', titleKey: 'home.features.incidents.title', descriptionKey: 'home.features.incidents.description', path: '/incidents', requiredRoles: ['LogisticsOperator', 'Administrator'] },
     { icon: '🌐', titleKey: 'home.features.port3DView.title', descriptionKey: 'home.features.port3DView.description', path: '/port-3d-view', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
     { icon: '📂', titleKey: 'home.features.publicResources.title', descriptionKey: 'home.features.publicResources.description', path: '/public-resources', requiredRoles: ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative'] },
-    { icon: '🔐', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] }
+    { icon: '🔐', titleKey: 'home.features.users.title', descriptionKey: 'home.features.users.description', path: '/users', requiredRoles: ['Administrator'] },
+    { icon: '🔒', titleKey: 'home.features.privacyPolicy.title', descriptionKey: 'home.features.privacyPolicy.description', path: '/privacy-policy-management', requiredRoles: ['Administrator'] }
   ];
 
   const hasPermission = (requiredRoles: string[]) => {
