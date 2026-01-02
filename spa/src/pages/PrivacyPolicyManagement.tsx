@@ -5,7 +5,7 @@ import './PrivacyPolicyManagement.css';
 import ReactMarkdown from 'react-markdown';
 
 const PrivacyPolicyManagement: React.FC = () => {
-  const { user, hasRole } = useAuth();
+  const { hasRole } = useAuth();
   const [policies, setPolicies] = useState<PrivacyPolicyDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
