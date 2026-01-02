@@ -309,9 +309,19 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       controls.screenSpacePanning = false;
       controls.minDistance = 5;
       controls.maxDistance = 1000;
-      controls.maxPolarAngle = Math.PI / 2;
+      // Limit polar angle to prevent camera from going below ground (under the water/terrain)
+      controls.minPolarAngle = 0.1; // Prevent extreme upward tilt
+      controls.maxPolarAngle = Math.PI / 2.15; // ~84 degrees - prevents seeing below water level
+      
+      // Configure mouse buttons: RIGHT = ROTATE, WHEEL = ZOOM
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,     // Left button pans
+        MIDDLE: THREE.MOUSE.DOLLY, // Middle button zooms
+        RIGHT: THREE.MOUSE.ROTATE  // Right button rotates (orbits)
+      };
+      
       controlsRef.current = controls;
-      console.log('✅ OrbitControls initialized');
+      console.log('✅ OrbitControls initialized with RIGHT=rotate, WHEEL=zoom');
 
       // Set initial camera position after a short delay to ensure controls are ready
       setTimeout(() => {
