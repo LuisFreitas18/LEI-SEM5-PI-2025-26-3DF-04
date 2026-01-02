@@ -12,6 +12,13 @@ import { createGroundMaterial, TEXTURES, textureManager } from './TextureLoader.
 let globalSky: THREE.Mesh | null = null;
 let globalSun: THREE.Vector3 = new THREE.Vector3();
 
+// Type for sun position information
+export interface SunInfo {
+  sunPosition: THREE.Vector3;
+  elevation: number;
+  azimuth: number;
+}
+
 /**
  * Create Sky using Three.js Sky system with day/night cycle support
  */
@@ -41,10 +48,11 @@ export function createRealisticSky(): THREE.Mesh {
 /**
  * Update sky based on current time for day/night cycle
  * @param currentTime - Current time from TimeSlider
+ * @returns Sun information for shadow system
  */
-export function updateSkyForTime(currentTime: Date): void {
+export function updateSkyForTime(currentTime: Date): SunInfo | null {
   if (!globalSky || !globalSky.material || !(globalSky.material as any).uniforms) {
-    return;
+    return null;
   }
 
   // Get hour of day (0-24)
@@ -163,6 +171,9 @@ export function updateSkyForTime(currentTime: Date): void {
   skyUniforms['rayleigh'].value = currentRayleigh + (rayleigh - currentRayleigh) * lerpFactor;
 
   console.log(`🌅 Sky updated: ${hour.toFixed(1)}h, elevation: ${elevation.toFixed(1)}°, azimuth: ${azimuth.toFixed(1)}°`);
+  
+  // Return sun information for shadow system
+  return { sunPosition: globalSun.clone(), elevation, azimuth };
 }
 
 /**

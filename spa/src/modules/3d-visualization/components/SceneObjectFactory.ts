@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import { createContainer, createDock, createGround, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime, createTerrainMountain } from '../helpers/sceneHelpers';
+import { createContainer, createDock, createGround, createResource, createStorageArea, createVessel, createTerrain, createRealisticSky, updateSkyForTime, createTerrainMountain, SunInfo } from '../helpers/sceneHelpers';
 import { ObjectManager } from './ObjectManager';
 import { PortElementType } from '../types';
 import { DockPortView } from '../types/dockPortView.types';
@@ -1023,7 +1023,7 @@ export class SceneObjectFactory {
   /**
    * Update sky for day/night cycle based on current time
    */
-  updateSkyForCurrentTime(currentTime: Date): void {
-    updateSkyForTime(currentTime);
+  updateSkyForCurrentTime(currentTime: Date): SunInfo | null {
+    return updateSkyForTime(currentTime);
   }
 }

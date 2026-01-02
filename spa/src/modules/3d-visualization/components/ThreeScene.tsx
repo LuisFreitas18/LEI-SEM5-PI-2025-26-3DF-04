@@ -240,7 +240,7 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
 
   // Dynamic vessels management and day/night cycle based on currentTime
   useEffect(() => {
-    if (!isSceneInitialized || !sceneObjectFactoryRef.current) {
+    if (!isSceneInitialized || !sceneObjectFactoryRef.current || !sceneRef.current) {
       return;
     }
 
@@ -249,8 +249,36 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
     // Update vessels for current time
     updateVesselsForCurrentTime(sceneObjectFactoryRef.current, currentTime);
 
-    // Update sky for day/night cycle
-    sceneObjectFactoryRef.current.updateSkyForCurrentTime(currentTime);
+    // Update sky AND sun light position for realistic shadows
+    const skyInfo = sceneObjectFactoryRef.current.updateSkyForCurrentTime(currentTime);
+    
+    // Update sun light position to match sky
+    const sunLight = sceneRef.current.userData.sunLight as THREE.DirectionalLight;
+    if (sunLight && skyInfo) {
+      const { sunPosition, elevation } = skyInfo;
+      
+      // Position sun light to match sky system
+      const distance = 500;
+      sunLight.position.set(
+        sunPosition.x * distance,
+        sunPosition.y * distance,
+        sunPosition.z * distance
+      );
+      
+      // Adjust shadow camera to follow sun
+      sunLight.target.position.set(0, 0, 0);
+      sunLight.target.updateMatrixWorld();
+      
+      // Adjust light intensity based on sun elevation (dimmer at dawn/dusk)
+      if (elevation > 0) {
+        const intensityFactor = Math.min(1.0, elevation / 45); // Full intensity at 45° or higher
+        sunLight.intensity = 0.8 + (intensityFactor * 0.8); // Range: 0.8 to 1.6
+      } else {
+        sunLight.intensity = 0.2; // Very dim during night
+      }
+      
+      console.log(`☀️ Sun light updated: elevation ${elevation.toFixed(1)}°, intensity ${sunLight.intensity.toFixed(2)}`);
+    }
   }, [currentTime, isSceneInitialized]);
 
   useEffect(() => {
@@ -381,31 +409,48 @@ const ThreeScene: React.FC<ThreeSceneProps> = ({
       onCameraResetRequest(resetCameraToDefault);
     }
 
-    // Adjust lighting to work with Sky.js
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // Dimmer ambient
+    // IMPROVED LIGHTING SYSTEM - Sun-based realistic shadows
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4); // Increased ambient for better visibility
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-    directionalLight.position.set(100, 100, 50);
-    directionalLight.castShadow = true;
-    // Enhanced shadow settings with larger camera bounds
-    directionalLight.shadow.camera.left = -300;
-    directionalLight.shadow.camera.right = 300;
-    directionalLight.shadow.camera.top = 300;
-    directionalLight.shadow.camera.bottom = -300;
-    directionalLight.shadow.camera.near = 0.5;
-    directionalLight.shadow.camera.far = 1000;
-    directionalLight.shadow.mapSize.width = 4096;
-    directionalLight.shadow.mapSize.height = 4096;
-    directionalLight.shadow.bias = -0.0001;
-    scene.add(directionalLight);
+    // Main directional light (SUN) - follows sky system for realistic shadows
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    sunLight.position.set(100, 100, 50);
+    sunLight.castShadow = true;
+    
+    // CRITICAL: Proper shadow camera setup for realistic shadows
+    sunLight.shadow.camera.left = -500;
+    sunLight.shadow.camera.right = 500;
+    sunLight.shadow.camera.top = 500;
+    sunLight.shadow.camera.bottom = -500;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 2000;
+    sunLight.shadow.mapSize.width = 4096; // High quality shadows
+    sunLight.shadow.mapSize.height = 4096;
+    sunLight.shadow.bias = -0.0005; // Reduce shadow acne
+    sunLight.shadow.normalBias = 0.02; // Prevent peter-panning
+    scene.add(sunLight);
+    
+    // Store sun light reference for dynamic updates
+    scene.userData.sunLight = sunLight;
 
-    const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+    // Soft fill light from opposite direction (no shadows) - eliminates harsh darkness
+    const fillLight = new THREE.DirectionalLight(0xadd8e6, 0.3); // Light blue fill
+    fillLight.position.set(-100, 50, -50);
+    fillLight.castShadow = false; // Fill light doesn't cast shadows
+    scene.add(fillLight);
+
+    // Hemisphere light for natural sky/ground color
+    const hemisphereLight = new THREE.HemisphereLight(
+      0x87ceeb, // Sky color (light blue)
+      0x8b7355, // Ground color (brown/sand)
+      0.5
+    );
     hemisphereLight.position.set(0, 50, 0);
     scene.add(hemisphereLight);
 
     // Dynamic selection spotlight - subtle and focused
-    const selectionSpotlight = new THREE.SpotLight(0xffffff, 4.0); // Subtle intensity
+    const selectionSpotlight = new THREE.SpotLight(0xffffff, 5.0); // Adequate intensity for visibility
     selectionSpotlight.penumbra = 0.75; // Smooth, beautiful penumbra
     selectionSpotlight.decay = 0; // No decay
     selectionSpotlight.distance = 0; // Infinite
