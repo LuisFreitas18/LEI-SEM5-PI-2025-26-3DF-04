@@ -261,6 +261,7 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const sub = auth.user?.profile?.sub;
     if (!sub) {
       setInternalRoles(null);
+      setShowPrivacyAcceptance(false); // Reset when logged out
       return;
     }
 
@@ -275,8 +276,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!cancelled) {
           setInternalRoles(user?.roles || null);
-          // After loading roles, show privacy acceptance check
-          setShowPrivacyAcceptance(true);
+          // ALWAYS trigger privacy check on new login (forces re-check even if was false)
+          setShowPrivacyAcceptance(false); // Reset first
+          setTimeout(() => setShowPrivacyAcceptance(true), 100); // Then trigger
         }
       } catch (error: any) {
         if (!cancelled) {
@@ -285,6 +287,9 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
             console.warn('⚠️ Failed to load internal user for role sync:', error);
           }
           setInternalRoles(null);
+          // Still show privacy check for non-internal users
+          setShowPrivacyAcceptance(false);
+          setTimeout(() => setShowPrivacyAcceptance(true), 100);
         }
       }
     };

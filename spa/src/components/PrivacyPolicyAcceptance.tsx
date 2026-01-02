@@ -16,23 +16,28 @@ const PrivacyPolicyAcceptance: React.FC<PrivacyPolicyAcceptanceProps> = ({ onAcc
   const [hasScrolled, setHasScrolled] = useState(false);
 
   useEffect(() => {
+    console.log('🔍 PrivacyPolicyAcceptance mounted - checking acceptance status...');
     checkAcceptanceStatus();
-  }, []);
+  }, []); // Run on mount
 
   const checkAcceptanceStatus = async () => {
     try {
       setLoading(true);
       const status: PolicyAcceptanceStatusDto = await privacyPolicyService.checkAcceptance();
       
+      console.log('📋 Acceptance status:', status);
+      
       if (!status.hasAccepted && status.activePolicyId) {
+        console.log('⚠️ User needs to accept policy:', status.activePolicyVersion);
         setNeedsAcceptance(true);
         const policyData = await privacyPolicyService.getCurrentPolicy();
         setPolicy(policyData);
       } else {
+        console.log('✅ User has accepted current policy');
         onAccepted();
       }
     } catch (error: any) {
-      console.error('Error checking acceptance:', error);
+      console.error('❌ Error checking acceptance:', error);
       setError('Failed to load privacy policy. Please refresh the page.');
     } finally {
       setLoading(false);
