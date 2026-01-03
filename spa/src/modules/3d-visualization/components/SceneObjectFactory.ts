@@ -16,12 +16,9 @@ const LOADING_CARGO_COLOR = 0x00ff00; // Green
 
 // US 4.2.4 - Vessel operational status colors
 const VESSEL_STATUS_COLORS = {
-  WAITING: 0xffff00,      // Yellow - Waiting
   LOADING: 0x00ff00,      // Green - Loading
   UNLOADING: 0xff6600,    // Orange - Unloading
   BOTH: 0x00ffff,         // Cyan - Loading & Unloading
-  APPROVED: 0x0099ff,     // Blue - Approved but not started
-  SUBMITTED: 0xaaaaaa,    // Gray - Submitted/Pending
   DEFAULT: 0xffffff       // White - Unknown/Other
 };
 
@@ -32,9 +29,8 @@ const VESSEL_STATUS_COLORS = {
 function getVesselOperationalStatus(vesselVisit: any): { status: string; color: number; description: string } {
   const hasLoading = vesselVisit.cargoManifestLoading && vesselVisit.cargoManifestLoading.numberOfContainers > 0;
   const hasUnloading = vesselVisit.cargoManifestUnloading && vesselVisit.cargoManifestUnloading.numberOfContainers > 0;
-  const visitStatus = vesselVisit.visitStatus || 'Empty';
 
-  // Determine operational state
+  // Determine operational state based only on cargo operations
   if (hasLoading && hasUnloading) {
     return { 
       status: 'LOADING_AND_UNLOADING', 
@@ -53,30 +49,12 @@ function getVesselOperationalStatus(vesselVisit: any): { status: string; color: 
       color: VESSEL_STATUS_COLORS.UNLOADING,
       description: 'Unloading Cargo' 
     };
-  } else if (visitStatus === 'InProgress') {
-    return { 
-      status: 'WAITING', 
-      color: VESSEL_STATUS_COLORS.WAITING,
-      description: 'Waiting / Docked' 
-    };
-  } else if (visitStatus === 'Approved') {
-    return { 
-      status: 'APPROVED', 
-      color: VESSEL_STATUS_COLORS.APPROVED,
-      description: 'Approved - Awaiting Operations' 
-    };
-  } else if (visitStatus === 'Submitted') {
-    return { 
-      status: 'SUBMITTED', 
-      color: VESSEL_STATUS_COLORS.SUBMITTED,
-      description: 'Pending Approval' 
-    };
   }
 
   return { 
     status: 'UNKNOWN', 
     color: VESSEL_STATUS_COLORS.DEFAULT,
-    description: 'Status Unknown' 
+    description: 'No Active Operations' 
   };
 }
 

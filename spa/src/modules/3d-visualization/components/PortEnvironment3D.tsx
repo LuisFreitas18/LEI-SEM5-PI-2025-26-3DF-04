@@ -554,18 +554,6 @@ const PortEnvironment3D: React.FC<PortEnvironment3DProps> = ({
               <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#00ffff', marginRight: '6px', boxShadow: '0 0 4px #00ffff' }}></div>
               <span style={{ fontSize: '10px' }}>Both Ops</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ffff00', marginRight: '6px', boxShadow: '0 0 4px #ffff00' }}></div>
-              <span style={{ fontSize: '10px' }}>Waiting</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#0099ff', marginRight: '6px', boxShadow: '0 0 4px #0099ff' }}></div>
-              <span style={{ fontSize: '10px' }}>Approved</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#aaaaaa', marginRight: '6px' }}></div>
-              <span style={{ fontSize: '10px' }}>Pending</span>
-            </div>
           </div>
         </div>
 
