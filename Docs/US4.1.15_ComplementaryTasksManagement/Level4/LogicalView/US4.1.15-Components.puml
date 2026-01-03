@@ -1,0 +1,87 @@
+@startuml Components_Level4
+title US 4.1.15 - Complementary Tasks Management\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Complementary Task Management" {
+  
+  component "ComplementaryTask\n<<Aggregate>>" as Aggregate
+  
+  component "ComplementaryTaskService\n<<Application Service>>" as Service
+  
+  component "IComplementaryTaskRepository\n<<Interface>>" as IRepo
+}
+
+package "Infrastructure Layer" {
+  component "ComplementaryTaskRepository\n<<Concrete Repository>>" as Repo
+  
+  component "MongoDB Connection\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "Angular SPA\n<<Frontend>>" as Frontend
+  component "ComplementaryTaskController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -0)-> Frontend : HTTP/REST API
+Controller -down-> Service : uses
+Service -down-> Aggregate : creates/updates
+Service -down-> IRepo : depends on
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> Aggregate : queries/persists
+
+note bottom of Aggregate
+  **Domain Core**
+  - Business logic & rules
+  - Task validation
+  - Status management
+  - Methods: validate(),
+    updateStatus(), 
+    assignResource()
+end note
+
+note bottom of Frontend
+  **Angular SPA**
+  - Component-based UI
+  - TypeScript
+  - HTTP client integration
+  - Form validation
+  - Task scheduling UI
+  - Status tracking
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: getAllAsync(),
+    createAsync(), updateAsync(),
+    deleteAsync(), getTasksByStatus()
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - Mongoose queries
+  - Implements domain interface
+  - Query optimization
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET, POST, PUT, DELETE
+  - Task CRUD operations
+  - Search and filtering
+end note
+
+@enduml
