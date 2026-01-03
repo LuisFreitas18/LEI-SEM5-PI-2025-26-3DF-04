@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDataRightsNotifications } from '@/hooks/useDataRightsNotifications';
 import './Header.css';
 import logoIcon from '../../assets/images/company_logo.ico'; // Company Logo
 
@@ -14,6 +15,7 @@ const Header = () => {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated, user, login, logout, hasRole } = useAuth();
+  const { notificationCount } = useDataRightsNotifications(isAuthenticated);
   const anyRole = ['Administrator', 'PortAuthorityOfficer', 'PortOperationsSupervisor', 'LogisticsOperator', 'ShippingAgentRepresentative']
     .some(role => hasRole(role));
 
@@ -120,6 +122,14 @@ const Header = () => {
         <div className="header-controls">
           {isAuthenticated && user ? (
             <>
+              {/* Data Rights Link - Available to all authenticated users */}
+              <Link to="/data-rights" className="data-rights-link" title={t('nav.dataRights', 'My Data Rights')}>
+                🔒
+                {notificationCount > 0 && (
+                  <span className="notification-badge">{notificationCount}</span>
+                )}
+              </Link>
+              
               {/* Badge da role do utilizador com botão de logout integrado */}
               <div className="user-role-container">
                 <span className="user-role-badge">
