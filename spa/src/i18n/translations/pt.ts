@@ -12,10 +12,13 @@
       qualifications: 'Qualificações',
       staffMembers: 'Membros do Staff',
       resources: 'Recursos',
+      incidentRecords: 'Registos de Incidentes',
+      incidentTypes: 'Tipos de Incidentes',
       scheduling: 'Agendamento',
-      port3DView: 'Vista 3D',
+      port3DView: '🌊 Vista 3D',
       login: 'Entrar',
       logout: 'Sair',
+      users: 'Utilizadores',
     },
     // Common
     common: {

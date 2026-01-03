@@ -14,8 +14,11 @@ export const en = {
       resources: 'Resources',
       scheduling: 'Scheduling',
       port3DView: '🌊 3D View',
+      incidentRecords: 'Incident Records',
+      incidentTypes: 'Incident Types',
       login: 'Login',
       logout: 'Logout',
+      users: 'Users',
     },
     // Common
     common: {

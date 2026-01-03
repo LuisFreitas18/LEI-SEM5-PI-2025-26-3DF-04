@@ -65,9 +65,10 @@ const Header = () => {
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
                 <li><Link to="/complementary-task-categories">{t('nav.complementaryTaskCategories', 'Task Categories')}</Link></li>
-                <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
+                <li><Link to="/incident-records">{t('nav.incidentRecords', 'Incident Records')}</Link></li>
+                <li><Link to="/incident-types">{t('nav.incidentTypes', 'Incident Types')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
-                <li><Link to="/users">Users</Link></li>
+                <li><Link to="/users">{t('nav.users', 'Users')}</Link></li>
               </>
             )}
             
