@@ -6,6 +6,8 @@
 **Version**: 1.0  
 **Status**: Implemented and Validated
 
+**Student Responsible**: Luís Freitas (1231689)
+
 ---
 
 ## 📋 Executive Summary
