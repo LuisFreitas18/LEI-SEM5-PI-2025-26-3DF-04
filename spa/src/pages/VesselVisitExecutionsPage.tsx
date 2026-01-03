@@ -73,6 +73,8 @@ const VesselVisitExecutionsPage: React.FC = () => {
   useEffect(() => {
     loadExecutions();
     loadStatistics();
+    // Load docks for dock name lookup in table
+    loadDocks();
   }, []);
 
   useEffect(() => {
@@ -180,7 +182,6 @@ const VesselVisitExecutionsPage: React.FC = () => {
     try {
       setLoadingDocks(true);
       const allDocks = await dockService.getAllDocks();
-      console.log('Loaded docks:', allDocks);
       setDocks(allDocks);
     } catch (err) {
       console.error('Error loading docks:', err);
@@ -295,6 +296,48 @@ const VesselVisitExecutionsPage: React.FC = () => {
     if (!minutes && minutes !== 0) return 'On time';
     if (minutes < 0) return `${Math.abs(minutes)}m early`;
     return `${minutes}m late`;
+  };
+
+  // Format Visit ID to show user-friendly identifier instead of MongoDB ID
+  const formatVisitId = (execution: VesselVisitExecution) => {
+    // Prefer visitExecutionId if available (VVE-YYYY-### format)
+    if (execution.visitExecutionId) {
+      return execution.visitExecutionId;
+    }
+    
+    // Otherwise, show vessel name + arrival date for readability
+    if (execution.vesselName && execution.actualArrival) {
+      const date = new Date(execution.actualArrival).toLocaleDateString('en-GB', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: '2-digit' 
+      });
+      return `${execution.vesselName}-${date}`;
+    }
+    
+    // Fallback: show last 8 chars of MongoDB ID
+    return execution.vesselVisitId.substring(execution.vesselVisitId.length - 8);
+  };
+
+  // Format Dock ID to show dock name instead of MongoDB ID
+  const formatDockId = (dockId?: string) => {
+    if (!dockId) return '-';
+    
+    // If no docks loaded yet, show loading state
+    if (docks.length === 0) {
+      return '⏳ Loading...';
+    }
+    
+    // Try to find dock by ID (matches .NET GUID docks)
+    const dock = docks.find(d => d.id === dockId);
+    
+    if (dock) {
+      return dock.dockName;
+    }
+    
+    // Fallback: Dock ID is from different system (MongoDB ObjectId vs .NET GUID)
+    // Show generic dock label instead of confusing ID
+    return `🚢 Dock`;
   };
 
   const getStatusBadgeClass = (status: string) => {
@@ -528,7 +571,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                 {executions.map((execution) => (
                   <tr key={execution.id}>
                     <td className="vessel-name">{execution.vesselName || 'N/A'}</td>
-                    <td>{execution.vesselVisitId}</td>
+                    <td><span className="visit-id-badge">{formatVisitId(execution)}</span></td>
                     <td>{execution.actualArrival ? new Date(execution.actualArrival).toLocaleString() : 'N/A'}</td>
                     <td>{execution.actualDeparture ? new Date(execution.actualDeparture).toLocaleString() : 'N/A'}</td>
                     <td>
@@ -536,7 +579,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                         {formatStatusLabel(execution.status)}
                       </span>
                     </td>
-                    <td>{execution.dockId ? (docks.find(d => d.id === execution.dockId)?.dockName || execution.dockId) : '-'}</td>
+                    <td><span className="dock-badge">{formatDockId(execution.dockId)}</span></td>
                     <td>{formatDuration(execution.totalTurnaroundTime)}</td>
                     <td>{formatDuration(execution.berthOccupancyTime)}</td>
                     <td>{formatDuration(execution.waitingTimeForBerthing)}</td>

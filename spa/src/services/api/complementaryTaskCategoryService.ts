@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { httpClient } from '../http/httpClient';
 
 // Create axios instance for OEM backend
 const oemClient = axios.create({
@@ -9,16 +10,39 @@ const oemClient = axios.create({
   }
 });
 
-// Add JWT token to requests
+
+// Add auth token to all requests using the same method as httpClient
 oemClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    // Get token using the same method as httpClient (tokenGetter callback or localStorage)
+    const token = (httpClient as any).getTokenCallback?.() || localStorage.getItem('auth_token');
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('🔑 Sending OEM request with token:', token.substring(0, 20) + '...');
+    } else {
+      console.warn('⚠️ No token available (checked tokenGetter callback and localStorage)');
+      console.warn('Available keys in localStorage:', Object.keys(localStorage));
     }
+    console.log('📤 OEM Request:', config.method?.toUpperCase(), config.url);
     return config;
   },
+  (error) => Promise.reject(error)
+);
+
+// Add response interceptor for better error handling
+oemClient.interceptors.response.use(
+  (response) => {
+    console.log('✅ OEM Response:', response.config.url, response.status);
+    return response;
+  },
   (error) => {
+    if (error.response?.status === 403) {
+      console.error('❌ 403 Forbidden - OEM Authentication/Authorization failed');
+      console.error('❌ URL:', error.config?.url);
+      console.error('❌ Token available:', !!((httpClient as any).getTokenCallback?.() || localStorage.getItem('auth_token')));
+      console.error('❌ Response data:', error.response?.data);
+    }
     return Promise.reject(error);
   }
 );

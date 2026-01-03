@@ -14,8 +14,11 @@ export const en = {
       resources: 'Resources',
       scheduling: 'Scheduling',
       port3DView: '🌊 3D View',
+      incidentRecords: 'Incident Records',
+      incidentTypes: 'Incident Types',
       login: 'Login',
       logout: 'Logout',
+      users: 'Users',
     },
     // Common
     common: {
@@ -102,8 +105,12 @@ export const en = {
           description: "Manage complementary task categories catalog"
         },
         incidents: {
-          title: "Incidents",
+          title: "Incident Records",
           description: "Track and manage operational incidents"
+        },
+        incidentTypes: {
+          title: "Incident Types",
+          description: "Manage catalog of incident types"
         },
         port3DView: {
           title: "3D Port View",
@@ -904,6 +911,56 @@ export const en = {
     // Footer
     footer: {
       copyright: '© 2025 Port Management System. All rights reserved.',
+    },
+    // Incident Types
+    incidentTypes: {
+      title: 'Incident Types Management',
+      subtitle: 'Manage the catalog of incident types with hierarchical structure for standardized classification',
+      newButton: 'New Incident Type',
+      searchPlaceholder: 'Search by code, name, or description...',
+      severity: 'Severity',
+      type: 'Type',
+      all: 'All',
+      minor: 'Minor',
+      major: 'Major',
+      critical: 'Critical',
+      parentTypes: 'Parent Types',
+      subtypes: 'Subtypes',
+      filterByParent: 'Filter by Parent',
+      allParents: 'All Parents',
+      reset: 'Reset',
+      editTitle: 'Edit Incident Type',
+      createTitle: 'Create New Incident Type',
+      code: 'Code',
+      codePlaceholder: 'T-INC001',
+      name: 'Name',
+      namePlaceholder: 'Equipment Failure',
+      description: 'Description',
+      descriptionPlaceholder: 'Detailed description of the incident type...',
+      isParentType: 'Is Parent Type (can have subtypes)',
+      parentType: 'Parent Type',
+      noneParent: 'None (make it a parent type)',
+      updateButton: 'Update Incident Type',
+      createButton: 'Create Incident Type',
+      cancel: 'Cancel',
+      noResults: 'No incident types found',
+      noResultsHint: 'Try adjusting your filters or create a new incident type',
+      parentTypeLabel: 'Parent Type',
+      subtypeLabel: 'Subtype',
+      parent: 'Parent',
+      subtypesLabel: 'Subtypes',
+      noSubtypes: 'No subtypes defined',
+      edit: 'Edit',
+      delete: 'Delete',
+      confirmDelete: 'Are you sure you want to delete incident type {{code}}?',
+      loading: 'Loading incident types...',
+      errorLoad: 'Failed to load incident types',
+      errorCreate: 'Failed to create incident type',
+      errorUpdate: 'Failed to update incident type',
+      errorDelete: 'Failed to delete incident type',
+      successCreate: 'Incident Type {{code}} created successfully!',
+      successUpdate: 'Incident Type {{code}} updated successfully!',
+      successDelete: 'Incident type {{code}} deleted successfully',
     },
   },
 };

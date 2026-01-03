@@ -3,7 +3,12 @@ import httpClient from './http/httpClient';
 import { AssignUserPayload, InternalUser } from '@/types/user';
 
 export const usersService = {
-  fetchAll: () => httpClient.get<InternalUser[]>(API_CONFIG.ENDPOINTS.USERS),
+  fetchAll: async () => {
+    console.log('🔍 Fetching all users from:', API_CONFIG.ENDPOINTS.USERS);
+    const response = await httpClient.get<InternalUser[]>(API_CONFIG.ENDPOINTS.USERS);
+    console.log('✅ Users fetched:', response);
+    return response;
+  },
   assignRoles: (payload: AssignUserPayload) =>
     httpClient.post<InternalUser>(`${API_CONFIG.ENDPOINTS.USERS}/assign`, payload),
   resendActivation: (userId: string) =>

@@ -1,4 +1,5 @@
 import { Schema } from 'mongoose';
+import { SeverityLevel } from '../Interfaces/IncidentRecord';
 
 export const IncidentTypeSchema = new Schema({
     // ID: Mongoose uses _id as PK. The "id" from the interface will be a getter/setter for _id.
@@ -13,6 +14,15 @@ export const IncidentTypeSchema = new Schema({
     name: {
         type: String,
         required: true
+    },
+    description: {
+        type: String,
+        required: false
+    },
+    severity: {
+        type: String,
+        enum: Object.values(SeverityLevel),
+        required: false
     },
     isParent: {
         type: Boolean,
