@@ -16,6 +16,8 @@ namespace PortManagement.Domain.Users
         public DateTime? ActivationTokenExpiresAt { get; private set; }
         public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; private set; }
+        public DateTime? LastLoginDate { get; private set; }
+        public int TotalLogins { get; private set; } = 0;
 
         protected User() { }
 
@@ -36,6 +38,24 @@ namespace PortManagement.Domain.Users
             Name = name.Trim();
             Roles = normalizedRoles;
             Status = UserStatus.Deactivated;
+            CreatedAt = DateTime.UtcNow;
+        }
+
+        // Constructor for Auth0 users without roles (auto-created on first login)
+        public User(string externalUserId, string email, string name)
+        {
+            if (string.IsNullOrWhiteSpace(externalUserId)) throw new BusinessRuleValidationException("IAM user id is required.");
+            
+            // Allow fallback values for email/name if Auth0 doesn't provide them
+            var finalEmail = string.IsNullOrWhiteSpace(email) ? $"{externalUserId}@auth0.user" : email.Trim();
+            var finalName = string.IsNullOrWhiteSpace(name) ? "Auth0 User" : name.Trim();
+
+            Id = new UserId(Guid.NewGuid());
+            ExternalUserId = externalUserId.Trim();
+            Email = finalEmail;
+            Name = finalName;
+            Roles = new List<UserRole>(); // No roles initially
+            Status = UserStatus.Active; // Auto-activated for Auth0 users
             CreatedAt = DateTime.UtcNow;
         }
 
@@ -96,6 +116,12 @@ namespace PortManagement.Domain.Users
         {
             Status = UserStatus.Deactivated;
             UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateLastLogin()
+        {
+            LastLoginDate = DateTime.UtcNow;
+            TotalLogins++;
         }
 
         private static List<UserRole> NormalizeRoles(IEnumerable<UserRole> roles)

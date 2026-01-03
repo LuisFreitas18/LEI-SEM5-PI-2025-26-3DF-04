@@ -206,6 +206,56 @@ namespace PortManagement.Domain.Users
             return $"{baseUrl}{separator}token={token}";
         }
 
+        public async Task<UserDto> GetOrCreateFromAuth0Async(string externalUserId, string email, string name)
+        {
+            if (string.IsNullOrWhiteSpace(externalUserId))
+                throw new BusinessRuleValidationException("External user ID is required.");
+
+            Console.WriteLine($"[UserService] GetOrCreateFromAuth0 - ID: {externalUserId}, Email: {email ?? "null"}, Name: {name ?? "null"}");
+
+            // Try to get existing user
+            var user = await _repo.GetByExternalUserIdAsync(externalUserId);
+            if (user != null)
+            {
+                Console.WriteLine($"[UserService] Existing user found: {user.Email}");
+                
+                // Update profile if email or name changed
+                bool profileChanged = false;
+                if (!string.IsNullOrWhiteSpace(email) && user.Email != email)
+                {
+                    profileChanged = true;
+                    Console.WriteLine($"[UserService] Updating email from {user.Email} to {email}");
+                }
+                if (!string.IsNullOrWhiteSpace(name) && user.Name != name)
+                {
+                    profileChanged = true;
+                    Console.WriteLine($"[UserService] Updating name from {user.Name} to {name}");
+                }
+                
+                if (profileChanged)
+                {
+                    user.UpdateProfile(email, name);
+                }
+                
+                // Update last login
+                user.UpdateLastLogin();
+                await _unitOfWork.CommitAsync();
+                
+                return ToDto(user, includeActivationLink: false);
+            }
+
+            // Create new user from Auth0 data
+            Console.WriteLine($"[UserService] Creating new user");
+            var newUser = new User(externalUserId, email, name);
+            newUser.UpdateLastLogin();
+            
+            await _repo.AddAsync(newUser);
+            await _unitOfWork.CommitAsync();
+
+            Console.WriteLine($"[UserService] User created successfully: {newUser.Email}");
+            return ToDto(newUser, includeActivationLink: false);
+        }
+
         private UserDto ToDto(User user, bool includeActivationLink)
         {
             return ToDto(user, includeActivationLink ? BuildActivationLink(user.ActivationToken) : null);

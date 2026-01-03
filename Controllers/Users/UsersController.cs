@@ -39,6 +39,46 @@ namespace PortManagement.Controllers.Users
             return Ok(user);
         }
 
+        [HttpPost("ensure-user")]
+        public async Task<ActionResult<UserDto>> EnsureUserExists()
+        {
+            var externalUserId = User.FindFirst("sub")?.Value
+                ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            
+            var email = User.FindFirst("email")?.Value
+                ?? User.FindFirst("preferred_username")?.Value
+                ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+            
+            var name = User.FindFirst("name")?.Value
+                ?? User.FindFirst("preferred_username")?.Value
+                ?? User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+                ?? email;
+
+            if (string.IsNullOrWhiteSpace(externalUserId))
+                return Unauthorized(new { Message = "Unable to identify user from token" });
+
+            // Log what we're receiving for debugging
+            Console.WriteLine($"[UsersController] Creating/updating user - ID: {externalUserId}, Email: {email ?? "null"}, Name: {name ?? "null"}");
+
+            try
+            {
+                var user = await _service.GetOrCreateFromAuth0Async(
+                    externalUserId, 
+                    email ?? $"{externalUserId}@auth0.user", 
+                    name ?? "Auth0 User"
+                );
+                return Ok(user);
+            }
+            catch (BusinessRuleValidationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = ex.Message });
+            }
+        }
+
         [HttpPost("assign")]
         [Authorize(Roles = "Administrator")]
         public async Task<ActionResult<UserDto>> AssignRoles([FromBody] AssignUserRolesDto dto)
