@@ -12,6 +12,7 @@ using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.Users;
 using PortManagement.Domain.ComplementaryTasks;
 using PortManagement.Domain.PrivacyPolicies;
+using PortManagement.Domain.DataRights;
 
 using PortManagement.Infrastructure.Vessels.VesselTypes;
 using PortManagement.Infrastructure.Vessels.VesselRecords;
@@ -26,6 +27,7 @@ using PortManagement.Infrastructure.Vessels.VesselVisits;
 using PortManagement.Infrastructure.Users;
 using PortManagement.Infrastructure.ComplementaryTasks;
 using PortManagement.Infraestructure.PrivacyPolicies;
+using PortManagement.Infraestructure.DataRights;
 
 
 namespace PortManagement.Infrastructure
@@ -55,6 +57,8 @@ namespace PortManagement.Infrastructure
 
         public DbSet<PrivacyPolicy> PrivacyPolicies { get; set; }
         
+
+        public DbSet<DataRightsRequest> DataRightsRequests { get; set; }
         public DbSet<UserPolicyAcceptance> UserPolicyAcceptances { get; set; }
 
         public PortManagementDbContext(DbContextOptions options) : base(options)
@@ -79,6 +83,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.Ignore<VesselTypeId>();
             modelBuilder.Ignore<VesselId>();
             modelBuilder.Ignore<UserId>();
+            modelBuilder.Ignore<DataRightsRequestId>();
             modelBuilder.Ignore<PrivacyPolicyId>();
             modelBuilder.Ignore<UserPolicyAcceptanceId>();
             
@@ -96,6 +101,7 @@ namespace PortManagement.Infrastructure
             modelBuilder.ApplyConfiguration(new VesselVisitEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new UserEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new PrivacyPolicyEntityTypeConfiguration());
+            modelBuilder.ApplyConfiguration(new DataRightsRequestEntityTypeConfiguration());
             modelBuilder.ApplyConfiguration(new UserPolicyAcceptanceEntityTypeConfiguration());
         }
     }

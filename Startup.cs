@@ -32,6 +32,7 @@ using PortManagement.Domain.Vessels.VesselVisits;
 using PortManagement.Domain.Users;
 using PortManagement.Domain.ComplementaryTasks;
 using PortManagement.Domain.PrivacyPolicies;
+using PortManagement.Domain.DataRights;
 
 using PortManagement.Infrastructure;
 using PortManagement.Infrastructure.Shared;
@@ -47,6 +48,7 @@ using PortManagement.Infrastructure.Vessels.VesselVisits;
 using PortManagement.Infrastructure.Users;
 using PortManagement.Infrastructure.ComplementaryTasks;
 using PortManagement.Infraestructure.PrivacyPolicies;
+using PortManagement.Infraestructure.DataRights;
 
 namespace PortManagement
 {
@@ -401,6 +403,9 @@ namespace PortManagement
             services.AddTransient<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
             services.AddTransient<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
             services.AddTransient<PrivacyPolicyService>();
+
+            services.AddTransient<IDataRightsRequestRepository, DataRightsRequestRepository>();
+            services.AddTransient<DataRightsRequestService>();
 
             services.Configure<ActivationOptions>(Configuration.GetSection("Activation"));
             services.AddTransient<IUserRepository, UserRepository>();
