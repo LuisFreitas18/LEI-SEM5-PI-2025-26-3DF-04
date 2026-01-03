@@ -25,6 +25,7 @@ import { RoleProtectedRoute } from '@/components/RoleProtectedRoute';
 import UserManagementPage from '@/pages/UserManagementPage';
 import ActivationPage from '@/pages/ActivationPage';
 import ShippingAgentOrganizationsPage from '@/pages/ShippingAgentOrganizationsPage';
+import IncidentTypesPage from '@/pages/IncidentTypesPage';
 
 /**
  * Application Routes
@@ -201,10 +202,20 @@ const AppRoutes = () => {
         
         {/* US 4.1.13 - Incident Records Management (Logistics Operator only) */}
         <Route 
-          path="incidents" 
+          path="incident-records" 
           element={
             <RoleProtectedRoute requiredRoles={['LogisticsOperator', 'Administrator']}>
               <IncidentRecordsPage />
+            </RoleProtectedRoute>
+          }
+        />
+
+        {/* US 4.1.12 - Incident Records Management (Logistics Operator only) */}
+        <Route 
+          path="incident-types" 
+          element={
+            <RoleProtectedRoute requiredRoles={['PortAuthorityOfficer', 'Administrator']}>
+              <IncidentTypesPage />
             </RoleProtectedRoute>
           }
         />
