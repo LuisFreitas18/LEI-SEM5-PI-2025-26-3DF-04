@@ -23,7 +23,7 @@
 }
 
 .controls-section {
-  background: var(--card-bg);
+  background: #2d3748;
   padding: 1.5rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;
@@ -41,7 +41,7 @@
 
 .control-group label {
   font-weight: 500;
-  color: var(--text-primary);
+  color: #ffffff;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -49,10 +49,10 @@
 
 .control-group input[type="date"] {
   padding: 0.5rem;
-  border: 1px solid var(--border-color);
+  border: 1px solid #4a5568;
   border-radius: 4px;
-  background: var(--input-bg);
-  color: var(--text-primary);
+  background: #ffffff;
+  color: #000000;
 }
 
 .control-group input[type="checkbox"] {
@@ -96,7 +96,7 @@
 }
 
 .metrics-card {
-  background: var(--card-bg);
+  background: #2d3748;
   padding: 1.5rem;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -104,7 +104,7 @@
 
 .metrics-card h3 {
   margin: 0 0 1rem 0;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .metrics-grid {
@@ -121,13 +121,13 @@
 
 .metric-label {
   font-size: 0.875rem;
-  color: var(--text-secondary);
+  color: #cbd5e0;
 }
 
 .metric-value {
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .metric-value.error {
@@ -139,7 +139,7 @@
 }
 
 .improvement-card {
-  background: var(--card-bg);
+  background: #2d3748;
   padding: 1.5rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;
@@ -156,7 +156,7 @@
 
 .improvement-card h3 {
   margin: 0 0 1rem 0;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .improvement-grid {
@@ -173,23 +173,23 @@
 
 .improvement-label {
   font-size: 0.875rem;
-  color: var(--text-secondary);
+  color: #cbd5e0;
 }
 
 .improvement-value {
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .improvement-percentage {
   font-size: 0.875rem;
-  color: var(--text-secondary);
+  color: #cbd5e0;
 }
 
 .reassignments-section,
 .assignments-section {
-  background: var(--card-bg);
+  background: #2d3748;
   padding: 1.5rem;
   border-radius: 8px;
   margin-bottom: 1.5rem;
@@ -199,7 +199,7 @@
 .reassignments-section h3,
 .assignments-section h3 {
   margin: 0 0 1rem 0;
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .reassignments-table,
@@ -210,24 +210,24 @@
 
 .reassignments-table th,
 .assignments-table th {
-  background: var(--table-header-bg);
+  background: #1a202c;
   padding: 0.75rem;
   text-align: left;
   font-weight: 600;
-  color: var(--text-primary);
-  border-bottom: 2px solid var(--border-color);
+  color: #ffffff;
+  border-bottom: 2px solid #4a5568;
 }
 
 .reassignments-table td,
 .assignments-table td {
   padding: 0.75rem;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
+  border-bottom: 1px solid #4a5568;
+  color: #ffffff;
 }
 
 .reassignments-table tr:hover,
 .assignments-table tr:hover {
-  background: var(--hover-bg);
+  background: #374151;
 }
 
 .center {
