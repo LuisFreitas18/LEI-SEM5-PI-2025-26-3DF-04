@@ -3,9 +3,11 @@ import mongoose from 'mongoose';
 import { ComplementaryTaskService } from '../../Services/ComplementaryTaskService';
 import { ComplementaryTaskSchema } from '../../Schemas/ComplementaryTaskSchema';
 import { TaskStatus, TaskCategory } from '../../Interfaces/ComplementaryTask';
+import { OperationExecutionSchema } from '../../Schemas/OperationExecutionSchema';
 
-// Mock Mongoose model
+// Mock Mongoose models
 const ComplementaryTask = mongoose.model('ComplementaryTask', ComplementaryTaskSchema);
+const OperationExecution = mongoose.models.OperationExecution || mongoose.model('OperationExecution', OperationExecutionSchema);
 
 // Mock Fastify request and reply
 const createMockRequest = (data: any = {}) => ({
@@ -121,7 +123,7 @@ describe('ComplementaryTaskService', () => {
     describe('getNonDeletedComplementaryTasks', () => {
         it('should return only non-deleted tasks', async () => {
             // Arrange
-            const mockTasks = [
+            const mockTasks: any[] = [
                 {
                     _id: new mongoose.Types.ObjectId(),
                     taskId: 'TASK-0001',
@@ -139,7 +141,7 @@ describe('ComplementaryTaskService', () => {
             ];
 
             const mockPopulate = jest.fn().mockReturnThis();
-            const mockSort = jest.fn().mockResolvedValue(mockTasks as any);
+            const mockSort = jest.fn().mockResolvedValue(mockTasks);
             jest.spyOn(ComplementaryTask, 'find').mockReturnValue({
                 populate: mockPopulate,
                 sort: mockSort,
@@ -164,7 +166,7 @@ describe('ComplementaryTaskService', () => {
     describe('getSoftDeletedComplementaryTasks', () => {
         it('should return only soft-deleted tasks', async () => {
             // Arrange
-            const mockTasks = [
+            const mockTasks: any[] = [
                 {
                     _id: new mongoose.Types.ObjectId(),
                     taskId: 'TASK-0002',
@@ -175,7 +177,7 @@ describe('ComplementaryTaskService', () => {
             ];
 
             const mockPopulate = jest.fn().mockReturnThis();
-            const mockSort = jest.fn().mockResolvedValue(mockTasks as any);
+            const mockSort = jest.fn().mockResolvedValue(mockTasks);
             jest.spyOn(ComplementaryTask, 'find').mockReturnValue({
                 populate: mockPopulate,
                 sort: mockSort,
@@ -205,9 +207,12 @@ describe('ComplementaryTaskService', () => {
                 status: TaskStatus.Ongoing,
             };
 
-            const mockPopulate = jest.fn().mockResolvedValue(mockTask as any);
+            const mockPopulate = jest.fn().mockReturnThis();
+            const mockPopulate2 = jest.fn().mockResolvedValue(mockTask as any);
             jest.spyOn(ComplementaryTask, 'findById').mockReturnValue({
-                populate: mockPopulate,
+                populate: mockPopulate.mockReturnValue({
+                    populate: mockPopulate2
+                }),
             } as any);
 
             const request = createMockRequest({ params: { id: taskId } });
@@ -244,9 +249,12 @@ describe('ComplementaryTaskService', () => {
         it('should return 404 when task is not found', async () => {
             // Arrange
             const taskId = new mongoose.Types.ObjectId().toString();
-            const mockPopulate = jest.fn().mockResolvedValue(null as any);
+            const mockPopulate = jest.fn().mockReturnThis();
+            const mockPopulate2 = jest.fn().mockResolvedValue(null as any);
             jest.spyOn(ComplementaryTask, 'findById').mockReturnValue({
-                populate: mockPopulate,
+                populate: mockPopulate.mockReturnValue({
+                    populate: mockPopulate2
+                }),
             } as any);
 
             const request = createMockRequest({ params: { id: taskId } });
@@ -267,7 +275,7 @@ describe('ComplementaryTaskService', () => {
     describe('searchComplementaryTasks', () => {
         it('should search tasks by status', async () => {
             // Arrange
-            const mockTasks = [
+            const mockTasks: any[] = [
                 {
                     taskId: 'TASK-0001',
                     status: TaskStatus.Ongoing,
@@ -276,7 +284,7 @@ describe('ComplementaryTaskService', () => {
             ];
 
             const mockPopulate = jest.fn().mockReturnThis();
-            const mockSort = jest.fn().mockResolvedValue(mockTasks as any);
+            const mockSort = jest.fn().mockResolvedValue(mockTasks);
             jest.spyOn(ComplementaryTask, 'find').mockReturnValue({
                 populate: mockPopulate,
                 sort: mockSort,
@@ -305,23 +313,24 @@ describe('ComplementaryTaskService', () => {
 
         it('should search tasks by category', async () => {
             // Arrange
-            const mockTasks = [
+            const categoryId = new mongoose.Types.ObjectId().toString();
+            const mockTasks: any[] = [
                 {
                     taskId: 'TASK-0001',
-                    category: TaskCategory.Maintenance,
+                    categoryId: categoryId,
                     isDeleted: false,
                 },
             ];
 
             const mockPopulate = jest.fn().mockReturnThis();
-            const mockSort = jest.fn().mockResolvedValue(mockTasks as any);
+            const mockSort = jest.fn().mockResolvedValue(mockTasks);
             jest.spyOn(ComplementaryTask, 'find').mockReturnValue({
                 populate: mockPopulate,
                 sort: mockSort,
             } as any);
 
             const request = createMockRequest({
-                query: { category: 'Maintenance' },
+                query: { categoryId: categoryId },
             });
             const reply = createMockReply();
 
@@ -331,7 +340,7 @@ describe('ComplementaryTaskService', () => {
             // Assert
             expect(ComplementaryTask.find).toHaveBeenCalledWith({
                 isDeleted: false,
-                category: 'Maintenance',
+                categoryId: categoryId,
             });
             expect(reply.code).toHaveBeenCalledWith(200);
         });
@@ -358,7 +367,7 @@ describe('ComplementaryTaskService', () => {
     describe('getOngoingTasks', () => {
         it('should return only ongoing tasks that suspend cargo operations', async () => {
             // Arrange
-            const mockTasks = [
+            const mockTasks: any[] = [
                 {
                     taskId: 'TASK-0001',
                     status: TaskStatus.Ongoing,
@@ -368,7 +377,7 @@ describe('ComplementaryTaskService', () => {
             ];
 
             const mockPopulate = jest.fn().mockReturnThis();
-            const mockSort = jest.fn().mockResolvedValue(mockTasks as any);
+            const mockSort = jest.fn().mockResolvedValue(mockTasks);
             jest.spyOn(ComplementaryTask, 'find').mockReturnValue({
                 populate: mockPopulate,
                 sort: mockSort,
@@ -398,8 +407,9 @@ describe('ComplementaryTaskService', () => {
     describe('createComplementaryTask', () => {
         it('should create a new complementary task with valid data', async () => {
             // Arrange
+            const categoryId = new mongoose.Types.ObjectId().toString();
             const taskData = {
-                category: TaskCategory.Maintenance,
+                categoryId: categoryId,
                 description: 'Engine maintenance',
                 responsibleTeam: 'Engineering',
                 startTime: new Date(),
@@ -407,14 +417,29 @@ describe('ComplementaryTaskService', () => {
                 suspendCargoOperations: true,
             };
 
-            const mockTask = {
+            const savedTask = {
                 ...taskData,
                 _id: new mongoose.Types.ObjectId(),
                 taskId: 'TASK-0001',
-                save: jest.fn().mockResolvedValue({ ...taskData, taskId: 'TASK-0001' } as any),
+                populate: jest.fn().mockResolvedValue(undefined),
             };
 
-            jest.spyOn(ComplementaryTask.prototype, 'save').mockResolvedValue(mockTask as any);
+            // Mock ComplementaryTaskCategory model
+            const mockCategoryModel = {
+                findOne: jest.fn().mockResolvedValue({ _id: categoryId, isDeleted: false }),
+            };
+            
+            jest.spyOn(mongoose, 'model').mockImplementation((modelName: string) => {
+                if (modelName === 'ComplementaryTaskCategory') {
+                    return mockCategoryModel as any;
+                }
+                return {} as any;
+            });
+
+            // Mock OperationExecution.find() for delayed operations check
+            jest.spyOn(OperationExecution, 'find').mockResolvedValue([] as any);
+
+            jest.spyOn(ComplementaryTask.prototype, 'save').mockResolvedValue(savedTask as any);
             jest.spyOn(ComplementaryTask, 'countDocuments').mockResolvedValue(0);
 
             const request = createMockRequest({ body: taskData });
@@ -427,16 +452,18 @@ describe('ComplementaryTaskService', () => {
             expect(reply.code).toHaveBeenCalledWith(201);
             expect(reply.send).toHaveBeenCalledWith({
                 success: true,
-                data: mockTask,
+                data: savedTask,
                 message: 'Complementary task created successfully',
             });
         });
 
         it('should return 404 when vesselVisitExecution does not exist', async () => {
             // Arrange
+            const categoryId = new mongoose.Types.ObjectId().toString();
+            const vveId = new mongoose.Types.ObjectId().toString();
             const taskData = {
-                vesselVisitExecutionId: new mongoose.Types.ObjectId().toString(),
-                category: TaskCategory.Maintenance,
+                categoryId: categoryId,
+                vesselVisitExecutionId: vveId,
                 description: 'Engine maintenance',
                 responsibleTeam: 'Engineering',
                 startTime: new Date(),
@@ -444,11 +471,21 @@ describe('ComplementaryTaskService', () => {
                 suspendCargoOperations: true,
             };
 
-            // Mock VesselVisitExecution model
-            const mockVVEModel = {
-                findById: jest.fn().mockResolvedValue(null as any),
-            };
-            jest.spyOn(mongoose, 'model').mockReturnValue(mockVVEModel as any);
+            let modelCallCount = 0;
+            jest.spyOn(mongoose, 'model').mockImplementation((modelName: string) => {
+                modelCallCount++;
+                if (modelCallCount === 1) {
+                    // First call is for ComplementaryTaskCategory
+                    return {
+                        findOne: jest.fn().mockResolvedValue({ _id: categoryId, isDeleted: false }),
+                    } as any;
+                } else {
+                    // Second call is for VesselVisitExecution
+                    return {
+                        findById: jest.fn().mockResolvedValue(null),
+                    } as any;
+                }
+            });
 
             const request = createMockRequest({ body: taskData });
             const reply = createMockReply();
@@ -464,11 +501,10 @@ describe('ComplementaryTaskService', () => {
             });
         });
 
-        it('should return 400 for invalid vesselVisitExecutionId format', async () => {
+        it('should return 400 for invalid categoryId format', async () => {
             // Arrange
             const taskData = {
-                vesselVisitExecutionId: 'invalid-id',
-                category: TaskCategory.Maintenance,
+                categoryId: 'invalid-id',
                 description: 'Engine maintenance',
             };
 
@@ -482,7 +518,7 @@ describe('ComplementaryTaskService', () => {
             expect(reply.code).toHaveBeenCalledWith(400);
             expect(reply.send).toHaveBeenCalledWith({
                 success: false,
-                error: 'Invalid vessel visit execution ID format',
+                error: 'Invalid category ID format',
             });
         });
     });
@@ -503,7 +539,8 @@ describe('ComplementaryTaskService', () => {
                 status: TaskStatus.Ongoing,
             };
 
-            const mockPopulate = jest.fn().mockResolvedValue({
+            const mockPopulate1 = jest.fn().mockReturnThis();
+            const mockPopulate2 = jest.fn().mockResolvedValue({
                 _id: taskId,
                 taskId: 'TASK-0001',
                 ...updateData,
@@ -511,7 +548,9 @@ describe('ComplementaryTaskService', () => {
 
             jest.spyOn(ComplementaryTask, 'findById').mockResolvedValue(mockTask as any);
             jest.spyOn(ComplementaryTask, 'findByIdAndUpdate').mockReturnValue({
-                populate: mockPopulate,
+                populate: mockPopulate1.mockReturnValue({
+                    populate: mockPopulate2
+                }),
             } as any);
 
             const request = createMockRequest({
