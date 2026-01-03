@@ -120,6 +120,12 @@ namespace PortManagement.PlanningScheduling.Models
         [JsonPropertyName("vesselId")]
         public string VesselId { get; set; }
 
+        [JsonPropertyName("vesselIMO")]
+        public string VesselIMO { get; set; }
+
+        [JsonPropertyName("vesselName")]
+        public string VesselName { get; set; }
+
         [JsonPropertyName("eta")]
         public DateTime ETA { get; set; }
 

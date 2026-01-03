@@ -46,6 +46,8 @@ export interface DockAssignment {
 export interface AssignedVessel {
   vesselVisitId: string;
   vesselId: string;
+  vesselIMO: string;
+  vesselName: string;
   eta: Date;
   etd: Date;
   operationDuration: number;
@@ -86,10 +88,26 @@ export const simulateRebalancing = async (
   token: string
 ): Promise<RebalancingResult> => {
   try {
+    // Convert date to ISO string, handling both Date objects and strings
+    let dateString: string;
+    if (request.date instanceof Date) {
+      if (isNaN(request.date.getTime())) {
+        throw new Error('Invalid date provided');
+      }
+      dateString = request.date.toISOString();
+    } else {
+      // If it's already a string, parse it to validate and convert to ISO
+      const parsedDate = new Date(request.date);
+      if (isNaN(parsedDate.getTime())) {
+        throw new Error('Invalid date format provided');
+      }
+      dateString = parsedDate.toISOString();
+    }
+
     const response = await axios.post(
       `${API_BASE_URL}/dock-rebalancing/simulate`,
       {
-        date: request.date.toISOString(),
+        date: dateString,
         considerCraneAvailability: request.considerCraneAvailability
       },
       {
