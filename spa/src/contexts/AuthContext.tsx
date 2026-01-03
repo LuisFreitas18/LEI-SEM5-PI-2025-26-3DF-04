@@ -268,7 +268,10 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     let cancelled = false;
     const loadInternalUser = async () => {
       try {
-        // Suppress 404 error logs since user might not be registered yet
+        // First, ensure user exists in database (creates if first login)
+        await httpClient.post('/api/users/ensure-user', {}, { suppressErrorLog: true });
+        
+        // Then load user data with roles
         const user = await httpClient.get<{ roles?: string[] }>(
           `/api/users/${encodeURIComponent(sub)}`,
           undefined,
