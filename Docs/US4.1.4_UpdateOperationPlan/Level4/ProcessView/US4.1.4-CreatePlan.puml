@@ -1,0 +1,69 @@
+@startuml CreatePlan
+title US 4.1.4 - Create Plan (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "PlanController" as Controller
+participant "PlanService" as Service
+participant "IPlanRepository" as RepoPort
+participant "PlanRepository" as Repo
+participant "Plan" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Fill form and click "Create"
+Frontend -> Controller : POST /api/plans\n{CreatingPlanDto}
+Controller -> Service : createAsync(dto)
+
+' Validate
+Service -> RepoPort : existsByKeyAsync(key)
+RepoPort -> Repo : delegate call
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Repo --> RepoPort : false
+RepoPort --> Service : false
+
+' Create Aggregate
+Service -> Aggregate : new Plan(data)
+Aggregate -> Aggregate : validate()
+alt validation fails
+  Aggregate --> Service : throws ValidationException
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+else validation ok
+  Aggregate --> Service : plan
+  
+  ' Persist
+  Service -> RepoPort : createAsync(plan)
+  RepoPort -> Repo : delegate
+  Repo -> DB : insertOne(plan)
+  DB --> Repo : created entity with _id
+  Repo --> RepoPort : plan
+  RepoPort --> Service : plan
+  
+  Service -> Service : map to PlanDto
+  Service --> Controller : PlanDto
+  Controller --> Frontend : HTTP 201 Created\n{PlanDto}
+  Frontend --> User : Show success message
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Required fields validated
+  - Business rules checked
+  - Data consistency ensured
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Checks uniqueness
+  - Creates aggregate
+  - Validates business rules
+  - Transaction boundary
+end note
+@enduml

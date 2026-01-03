@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.13 - Manage Incidents (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "SafetyOfficer" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "Incident API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create Incident ==
+User -> SPA : Open "New Incident"
+SPA --> API : GET /api/incidents
+API -> DB : find(incidents)
+DB --> API : existing records
+API --> SPA : incident list
+User -> SPA : Submit incident data
+SPA -> API : POST /api/incidents {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(incident)
+  DB --> API : created entity
+  API --> SPA : 201 Created (incident dto)
+  SPA --> User : confirm creation
+end
+
+== Update Incident ==
+User -> SPA : Edit incident by id
+SPA -> API : PUT /api/incidents/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No incident found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else Incident found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete Incident ==
+User -> SPA : Request delete incident
+SPA -> API : DELETE /api/incidents/{id}
+API -> DB : findById(id)
+DB --> API : incident
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search Incidents ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/incidents?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (incident list)
+SPA --> User : render filtered table
+@enduml

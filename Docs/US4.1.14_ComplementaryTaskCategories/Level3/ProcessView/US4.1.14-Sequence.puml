@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.14 - Task Categories\nProcess View - Level 3 (Sequence Diagram)
+
+actor "TaskManager" as User
+participant "Angular SPA" as Frontend
+participant "CategoryController" as Controller
+participant "CategoryService" as Service
+participant "Category" as Aggregate
+participant "ICategoryRepository" as Repo
+database "Database" as DB
+
+== Create Category ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/categorys
+activate Controller
+Controller -> Service : createCategoryAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Category(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : category
+deactivate Aggregate
+Service -> Repo : createAsync(category)
+Repo -> DB : insertOne(category)
+Service --> Controller : CategoryDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Category ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/categorys/{id}
+activate Controller
+Controller -> Service : updateCategoryAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : category
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(category)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : CategoryDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Category ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/categorys/{id}
+activate Controller
+Controller -> Service : deleteCategoryAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : category
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Categorys ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/categorys?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Category>
+Service --> Controller : List<CategoryDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.10 - Search VVE (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "PortManager" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "VVE API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create VVE ==
+User -> SPA : Open "New VVE"
+SPA --> API : GET /api/vves
+API -> DB : find(vves)
+DB --> API : existing records
+API --> SPA : vve list
+User -> SPA : Submit vve data
+SPA -> API : POST /api/vves {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(vve)
+  DB --> API : created entity
+  API --> SPA : 201 Created (vve dto)
+  SPA --> User : confirm creation
+end
+
+== Update VVE ==
+User -> SPA : Edit vve by id
+SPA -> API : PUT /api/vves/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No vve found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else VVE found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete VVE ==
+User -> SPA : Request delete vve
+SPA -> API : DELETE /api/vves/{id}
+API -> DB : findById(id)
+DB --> API : vve
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search VVEs ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/vves?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (vve list)
+SPA --> User : render filtered table
+@enduml

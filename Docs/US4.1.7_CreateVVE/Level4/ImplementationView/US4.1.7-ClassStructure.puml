@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.7 - Create VVE\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class VVEPage {
+      - vves : VVEDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class VVEService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> VVEService(httpClient)
+      + getAllVVEs() : Observable<VVEDto[]>
+      + getVVEById(id) : Observable<VVEDto>
+      + createVVE(dto) : Observable<VVEDto>
+      + updateVVE(id, dto) : Observable<VVEDto>
+      + deleteVVE(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface VVEDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingVVEDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class VVEController {
+    - _service : IVVEService
+    + <<constructor>> VVEController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface IVVEService {
+    + getAllAsync() : Promise<VVEDto[]>
+    + getByIdAsync(id) : Promise<VVEDto>
+    + createAsync(dto) : Promise<VVEDto>
+    + updateAsync(id, dto) : Promise<VVEDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class VVEServiceImpl {
+    - _repo : IVVERepository
+    + <<constructor>> VVEServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(vve) : VVEDto
+  }
+}
+
+package "Domain" {
+  class VVE <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface IVVERepository {
+    + findAllAsync() : Promise<VVE[]>
+    + findByIdAsync(id) : Promise<VVE>
+    + createAsync(vve) : Promise<VVE>
+    + updateAsync(id, vve) : Promise<VVE>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class VVERepository {
+    - _model : Model<VVE>
+    + <<constructor>> VVERepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+VVEPage ..> VVEService : depends on
+VVEPage ..> VVEDto : uses
+VVEService -0)-> VVEController : HTTP requests
+VVEController ..> IVVEService : depends on
+VVEServiceImpl ..|> IVVEService : implements
+VVEServiceImpl ..> IVVERepository : depends on
+VVEServiceImpl ..> VVE : creates/updates
+VVERepository ..|> IVVERepository : implements
+
+@enduml

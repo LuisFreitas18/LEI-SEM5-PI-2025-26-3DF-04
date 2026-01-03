@@ -1,0 +1,89 @@
+@startuml ImplementationView_Level3
+title US 4.1.6 - Resource Allocation\nImplementation View - Level 3 (Packages & Classes)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+package "Frontend" {
+  package "Components" {
+    class ResourcePage {
+      - resources : ResourceDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class ResourceService {
+      - httpClient : HttpClient
+      + getAllResources()
+      + createResource()
+      + updateResource()
+      + deleteResource()
+    }
+  }
+  
+  package "Models" {
+    interface ResourceDto
+    interface CreatingResourceDto
+  }
+}
+
+package "Controllers" {
+  class ResourceController {
+    - _service : IResourceService
+    + getAll()
+    + getById()
+    + create()
+    + update()
+    + delete()
+  }
+}
+
+package "Services" {
+  class BackendResourceService {
+    - _repo : IResourceRepository
+    + getAllAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IResourceService
+  
+  class CreatingResourceDto
+  class ResourceDto
+}
+
+package "Domain" {
+  class Resource <<Aggregate>> {
+    + id : string
+    + properties : various
+    + validate()
+  }
+}
+
+package "Repositories" {
+  class ResourceRepository {
+    - _model : Model<Resource>
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IResourceRepository
+}
+
+ResourcePage ..> ResourceService : depends on
+ResourceController ..> IResourceService : depends on
+BackendResourceService ..|> IResourceService : implements
+BackendResourceService ..> IResourceRepository : depends on
+BackendResourceService ..> Resource : creates/updates
+ResourceRepository ..|> IResourceRepository : implements
+
+@enduml

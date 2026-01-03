@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.13 - Manage Incidents\nProcess View - Level 3 (Sequence Diagram)
+
+actor "SafetyOfficer" as User
+participant "Angular SPA" as Frontend
+participant "IncidentController" as Controller
+participant "IncidentService" as Service
+participant "Incident" as Aggregate
+participant "IIncidentRepository" as Repo
+database "Database" as DB
+
+== Create Incident ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/incidents
+activate Controller
+Controller -> Service : createIncidentAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Incident(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : incident
+deactivate Aggregate
+Service -> Repo : createAsync(incident)
+Repo -> DB : insertOne(incident)
+Service --> Controller : IncidentDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Incident ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/incidents/{id}
+activate Controller
+Controller -> Service : updateIncidentAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : incident
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(incident)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : IncidentDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Incident ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/incidents/{id}
+activate Controller
+Controller -> Service : deleteIncidentAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : incident
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Incidents ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/incidents?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Incident>
+Service --> Controller : List<IncidentDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

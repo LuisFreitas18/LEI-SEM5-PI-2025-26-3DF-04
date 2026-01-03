@@ -1,0 +1,74 @@
+@startuml UpdateMissingPlan
+title US 4.1.5 - Update MissingPlan (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "MissingPlanController" as Controller
+participant "MissingPlanService" as Service
+participant "IMissingPlanRepository" as RepoPort
+participant "MissingPlanRepository" as Repo
+participant "MissingPlan" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/missingplans/{id}\n{dto}
+Controller -> Service : updateAsync(id, dto)
+
+' Get existing
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : MissingPlan or null
+Repo --> RepoPort : MissingPlan or null
+RepoPort --> Service : MissingPlan or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+else found
+  ' Update
+  Service -> Aggregate : update(dto)
+  Aggregate -> Aggregate : validate()
+  alt validation fails
+    Aggregate --> Service : throws ValidationException
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+  else validation ok
+    Aggregate --> Service : ok
+    
+    ' Persist changes
+    Service -> RepoPort : updateAsync(id, missingplan)
+    RepoPort -> Repo : delegate
+    Repo -> DB : updateOne({_id: id}, {data})
+    DB --> Repo : updated entity
+    Repo --> RepoPort : missingplan
+    RepoPort --> Service : missingplan
+    
+    Service -> Service : map to MissingPlanDto
+    Service --> Controller : MissingPlanDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{MissingPlanDto}
+    Frontend --> User : Show success message
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Validation enforced
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Applies updates
+  - Validates changes
+  - Transaction boundary
+end note
+@enduml

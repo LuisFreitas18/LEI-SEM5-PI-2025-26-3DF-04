@@ -1,0 +1,95 @@
+@startuml GetPlans
+title US 4.1.4 - Get and Search Plans (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "PlanController" as Controller
+participant "PlanService" as Service
+participant "IPlanRepository" as RepoPort
+participant "PlanRepository" as Repo
+participant "MongoDB" as DB
+
+== Get All Plans ==
+User -> Frontend : Load plans page
+Frontend -> Controller : GET /api/plans
+Controller -> Service : getAllAsync()
+
+Service -> RepoPort : findAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : find({})
+DB --> Repo : List<Plan>
+Repo --> RepoPort : List<Plan>
+RepoPort --> Service : List<Plan>
+
+loop for each plan
+  Service -> Service : map to PlanDto
+end
+
+Service --> Controller : List<PlanDto>
+Controller --> Frontend : HTTP 200 OK\n[{PlanDto}, ...]
+Frontend --> User : Display plans table
+
+|||
+
+== Get Plan by ID ==
+User -> Frontend : Click plan row
+Frontend -> Controller : GET /api/plans/{id}
+Controller -> Service : getByIdAsync(id)
+
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Plan or null
+Repo --> RepoPort : Plan or null
+RepoPort --> Service : Plan or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : Show error notification
+else found
+  Service -> Service : map to PlanDto
+  Service --> Controller : PlanDto
+  Controller --> Frontend : HTTP 200 OK\n{PlanDto}
+  Frontend --> User : Show plan details
+end
+
+|||
+
+== Search Plans ==
+User -> Frontend : Type in search box
+Frontend -> Controller : GET /api/plans?query=term
+Controller -> Controller : extract query parameters
+
+Controller -> Service : searchAsync(query)
+
+Service -> RepoPort : findByQueryAsync(query)
+RepoPort -> Repo : delegate call
+Repo -> DB : find({$or: [filters]})
+DB --> Repo : List<Plan>
+Repo --> RepoPort : List<Plan>
+RepoPort --> Service : List<Plan>
+
+loop for each filtered plan
+  Service -> Service : map to PlanDto
+end
+
+Service --> Controller : List<PlanDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{Dtos}]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Capabilities:**
+  - Filter by multiple criteria
+  - Case-insensitive partial match
+  - Pagination support
+  - Sort by various fields
+end note
+
+@enduml

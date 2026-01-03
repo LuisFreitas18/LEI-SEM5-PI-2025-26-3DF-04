@@ -1,0 +1,39 @@
+@startuml DeleteTask_Level4
+title US 4.1.15 - Delete Complementary Task (Level 4 - Detailed)
+
+participant "ComplementaryTasksController" as Ctrl
+participant "ComplementaryTaskService" as Svc
+participant "ComplementaryTaskRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : DELETE /api/complementary-tasks/{code}
+activate Ctrl
+
+Ctrl -> Svc : deleteTask(code)
+activate Svc
+
+Svc -> Repo : findByCode(code)
+activate Repo
+Repo -> DB : db.complementary_tasks.findOne({code})
+DB --> Repo : taskDoc
+deactivate Repo
+
+alt task not found
+  Svc --> Ctrl : NotFoundException
+  Ctrl --> : HTTP 404 Not Found
+else task found
+  Svc -> Repo : delete(code)
+  activate Repo
+  Repo -> DB : db.complementary_tasks.deleteOne({code})
+  DB --> Repo : {deletedCount: 1}
+  deactivate Repo
+  
+  Svc --> Ctrl : void
+  deactivate Svc
+  
+  Ctrl --> : HTTP 204 No Content
+end
+
+deactivate Ctrl
+
+@enduml

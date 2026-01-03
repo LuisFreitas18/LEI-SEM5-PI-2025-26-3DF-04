@@ -1,0 +1,32 @@
+@startuml SavePlans_Level4
+title US 4.1.2 - Save Generated Plans (Level 4 - Detailed)
+
+participant "OperationPlansController" as Ctrl
+participant "PlanGenerationService" as Svc
+participant "OperationPlanRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : POST /api/operation-plans/bulk-save
+activate Ctrl
+
+Ctrl -> Svc : savePlans(planDtos[], metadata)
+activate Svc
+
+loop for each plan
+  Svc -> Svc : enrichPlanMetadata(plan, metadata)
+end
+
+Svc -> Repo : bulkSave(plans)
+activate Repo
+Repo -> DB : insertMany(plans, {ordered: false})
+DB --> Repo : {insertedCount, insertedIds}
+Repo --> Svc : savedPlans
+deactivate Repo
+
+Svc --> Ctrl : {count: N, plans: [...]}
+deactivate Svc
+
+Ctrl --> : HTTP 201 Created
+deactivate Ctrl
+
+@enduml

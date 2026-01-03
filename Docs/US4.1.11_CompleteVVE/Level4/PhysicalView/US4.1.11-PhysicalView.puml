@@ -1,0 +1,87 @@
+@startuml PhysicalView_Level4
+title US 4.1.11 - Complete VVE\nPhysical View - Level 4 (Deployment Details)
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+
+node "Client Workstation" as CLIENT #b9e6ff {
+  rectangle "Web Browser" as BROWSER #d6efff {
+    component "Angular SPA" as SPA
+    component "CompletionPage" as PAGE
+    component "CompletionService" as FRONTEND_SVC
+    component "Auth0 SDK" as AUTH0
+  }
+}
+
+node "Application Server" as APP_SERVER #8bd0ff {
+  rectangle "Node.js Process" as RUNTIME #d6efff {
+    component "CompletionController" as CTRL
+    component "CompletionService" as SVC
+    component "Completion Aggregate" as AGG
+  }
+  
+  rectangle "Infrastructure Components" as INFRA #d6efff {
+    component "CompletionRepository" as REPO
+    component "Mongoose Connection" as CTX
+  }
+}
+
+node "Database Server\nlocalhost:27017" as DB_SERVER #8bd0ff {
+  database "PortManagementDB" as DB #d6efff {
+    frame "Collections" as SCHEMA {
+      collections "**Completions**\n- _id (ObjectId, PK)\n- properties (various)\n- createdAt (Date)\n- updatedAt (Date)" as TBL
+    }
+  }
+}
+
+PAGE -down-> FRONTEND_SVC : TypeScript calls
+FRONTEND_SVC -down-> CTRL : HTTPS REST API\n(GET, POST, PUT, DELETE)
+AUTH0 -down-> CTRL : Bearer Token\nAuthentication
+CTRL -down-> SVC
+SVC -down-> AGG
+SVC -down-> REPO
+REPO -down-> CTX
+CTX -down-> TBL : Mongoose queries
+
+note right of BROWSER
+  **Angular SPA Frontend**
+  - Single Page Application
+  - TypeScript components
+  - HTTP client services
+  - Auth0 authentication
+  - Client-side routing
+end note
+
+note right of RUNTIME
+  **Application Runtime**
+  - REST API endpoints
+  - Business logic execution
+  - Completion CRUD operations
+  - Validation
+  - JWT token validation
+end note
+
+note right of INFRA
+  **Data Access Layer**
+  - Mongoose ORM
+  - Connection pooling
+  - Query optimization
+  - findById()
+  - findAll()
+  - create()
+  - update()
+  - delete()
+end note
+
+note right of SCHEMA
+  **Database Schema (US 4.1.11)**
+  Completions collection:
+  - _id: Primary key (ObjectId)
+  - Various properties
+  - Timestamps
+  
+  Indexes: _id (unique)
+end note
+
+@enduml

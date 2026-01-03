@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.14 - Task Categories (Level 1 SSD)
+
+actor "TaskManager" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create Category ==
+User -> Frontend : Click "New Category"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/categorys
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update Category ==
+User -> Frontend : Click Category row
+Frontend --> API : GET /api/categorys/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/categorys/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete Category ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/categorys/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search Categorys ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/categorys?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

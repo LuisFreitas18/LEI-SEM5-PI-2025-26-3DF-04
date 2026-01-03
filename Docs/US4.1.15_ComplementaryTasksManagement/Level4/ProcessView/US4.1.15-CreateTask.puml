@@ -1,0 +1,46 @@
+@startuml CreateTask_Level4
+title US 4.1.15 - Create Complementary Task (Level 4 - Detailed)
+
+participant "ComplementaryTasksController" as Ctrl
+participant "ComplementaryTaskService" as Svc
+participant "TaskCodeValidator" as Validator
+participant "ComplementaryTaskRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : POST /api/complementary-tasks
+activate Ctrl
+
+Ctrl -> Ctrl : validateRequest(req.body)
+Ctrl -> Svc : createTask(createTaskDto)
+activate Svc
+
+Svc -> Validator : validate(createTaskDto.code)
+activate Validator
+Validator -> Validator : checkFormat("CT-TASK-XXX")
+Validator --> Svc : valid
+deactivate Validator
+
+Svc -> Repo : findByCode(code)
+activate Repo
+Repo -> DB : db.complementary_tasks.findOne({code})
+DB --> Repo : null
+deactivate Repo
+
+Svc -> Svc : createTaskEntity(createTaskDto)
+note right: Creates ComplementaryTask domain entity
+
+Svc -> Repo : create(task)
+activate Repo
+Repo -> DB : db.complementary_tasks.insertOne(doc)
+DB --> Repo : {_id, ...}
+Repo --> Svc : savedTask
+deactivate Repo
+
+Svc -> Svc : mapToDto(savedTask)
+Svc --> Ctrl : taskResponseDto
+deactivate Svc
+
+Ctrl --> : HTTP 201 Created
+deactivate Ctrl
+
+@enduml

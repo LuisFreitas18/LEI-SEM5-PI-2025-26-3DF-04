@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.5 - Identify Missing Plans\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class MissingPlanPage {
+      - missingplans : MissingPlanDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class MissingPlanService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> MissingPlanService(httpClient)
+      + getAllMissingPlans() : Observable<MissingPlanDto[]>
+      + getMissingPlanById(id) : Observable<MissingPlanDto>
+      + createMissingPlan(dto) : Observable<MissingPlanDto>
+      + updateMissingPlan(id, dto) : Observable<MissingPlanDto>
+      + deleteMissingPlan(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface MissingPlanDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingMissingPlanDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class MissingPlanController {
+    - _service : IMissingPlanService
+    + <<constructor>> MissingPlanController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface IMissingPlanService {
+    + getAllAsync() : Promise<MissingPlanDto[]>
+    + getByIdAsync(id) : Promise<MissingPlanDto>
+    + createAsync(dto) : Promise<MissingPlanDto>
+    + updateAsync(id, dto) : Promise<MissingPlanDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class MissingPlanServiceImpl {
+    - _repo : IMissingPlanRepository
+    + <<constructor>> MissingPlanServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(missingplan) : MissingPlanDto
+  }
+}
+
+package "Domain" {
+  class MissingPlan <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface IMissingPlanRepository {
+    + findAllAsync() : Promise<MissingPlan[]>
+    + findByIdAsync(id) : Promise<MissingPlan>
+    + createAsync(missingplan) : Promise<MissingPlan>
+    + updateAsync(id, missingplan) : Promise<MissingPlan>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class MissingPlanRepository {
+    - _model : Model<MissingPlan>
+    + <<constructor>> MissingPlanRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+MissingPlanPage ..> MissingPlanService : depends on
+MissingPlanPage ..> MissingPlanDto : uses
+MissingPlanService -0)-> MissingPlanController : HTTP requests
+MissingPlanController ..> IMissingPlanService : depends on
+MissingPlanServiceImpl ..|> IMissingPlanService : implements
+MissingPlanServiceImpl ..> IMissingPlanRepository : depends on
+MissingPlanServiceImpl ..> MissingPlan : creates/updates
+MissingPlanRepository ..|> IMissingPlanRepository : implements
+
+@enduml

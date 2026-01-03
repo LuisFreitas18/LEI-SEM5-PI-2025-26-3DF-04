@@ -1,0 +1,60 @@
+@startuml UseCases_US4114
+title US 4.1.14 - Task Categories\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "TaskManager" as User
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Category) as UC1
+  usecase (UC2: Update Category) as UC2
+  usecase (UC3: Delete Category) as UC3
+  usecase (UC4: Search Categorys) as UC4
+  usecase (UC5: View Category Details) as UC5
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+note right of UC1
+  **Create Category**
+  Define categories for complementary tasks
+  - Validate input data
+  - Ensure constraints
+  - Persist to database
+end note
+
+note right of UC2
+  **Update Category**
+  - Modify existing record
+  - Validate changes
+  - Update database
+end note
+
+note right of UC3
+  **Delete Category**
+  - Check if in use
+  - Prevent deletion if referenced
+  - Remove from database
+end note
+
+note right of UC4
+  **Search Categorys**
+  - Filter by criteria
+  - Sort results
+  - Pagination support
+end note
+
+note right of UC5
+  **View Category Details**
+  - See complete information
+  - View related entities
+  - Check status/history
+end note
+
+@enduml

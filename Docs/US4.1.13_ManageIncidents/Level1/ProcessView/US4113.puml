@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.13 - Manage Incidents (Level 1 SSD)
+
+actor "SafetyOfficer" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create Incident ==
+User -> Frontend : Click "New Incident"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/incidents
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update Incident ==
+User -> Frontend : Click Incident row
+Frontend --> API : GET /api/incidents/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/incidents/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete Incident ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/incidents/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search Incidents ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/incidents?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

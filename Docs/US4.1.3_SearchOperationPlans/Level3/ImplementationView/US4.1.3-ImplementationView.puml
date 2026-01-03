@@ -1,0 +1,89 @@
+@startuml ImplementationView_Level3
+title US 4.1.3 - Search Operation Plans\nImplementation View - Level 3 (Packages & Classes)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+package "Frontend" {
+  package "Components" {
+    class PlanPage {
+      - plans : PlanDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class PlanService {
+      - httpClient : HttpClient
+      + getAllPlans()
+      + createPlan()
+      + updatePlan()
+      + deletePlan()
+    }
+  }
+  
+  package "Models" {
+    interface PlanDto
+    interface CreatingPlanDto
+  }
+}
+
+package "Controllers" {
+  class PlanController {
+    - _service : IPlanService
+    + getAll()
+    + getById()
+    + create()
+    + update()
+    + delete()
+  }
+}
+
+package "Services" {
+  class BackendPlanService {
+    - _repo : IPlanRepository
+    + getAllAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IPlanService
+  
+  class CreatingPlanDto
+  class PlanDto
+}
+
+package "Domain" {
+  class Plan <<Aggregate>> {
+    + id : string
+    + properties : various
+    + validate()
+  }
+}
+
+package "Repositories" {
+  class PlanRepository {
+    - _model : Model<Plan>
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IPlanRepository
+}
+
+PlanPage ..> PlanService : depends on
+PlanController ..> IPlanService : depends on
+BackendPlanService ..|> IPlanService : implements
+BackendPlanService ..> IPlanRepository : depends on
+BackendPlanService ..> Plan : creates/updates
+PlanRepository ..|> IPlanRepository : implements
+
+@enduml

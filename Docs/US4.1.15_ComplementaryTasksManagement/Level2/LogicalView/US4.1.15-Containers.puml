@@ -1,0 +1,63 @@
+@startuml Components_Level2
+title US 4.1.15 - Complementary Tasks Management\nLogical View - Components - Level 2
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Port Management System" {
+  
+  component "Angular SPA\n(Frontend)" as SPA
+  
+  component "Task API\n(REST Controller)" as API
+  
+  component "Task Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repository)" as DataAccess
+  
+  database "MongoDB" as DB
+}
+
+API -0)-> SPA : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : Mongoose ODM\nQueries
+
+note right of SPA
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - State management (NgRx)
+  - Form validation
+end note
+
+note right of API
+  **Presentation Layer**
+  - ComplementaryTasksController
+  - DTOs (input/output)
+  - HTTP endpoints
+  - Error handling
+  - Express.js routes
+end note
+
+note right of Business
+  **Application Layer**
+  - ComplementaryTaskService
+  - Business validations
+  - Use case orchestration
+  - Transaction coordination
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - ComplementaryTaskRepository
+  - MongoDB queries
+  - Mongoose models
+  - Document mapping
+end note
+
+@enduml

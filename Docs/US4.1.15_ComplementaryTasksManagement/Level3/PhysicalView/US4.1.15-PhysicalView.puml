@@ -1,0 +1,42 @@
+@startuml PhysicalView_Level3
+title US 4.1.15 - Complementary Tasks Management\nPhysical View with Runtime Components (Level 3)
+
+node "Application Server\n(VM 10.9.24.218)" {
+  component "Node.js Process" {
+    [Express Server]
+    [Task Routes]
+    [Task Controller]
+    [Task Service]
+    [Task Repository]
+  }
+}
+
+node "Database Server\n(VM 10.9.24.219)" {
+  database "MongoDB" {
+    [complementary_tasks collection]
+    [task_categories collection]
+  }
+}
+
+[Express Server] --> [Task Routes]
+[Task Routes] --> [Task Controller]
+[Task Controller] --> [Task Service]
+[Task Service] --> [Task Repository]
+[Task Repository] ..> [complementary_tasks collection] : TCP 27017
+
+note right of [complementary_tasks collection]
+  **Schema:**
+  - code: String (unique)
+  - designation: String
+  - categoryId: ObjectId
+  - vveId: String (optional)
+  - createdAt: Date
+  - updatedAt: Date
+  
+  **Indexes:**
+  - code (unique)
+  - vveId
+  - categoryId
+end note
+
+@enduml

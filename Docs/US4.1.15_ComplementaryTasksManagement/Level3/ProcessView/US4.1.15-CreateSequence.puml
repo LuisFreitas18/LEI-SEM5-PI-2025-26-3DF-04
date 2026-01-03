@@ -1,0 +1,23 @@
+@startuml CreateSequence_Level3
+title US 4.1.15 - Create Complementary Task (Level 3 - Simplified)
+
+participant "Controller" as Ctrl
+participant "Service" as Svc
+participant "Repository" as Repo
+participant "MongoDB" as DB
+
+Ctrl -> Svc : createTask(createDto)
+Svc -> Svc : validate(createDto)
+Svc -> Repo : findByCode(code)
+Repo -> DB : findOne({code})
+DB --> Repo : null
+
+Svc -> Svc : createTaskEntity(createDto)
+Svc -> Repo : save(task)
+Repo -> DB : insertOne(doc)
+DB --> Repo : insertedId
+
+Repo --> Svc : savedTask
+Svc --> Ctrl : taskDto
+
+@enduml

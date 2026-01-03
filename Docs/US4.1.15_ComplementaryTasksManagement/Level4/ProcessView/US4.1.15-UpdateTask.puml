@@ -1,0 +1,42 @@
+@startuml UpdateTask_Level4
+title US 4.1.15 - Update Complementary Task (Level 4 - Detailed)
+
+participant "ComplementaryTasksController" as Ctrl
+participant "ComplementaryTaskService" as Svc
+participant "ComplementaryTaskRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : PATCH /api/complementary-tasks/{code}
+activate Ctrl
+
+Ctrl -> Svc : updateTask(code, updateTaskDto)
+activate Svc
+
+Svc -> Repo : findByCode(code)
+activate Repo
+Repo -> DB : db.complementary_tasks.findOne({code})
+DB --> Repo : taskDoc
+deactivate Repo
+
+alt task not found
+  Svc --> Ctrl : NotFoundException
+  Ctrl --> : HTTP 404 Not Found
+else task found
+  Svc -> Svc : updateTaskEntity(task, updateTaskDto)
+  
+  Svc -> Repo : update(code, task)
+  activate Repo
+  Repo -> DB : db.complementary_tasks.findOneAndUpdate({code}, updates)
+  DB --> Repo : updatedDoc
+  deactivate Repo
+  
+  Svc -> Svc : mapToDto(updatedTask)
+  Svc --> Ctrl : taskResponseDto
+  deactivate Svc
+  
+  Ctrl --> : HTTP 200 OK
+end
+
+deactivate Ctrl
+
+@enduml

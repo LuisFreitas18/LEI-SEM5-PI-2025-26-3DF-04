@@ -1,0 +1,45 @@
+@startuml ImplementationView_Level3
+title US 4.1.15 - Complementary Tasks Management\nImplementation View (Level 3)
+
+skinparam packageStyle folder
+
+package "src" {
+  package "controllers" {
+    class ComplementaryTasksController
+  }
+  
+  package "services" {
+    class ComplementaryTaskService
+    interface IComplementaryTaskService
+  }
+  
+  package "repositories" {
+    class ComplementaryTaskRepository
+    interface IComplementaryTaskRepository
+  }
+  
+  package "models" {
+    class ComplementaryTask
+    class TaskCategory
+  }
+  
+  package "dto" {
+    class CreateTaskDto
+    class UpdateTaskDto
+    class TaskResponseDto
+  }
+  
+  package "validators" {
+    class TaskCodeValidator
+    class DesignationValidator
+  }
+}
+
+ComplementaryTasksController --> IComplementaryTaskService
+ComplementaryTaskService ..|> IComplementaryTaskService
+ComplementaryTaskService --> IComplementaryTaskRepository
+ComplementaryTaskRepository ..|> IComplementaryTaskRepository
+ComplementaryTaskService --> ComplementaryTask
+ComplementaryTaskRepository --> ComplementaryTask
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml Packages_Level2
+title US 4.1.9 - Update VVE Operations\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "Frontend (Angular SPA)" {
+  [OperationComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
+package "OEM_module_backend.controllers" {
+  [OperationController]
+}
+
+package "OEM_module_backend.services" {
+  [OperationService]
+  [DTOs]
+  [Interfaces]
+}
+
+package "OEM_module_backend.repositories" {
+  [OperationRepository]
+  [Database Connection]
+}
+
+package "External Frameworks" {
+  [Express.js]
+  [Mongoose]
+}
+
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Middleware]
+  [Authorization Policies]
+}
+
+' Dependencies
+[OperationController] -0)-> [OperationComponents] : HTTP/REST API
+[HTTP Client Services] --> [OperationComponents] : provides data
+[State Management] --> [OperationComponents] : manages state
+[Auth0 Integration] --> [OperationComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[OperationController] --> [OperationService] : uses
+[OperationController] --> [DTOs] : uses
+[OperationController] ..> [Express.js] : depends on
+[OperationController] --> [JWT Middleware] : protected by
+[JWT Middleware] --> [Authorization Policies] : enforces
+
+[OperationService] --> [Interfaces] : implements
+[OperationService] --> [OperationRepository] : uses
+[OperationService] --> [DTOs] : maps to/from
+
+[OperationRepository] ..> [Mongoose] : depends on
+[OperationRepository] --> [Database Connection] : uses
+
+note right of "OEM_module_backend.controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "OEM_module_backend.services"
+  **Business Layer**
+  Business logic and rules
+end note
+
+note right of "OEM_module_backend.repositories"
+  **Data Layer**
+  Database access
+end note
+
+note right of "Frontend (Angular SPA)"
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - Auth0 SDK
+end note
+
+@enduml

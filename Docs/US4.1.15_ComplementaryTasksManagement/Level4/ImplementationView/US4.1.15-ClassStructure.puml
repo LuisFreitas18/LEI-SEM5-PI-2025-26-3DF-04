@@ -1,0 +1,112 @@
+@startuml ClassStructure_Level4
+title US 4.1.15 - Complementary Tasks Management\nImplementation View - Level 4 (Class Structure)
+
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Controllers" {
+  class ComplementaryTasksController {
+    - taskService : IComplementaryTaskService
+    + constructor(taskService)
+    + create(req, res) : Promise<void>
+    + getAll(req, res) : Promise<void>
+    + getByCode(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services" {
+  interface IComplementaryTaskService {
+    + createTask(dto) : Promise<TaskResponseDto>
+    + getAllTasks() : Promise<TaskResponseDto[]>
+    + getTaskByCode(code) : Promise<TaskResponseDto>
+    + updateTask(code, dto) : Promise<TaskResponseDto>
+    + deleteTask(code) : Promise<void>
+  }
+  
+  class ComplementaryTaskService {
+    - repository : IComplementaryTaskRepository
+    + constructor(repository)
+    + createTask(dto)
+    + getAllTasks()
+    + getTaskByCode(code)
+    + updateTask(code, dto)
+    + deleteTask(code)
+    - validateTaskCode(code) : void
+    - validateDesignation(designation) : void
+  }
+}
+
+package "Repositories" {
+  interface IComplementaryTaskRepository {
+    + create(task) : Promise<ComplementaryTask>
+    + findAll() : Promise<ComplementaryTask[]>
+    + findByCode(code) : Promise<ComplementaryTask>
+    + update(code, task) : Promise<ComplementaryTask>
+    + delete(code) : Promise<void>
+  }
+  
+  class ComplementaryTaskRepository {
+    - model : Model<ComplementaryTask>
+    + constructor(model)
+    + create(task)
+    + findAll()
+    + findByCode(code)
+    + update(code, task)
+    + delete(code)
+  }
+}
+
+package "Domain Models" {
+  class ComplementaryTask {
+    - _id : ObjectId
+    - code : string
+    - designation : string
+    - categoryId : ObjectId
+    - vveId : string
+    - createdAt : Date
+    - updatedAt : Date
+    + constructor(code, designation, categoryId, vveId?)
+    + updateDesignation(designation) : void
+    + associateVVE(vveId) : void
+  }
+}
+
+package "DTOs" {
+  class CreateTaskDto {
+    + code : string
+    + designation : string
+    + categoryId : string
+    + vveId? : string
+  }
+  
+  class UpdateTaskDto {
+    + designation? : string
+    + categoryId? : string
+    + vveId? : string
+  }
+  
+  class TaskResponseDto {
+    + code : string
+    + designation : string
+    + categoryId : string
+    + vveId? : string
+    + createdAt : Date
+    + updatedAt : Date
+  }
+}
+
+ComplementaryTasksController --> IComplementaryTaskService
+ComplementaryTaskService ..|> IComplementaryTaskService
+ComplementaryTaskService --> IComplementaryTaskRepository
+ComplementaryTaskRepository ..|> IComplementaryTaskRepository
+ComplementaryTaskService --> ComplementaryTask
+ComplementaryTaskRepository --> ComplementaryTask
+ComplementaryTasksController ..> CreateTaskDto
+ComplementaryTasksController ..> UpdateTaskDto
+ComplementaryTasksController ..> TaskResponseDto
+
+@enduml

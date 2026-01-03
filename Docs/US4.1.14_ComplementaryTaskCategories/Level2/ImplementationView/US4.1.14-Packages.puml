@@ -1,0 +1,87 @@
+@startuml Packages_Level2
+title US 4.1.14 - Task Categories\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "Frontend (Angular SPA)" {
+  [CategoryComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
+package "OEM_module_backend.controllers" {
+  [CategoryController]
+}
+
+package "OEM_module_backend.services" {
+  [CategoryService]
+  [DTOs]
+  [Interfaces]
+}
+
+package "OEM_module_backend.repositories" {
+  [CategoryRepository]
+  [Database Connection]
+}
+
+package "External Frameworks" {
+  [Express.js]
+  [Mongoose]
+}
+
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Middleware]
+  [Authorization Policies]
+}
+
+' Dependencies
+[CategoryController] -0)-> [CategoryComponents] : HTTP/REST API
+[HTTP Client Services] --> [CategoryComponents] : provides data
+[State Management] --> [CategoryComponents] : manages state
+[Auth0 Integration] --> [CategoryComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[CategoryController] --> [CategoryService] : uses
+[CategoryController] --> [DTOs] : uses
+[CategoryController] ..> [Express.js] : depends on
+[CategoryController] --> [JWT Middleware] : protected by
+[JWT Middleware] --> [Authorization Policies] : enforces
+
+[CategoryService] --> [Interfaces] : implements
+[CategoryService] --> [CategoryRepository] : uses
+[CategoryService] --> [DTOs] : maps to/from
+
+[CategoryRepository] ..> [Mongoose] : depends on
+[CategoryRepository] --> [Database Connection] : uses
+
+note right of "OEM_module_backend.controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "OEM_module_backend.services"
+  **Business Layer**
+  Business logic and rules
+end note
+
+note right of "OEM_module_backend.repositories"
+  **Data Layer**
+  Database access
+end note
+
+note right of "Frontend (Angular SPA)"
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - Auth0 SDK
+end note
+
+@enduml

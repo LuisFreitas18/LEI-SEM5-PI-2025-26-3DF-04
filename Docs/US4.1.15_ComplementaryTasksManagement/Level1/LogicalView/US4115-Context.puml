@@ -1,0 +1,51 @@
+@startuml Components_Level1
+title US 4.1.15 - Complementary Tasks Management\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+  FontSize 14
+}
+
+package "Port Management System" {
+  component "Angular SPA\n(Frontend)" as SPA
+  component "Complementary Tasks Management\n(Backend API)" as CTM
+  actor "Port Authority Officer" as Officer
+  database "MongoDB" as DB
+}
+
+Officer -down-> SPA : Use Web Interface
+CTM -0)-> SPA : HTTP/REST API\n(Create, Update,\nDelete, Search)
+CTM -down-> DB : Store/Retrieve\nTask Data
+
+note right of SPA
+  **Angular SPA Frontend**
+  User interface for task management:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
+
+note right of CTM
+  **Backend API (Node.js)**
+  RESTful API handling:
+  - HTTP endpoints
+  - Business logic
+  - Data validation
+  - MongoDB operations
+  - Authentication/Authorization
+end note
+
+note right of DB
+  **MongoDB Database**
+  Persistent storage for:
+  - Complementary Tasks
+  - Task Categories
+  - VVE Associations
+end note
+
+@enduml

@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.9 - Update VVE Operations (Level 1 SSD)
+
+actor "OperationsManager" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create Operation ==
+User -> Frontend : Click "New Operation"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/operations
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update Operation ==
+User -> Frontend : Click Operation row
+Frontend --> API : GET /api/operations/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/operations/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete Operation ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/operations/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search Operations ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/operations?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

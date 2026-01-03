@@ -1,0 +1,87 @@
+@startuml Packages_Level2
+title US 4.1.8 - Update VVE Berth\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "Frontend (Angular SPA)" {
+  [BerthComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
+package "OEM_module_backend.controllers" {
+  [BerthController]
+}
+
+package "OEM_module_backend.services" {
+  [BerthService]
+  [DTOs]
+  [Interfaces]
+}
+
+package "OEM_module_backend.repositories" {
+  [BerthRepository]
+  [Database Connection]
+}
+
+package "External Frameworks" {
+  [Express.js]
+  [Mongoose]
+}
+
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Middleware]
+  [Authorization Policies]
+}
+
+' Dependencies
+[BerthController] -0)-> [BerthComponents] : HTTP/REST API
+[HTTP Client Services] --> [BerthComponents] : provides data
+[State Management] --> [BerthComponents] : manages state
+[Auth0 Integration] --> [BerthComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[BerthController] --> [BerthService] : uses
+[BerthController] --> [DTOs] : uses
+[BerthController] ..> [Express.js] : depends on
+[BerthController] --> [JWT Middleware] : protected by
+[JWT Middleware] --> [Authorization Policies] : enforces
+
+[BerthService] --> [Interfaces] : implements
+[BerthService] --> [BerthRepository] : uses
+[BerthService] --> [DTOs] : maps to/from
+
+[BerthRepository] ..> [Mongoose] : depends on
+[BerthRepository] --> [Database Connection] : uses
+
+note right of "OEM_module_backend.controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "OEM_module_backend.services"
+  **Business Layer**
+  Business logic and rules
+end note
+
+note right of "OEM_module_backend.repositories"
+  **Data Layer**
+  Database access
+end note
+
+note right of "Frontend (Angular SPA)"
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - Auth0 SDK
+end note
+
+@enduml

@@ -1,0 +1,89 @@
+@startuml ImplementationView_Level3
+title US 4.1.13 - Manage Incidents\nImplementation View - Level 3 (Packages & Classes)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+package "Frontend" {
+  package "Components" {
+    class IncidentPage {
+      - incidents : IncidentDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class IncidentService {
+      - httpClient : HttpClient
+      + getAllIncidents()
+      + createIncident()
+      + updateIncident()
+      + deleteIncident()
+    }
+  }
+  
+  package "Models" {
+    interface IncidentDto
+    interface CreatingIncidentDto
+  }
+}
+
+package "Controllers" {
+  class IncidentController {
+    - _service : IIncidentService
+    + getAll()
+    + getById()
+    + create()
+    + update()
+    + delete()
+  }
+}
+
+package "Services" {
+  class BackendIncidentService {
+    - _repo : IIncidentRepository
+    + getAllAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IIncidentService
+  
+  class CreatingIncidentDto
+  class IncidentDto
+}
+
+package "Domain" {
+  class Incident <<Aggregate>> {
+    + id : string
+    + properties : various
+    + validate()
+  }
+}
+
+package "Repositories" {
+  class IncidentRepository {
+    - _model : Model<Incident>
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IIncidentRepository
+}
+
+IncidentPage ..> IncidentService : depends on
+IncidentController ..> IIncidentService : depends on
+BackendIncidentService ..|> IIncidentService : implements
+BackendIncidentService ..> IIncidentRepository : depends on
+BackendIncidentService ..> Incident : creates/updates
+IncidentRepository ..|> IIncidentRepository : implements
+
+@enduml

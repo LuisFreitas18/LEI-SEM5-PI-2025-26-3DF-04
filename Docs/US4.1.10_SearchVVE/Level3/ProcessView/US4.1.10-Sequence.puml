@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.10 - Search VVE\nProcess View - Level 3 (Sequence Diagram)
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "VVEController" as Controller
+participant "VVEService" as Service
+participant "VVE" as Aggregate
+participant "IVVERepository" as Repo
+database "Database" as DB
+
+== Create VVE ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/vves
+activate Controller
+Controller -> Service : createVVEAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new VVE(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : vve
+deactivate Aggregate
+Service -> Repo : createAsync(vve)
+Repo -> DB : insertOne(vve)
+Service --> Controller : VVEDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update VVE ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/vves/{id}
+activate Controller
+Controller -> Service : updateVVEAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : vve
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(vve)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : VVEDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete VVE ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/vves/{id}
+activate Controller
+Controller -> Service : deleteVVEAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : vve
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search VVEs ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/vves?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<VVE>
+Service --> Controller : List<VVEDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

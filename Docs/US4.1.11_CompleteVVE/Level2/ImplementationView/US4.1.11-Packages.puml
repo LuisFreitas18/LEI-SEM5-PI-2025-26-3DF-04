@@ -1,0 +1,87 @@
+@startuml Packages_Level2
+title US 4.1.11 - Complete VVE\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "Frontend (Angular SPA)" {
+  [CompletionComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
+package "OEM_module_backend.controllers" {
+  [CompletionController]
+}
+
+package "OEM_module_backend.services" {
+  [CompletionService]
+  [DTOs]
+  [Interfaces]
+}
+
+package "OEM_module_backend.repositories" {
+  [CompletionRepository]
+  [Database Connection]
+}
+
+package "External Frameworks" {
+  [Express.js]
+  [Mongoose]
+}
+
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Middleware]
+  [Authorization Policies]
+}
+
+' Dependencies
+[CompletionController] -0)-> [CompletionComponents] : HTTP/REST API
+[HTTP Client Services] --> [CompletionComponents] : provides data
+[State Management] --> [CompletionComponents] : manages state
+[Auth0 Integration] --> [CompletionComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[CompletionController] --> [CompletionService] : uses
+[CompletionController] --> [DTOs] : uses
+[CompletionController] ..> [Express.js] : depends on
+[CompletionController] --> [JWT Middleware] : protected by
+[JWT Middleware] --> [Authorization Policies] : enforces
+
+[CompletionService] --> [Interfaces] : implements
+[CompletionService] --> [CompletionRepository] : uses
+[CompletionService] --> [DTOs] : maps to/from
+
+[CompletionRepository] ..> [Mongoose] : depends on
+[CompletionRepository] --> [Database Connection] : uses
+
+note right of "OEM_module_backend.controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "OEM_module_backend.services"
+  **Business Layer**
+  Business logic and rules
+end note
+
+note right of "OEM_module_backend.repositories"
+  **Data Layer**
+  Database access
+end note
+
+note right of "Frontend (Angular SPA)"
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - Auth0 SDK
+end note
+
+@enduml

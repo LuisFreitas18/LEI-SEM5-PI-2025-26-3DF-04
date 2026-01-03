@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.8 - Update VVE Berth (Level 1 SSD)
+
+actor "PortManager" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create Berth ==
+User -> Frontend : Click "New Berth"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/berths
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update Berth ==
+User -> Frontend : Click Berth row
+Frontend --> API : GET /api/berths/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/berths/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete Berth ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/berths/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search Berths ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/berths?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

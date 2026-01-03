@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.6 - Resource Allocation\nProcess View - Level 3 (Sequence Diagram)
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "ResourceController" as Controller
+participant "ResourceService" as Service
+participant "Resource" as Aggregate
+participant "IResourceRepository" as Repo
+database "Database" as DB
+
+== Create Resource ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/resources
+activate Controller
+Controller -> Service : createResourceAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Resource(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : resource
+deactivate Aggregate
+Service -> Repo : createAsync(resource)
+Repo -> DB : insertOne(resource)
+Service --> Controller : ResourceDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Resource ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/resources/{id}
+activate Controller
+Controller -> Service : updateResourceAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : resource
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(resource)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : ResourceDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Resource ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/resources/{id}
+activate Controller
+Controller -> Service : deleteResourceAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : resource
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Resources ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/resources?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Resource>
+Service --> Controller : List<ResourceDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

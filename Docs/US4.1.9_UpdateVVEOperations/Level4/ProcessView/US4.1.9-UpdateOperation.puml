@@ -1,0 +1,74 @@
+@startuml UpdateOperation
+title US 4.1.9 - Update Operation (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "OperationsManager" as User
+participant "Angular SPA" as Frontend
+participant "OperationController" as Controller
+participant "OperationService" as Service
+participant "IOperationRepository" as RepoPort
+participant "OperationRepository" as Repo
+participant "Operation" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/operations/{id}\n{dto}
+Controller -> Service : updateAsync(id, dto)
+
+' Get existing
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Operation or null
+Repo --> RepoPort : Operation or null
+RepoPort --> Service : Operation or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+else found
+  ' Update
+  Service -> Aggregate : update(dto)
+  Aggregate -> Aggregate : validate()
+  alt validation fails
+    Aggregate --> Service : throws ValidationException
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+  else validation ok
+    Aggregate --> Service : ok
+    
+    ' Persist changes
+    Service -> RepoPort : updateAsync(id, operation)
+    RepoPort -> Repo : delegate
+    Repo -> DB : updateOne({_id: id}, {data})
+    DB --> Repo : updated entity
+    Repo --> RepoPort : operation
+    RepoPort --> Service : operation
+    
+    Service -> Service : map to OperationDto
+    Service --> Controller : OperationDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{OperationDto}
+    Frontend --> User : Show success message
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Validation enforced
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Applies updates
+  - Validates changes
+  - Transaction boundary
+end note
+@enduml

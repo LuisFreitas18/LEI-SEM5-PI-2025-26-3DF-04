@@ -1,0 +1,68 @@
+@startuml Components_Level2
+title US 4.1.9 - Update VVE Operations\nLogical View - Components - Level 2
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Port Management System" {
+  
+  component "Angular SPA\n(Frontend)" as SPA
+  
+  component "Operation API\n(REST Controller)" as API
+  
+  component "Operation Management\n(Business Logic)" as Business
+  
+  component "Data Access\n(Repository)" as DataAccess
+  
+  database "Database\n(MongoDB)" as DB
+}
+
+API -0)-> SPA : HTTP/HTTPS\nREST calls
+API --> Business : Service calls
+Business --> DataAccess : Repository operations
+DataAccess --> DB : Mongoose queries
+
+note right of SPA
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client (HttpClient)
+  - State management
+  - Form validation
+end note
+
+note right of API
+  **Presentation Layer**
+  - OperationController
+  - DTOs (input/output)
+  - HTTP endpoints
+  - Error handling
+end note
+
+note right of Business
+  **Application Layer**
+  - OperationService
+  - Business validations
+  - Use case orchestration
+  - Transaction coordination
+end note
+
+note right of DataAccess
+  **Persistence Layer**
+  - OperationRepository
+  - Database queries
+  - Entity mapping
+end note
+
+note right of DB
+  **Data Storage**
+  - Operations collection
+  - Indexes
+  - Relationships
+end note
+
+@enduml

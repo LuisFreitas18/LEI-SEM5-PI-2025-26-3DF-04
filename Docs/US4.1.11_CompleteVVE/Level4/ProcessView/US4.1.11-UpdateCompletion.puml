@@ -1,0 +1,74 @@
+@startuml UpdateCompletion
+title US 4.1.11 - Update Completion (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "OperationsManager" as User
+participant "Angular SPA" as Frontend
+participant "CompletionController" as Controller
+participant "CompletionService" as Service
+participant "ICompletionRepository" as RepoPort
+participant "CompletionRepository" as Repo
+participant "Completion" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/completions/{id}\n{dto}
+Controller -> Service : updateAsync(id, dto)
+
+' Get existing
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Completion or null
+Repo --> RepoPort : Completion or null
+RepoPort --> Service : Completion or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+else found
+  ' Update
+  Service -> Aggregate : update(dto)
+  Aggregate -> Aggregate : validate()
+  alt validation fails
+    Aggregate --> Service : throws ValidationException
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+  else validation ok
+    Aggregate --> Service : ok
+    
+    ' Persist changes
+    Service -> RepoPort : updateAsync(id, completion)
+    RepoPort -> Repo : delegate
+    Repo -> DB : updateOne({_id: id}, {data})
+    DB --> Repo : updated entity
+    Repo --> RepoPort : completion
+    RepoPort --> Service : completion
+    
+    Service -> Service : map to CompletionDto
+    Service --> Controller : CompletionDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{CompletionDto}
+    Frontend --> User : Show success message
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Validation enforced
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Applies updates
+  - Validates changes
+  - Transaction boundary
+end note
+@enduml

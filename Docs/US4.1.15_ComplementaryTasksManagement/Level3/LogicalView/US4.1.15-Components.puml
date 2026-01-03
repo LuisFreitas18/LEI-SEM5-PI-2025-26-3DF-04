@@ -1,0 +1,88 @@
+@startuml Components_Level3
+title US 4.1.15 - Complementary Tasks Management\nComponent View (Level 3)
+
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+actor "Port Authority Officer" as User
+
+' ===== Frontend Layer =====
+package "Frontend Layer" #e6f3ff {
+  component "Angular SPA\n(Task Management)" as Frontend
+  component "HTTP Client\n(HttpClient)" as HttpClient
+}
+
+' ===== Infrastructure Layer =====
+package "Infrastructure Layer" #dcfffb {
+  component "ComplementaryTaskRepository" as Repo
+  database "MongoDB\nOEM Database" as DB
+}
+
+' ===== Interface Adapters =====
+package "Interface Adapters" #e7ffe7 {
+  component "ComplementaryTasksController\n(REST API)" as Controller
+  component "DTOs\n(CreateTaskDto,\nTaskResponseDto)" as DTOs
+  interface "IComplementaryTaskRepository" as IRepo
+}
+
+' ===== Application Layer =====
+package "Application Layer" #ffdfe0 {
+  component "ComplementaryTaskService" as Service
+}
+
+' ===== Domain Layer =====
+package "Domain Layer (Core)" #fde9d9 {
+  component "ComplementaryTask\n<<Aggregate Root>>" as Aggregate
+  component "TaskCode\n<<Value Object>>" as VOs
+  component "Designation\n<<Value Object>>" as Designation
+}
+
+' ===== Dependencies =====
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service -down-> VOs : creates
+Service .up.> IRepo : depends on
+
+Aggregate *-down- VOs : identity
+Aggregate *-down- Designation : has
+
+Controller .up.> IRepo : injects
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : persists to
+
+note right of Aggregate
+  **Business Rules:**
+  - Unique code required (CT-TASK-XXX)
+  - Code format validation
+  - Designation max length
+  - Category must exist
+  - VVE association optional
+end note
+
+note left of Frontend
+  **Angular Components:**
+  - TaskListComponent
+  - TaskFormComponent
+  - TaskDetailComponent
+  **Services:**
+  - TaskHttpService
+  **State:**
+  - NgRx Store
+end note
+
+@enduml

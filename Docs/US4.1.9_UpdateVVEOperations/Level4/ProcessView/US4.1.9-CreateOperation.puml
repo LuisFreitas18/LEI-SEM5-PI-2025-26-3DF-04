@@ -1,0 +1,69 @@
+@startuml CreateOperation
+title US 4.1.9 - Create Operation (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "OperationsManager" as User
+participant "Angular SPA" as Frontend
+participant "OperationController" as Controller
+participant "OperationService" as Service
+participant "IOperationRepository" as RepoPort
+participant "OperationRepository" as Repo
+participant "Operation" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Fill form and click "Create"
+Frontend -> Controller : POST /api/operations\n{CreatingOperationDto}
+Controller -> Service : createAsync(dto)
+
+' Validate
+Service -> RepoPort : existsByKeyAsync(key)
+RepoPort -> Repo : delegate call
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Repo --> RepoPort : false
+RepoPort --> Service : false
+
+' Create Aggregate
+Service -> Aggregate : new Operation(data)
+Aggregate -> Aggregate : validate()
+alt validation fails
+  Aggregate --> Service : throws ValidationException
+  Service --> Controller : exception
+  Controller --> Frontend : HTTP 400 Bad Request
+else validation ok
+  Aggregate --> Service : operation
+  
+  ' Persist
+  Service -> RepoPort : createAsync(operation)
+  RepoPort -> Repo : delegate
+  Repo -> DB : insertOne(operation)
+  DB --> Repo : created entity with _id
+  Repo --> RepoPort : operation
+  RepoPort --> Service : operation
+  
+  Service -> Service : map to OperationDto
+  Service --> Controller : OperationDto
+  Controller --> Frontend : HTTP 201 Created\n{OperationDto}
+  Frontend --> User : Show success message
+end
+
+note right of Aggregate
+  **Invariants Enforced:**
+  - Required fields validated
+  - Business rules checked
+  - Data consistency ensured
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Checks uniqueness
+  - Creates aggregate
+  - Validates business rules
+  - Transaction boundary
+end note
+@enduml

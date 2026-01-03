@@ -1,0 +1,63 @@
+@startuml PhysicalView_Level3
+title US 4.1.14 - Task Categories\nPhysical View - Level 3
+
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam nodeStyle rectangle
+
+node "TaskManager Workstation" as CLIENT #b9e6ff {
+  component "**Angular SPA**\nBrowser (TypeScript)" as BROWSER #ffffff {
+    component "**CategoryPage**\ncomponents/CategoryPage.ts" as PAGE #f8f8f8
+    component "**CategoryService**\nservices/CategoryService.ts" as CLIENT_SVC #f8f8f8  
+    component "**HTTP Client**\nAngular HttpClient" as HTTP_CLIENT #f8f8f8
+  }
+}
+
+node "Application Host (Node.js)" as APP #8bd0ff {
+  component "Express API Process" as API_PROC #d6efff {
+    component "**CategoryController**\ncontrollers/CategoryController.js" as CTRL #ffffff
+    component "**CategoryService**\nservices/CategoryService.js" as APP_SVC #ffffff
+    component "**CategoryRepository**\nrepositories/CategoryRepository.js" as REPO #ffffff
+  }
+  database "**MongoDB**\nPort Management Database" as DB #d6efff
+}
+
+PAGE -[#1b4b5a]-> CLIENT_SVC : component calls
+CLIENT_SVC -[#1b4b5a]-> HTTP_CLIENT : HTTP service calls  
+HTTP_CLIENT -[#1b4b5a]-> CTRL : HTTPS requests
+CTRL -[#1b4b5a]-> APP_SVC : service methods
+APP_SVC -[#1b4b5a]-> REPO : ICategoryRepository
+REPO -[#1b4b5a]-> DB : Mongoose queries
+
+note right of PAGE
+  **Angular Component**
+  - Category list/table
+  - Create/Edit forms
+  - Delete confirmation
+  - Search functionality
+  - State management
+end note
+
+note right of CTRL
+  **REST Endpoints**
+  - GET /api/categorys
+  - POST /api/categorys
+  - PUT /api/categorys/{id}
+  - DELETE /api/categorys/{id}
+end note
+
+note right of APP_SVC
+  **Business Logic**
+  - manage operations
+  - Validation
+  - Transaction handling
+end note
+
+note right of DB
+  **Database Collections**
+  - Categorys collection
+  - Indexes
+  - Relationships
+end note
+
+@enduml

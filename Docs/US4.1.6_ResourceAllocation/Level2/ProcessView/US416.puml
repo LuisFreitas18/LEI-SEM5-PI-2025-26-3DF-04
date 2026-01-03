@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.6 - Resource Allocation (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "PortManager" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "Resource API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create Resource ==
+User -> SPA : Open "New Resource"
+SPA --> API : GET /api/resources
+API -> DB : find(resources)
+DB --> API : existing records
+API --> SPA : resource list
+User -> SPA : Submit resource data
+SPA -> API : POST /api/resources {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(resource)
+  DB --> API : created entity
+  API --> SPA : 201 Created (resource dto)
+  SPA --> User : confirm creation
+end
+
+== Update Resource ==
+User -> SPA : Edit resource by id
+SPA -> API : PUT /api/resources/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No resource found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else Resource found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete Resource ==
+User -> SPA : Request delete resource
+SPA -> API : DELETE /api/resources/{id}
+API -> DB : findById(id)
+DB --> API : resource
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search Resources ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/resources?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (resource list)
+SPA --> User : render filtered table
+@enduml

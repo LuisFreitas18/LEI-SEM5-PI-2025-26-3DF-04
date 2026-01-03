@@ -1,0 +1,40 @@
+@startuml ProcessView_Level1
+title US 4.1.15 - Manage Complementary Tasks (Level 1 SSD)
+
+actor "Port Authority\nOfficer" as Officer
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "OEM Backend API\n(Node.js)" as API
+
+== Create Task ==
+Officer -> Frontend : Click "New Task"
+Frontend --> Officer : Show form (code, designation, category, VVE)
+Officer -> Frontend : Fill form and submit
+Frontend --> API : POST /api/complementary-tasks
+API --> Frontend : HTTP 201 Created
+Frontend --> Officer : Show success confirmation
+
+== Update Task ==
+Officer -> Frontend : Click task row
+Frontend --> API : GET /api/complementary-tasks/{code}
+API --> Frontend : HTTP 200 OK
+Frontend --> Officer : Display editable form
+Officer -> Frontend : Edit properties and save
+Frontend --> API : PATCH /api/complementary-tasks/{code}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> Officer : Show result
+
+== Delete Task ==
+Officer -> Frontend : Click delete button
+Frontend --> Officer : Show confirmation dialog
+Officer -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/complementary-tasks/{code}
+API --> Frontend : HTTP 204 No Content
+Frontend --> Officer : Remove from list
+
+== Search Tasks ==
+Officer -> Frontend : Type in search box
+Frontend --> API : GET /api/complementary-tasks?code=X&designation=Y&vve=Z
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> Officer : Display filtered results
+
+@enduml

@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.12 - Incident Types\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class IncidentTypePage {
+      - incidenttypes : IncidentTypeDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class IncidentTypeService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> IncidentTypeService(httpClient)
+      + getAllIncidentTypes() : Observable<IncidentTypeDto[]>
+      + getIncidentTypeById(id) : Observable<IncidentTypeDto>
+      + createIncidentType(dto) : Observable<IncidentTypeDto>
+      + updateIncidentType(id, dto) : Observable<IncidentTypeDto>
+      + deleteIncidentType(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface IncidentTypeDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingIncidentTypeDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class IncidentTypeController {
+    - _service : IIncidentTypeService
+    + <<constructor>> IncidentTypeController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface IIncidentTypeService {
+    + getAllAsync() : Promise<IncidentTypeDto[]>
+    + getByIdAsync(id) : Promise<IncidentTypeDto>
+    + createAsync(dto) : Promise<IncidentTypeDto>
+    + updateAsync(id, dto) : Promise<IncidentTypeDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class IncidentTypeServiceImpl {
+    - _repo : IIncidentTypeRepository
+    + <<constructor>> IncidentTypeServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(incidenttype) : IncidentTypeDto
+  }
+}
+
+package "Domain" {
+  class IncidentType <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface IIncidentTypeRepository {
+    + findAllAsync() : Promise<IncidentType[]>
+    + findByIdAsync(id) : Promise<IncidentType>
+    + createAsync(incidenttype) : Promise<IncidentType>
+    + updateAsync(id, incidenttype) : Promise<IncidentType>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class IncidentTypeRepository {
+    - _model : Model<IncidentType>
+    + <<constructor>> IncidentTypeRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+IncidentTypePage ..> IncidentTypeService : depends on
+IncidentTypePage ..> IncidentTypeDto : uses
+IncidentTypeService -0)-> IncidentTypeController : HTTP requests
+IncidentTypeController ..> IIncidentTypeService : depends on
+IncidentTypeServiceImpl ..|> IIncidentTypeService : implements
+IncidentTypeServiceImpl ..> IIncidentTypeRepository : depends on
+IncidentTypeServiceImpl ..> IncidentType : creates/updates
+IncidentTypeRepository ..|> IIncidentTypeRepository : implements
+
+@enduml

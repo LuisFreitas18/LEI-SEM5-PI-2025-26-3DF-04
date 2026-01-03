@@ -1,0 +1,95 @@
+@startuml GetBerths
+title US 4.1.8 - Get and Search Berths (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "BerthController" as Controller
+participant "BerthService" as Service
+participant "IBerthRepository" as RepoPort
+participant "BerthRepository" as Repo
+participant "MongoDB" as DB
+
+== Get All Berths ==
+User -> Frontend : Load berths page
+Frontend -> Controller : GET /api/berths
+Controller -> Service : getAllAsync()
+
+Service -> RepoPort : findAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : find({})
+DB --> Repo : List<Berth>
+Repo --> RepoPort : List<Berth>
+RepoPort --> Service : List<Berth>
+
+loop for each berth
+  Service -> Service : map to BerthDto
+end
+
+Service --> Controller : List<BerthDto>
+Controller --> Frontend : HTTP 200 OK\n[{BerthDto}, ...]
+Frontend --> User : Display berths table
+
+|||
+
+== Get Berth by ID ==
+User -> Frontend : Click berth row
+Frontend -> Controller : GET /api/berths/{id}
+Controller -> Service : getByIdAsync(id)
+
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Berth or null
+Repo --> RepoPort : Berth or null
+RepoPort --> Service : Berth or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : Show error notification
+else found
+  Service -> Service : map to BerthDto
+  Service --> Controller : BerthDto
+  Controller --> Frontend : HTTP 200 OK\n{BerthDto}
+  Frontend --> User : Show berth details
+end
+
+|||
+
+== Search Berths ==
+User -> Frontend : Type in search box
+Frontend -> Controller : GET /api/berths?query=term
+Controller -> Controller : extract query parameters
+
+Controller -> Service : searchAsync(query)
+
+Service -> RepoPort : findByQueryAsync(query)
+RepoPort -> Repo : delegate call
+Repo -> DB : find({$or: [filters]})
+DB --> Repo : List<Berth>
+Repo --> RepoPort : List<Berth>
+RepoPort --> Service : List<Berth>
+
+loop for each filtered berth
+  Service -> Service : map to BerthDto
+end
+
+Service --> Controller : List<BerthDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{Dtos}]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Capabilities:**
+  - Filter by multiple criteria
+  - Case-insensitive partial match
+  - Pagination support
+  - Sort by various fields
+end note
+
+@enduml

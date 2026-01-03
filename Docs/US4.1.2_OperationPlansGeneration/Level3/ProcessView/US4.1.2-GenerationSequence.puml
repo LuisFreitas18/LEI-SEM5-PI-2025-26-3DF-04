@@ -1,0 +1,16 @@
+@startuml CreateSequence_Level3
+title US 4.1.2 - Generate Plans (Level 3 - Simplified)
+
+participant "Service" as Svc
+participant "Algorithm" as Algo
+participant "Repository" as Repo
+
+Svc -> Algo : execute(date, vvns)
+Algo -> Algo : calculate()
+Algo --> Svc : plans[]
+
+Svc -> Repo : saveAll(plans)
+Repo --> Svc : savedPlans[]
+Svc --> : planDtos[]
+
+@enduml

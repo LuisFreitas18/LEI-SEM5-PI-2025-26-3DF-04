@@ -1,0 +1,69 @@
+@startuml PhysicalView_Level4
+title US 4.1.15 - Complementary Tasks Management\nPhysical View - Detailed Deployment (Level 4)
+
+cloud "Internet" {
+}
+
+node "Load Balancer\n(NGINX)" {
+  [NGINX Process]
+}
+
+node "Application Server 1\n10.9.24.218:3000" {
+  node "Node.js Runtime" {
+    component "Express.js" {
+      [Task Routes]
+      [Task Controller]
+      [Task Middleware]
+    }
+    component "Application Logic" {
+      [Task Service]
+      [Validators]
+    }
+    component "Data Access" {
+      [Task Repository]
+      [Mongoose ODM]
+    }
+  }
+}
+
+node "Database Cluster" {
+  node "MongoDB Primary\n10.9.24.219:27017" {
+    database "OEM_DB" {
+      [complementary_tasks]
+      [task_categories]
+    }
+  }
+  
+  node "MongoDB Secondary\n10.9.24.220:27017" {
+    database "OEM_DB_Replica"
+  }
+}
+
+[Internet] --> [NGINX Process] : HTTPS 443
+[NGINX Process] --> [Task Routes] : HTTP 3000
+[Task Routes] --> [Task Controller]
+[Task Controller] --> [Task Service]
+[Task Service] --> [Task Repository]
+[Task Repository] --> [Mongoose ODM]
+[Mongoose ODM] --> [complementary_tasks] : MongoDB Protocol\nTCP 27017
+[complementary_tasks] ..> [OEM_DB_Replica] : Replication
+
+note right of [complementary_tasks]
+  **Collection Schema:**
+  {
+    _id: ObjectId,
+    code: String (unique, index),
+    designation: String,
+    categoryId: ObjectId (ref: task_categories),
+    vveId: String (index, optional),
+    createdAt: Date,
+    updatedAt: Date
+  }
+  
+  **Indexes:**
+  - {code: 1} unique
+  - {vveId: 1}
+  - {categoryId: 1}
+end note
+
+@enduml

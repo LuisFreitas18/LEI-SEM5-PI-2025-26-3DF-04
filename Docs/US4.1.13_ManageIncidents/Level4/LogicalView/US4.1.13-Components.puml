@@ -1,0 +1,77 @@
+@startuml Components_Level4
+title US 4.1.13 - Manage Incidents\nLogical View - Components - Level 4
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+}
+
+package "Domain Layer - Incident Management" {
+  component "Incident\n<<Aggregate>>" as Aggregate
+  component "IncidentService\n<<Application Service>>" as Service
+  component "IIncidentRepository\n<<Interface>>" as IRepo
+}
+
+package "Infrastructure Layer" {
+  component "IncidentRepository\n<<Concrete Repository>>" as Repo
+  component "MongoDB Connection\n<<Database Context>>" as DB
+}
+
+package "Presentation Layer" {
+  component "Angular SPA\n<<Frontend>>" as Frontend
+  component "IncidentController\n<<REST API>>" as Controller
+}
+
+' Relationships
+Controller -0)-> Frontend : HTTP/REST API
+Controller -down-> Service : uses
+Service -down-> Aggregate : creates/updates
+Service -down-> IRepo : depends on
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : uses
+Repo -up-> Aggregate : queries/persists
+
+note bottom of Aggregate
+  **Domain Core**
+  - Business logic & rules
+  - Validation
+  - Methods: validate(),
+    update(), etc.
+end note
+
+note bottom of Frontend
+  **Angular SPA**
+  - Component-based UI
+  - TypeScript
+  - HTTP client integration
+  - Form validation
+  - State management
+end note
+
+note bottom of Service
+  **Application Layer**
+  - Orchestrates use cases
+  - Transaction management
+  - DTO mapping
+  - Methods: getAllAsync(),
+    createAsync(), etc.
+end note
+
+note bottom of Repo
+  **Infrastructure**
+  - Data persistence
+  - Mongoose queries
+  - Implements domain interface
+end note
+
+note top of Controller
+  **Presentation**
+  - REST API endpoints
+  - HTTP: GET, POST, PUT, DELETE
+  - Request/Response handling
+end note
+
+@enduml

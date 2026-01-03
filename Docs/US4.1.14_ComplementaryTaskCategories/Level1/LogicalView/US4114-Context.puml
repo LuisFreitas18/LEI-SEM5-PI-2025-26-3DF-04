@@ -1,0 +1,51 @@
+@startuml Components_Level1
+title US 4.1.14 - Task Categories\nLogical View - Components - Level 1
+
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+  FontSize 14
+}
+
+package "Port Management System" {
+  component "Angular SPA\n(Frontend)" as SPA
+  component "Task Categories Module\n(Backend API)" as Module
+  actor "TaskManager" as User
+  database "MongoDB Database" as DB
+}
+
+User -down-> SPA : Use Web Interface
+Module -0)-> SPA : HTTP/REST API\n(manage, Update, Query)
+Module -down-> DB : Store/Retrieve Category Data
+
+note right of SPA
+  **Angular SPA Frontend**
+  Define categories for complementary tasks:
+  - Interactive forms and tables
+  - Real-time validation
+  - CRUD operations via API
+  - Search and filtering UI
+  - Responsive design
+end note
+
+note right of Module
+  **Backend API**
+  Node.js/Express handling:
+  - HTTP endpoints (manage)
+  - Business logic
+  - Data validation
+  - Database operations
+  - Authentication/Authorization
+end note
+
+note right of DB
+  **MongoDB Database**
+  Persistent storage for:
+  - Category records
+  - Related entities
+  - Operational data
+end note
+
+@enduml

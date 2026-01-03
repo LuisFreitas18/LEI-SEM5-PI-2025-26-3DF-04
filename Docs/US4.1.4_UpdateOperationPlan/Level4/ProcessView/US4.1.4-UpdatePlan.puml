@@ -1,0 +1,74 @@
+@startuml UpdatePlan
+title US 4.1.4 - Update Plan (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "PlanController" as Controller
+participant "PlanService" as Service
+participant "IPlanRepository" as RepoPort
+participant "PlanRepository" as Repo
+participant "Plan" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/plans/{id}\n{dto}
+Controller -> Service : updateAsync(id, dto)
+
+' Get existing
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Plan or null
+Repo --> RepoPort : Plan or null
+RepoPort --> Service : Plan or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+else found
+  ' Update
+  Service -> Aggregate : update(dto)
+  Aggregate -> Aggregate : validate()
+  alt validation fails
+    Aggregate --> Service : throws ValidationException
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+  else validation ok
+    Aggregate --> Service : ok
+    
+    ' Persist changes
+    Service -> RepoPort : updateAsync(id, plan)
+    RepoPort -> Repo : delegate
+    Repo -> DB : updateOne({_id: id}, {data})
+    DB --> Repo : updated entity
+    Repo --> RepoPort : plan
+    RepoPort --> Service : plan
+    
+    Service -> Service : map to PlanDto
+    Service --> Controller : PlanDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{PlanDto}
+    Frontend --> User : Show success message
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Validation enforced
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Applies updates
+  - Validates changes
+  - Transaction boundary
+end note
+@enduml

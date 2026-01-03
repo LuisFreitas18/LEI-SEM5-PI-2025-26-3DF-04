@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.12 - Incident Types (Level 1 SSD)
+
+actor "SafetyOfficer" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create IncidentType ==
+User -> Frontend : Click "New IncidentType"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/incidenttypes
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update IncidentType ==
+User -> Frontend : Click IncidentType row
+Frontend --> API : GET /api/incidenttypes/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/incidenttypes/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete IncidentType ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/incidenttypes/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search IncidentTypes ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/incidenttypes?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

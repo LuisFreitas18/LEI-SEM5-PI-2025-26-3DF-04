@@ -1,0 +1,60 @@
+@startuml UseCases_US4112
+title US 4.1.12 - Incident Types\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "SafetyOfficer" as User
+
+rectangle "Port Management System" {
+  usecase (UC1: Create IncidentType) as UC1
+  usecase (UC2: Update IncidentType) as UC2
+  usecase (UC3: Delete IncidentType) as UC3
+  usecase (UC4: Search IncidentTypes) as UC4
+  usecase (UC5: View IncidentType Details) as UC5
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+note right of UC1
+  **Create IncidentType**
+  Define and manage incident types
+  - Validate input data
+  - Ensure constraints
+  - Persist to database
+end note
+
+note right of UC2
+  **Update IncidentType**
+  - Modify existing record
+  - Validate changes
+  - Update database
+end note
+
+note right of UC3
+  **Delete IncidentType**
+  - Check if in use
+  - Prevent deletion if referenced
+  - Remove from database
+end note
+
+note right of UC4
+  **Search IncidentTypes**
+  - Filter by criteria
+  - Sort results
+  - Pagination support
+end note
+
+note right of UC5
+  **View IncidentType Details**
+  - See complete information
+  - View related entities
+  - Check status/history
+end note
+
+@enduml

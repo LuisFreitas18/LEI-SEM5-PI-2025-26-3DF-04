@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.14 - Task Categories (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "TaskManager" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "Category API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create Category ==
+User -> SPA : Open "New Category"
+SPA --> API : GET /api/categorys
+API -> DB : find(categorys)
+DB --> API : existing records
+API --> SPA : category list
+User -> SPA : Submit category data
+SPA -> API : POST /api/categorys {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(category)
+  DB --> API : created entity
+  API --> SPA : 201 Created (category dto)
+  SPA --> User : confirm creation
+end
+
+== Update Category ==
+User -> SPA : Edit category by id
+SPA -> API : PUT /api/categorys/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No category found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else Category found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete Category ==
+User -> SPA : Request delete category
+SPA -> API : DELETE /api/categorys/{id}
+API -> DB : findById(id)
+DB --> API : category
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search Categorys ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/categorys?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (category list)
+SPA --> User : render filtered table
+@enduml

@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.9 - Update VVE Operations\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class OperationPage {
+      - operations : OperationDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class OperationService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> OperationService(httpClient)
+      + getAllOperations() : Observable<OperationDto[]>
+      + getOperationById(id) : Observable<OperationDto>
+      + createOperation(dto) : Observable<OperationDto>
+      + updateOperation(id, dto) : Observable<OperationDto>
+      + deleteOperation(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface OperationDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingOperationDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class OperationController {
+    - _service : IOperationService
+    + <<constructor>> OperationController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface IOperationService {
+    + getAllAsync() : Promise<OperationDto[]>
+    + getByIdAsync(id) : Promise<OperationDto>
+    + createAsync(dto) : Promise<OperationDto>
+    + updateAsync(id, dto) : Promise<OperationDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class OperationServiceImpl {
+    - _repo : IOperationRepository
+    + <<constructor>> OperationServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(operation) : OperationDto
+  }
+}
+
+package "Domain" {
+  class Operation <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface IOperationRepository {
+    + findAllAsync() : Promise<Operation[]>
+    + findByIdAsync(id) : Promise<Operation>
+    + createAsync(operation) : Promise<Operation>
+    + updateAsync(id, operation) : Promise<Operation>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class OperationRepository {
+    - _model : Model<Operation>
+    + <<constructor>> OperationRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+OperationPage ..> OperationService : depends on
+OperationPage ..> OperationDto : uses
+OperationService -0)-> OperationController : HTTP requests
+OperationController ..> IOperationService : depends on
+OperationServiceImpl ..|> IOperationService : implements
+OperationServiceImpl ..> IOperationRepository : depends on
+OperationServiceImpl ..> Operation : creates/updates
+OperationRepository ..|> IOperationRepository : implements
+
+@enduml

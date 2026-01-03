@@ -1,0 +1,74 @@
+@startuml UpdateVVE
+title US 4.1.7 - Update VVE (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "VVEController" as Controller
+participant "VVEService" as Service
+participant "IVVERepository" as RepoPort
+participant "VVERepository" as Repo
+participant "VVE" as Aggregate
+participant "MongoDB" as DB
+
+User -> Frontend : Edit form and click "Update"
+Frontend -> Controller : PUT /api/vves/{id}\n{dto}
+Controller -> Service : updateAsync(id, dto)
+
+' Get existing
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : VVE or null
+Repo --> RepoPort : VVE or null
+RepoPort --> Service : VVE or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+else found
+  ' Update
+  Service -> Aggregate : update(dto)
+  Aggregate -> Aggregate : validate()
+  alt validation fails
+    Aggregate --> Service : throws ValidationException
+    Service --> Controller : exception
+    Controller --> Frontend : HTTP 400 Bad Request
+  else validation ok
+    Aggregate --> Service : ok
+    
+    ' Persist changes
+    Service -> RepoPort : updateAsync(id, vve)
+    RepoPort -> Repo : delegate
+    Repo -> DB : updateOne({_id: id}, {data})
+    DB --> Repo : updated entity
+    Repo --> RepoPort : vve
+    RepoPort --> Service : vve
+    
+    Service -> Service : map to VVEDto
+    Service --> Controller : VVEDto (updated)
+    Controller --> Frontend : HTTP 200 OK\n{VVEDto}
+    Frontend --> User : Show success message
+  end
+end
+
+note right of Aggregate
+  **Update Rules:**
+  - All properties updatable
+  - Validation enforced
+  - Transaction ensures consistency
+end note
+
+note right of Service
+  **Service Coordination:**
+  - Retrieves existing aggregate
+  - Applies updates
+  - Validates changes
+  - Transaction boundary
+end note
+@enduml

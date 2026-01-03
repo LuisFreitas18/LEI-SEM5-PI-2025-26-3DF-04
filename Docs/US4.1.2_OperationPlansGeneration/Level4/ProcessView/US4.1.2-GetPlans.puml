@@ -1,0 +1,29 @@
+@startuml GetPlans_Level4
+title US 4.1.2 - Get Generated Plans (Level 4 - Detailed)
+
+participant "OperationPlansController" as Ctrl
+participant "PlanGenerationService" as Svc
+participant "OperationPlanRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : GET /api/operation-plans?date={date}
+activate Ctrl
+
+Ctrl -> Svc : getPlansByDate(date)
+activate Svc
+
+Svc -> Repo : findByDate(date)
+activate Repo
+Repo -> DB : find({generatedDate: date}).sort({createdAt: -1})
+DB --> Repo : planDocs[]
+Repo --> Svc : plans
+deactivate Repo
+
+Svc -> Svc : mapToDtoList(plans)
+Svc --> Ctrl : planDtos[]
+deactivate Svc
+
+Ctrl --> : HTTP 200 OK
+deactivate Ctrl
+
+@enduml

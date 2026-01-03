@@ -1,0 +1,60 @@
+@startuml UseCases_US4111
+title US 4.1.11 - Complete VVE\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "OperationsManager" as User
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Completion) as UC1
+  usecase (UC2: Update Completion) as UC2
+  usecase (UC3: Delete Completion) as UC3
+  usecase (UC4: Search Completions) as UC4
+  usecase (UC5: View Completion Details) as UC5
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+note right of UC1
+  **Create Completion**
+  Mark Vessel Visit Events as completed
+  - Validate input data
+  - Ensure constraints
+  - Persist to database
+end note
+
+note right of UC2
+  **Update Completion**
+  - Modify existing record
+  - Validate changes
+  - Update database
+end note
+
+note right of UC3
+  **Delete Completion**
+  - Check if in use
+  - Prevent deletion if referenced
+  - Remove from database
+end note
+
+note right of UC4
+  **Search Completions**
+  - Filter by criteria
+  - Sort results
+  - Pagination support
+end note
+
+note right of UC5
+  **View Completion Details**
+  - See complete information
+  - View related entities
+  - Check status/history
+end note
+
+@enduml

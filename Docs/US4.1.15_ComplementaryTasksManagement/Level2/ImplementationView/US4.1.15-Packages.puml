@@ -1,0 +1,54 @@
+@startuml Packages_Level2
+title US 4.1.15 - Complementary Tasks Management\nImplementation View - Package Dependencies (Level 2)
+
+skinparam packageStyle folder
+skinparam defaultFontName Arial
+
+package "Frontend (Angular)" {
+  package "Components" {
+  }
+  package "Services" {
+  }
+  package "Models" {
+  }
+}
+
+package "Backend (Node.js/Express)" {
+  package "Controllers" {
+    [ComplementaryTasksController]
+  }
+  
+  package "Services" {
+    [ComplementaryTaskService]
+  }
+  
+  package "Repositories" {
+    [ComplementaryTaskRepository]
+    [IComplementaryTaskRepository]
+  }
+  
+  package "Models" {
+    [ComplementaryTask]
+    [TaskCategory]
+  }
+  
+  package "DTOs" {
+    [CreateTaskDto]
+    [UpdateTaskDto]
+    [TaskResponseDto]
+  }
+}
+
+package "Database" {
+  [MongoDB]
+}
+
+Controllers --> Services
+Controllers --> DTOs
+Services --> Repositories
+Services --> Models
+Repositories --> Models
+Repositories --> MongoDB
+IComplementaryTaskRepository <|.. ComplementaryTaskRepository
+
+@enduml

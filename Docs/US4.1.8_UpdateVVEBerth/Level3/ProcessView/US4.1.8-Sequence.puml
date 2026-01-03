@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.8 - Update VVE Berth\nProcess View - Level 3 (Sequence Diagram)
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "BerthController" as Controller
+participant "BerthService" as Service
+participant "Berth" as Aggregate
+participant "IBerthRepository" as Repo
+database "Database" as DB
+
+== Create Berth ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/berths
+activate Controller
+Controller -> Service : createBerthAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Berth(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : berth
+deactivate Aggregate
+Service -> Repo : createAsync(berth)
+Repo -> DB : insertOne(berth)
+Service --> Controller : BerthDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Berth ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/berths/{id}
+activate Controller
+Controller -> Service : updateBerthAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : berth
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(berth)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : BerthDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Berth ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/berths/{id}
+activate Controller
+Controller -> Service : deleteBerthAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : berth
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Berths ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/berths?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Berth>
+Service --> Controller : List<BerthDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.5 - Identify Missing Plans (Level 1 SSD)
+
+actor "FleetManager" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create MissingPlan ==
+User -> Frontend : Click "New MissingPlan"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/missingplans
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update MissingPlan ==
+User -> Frontend : Click MissingPlan row
+Frontend --> API : GET /api/missingplans/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/missingplans/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete MissingPlan ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/missingplans/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search MissingPlans ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/missingplans?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

@@ -1,0 +1,60 @@
+@startuml UseCases_US416
+title US 4.1.6 - Resource Allocation\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "PortManager" as User
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Resource) as UC1
+  usecase (UC2: Update Resource) as UC2
+  usecase (UC3: Delete Resource) as UC3
+  usecase (UC4: Search Resources) as UC4
+  usecase (UC5: View Resource Details) as UC5
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+note right of UC1
+  **Create Resource**
+  Assign resources to port operations
+  - Validate input data
+  - Ensure constraints
+  - Persist to database
+end note
+
+note right of UC2
+  **Update Resource**
+  - Modify existing record
+  - Validate changes
+  - Update database
+end note
+
+note right of UC3
+  **Delete Resource**
+  - Check if in use
+  - Prevent deletion if referenced
+  - Remove from database
+end note
+
+note right of UC4
+  **Search Resources**
+  - Filter by criteria
+  - Sort results
+  - Pagination support
+end note
+
+note right of UC5
+  **View Resource Details**
+  - See complete information
+  - View related entities
+  - Check status/history
+end note
+
+@enduml

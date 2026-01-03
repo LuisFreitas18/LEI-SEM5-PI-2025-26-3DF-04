@@ -1,0 +1,95 @@
+@startuml GetResources
+title US 4.1.6 - Get and Search Resources (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "PortManager" as User
+participant "Angular SPA" as Frontend
+participant "ResourceController" as Controller
+participant "ResourceService" as Service
+participant "IResourceRepository" as RepoPort
+participant "ResourceRepository" as Repo
+participant "MongoDB" as DB
+
+== Get All Resources ==
+User -> Frontend : Load resources page
+Frontend -> Controller : GET /api/resources
+Controller -> Service : getAllAsync()
+
+Service -> RepoPort : findAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : find({})
+DB --> Repo : List<Resource>
+Repo --> RepoPort : List<Resource>
+RepoPort --> Service : List<Resource>
+
+loop for each resource
+  Service -> Service : map to ResourceDto
+end
+
+Service --> Controller : List<ResourceDto>
+Controller --> Frontend : HTTP 200 OK\n[{ResourceDto}, ...]
+Frontend --> User : Display resources table
+
+|||
+
+== Get Resource by ID ==
+User -> Frontend : Click resource row
+Frontend -> Controller : GET /api/resources/{id}
+Controller -> Service : getByIdAsync(id)
+
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Resource or null
+Repo --> RepoPort : Resource or null
+RepoPort --> Service : Resource or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : Show error notification
+else found
+  Service -> Service : map to ResourceDto
+  Service --> Controller : ResourceDto
+  Controller --> Frontend : HTTP 200 OK\n{ResourceDto}
+  Frontend --> User : Show resource details
+end
+
+|||
+
+== Search Resources ==
+User -> Frontend : Type in search box
+Frontend -> Controller : GET /api/resources?query=term
+Controller -> Controller : extract query parameters
+
+Controller -> Service : searchAsync(query)
+
+Service -> RepoPort : findByQueryAsync(query)
+RepoPort -> Repo : delegate call
+Repo -> DB : find({$or: [filters]})
+DB --> Repo : List<Resource>
+Repo --> RepoPort : List<Resource>
+RepoPort --> Service : List<Resource>
+
+loop for each filtered resource
+  Service -> Service : map to ResourceDto
+end
+
+Service --> Controller : List<ResourceDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{Dtos}]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Capabilities:**
+  - Filter by multiple criteria
+  - Case-insensitive partial match
+  - Pagination support
+  - Sort by various fields
+end note
+
+@enduml

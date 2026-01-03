@@ -1,0 +1,39 @@
+@startuml ProcessView_Level1
+title US 4.1.10 - Search VVE (Level 1 SSD)
+
+actor "PortManager" as User
+participant "Angular SPA\n(Frontend)" as Frontend
+participant "Port Management API\n(Backend)" as API
+
+== Create VVE ==
+User -> Frontend : Click "New VVE"
+Frontend --> User : Show form
+User -> Frontend : Fill form and submit
+Frontend --> API : POST /api/vves
+API --> Frontend : HTTP 201 Created
+Frontend --> User : Show success confirmation
+
+== Update VVE ==
+User -> Frontend : Click VVE row
+Frontend --> API : GET /api/vves/{id}
+API --> Frontend : HTTP 200 OK
+Frontend --> User : Display editable form
+User -> Frontend : Edit properties and save
+Frontend --> API : PUT /api/vves/{id}
+API --> Frontend : HTTP 200 OK or validation error
+Frontend --> User : Show result
+
+== Delete VVE ==
+User -> Frontend : Click delete button
+Frontend --> User : Show confirmation dialog
+User -> Frontend : Confirm deletion
+Frontend --> API : DELETE /api/vves/{id}
+API --> Frontend : HTTP 204 No Content
+Frontend --> User : Remove from list
+
+== Search VVEs ==
+User -> Frontend : Type in search box
+Frontend --> API : GET /api/vves?query=X
+API --> Frontend : HTTP 200 OK with filtered list
+Frontend --> User : Display filtered results
+@enduml

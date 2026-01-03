@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.9 - Update VVE Operations\nProcess View - Level 3 (Sequence Diagram)
+
+actor "OperationsManager" as User
+participant "Angular SPA" as Frontend
+participant "OperationController" as Controller
+participant "OperationService" as Service
+participant "Operation" as Aggregate
+participant "IOperationRepository" as Repo
+database "Database" as DB
+
+== Create Operation ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/operations
+activate Controller
+Controller -> Service : createOperationAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Operation(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : operation
+deactivate Aggregate
+Service -> Repo : createAsync(operation)
+Repo -> DB : insertOne(operation)
+Service --> Controller : OperationDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Operation ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/operations/{id}
+activate Controller
+Controller -> Service : updateOperationAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : operation
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(operation)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : OperationDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Operation ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/operations/{id}
+activate Controller
+Controller -> Service : deleteOperationAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : operation
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Operations ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/operations?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Operation>
+Service --> Controller : List<OperationDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

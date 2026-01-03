@@ -1,0 +1,92 @@
+@startuml Components_Level3
+title US 4.1.10 - Search VVE\nOnion Architecture - Component View (Level 3)
+
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor white
+  BorderColor #1b4b5a
+  RoundCorner 8
+}
+
+actor "PortManager" as User
+
+' Frontend Layer
+package "Frontend Layer" #e6f3ff {
+  component "Angular SPA\n(VVE Management)" as Frontend
+  component "HTTP Client\n(HttpClient)" as HttpClient
+}
+
+' Infrastructure Layer
+package "Infrastructure Layer" #dcfffb {
+  component "VVERepository" as Repo
+  database "MongoDB\nDatabase" as DB
+}
+
+' Interface Adapters
+package "Interface Adapters" #e7ffe7 {
+  component "VVEController\n(REST API)" as Controller
+  component "DTOs\n(CreatingVVEDto,\nVVEDto)" as DTOs
+  interface "IVVERepository" as IRepo
+}
+
+' Application Layer
+package "Application Layer" #ffdfe0 {
+  component "VVEService" as Service
+}
+
+' Domain Layer
+package "Domain Layer (Core)" #fde9d9 {
+  component "VVE\n<<Aggregate Root>>" as Aggregate
+  component "VVESchema\n<<Entity>>" as Schema
+}
+
+' Dependencies
+User -down-> Frontend
+Frontend -down-> HttpClient
+Controller -0)-> HttpClient : HTTP/REST
+
+Controller -down-> Service : uses
+Controller .down.> DTOs : uses
+
+Service -down-> Aggregate : creates/updates
+Service .up.> IRepo : depends on
+
+Repo .up.|> IRepo : implements
+Repo -down-> DB : Mongoose queries
+Repo -up-> Aggregate : returns
+
+Aggregate *-right- Schema : defines
+
+note bottom of Frontend
+  **Frontend Layer**
+  - Angular components
+  - Form handling
+  - HTTP communication
+  - State management
+end note
+
+note bottom of Controller
+  **API Layer**
+  - REST endpoints
+  - Request validation
+  - Response formatting
+  - Error handling
+end note
+
+note bottom of Service
+  **Business Layer**
+  - Use case orchestration
+  - Business validation
+  - Transaction management
+  - DTO mapping
+end note
+
+note bottom of Aggregate
+  **Domain Core**
+  - Business rules
+  - Domain logic
+  - Entity behavior
+  - Invariants
+end note
+
+@enduml

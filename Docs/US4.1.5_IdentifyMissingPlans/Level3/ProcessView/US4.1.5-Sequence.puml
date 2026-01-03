@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.5 - Identify Missing Plans\nProcess View - Level 3 (Sequence Diagram)
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "MissingPlanController" as Controller
+participant "MissingPlanService" as Service
+participant "MissingPlan" as Aggregate
+participant "IMissingPlanRepository" as Repo
+database "Database" as DB
+
+== Create MissingPlan ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/missingplans
+activate Controller
+Controller -> Service : createMissingPlanAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new MissingPlan(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : missingplan
+deactivate Aggregate
+Service -> Repo : createAsync(missingplan)
+Repo -> DB : insertOne(missingplan)
+Service --> Controller : MissingPlanDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update MissingPlan ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/missingplans/{id}
+activate Controller
+Controller -> Service : updateMissingPlanAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : missingplan
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(missingplan)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : MissingPlanDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete MissingPlan ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/missingplans/{id}
+activate Controller
+Controller -> Service : deleteMissingPlanAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : missingplan
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search MissingPlans ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/missingplans?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<MissingPlan>
+Service --> Controller : List<MissingPlanDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.14 - Task Categories\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class CategoryPage {
+      - categorys : CategoryDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class CategoryService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> CategoryService(httpClient)
+      + getAllCategorys() : Observable<CategoryDto[]>
+      + getCategoryById(id) : Observable<CategoryDto>
+      + createCategory(dto) : Observable<CategoryDto>
+      + updateCategory(id, dto) : Observable<CategoryDto>
+      + deleteCategory(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface CategoryDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingCategoryDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class CategoryController {
+    - _service : ICategoryService
+    + <<constructor>> CategoryController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface ICategoryService {
+    + getAllAsync() : Promise<CategoryDto[]>
+    + getByIdAsync(id) : Promise<CategoryDto>
+    + createAsync(dto) : Promise<CategoryDto>
+    + updateAsync(id, dto) : Promise<CategoryDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class CategoryServiceImpl {
+    - _repo : ICategoryRepository
+    + <<constructor>> CategoryServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(category) : CategoryDto
+  }
+}
+
+package "Domain" {
+  class Category <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface ICategoryRepository {
+    + findAllAsync() : Promise<Category[]>
+    + findByIdAsync(id) : Promise<Category>
+    + createAsync(category) : Promise<Category>
+    + updateAsync(id, category) : Promise<Category>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class CategoryRepository {
+    - _model : Model<Category>
+    + <<constructor>> CategoryRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+CategoryPage ..> CategoryService : depends on
+CategoryPage ..> CategoryDto : uses
+CategoryService -0)-> CategoryController : HTTP requests
+CategoryController ..> ICategoryService : depends on
+CategoryServiceImpl ..|> ICategoryService : implements
+CategoryServiceImpl ..> ICategoryRepository : depends on
+CategoryServiceImpl ..> Category : creates/updates
+CategoryRepository ..|> ICategoryRepository : implements
+
+@enduml

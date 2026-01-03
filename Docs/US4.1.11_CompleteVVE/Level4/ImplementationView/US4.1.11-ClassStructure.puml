@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.11 - Complete VVE\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class CompletionPage {
+      - completions : CompletionDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class CompletionService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> CompletionService(httpClient)
+      + getAllCompletions() : Observable<CompletionDto[]>
+      + getCompletionById(id) : Observable<CompletionDto>
+      + createCompletion(dto) : Observable<CompletionDto>
+      + updateCompletion(id, dto) : Observable<CompletionDto>
+      + deleteCompletion(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface CompletionDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingCompletionDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class CompletionController {
+    - _service : ICompletionService
+    + <<constructor>> CompletionController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface ICompletionService {
+    + getAllAsync() : Promise<CompletionDto[]>
+    + getByIdAsync(id) : Promise<CompletionDto>
+    + createAsync(dto) : Promise<CompletionDto>
+    + updateAsync(id, dto) : Promise<CompletionDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class CompletionServiceImpl {
+    - _repo : ICompletionRepository
+    + <<constructor>> CompletionServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(completion) : CompletionDto
+  }
+}
+
+package "Domain" {
+  class Completion <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface ICompletionRepository {
+    + findAllAsync() : Promise<Completion[]>
+    + findByIdAsync(id) : Promise<Completion>
+    + createAsync(completion) : Promise<Completion>
+    + updateAsync(id, completion) : Promise<Completion>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class CompletionRepository {
+    - _model : Model<Completion>
+    + <<constructor>> CompletionRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+CompletionPage ..> CompletionService : depends on
+CompletionPage ..> CompletionDto : uses
+CompletionService -0)-> CompletionController : HTTP requests
+CompletionController ..> ICompletionService : depends on
+CompletionServiceImpl ..|> ICompletionService : implements
+CompletionServiceImpl ..> ICompletionRepository : depends on
+CompletionServiceImpl ..> Completion : creates/updates
+CompletionRepository ..|> ICompletionRepository : implements
+
+@enduml

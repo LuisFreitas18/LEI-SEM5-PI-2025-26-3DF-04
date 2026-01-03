@@ -1,0 +1,89 @@
+@startuml ImplementationView_Level3
+title US 4.1.5 - Identify Missing Plans\nImplementation View - Level 3 (Packages & Classes)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+package "Frontend" {
+  package "Components" {
+    class MissingPlanPage {
+      - missingplans : MissingPlanDto[]
+      - loading : boolean
+      + handleCreate()
+      + handleUpdate()
+      + handleDelete()
+      + render()
+    }
+  }
+  
+  package "Services" {
+    class MissingPlanService {
+      - httpClient : HttpClient
+      + getAllMissingPlans()
+      + createMissingPlan()
+      + updateMissingPlan()
+      + deleteMissingPlan()
+    }
+  }
+  
+  package "Models" {
+    interface MissingPlanDto
+    interface CreatingMissingPlanDto
+  }
+}
+
+package "Controllers" {
+  class MissingPlanController {
+    - _service : IMissingPlanService
+    + getAll()
+    + getById()
+    + create()
+    + update()
+    + delete()
+  }
+}
+
+package "Services" {
+  class BackendMissingPlanService {
+    - _repo : IMissingPlanRepository
+    + getAllAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IMissingPlanService
+  
+  class CreatingMissingPlanDto
+  class MissingPlanDto
+}
+
+package "Domain" {
+  class MissingPlan <<Aggregate>> {
+    + id : string
+    + properties : various
+    + validate()
+  }
+}
+
+package "Repositories" {
+  class MissingPlanRepository {
+    - _model : Model<MissingPlan>
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+  
+  interface IMissingPlanRepository
+}
+
+MissingPlanPage ..> MissingPlanService : depends on
+MissingPlanController ..> IMissingPlanService : depends on
+BackendMissingPlanService ..|> IMissingPlanService : implements
+BackendMissingPlanService ..> IMissingPlanRepository : depends on
+BackendMissingPlanService ..> MissingPlan : creates/updates
+MissingPlanRepository ..|> IMissingPlanRepository : implements
+
+@enduml

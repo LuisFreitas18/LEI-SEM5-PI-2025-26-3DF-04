@@ -1,0 +1,37 @@
+@startuml ProcessView_Level2
+title US 4.1.15 - Create Complementary Task (Level 2 Sequence)
+
+actor "Port Authority\nOfficer" as Officer
+participant "Angular SPA" as Frontend
+participant "Express API\n(Routes)" as API
+participant "Task Service" as Service
+participant "Task Repository" as Repo
+database "MongoDB" as DB
+
+Officer -> Frontend : Submit task form
+Frontend -> API : POST /api/complementary-tasks\n{code, designation, categoryId, vveId}
+
+API -> Service : createTask(taskDto)
+Service -> Service : validateTaskCode(code)
+Service -> Service : validateCategory(categoryId)
+
+alt VVE provided
+  Service -> Service : validateVVEExists(vveId)
+end
+
+Service -> Repo : create(taskData)
+Repo -> DB : db.complementary_tasks.insertOne(doc)
+DB --> Repo : {_id, ...}
+Repo --> Service : savedTask
+
+Service --> API : taskDto
+API --> Frontend : HTTP 201 Created\n{code, designation, ...}
+Frontend --> Officer : Display success message
+
+alt Validation Error
+  Service --> API : ValidationError
+  API --> Frontend : HTTP 400 Bad Request
+  Frontend --> Officer : Display error message
+end
+
+@enduml

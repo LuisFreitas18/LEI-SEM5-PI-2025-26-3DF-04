@@ -1,0 +1,124 @@
+@startuml ClassStructure_Level4
+title US 4.1.4 - Update Operation Plan\nImplementation View - Level 4 (Class Structure & Dependencies)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #e6f3ff
+  BorderColor #2c5aa0
+}
+
+package "Frontend (Angular TypeScript)" {
+  package "Components" {
+    class PlanPage {
+      - plans : PlanDto[]
+      - loading : boolean
+      - error : string | null
+      + ngOnInit() : void
+      + handleCreate(dto) : Promise<void>
+      + handleUpdate(id, dto) : Promise<void>
+      + handleDelete(id) : Promise<void>
+      + handleSearch(query) : void
+    }
+  }
+  
+  package "Services" {
+    class PlanService {
+      - httpClient : HttpClient
+      - baseUrl : string
+      + <<constructor>> PlanService(httpClient)
+      + getAllPlans() : Observable<PlanDto[]>
+      + getPlanById(id) : Observable<PlanDto>
+      + createPlan(dto) : Observable<PlanDto>
+      + updatePlan(id, dto) : Observable<PlanDto>
+      + deletePlan(id) : Observable<void>
+      - handleHttpError(error) : Observable<never>
+    }
+  }
+  
+  package "Models" {
+    interface PlanDto {
+      + id : string
+      + properties : various
+    }
+    
+    interface CreatingPlanDto {
+      + properties : various
+    }
+  }
+}
+
+package "Controllers (Presentation)" {
+  class PlanController {
+    - _service : IPlanService
+    + <<constructor>> PlanController(service)
+    + getAll(req, res) : Promise<void>
+    + getById(req, res) : Promise<void>
+    + create(req, res) : Promise<void>
+    + update(req, res) : Promise<void>
+    + delete(req, res) : Promise<void>
+  }
+}
+
+package "Services (Business Logic)" {
+  interface IPlanService {
+    + getAllAsync() : Promise<PlanDto[]>
+    + getByIdAsync(id) : Promise<PlanDto>
+    + createAsync(dto) : Promise<PlanDto>
+    + updateAsync(id, dto) : Promise<PlanDto>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class PlanServiceImpl {
+    - _repo : IPlanRepository
+    + <<constructor>> PlanServiceImpl(repo)
+    + getAllAsync()
+    + getByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+    - toDto(plan) : PlanDto
+  }
+}
+
+package "Domain" {
+  class Plan <<Aggregate>> {
+    + _id : ObjectId
+    + properties : various
+    + createdAt : Date
+    + updatedAt : Date
+    + validate() : boolean
+  }
+}
+
+package "Repositories (Data Access)" {
+  interface IPlanRepository {
+    + findAllAsync() : Promise<Plan[]>
+    + findByIdAsync(id) : Promise<Plan>
+    + createAsync(plan) : Promise<Plan>
+    + updateAsync(id, plan) : Promise<Plan>
+    + deleteAsync(id) : Promise<void>
+  }
+  
+  class PlanRepository {
+    - _model : Model<Plan>
+    + <<constructor>> PlanRepository(model)
+    + findAllAsync()
+    + findByIdAsync()
+    + createAsync()
+    + updateAsync()
+    + deleteAsync()
+  }
+}
+
+' Dependencies
+PlanPage ..> PlanService : depends on
+PlanPage ..> PlanDto : uses
+PlanService -0)-> PlanController : HTTP requests
+PlanController ..> IPlanService : depends on
+PlanServiceImpl ..|> IPlanService : implements
+PlanServiceImpl ..> IPlanRepository : depends on
+PlanServiceImpl ..> Plan : creates/updates
+PlanRepository ..|> IPlanRepository : implements
+
+@enduml

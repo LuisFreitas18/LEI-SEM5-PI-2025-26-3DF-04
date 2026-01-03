@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.9 - Update VVE Operations (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "OperationsManager" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "Operation API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create Operation ==
+User -> SPA : Open "New Operation"
+SPA --> API : GET /api/operations
+API -> DB : find(operations)
+DB --> API : existing records
+API --> SPA : operation list
+User -> SPA : Submit operation data
+SPA -> API : POST /api/operations {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(operation)
+  DB --> API : created entity
+  API --> SPA : 201 Created (operation dto)
+  SPA --> User : confirm creation
+end
+
+== Update Operation ==
+User -> SPA : Edit operation by id
+SPA -> API : PUT /api/operations/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No operation found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else Operation found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete Operation ==
+User -> SPA : Request delete operation
+SPA -> API : DELETE /api/operations/{id}
+API -> DB : findById(id)
+DB --> API : operation
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search Operations ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/operations?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (operation list)
+SPA --> User : render filtered table
+@enduml

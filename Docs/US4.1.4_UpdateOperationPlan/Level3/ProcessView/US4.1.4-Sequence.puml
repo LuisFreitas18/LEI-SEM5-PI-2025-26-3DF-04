@@ -1,0 +1,87 @@
+@startuml ProcessView_Level3
+title US 4.1.4 - Update Operation Plan\nProcess View - Level 3 (Sequence Diagram)
+
+actor "FleetManager" as User
+participant "Angular SPA" as Frontend
+participant "PlanController" as Controller
+participant "PlanService" as Service
+participant "Plan" as Aggregate
+participant "IPlanRepository" as Repo
+database "Database" as DB
+
+== Create Plan ==
+User -> Frontend : Fill form and submit
+Frontend --> Controller : POST /api/plans
+activate Controller
+Controller -> Service : createPlanAsync(dto)
+activate Service
+Service -> Repo : existsByKeyAsync(key)
+Repo -> DB : findOne({key})
+DB --> Repo : null
+Service -> Aggregate : new Plan(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+Aggregate --> Service : plan
+deactivate Aggregate
+Service -> Repo : createAsync(plan)
+Repo -> DB : insertOne(plan)
+Service --> Controller : PlanDto
+Controller --> Frontend : 201 Created + Dto
+Frontend --> User : Show success message
+deactivate Service
+deactivate Controller
+
+== Update Plan ==
+User -> Frontend : Edit form and save
+Frontend --> Controller : PUT /api/plans/{id}
+activate Controller
+Controller -> Service : updatePlanAsync(id, dto)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : plan
+Service -> Aggregate : update(data)
+activate Aggregate
+Aggregate -> Aggregate : validate()
+deactivate Aggregate
+Service -> Repo : updateAsync(plan)
+Repo -> DB : updateOne({id}, {data})
+Service --> Controller : PlanDto
+Controller --> Frontend : 200 OK + Dto
+Frontend --> User : Show updated data
+deactivate Service
+deactivate Controller
+
+== Delete Plan ==
+User -> Frontend : Click delete and confirm
+Frontend --> Controller : DELETE /api/plans/{id}
+activate Controller
+Controller -> Service : deletePlanAsync(id)
+activate Service
+Service -> Repo : findByIdAsync(id)
+Repo -> DB : findById(id)
+DB --> Repo : plan
+Service -> Repo : deleteAsync(id)
+Repo -> DB : deleteOne({id})
+Service --> Controller : Success
+Controller --> Frontend : 204 No Content
+Frontend --> User : Remove from list
+deactivate Service
+deactivate Controller
+
+== Search Plans ==
+User -> Frontend : Type search term
+Frontend --> Controller : GET /api/plans?query=term
+activate Controller
+Controller -> Service : searchAsync(query)
+activate Service
+Service -> Repo : findByQueryAsync(query)
+Repo -> DB : find({query})
+DB --> Repo : List<Plan>
+Service --> Controller : List<PlanDto>
+Controller --> Frontend : 200 OK + List
+Frontend --> User : Display filtered results
+deactivate Service
+deactivate Controller
+
+@enduml

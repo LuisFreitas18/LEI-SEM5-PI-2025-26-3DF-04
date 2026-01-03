@@ -1,0 +1,60 @@
+@startuml UseCases_US4113
+title US 4.1.13 - Manage Incidents\nUse Cases - Level 1
+
+left to right direction
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor "SafetyOfficer" as User
+
+rectangle "Port Management System" {
+  usecase (UC1: Create Incident) as UC1
+  usecase (UC2: Update Incident) as UC2
+  usecase (UC3: Delete Incident) as UC3
+  usecase (UC4: Search Incidents) as UC4
+  usecase (UC5: View Incident Details) as UC5
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+
+note right of UC1
+  **Create Incident**
+  Report, track, and resolve incidents
+  - Validate input data
+  - Ensure constraints
+  - Persist to database
+end note
+
+note right of UC2
+  **Update Incident**
+  - Modify existing record
+  - Validate changes
+  - Update database
+end note
+
+note right of UC3
+  **Delete Incident**
+  - Check if in use
+  - Prevent deletion if referenced
+  - Remove from database
+end note
+
+note right of UC4
+  **Search Incidents**
+  - Filter by criteria
+  - Sort results
+  - Pagination support
+end note
+
+note right of UC5
+  **View Incident Details**
+  - See complete information
+  - View related entities
+  - Check status/history
+end note
+
+@enduml

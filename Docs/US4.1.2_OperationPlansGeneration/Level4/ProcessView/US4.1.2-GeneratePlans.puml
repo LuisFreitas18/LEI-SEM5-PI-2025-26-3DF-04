@@ -1,0 +1,43 @@
+@startuml GeneratePlans_Level4
+title US 4.1.2 - Generate Plans with FIFO Algorithm (Level 4 - Detailed)
+
+participant "OperationPlansController" as Ctrl
+participant "PlanGenerationService" as Svc
+participant "AlgorithmService" as AlgoSvc
+participant "FIFOAlgorithm" as FIFO
+participant "OperationPlanRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : POST /api/operation-plans/generate
+activate Ctrl
+
+Ctrl -> Svc : generatePlans(date, "FIFO", vvnIds)
+activate Svc
+
+Svc -> AlgoSvc : selectAlgorithm("FIFO")
+activate AlgoSvc
+AlgoSvc --> Svc : FIFOAlgorithm instance
+deactivate AlgoSvc
+
+Svc -> FIFO : execute(vvnIds, constraints)
+activate FIFO
+FIFO -> FIFO : sortByArrivalTime()
+FIFO -> FIFO : assignResources()
+FIFO -> FIFO : scheduleOperations()
+FIFO --> Svc : generatedPlans[]
+deactivate FIFO
+
+Svc -> Repo : bulkCreate(plans)
+activate Repo
+Repo -> DB : insertMany(plans)
+DB --> Repo : insertedIds
+Repo --> Svc : savedPlans
+deactivate Repo
+
+Svc --> Ctrl : planDtos[]
+deactivate Svc
+
+Ctrl --> : HTTP 201 Created
+deactivate Ctrl
+
+@enduml

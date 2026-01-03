@@ -1,0 +1,50 @@
+@startuml PhysicalView_Level2
+title US 4.1.15 - Complementary Tasks Management\nPhysical View - Deployment (Level 2)
+
+skinparam nodeStyle rectangle
+skinparam defaultFontName Arial
+
+node "Client Tier" {
+  [Web Browser]
+  component "Angular SPA"
+}
+
+node "Application Server" {
+  [Node.js Runtime]
+  component "Express API"
+  component "Task Service"
+  component "Task Repository"
+}
+
+node "Database Server" {
+  database "MongoDB\n(complementary_tasks)" as MongoDB
+}
+
+[Web Browser] --> [Angular SPA]
+[Angular SPA] ..> [Express API] : HTTPS/REST
+[Express API] --> [Task Service]
+[Task Service] --> [Task Repository]
+[Task Repository] --> MongoDB : TCP/IP\nPort 27017
+
+note right of [Angular SPA]
+  **Frontend**
+  - Served via NGINX
+  - Static files
+  - Client-side routing
+end note
+
+note right of [Express API]
+  **Backend**
+  - Port 3000
+  - RESTful endpoints
+  - JWT authentication
+end note
+
+note right of MongoDB
+  **Database**
+  - Document storage
+  - Indexes on code, vveId
+  - Replica set (production)
+end note
+
+@enduml

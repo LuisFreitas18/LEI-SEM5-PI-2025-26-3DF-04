@@ -1,0 +1,95 @@
+@startuml GetCompletions
+title US 4.1.11 - Get and Search Completions (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "OperationsManager" as User
+participant "Angular SPA" as Frontend
+participant "CompletionController" as Controller
+participant "CompletionService" as Service
+participant "ICompletionRepository" as RepoPort
+participant "CompletionRepository" as Repo
+participant "MongoDB" as DB
+
+== Get All Completions ==
+User -> Frontend : Load completions page
+Frontend -> Controller : GET /api/completions
+Controller -> Service : getAllAsync()
+
+Service -> RepoPort : findAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : find({})
+DB --> Repo : List<Completion>
+Repo --> RepoPort : List<Completion>
+RepoPort --> Service : List<Completion>
+
+loop for each completion
+  Service -> Service : map to CompletionDto
+end
+
+Service --> Controller : List<CompletionDto>
+Controller --> Frontend : HTTP 200 OK\n[{CompletionDto}, ...]
+Frontend --> User : Display completions table
+
+|||
+
+== Get Completion by ID ==
+User -> Frontend : Click completion row
+Frontend -> Controller : GET /api/completions/{id}
+Controller -> Service : getByIdAsync(id)
+
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Completion or null
+Repo --> RepoPort : Completion or null
+RepoPort --> Service : Completion or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : Show error notification
+else found
+  Service -> Service : map to CompletionDto
+  Service --> Controller : CompletionDto
+  Controller --> Frontend : HTTP 200 OK\n{CompletionDto}
+  Frontend --> User : Show completion details
+end
+
+|||
+
+== Search Completions ==
+User -> Frontend : Type in search box
+Frontend -> Controller : GET /api/completions?query=term
+Controller -> Controller : extract query parameters
+
+Controller -> Service : searchAsync(query)
+
+Service -> RepoPort : findByQueryAsync(query)
+RepoPort -> Repo : delegate call
+Repo -> DB : find({$or: [filters]})
+DB --> Repo : List<Completion>
+Repo --> RepoPort : List<Completion>
+RepoPort --> Service : List<Completion>
+
+loop for each filtered completion
+  Service -> Service : map to CompletionDto
+end
+
+Service --> Controller : List<CompletionDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{Dtos}]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Capabilities:**
+  - Filter by multiple criteria
+  - Case-insensitive partial match
+  - Pagination support
+  - Sort by various fields
+end note
+
+@enduml

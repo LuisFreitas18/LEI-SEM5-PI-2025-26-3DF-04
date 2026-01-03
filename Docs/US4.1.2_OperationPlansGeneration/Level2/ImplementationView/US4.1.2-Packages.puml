@@ -1,0 +1,87 @@
+@startuml Packages_Level2
+title US 4.1.2 - Operation Plans Generation\nImplementation View - Level 2 (Packages)
+
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam package {
+  BackgroundColor #f0f8ff
+  BorderColor #1b4b5a
+  FontStyle bold
+}
+
+package "Frontend (Angular SPA)" {
+  [PlanComponents]
+  [HTTP Client Services]
+  [State Management]
+  [Auth0 Integration]
+}
+
+package "OEM_module_backend.controllers" {
+  [PlanController]
+}
+
+package "OEM_module_backend.services" {
+  [PlanService]
+  [DTOs]
+  [Interfaces]
+}
+
+package "OEM_module_backend.repositories" {
+  [PlanRepository]
+  [Database Connection]
+}
+
+package "External Frameworks" {
+  [Express.js]
+  [Mongoose]
+}
+
+package "Authentication & Authorization" {
+  [Auth0 Provider]
+  [JWT Middleware]
+  [Authorization Policies]
+}
+
+' Dependencies
+[PlanController] -0)-> [PlanComponents] : HTTP/REST API
+[HTTP Client Services] --> [PlanComponents] : provides data
+[State Management] --> [PlanComponents] : manages state
+[Auth0 Integration] --> [PlanComponents] : authentication
+[Auth0 Provider] -0)-> [Auth0 Integration] : OIDC/OAuth2
+[PlanController] --> [PlanService] : uses
+[PlanController] --> [DTOs] : uses
+[PlanController] ..> [Express.js] : depends on
+[PlanController] --> [JWT Middleware] : protected by
+[JWT Middleware] --> [Authorization Policies] : enforces
+
+[PlanService] --> [Interfaces] : implements
+[PlanService] --> [PlanRepository] : uses
+[PlanService] --> [DTOs] : maps to/from
+
+[PlanRepository] ..> [Mongoose] : depends on
+[PlanRepository] --> [Database Connection] : uses
+
+note right of "OEM_module_backend.controllers"
+  **Presentation Layer**
+  REST API endpoints
+end note
+
+note right of "OEM_module_backend.services"
+  **Business Layer**
+  Business logic and rules
+end note
+
+note right of "OEM_module_backend.repositories"
+  **Data Layer**
+  Database access
+end note
+
+note right of "Frontend (Angular SPA)"
+  **Frontend Layer**
+  - Angular components
+  - TypeScript
+  - HTTP client
+  - Auth0 SDK
+end note
+
+@enduml

@@ -1,0 +1,79 @@
+@startuml ProcessView_Level2
+title US 4.1.12 - Incident Types (Level 2 SSD)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+  ParticipantBackgroundColor #eaf7ff
+  ActorBackgroundColor #eaf7ff
+}
+
+actor "SafetyOfficer" as User
+participant "Angular SPA\n(Frontend)" as SPA
+participant "IncidentType API\n(Node.js/Express)" as API
+participant "MongoDB Database" as DB
+
+== Create IncidentType ==
+User -> SPA : Open "New IncidentType"
+SPA --> API : GET /api/incidenttypes
+API -> DB : find(incidenttypes)
+DB --> API : existing records
+API --> SPA : incidenttype list
+User -> SPA : Submit incidenttype data
+SPA -> API : POST /api/incidenttypes {dto}
+API -> DB : findOne({filter})
+DB --> API : existing?
+alt Already exists
+  API --> SPA : 400 Bad Request (duplicate)
+  SPA --> User : show validation error
+else Valid data
+  API -> DB : insertOne(incidenttype)
+  DB --> API : created entity
+  API --> SPA : 201 Created (incidenttype dto)
+  SPA --> User : confirm creation
+end
+
+== Update IncidentType ==
+User -> SPA : Edit incidenttype by id
+SPA -> API : PUT /api/incidenttypes/{id} {dto}
+API -> DB : findById(id)
+DB --> API : current entity
+alt No incidenttype found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify missing record
+else IncidentType found
+  alt Invalid data
+    API --> SPA : 400 Bad Request
+    SPA --> User : show validation error
+  else Valid data
+    API -> DB : updateOne({id}, {data})
+    DB --> API : updated entity
+    API --> SPA : 200 OK (updated dto)
+    SPA --> User : confirm update
+  end
+end
+
+== Delete IncidentType ==
+User -> SPA : Request delete incidenttype
+SPA -> API : DELETE /api/incidenttypes/{id}
+API -> DB : findById(id)
+DB --> API : incidenttype
+alt Not found
+  API --> SPA : 404 Not Found
+  SPA --> User : notify error
+else Found
+  API -> DB : deleteOne({id})
+  DB --> API : deleted
+  API --> SPA : 200 OK
+  SPA --> User : confirm deletion
+end
+
+== Search IncidentTypes ==
+User -> SPA : Search by criteria
+SPA -> API : GET /api/incidenttypes?filter=term
+API -> DB : find({query})
+DB --> API : filtered list
+API --> SPA : 200 OK (incidenttype list)
+SPA --> User : render filtered table
+@enduml

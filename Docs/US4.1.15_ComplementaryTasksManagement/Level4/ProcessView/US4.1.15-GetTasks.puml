@@ -1,0 +1,28 @@
+@startuml GetTasks_Level4
+title US 4.1.15 - Get All Complementary Tasks (Level 4 - Detailed)
+
+participant "ComplementaryTasksController" as Ctrl
+participant "ComplementaryTaskService" as Svc
+participant "ComplementaryTaskRepository" as Repo
+database "MongoDB" as DB
+
+-> Ctrl : GET /api/complementary-tasks?vve={vveId}
+activate Ctrl
+
+Ctrl -> Svc : getAllTasks(filters)
+activate Svc
+
+Svc -> Repo : findAll(filters)
+activate Repo
+Repo -> DB : db.complementary_tasks.find(query).sort({code: 1})
+DB --> Repo : taskDocs[]
+deactivate Repo
+
+Svc -> Svc : mapToDtoList(tasks)
+Svc --> Ctrl : taskResponseDtos[]
+deactivate Svc
+
+Ctrl --> : HTTP 200 OK
+deactivate Ctrl
+
+@enduml

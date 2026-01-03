@@ -1,0 +1,95 @@
+@startuml GetIncidents
+title US 4.1.13 - Get and Search Incidents (Level 4 Process)
+
+skinparam defaultFontName Arial
+skinparam sequence {
+  ArrowColor #1b4b5a
+  LifeLineBackgroundColor #eaf7ff
+}
+
+actor "SafetyOfficer" as User
+participant "Angular SPA" as Frontend
+participant "IncidentController" as Controller
+participant "IncidentService" as Service
+participant "IIncidentRepository" as RepoPort
+participant "IncidentRepository" as Repo
+participant "MongoDB" as DB
+
+== Get All Incidents ==
+User -> Frontend : Load incidents page
+Frontend -> Controller : GET /api/incidents
+Controller -> Service : getAllAsync()
+
+Service -> RepoPort : findAllAsync()
+RepoPort -> Repo : delegate call
+Repo -> DB : find({})
+DB --> Repo : List<Incident>
+Repo --> RepoPort : List<Incident>
+RepoPort --> Service : List<Incident>
+
+loop for each incident
+  Service -> Service : map to IncidentDto
+end
+
+Service --> Controller : List<IncidentDto>
+Controller --> Frontend : HTTP 200 OK\n[{IncidentDto}, ...]
+Frontend --> User : Display incidents table
+
+|||
+
+== Get Incident by ID ==
+User -> Frontend : Click incident row
+Frontend -> Controller : GET /api/incidents/{id}
+Controller -> Service : getByIdAsync(id)
+
+Service -> RepoPort : findByIdAsync(id)
+RepoPort -> Repo : delegate call
+Repo -> DB : findById(id)
+DB --> Repo : Incident or null
+Repo --> RepoPort : Incident or null
+RepoPort --> Service : Incident or null
+
+alt not found
+  Service --> Controller : null
+  Controller --> Frontend : HTTP 404 Not Found
+  Frontend --> User : Show error notification
+else found
+  Service -> Service : map to IncidentDto
+  Service --> Controller : IncidentDto
+  Controller --> Frontend : HTTP 200 OK\n{IncidentDto}
+  Frontend --> User : Show incident details
+end
+
+|||
+
+== Search Incidents ==
+User -> Frontend : Type in search box
+Frontend -> Controller : GET /api/incidents?query=term
+Controller -> Controller : extract query parameters
+
+Controller -> Service : searchAsync(query)
+
+Service -> RepoPort : findByQueryAsync(query)
+RepoPort -> Repo : delegate call
+Repo -> DB : find({$or: [filters]})
+DB --> Repo : List<Incident>
+Repo --> RepoPort : List<Incident>
+RepoPort --> Service : List<Incident>
+
+loop for each filtered incident
+  Service -> Service : map to IncidentDto
+end
+
+Service --> Controller : List<IncidentDto> (filtered)
+Controller --> Frontend : HTTP 200 OK\n[{Dtos}]
+Frontend --> User : Display filtered results
+
+note right of Service
+  **Search Capabilities:**
+  - Filter by multiple criteria
+  - Case-insensitive partial match
+  - Pagination support
+  - Sort by various fields
+end note
+
+@enduml
