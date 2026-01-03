@@ -18,6 +18,8 @@ import VesselVisitExecutionsPage from '@/pages/VesselVisitExecutionsPage';
 import ComplementaryTasksPage from '@/pages/ComplementaryTasksPage';
 import ComplementaryTaskCategoriesPage from '@/pages/ComplementaryTaskCategoriesPage';
 import PrivacyPolicyManagement from '@/pages/PrivacyPolicyManagement';
+import DataRightsPage from '@/pages/DataRightsPage';
+import AdminDataRightsPage from '@/pages/AdminDataRightsPage';
 import IncidentRecordsPage from '@/pages/IncidentRecordsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import { LoginPage } from '@/components/LoginPage';
@@ -236,6 +238,26 @@ const AppRoutes = () => {
           element={
             <RoleProtectedRoute requiredRoles={['Administrator']}>
               <PrivacyPolicyManagement />
+            </RoleProtectedRoute>
+          }
+        />
+
+        {/* US 4.5.3 - GDPR Data Rights (All authenticated users) */}
+        <Route 
+          path="data-rights" 
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator', 'PortAuthorityOfficer', 'LogisticsOperator', 'ShippingAgentRepresentative', 'PortOperationsSupervisor']}>
+              <DataRightsPage />
+            </RoleProtectedRoute>
+          }
+        />
+
+        {/* US 4.5.3 - Admin GDPR Data Rights Management (Administrator only) */}
+        <Route 
+          path="admin/data-rights" 
+          element={
+            <RoleProtectedRoute requiredRoles={['Administrator']}>
+              <AdminDataRightsPage />
             </RoleProtectedRoute>
           }
         />

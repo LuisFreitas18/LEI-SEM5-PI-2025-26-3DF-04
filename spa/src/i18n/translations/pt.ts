@@ -19,6 +19,7 @@
       login: 'Entrar',
       logout: 'Sair',
       users: 'Utilizadores',
+      dataRights: 'Os Meus Direitos de Dados',
     },
     // Common
     common: {
@@ -119,6 +120,14 @@
         publicResources: {
           title: "Recursos Públicos",
           description: "Documentos partilhados para todos os autenticados; só admins gerem uploads"
+        },
+        dataRights: {
+          title: "Os Meus Direitos de Dados",
+          description: "Solicite acesso, retificação ou eliminação dos seus dados pessoais (RGPD)"
+        },
+        adminDataRights: {
+          title: "Gestão RGPD",
+          description: "Processar e gerir pedidos de direitos de dados dos utilizadores"
         },
         privacyPolicy: {
           title: "Política de Privacidade",

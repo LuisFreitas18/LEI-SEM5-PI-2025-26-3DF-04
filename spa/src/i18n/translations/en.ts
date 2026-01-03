@@ -19,6 +19,7 @@ export const en = {
       login: 'Login',
       logout: 'Logout',
       users: 'Users',
+      dataRights: 'My Data Rights',
     },
     // Common
     common: {
@@ -119,6 +120,14 @@ export const en = {
         publicResources: {
           title: "Public Resources",
           description: "Shared documents for all authenticated users; only admins manage uploads"
+        },
+        dataRights: {
+          title: "My Data Rights",
+          description: "Request access, rectification, or deletion of your personal data (GDPR)"
+        },
+        adminDataRights: {
+          title: "GDPR Management",
+          description: "Process and manage user data rights requests"
         },
         privacyPolicy: {
           title: "Privacy Policy",
