@@ -36,7 +36,13 @@ const DockRebalancingPage = () => {
       if (!token) {
         throw new Error('Authentication required');
       }
-      const date = new Date(selectedDate);
+      
+      // Parse date and validate
+      const date = new Date(selectedDate + 'T00:00:00'); // Add time to ensure proper parsing
+      
+      if (isNaN(date.getTime())) {
+        throw new Error('Invalid date selected');
+      }
 
       const simulationResult = await simulateRebalancing(
         { date, considerCraneAvailability: considerCranes },
@@ -196,23 +202,49 @@ const DockRebalancingPage = () => {
         <table className="reassignments-table">
           <thead>
             <tr>
-              <th>Vessel Visit ID</th>
-              <th>Vessel ID</th>
+              <th>Vessel</th>
+              <th>Vessel IMO</th>
               <th>From Dock</th>
               <th>→</th>
               <th>To Dock</th>
             </tr>
           </thead>
           <tbody>
-            {result.reassignments.map((reassignment: any, index: number) => (
-              <tr key={index}>
-                <td>{reassignment.vesselVisitId}</td>
-                <td>{reassignment.vesselId}</td>
-                <td><span className="badge">{reassignment.originalDockId}</span></td>
-                <td className="center">→</td>
-                <td><span className="badge primary">{reassignment.newDockId}</span></td>
-              </tr>
-            ))}
+            {result.reassignments.map((reassignment: any, index: number) => {
+              // Find vessel info from assignments
+              const findVesselInfo = () => {
+                const allAssignments = [...(result.currentAssignments || []), ...(result.proposedAssignments || [])];
+                for (const assignment of allAssignments) {
+                  const vessel = assignment.assignedVessels?.find(v => v.vesselVisitId === reassignment.vesselVisitId);
+                  if (vessel) {
+                    return {
+                      imo: vessel.vesselIMO || 'N/A',
+                      name: vessel.vesselName || 'Unknown'
+                    };
+                  }
+                }
+                return { imo: 'N/A', name: 'Unknown' };
+              };
+              
+              // Find dock names from assignments
+              const findDockName = (dockId: string) => {
+                const allAssignments = [...(result.currentAssignments || []), ...(result.proposedAssignments || [])];
+                const dock = allAssignments.find(a => a.dockId === dockId);
+                return dock?.dockName || dockId;
+              };
+              
+              const vesselInfo = findVesselInfo();
+              
+              return (
+                <tr key={index}>
+                  <td><strong>{vesselInfo.name}</strong></td>
+                  <td>{vesselInfo.imo}</td>
+                  <td><span className="badge">{findDockName(reassignment.originalDockId)}</span></td>
+                  <td className="center">→</td>
+                  <td><span className="badge primary">{findDockName(reassignment.newDockId)}</span></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

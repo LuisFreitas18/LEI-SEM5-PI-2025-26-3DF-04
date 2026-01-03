@@ -183,9 +183,14 @@ namespace PortManagement.PlanningScheduling.Services
         private async Task<List<VesselVisit>> GetApprovedVisitsForDateAsync(DateTime date)
         {
             var allVisits = await _vesselVisitRepository.GetAllAsync();
+            
+            // Get start and end of the day for range query
+            var startOfDay = date.Date;
+            var endOfDay = date.Date.AddDays(1).AddTicks(-1);
+            
             return allVisits
                 .Where(v => v.VisitStatus == VisitStatusEnum.Approved && 
-                           v.ETA.Date == date.Date)
+                           v.ETA <= endOfDay && v.ETD >= startOfDay) // Vessel overlaps with selected day
                 .ToList();
         }
 
@@ -204,6 +209,8 @@ namespace PortManagement.PlanningScheduling.Services
                     {
                         VesselVisitId = v.Id.AsString(),
                         VesselId = v.VesselId.AsString(),
+                        VesselIMO = v.Vessel?.IMONumber ?? "N/A",
+                        VesselName = v.Vessel?.VesselName ?? "Unknown",
                         ETA = v.ETA,
                         ETD = v.ETD,
                         OperationDuration = (v.ETD - v.ETA).TotalHours,
@@ -213,7 +220,8 @@ namespace PortManagement.PlanningScheduling.Services
                     .ToList();
 
                 // Estimate capacity based on dock length (rough heuristic: 1 vessel per 100m)
-                var estimatedCapacity = Math.Max(3, (int)(dock.Length / 100.0));
+                var dockLength = dock.Length;
+                var estimatedCapacity = Math.Max(3, (int)(dockLength / 100.0));
                 var utilization = vesselsAtDock.Count / (double)Math.Max(estimatedCapacity, 1);
                 var totalDelay = vesselsAtDock.Sum(v => v.ExpectedDelay);
 
@@ -287,6 +295,8 @@ namespace PortManagement.PlanningScheduling.Services
                 {
                     VesselVisitId = visit.Id.AsString(),
                     VesselId = visit.VesselId.AsString(),
+                    VesselIMO = visit.Vessel?.IMONumber ?? "N/A",
+                    VesselName = visit.Vessel?.VesselName ?? "Unknown",
                     ETA = visit.ETA,
                     ETD = visit.ETD,
                     OperationDuration = (visit.ETD - visit.ETA).TotalHours,
