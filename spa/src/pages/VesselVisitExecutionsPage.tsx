@@ -730,20 +730,35 @@ const VesselVisitExecutionsPage: React.FC = () => {
                       <thead>
                         <tr>
                           <th>Type</th>
+                          <th>Status</th>
                           <th>Containers</th>
                           <th>Start</th>
                           <th>End</th>
                           <th>Resource</th>
+                          <th>Notes</th>
                         </tr>
                       </thead>
                       <tbody>
                         {selectedExecution.operations.map((op, idx) => (
                           <tr key={idx}>
                             <td>{op.operationType}</td>
+                            <td>
+                              <span className={`badge ${
+                                op.executionStatus === 'Delayed' ? 'badge-warning' : 
+                                op.executionStatus === 'Completed' ? 'badge-success' : 
+                                op.executionStatus === 'Started' || op.executionStatus === 'InProgress' ? 'badge-info' : 'badge-secondary'
+                              }`}>
+                                {op.executionStatus === 'Delayed' && '⚠️ '}
+                                {op.executionStatus === 'InProgress' ? 'In Progress' : op.executionStatus || 'N/A'}
+                              </span>
+                            </td>
                             <td>{op.containerCount}</td>
                             <td>{new Date(op.actualStart).toLocaleString()}</td>
                             <td>{new Date(op.actualEnd).toLocaleString()}</td>
                             <td>{op.assignedResourceId || 'N/A'}</td>
+                            <td style={{ fontSize: '0.85rem', maxWidth: '200px' }}>
+                              {op.notes || '-'}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

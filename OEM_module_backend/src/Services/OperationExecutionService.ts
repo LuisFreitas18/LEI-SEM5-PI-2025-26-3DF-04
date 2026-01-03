@@ -1,9 +1,12 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import mongoose from 'mongoose';
 import { OperationExecutionSchema } from '../Schemas/OperationExecutionSchema';
+import { ComplementaryTaskSchema } from '../Schemas/ComplementaryTaskSchema';
+import { TaskStatus } from '../Interfaces/ComplementaryTask';
 
-// Create model
-const OperationExecution = mongoose.model('OperationExecution', OperationExecutionSchema);
+// Create models - use existing if already registered
+const OperationExecution = mongoose.models.OperationExecution || mongoose.model('OperationExecution', OperationExecutionSchema);
+const ComplementaryTask = mongoose.models.ComplementaryTask || mongoose.model('ComplementaryTask', ComplementaryTaskSchema);
 
 export class OperationExecutionService {
 
@@ -95,6 +98,41 @@ export class OperationExecutionService {
 
     async createOperationExecution(request: FastifyRequest, reply: FastifyReply) {
         try {
+            // ✅ US 4.1.15: Check for ongoing complementary tasks that suspend cargo operations
+            const blockingTasks = await ComplementaryTask.find({
+                isDeleted: false,
+                status: TaskStatus.Ongoing,
+                suspendCargoOperations: true
+            })
+                .populate('categoryId')
+                .select('taskId categoryId description startTime vesselVisitExecutionId');
+
+            request.log.info({
+                message: 'Checked for blocking complementary tasks',
+                blockingTasksCount: blockingTasks.length
+            });
+
+            if (blockingTasks.length > 0) {
+                request.log.warn({
+                    blockingTasks: blockingTasks.map(t => t.taskId),
+                    message: 'Operation creation blocked by complementary tasks'
+                });
+
+                return reply.code(409).send({
+                    success: false,
+                    error: 'Cannot start cargo operation',
+                    message: `${blockingTasks.length} complementary task(s) are currently suspending cargo operations. Please complete or cancel these tasks before starting cargo operations.`,
+                    blockingTasks: blockingTasks.map(t => ({
+                        taskId: t.taskId,
+                        category: (t as any).category?.name || (t as any).categoryId,
+                        description: t.description,
+                        startTime: t.startTime,
+                        vesselVisitExecutionId: t.vesselVisitExecutionId
+                    }))
+                });
+            }
+
+            // If no blocking tasks, proceed with operation creation
             const operationExecution = new OperationExecution(request.body);
             const savedPlan = await operationExecution.save();
 

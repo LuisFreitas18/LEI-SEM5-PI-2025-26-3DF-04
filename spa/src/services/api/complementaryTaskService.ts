@@ -33,7 +33,16 @@ export interface ComplementaryTask {
   id: string;
   taskId: string;
   vesselVisitExecutionId: string;
-  category: string;
+  // US 4.1.14 & 4.1.15 Integration: Category is now a reference
+  categoryId: string;  // Reference to ComplementaryTaskCategory
+  category?: {         // Populated category object
+    id: string;
+    code: string;
+    name: string;
+    description?: string;
+    defaultDurationMinutes?: number;
+    expectedImpact?: string;
+  };
   description: string;
   responsibleTeam: string;
   startTime: string;
@@ -52,7 +61,7 @@ export interface ComplementaryTask {
 export interface CreateComplementaryTaskDto {
   taskId?: string; // Auto-generated if not provided
   vesselVisitExecutionId: string;
-  category: string;
+  categoryId: string;  // US 4.1.14 & 4.1.15: Reference to category ID
   description: string;
   responsibleTeam: string;
   startTime: Date | string;
@@ -62,7 +71,7 @@ export interface CreateComplementaryTaskDto {
 }
 
 export interface UpdateComplementaryTaskDto {
-  category?: string;
+  categoryId?: string;  // US 4.1.14 & 4.1.15: Reference to category ID
   description?: string;
   responsibleTeam?: string;
   startTime?: Date | string;
@@ -75,7 +84,7 @@ export interface UpdateComplementaryTaskDto {
 export interface ComplementaryTaskFilters {
   vesselVisitExecutionId?: string;
   status?: 'Ongoing' | 'Completed' | 'Cancelled';
-  category?: string;
+  categoryId?: string;  // US 4.1.14 & 4.1.15: Filter by category ID
   startDate?: Date | string;
   endDate?: Date | string;
   suspendCargoOperations?: boolean;
@@ -99,7 +108,7 @@ class ComplementaryTaskService {
         const params = new URLSearchParams();
         if (filters.vesselVisitExecutionId) params.append('vesselVisitExecutionId', filters.vesselVisitExecutionId);
         if (filters.status) params.append('status', filters.status);
-        if (filters.category) params.append('category', filters.category);
+        if (filters.categoryId) params.append('categoryId', filters.categoryId);  // US 4.1.14 & 4.1.15
         if (filters.startDate) params.append('startDate', new Date(filters.startDate).toISOString());
         if (filters.endDate) params.append('endDate', new Date(filters.endDate).toISOString());
         if (filters.suspendCargoOperations !== undefined) params.append('suspendCargoOperations', String(filters.suspendCargoOperations));

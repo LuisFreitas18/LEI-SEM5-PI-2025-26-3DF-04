@@ -1,5 +1,5 @@
 import { Schema } from 'mongoose';
-import { TaskStatus, TaskCategory } from '../Interfaces/ComplementaryTask';
+import { TaskStatus } from '../Interfaces/ComplementaryTask';
 
 export const ComplementaryTaskSchema = new Schema({
     taskId: {
@@ -14,10 +14,12 @@ export const ComplementaryTaskSchema = new Schema({
         required: false, // OPTIONAL - task may not be linked to a specific vessel visit
         index: true
     },
-    category: {
-        type: String,
-        enum: Object.values(TaskCategory),
-        required: true
+    // US 4.1.14 & 4.1.15 Integration: Reference to ComplementaryTaskCategory
+    categoryId: {
+        type: Schema.Types.ObjectId,
+        ref: 'ComplementaryTaskCategory',
+        required: true,
+        index: true
     },
     description: {
         type: String,

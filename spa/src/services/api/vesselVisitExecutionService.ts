@@ -34,6 +34,7 @@ export interface ExecutedOperation {
   containerCount: number;
   actualStart: string;
   actualEnd: string;
+  executionStatus?: 'Started' | 'InProgress' | 'Completed' | 'Delayed' | 'Cancelled';
   assignedResourceId?: string;
   notes?: string;
 }

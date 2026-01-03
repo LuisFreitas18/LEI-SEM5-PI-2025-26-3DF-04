@@ -2,9 +2,12 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import mongoose from 'mongoose';
 import { ComplementaryTaskSchema } from '../Schemas/ComplementaryTaskSchema';
 import { TaskStatus } from '../Interfaces/ComplementaryTask';
+import { OperationExecutionSchema } from '../Schemas/OperationExecutionSchema';
+import { ExecutionStatus } from '../Interfaces/OperationExecution';
 
-// Create model
-const ComplementaryTask = mongoose.model('ComplementaryTask', ComplementaryTaskSchema);
+// Create models - use existing if already registered
+const ComplementaryTask = mongoose.models.ComplementaryTask || mongoose.model('ComplementaryTask', ComplementaryTaskSchema);
+const OperationExecution = mongoose.models.OperationExecution || mongoose.model('OperationExecution', OperationExecutionSchema);
 
 export class ComplementaryTaskService {
 
@@ -24,6 +27,7 @@ export class ComplementaryTaskService {
         try {
             const tasks = await ComplementaryTask.find()
                 .populate('vesselVisitExecutionId')
+                .populate('categoryId')  // US 4.1.14 & 4.1.15: Populate category
                 .sort({ startTime: -1 });
             
             return reply.code(200).send({
@@ -48,6 +52,7 @@ export class ComplementaryTaskService {
         try {
             const tasks = await ComplementaryTask.find({ isDeleted: false })
                 .populate('vesselVisitExecutionId')
+                .populate('categoryId')  // US 4.1.14 & 4.1.15: Populate category
                 .sort({ startTime: -1 });
 
             return reply.code(200).send({
@@ -71,6 +76,7 @@ export class ComplementaryTaskService {
         try {
             const tasks = await ComplementaryTask.find({ isDeleted: true })
                 .populate('vesselVisitExecutionId')
+                .populate('categoryId')  // US 4.1.14 & 4.1.15: Populate category
                 .sort({ startTime: -1 });
                 
             return reply.code(200).send({
@@ -102,7 +108,8 @@ export class ComplementaryTaskService {
             }
             
             const task = await ComplementaryTask.findById(id)
-                .populate('vesselVisitExecutionId');
+                .populate('vesselVisitExecutionId')
+                .populate('categoryId');  // US 4.1.14 & 4.1.15: Populate category
             
             if (!task) {
                 return reply.code(404).send({
@@ -132,14 +139,14 @@ export class ComplementaryTaskService {
         Querystring: { 
             vesselVisitExecutionId?: string;
             status?: string;
-            category?: string;
+            categoryId?: string;  // US 4.1.14 & 4.1.15: Search by category ID
             startDate?: string;
             endDate?: string;
             suspendCargoOperations?: string;
         } 
     }>, reply: FastifyReply) {
         try {
-            const { vesselVisitExecutionId, status, category, startDate, endDate, suspendCargoOperations } = request.query;
+            const { vesselVisitExecutionId, status, categoryId, startDate, endDate, suspendCargoOperations } = request.query;
             
             const filter: any = { isDeleted: false };
             
@@ -157,8 +164,15 @@ export class ComplementaryTaskService {
                 filter.status = status;
             }
             
-            if (category) {
-                filter.category = category;
+            // US 4.1.14 & 4.1.15: Filter by category ID
+            if (categoryId) {
+                if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+                    return reply.code(400).send({
+                        success: false,
+                        error: 'Invalid category ID format'
+                    });
+                }
+                filter.categoryId = categoryId;
             }
             
             if (startDate || endDate) {
@@ -177,6 +191,7 @@ export class ComplementaryTaskService {
             
             const tasks = await ComplementaryTask.find(filter)
                 .populate('vesselVisitExecutionId')
+                .populate('categoryId')  // US 4.1.14 & 4.1.15: Populate category
                 .sort({ startTime: -1 });
             
             return reply.code(200).send({
@@ -205,6 +220,7 @@ export class ComplementaryTaskService {
                 suspendCargoOperations: true
             })
                 .populate('vesselVisitExecutionId')
+                .populate('categoryId')  // US 4.1.14 & 4.1.15: Populate category
                 .sort({ startTime: -1 });
             
             return reply.code(200).send({
@@ -228,6 +244,34 @@ export class ComplementaryTaskService {
     async createComplementaryTask(request: FastifyRequest, reply: FastifyReply) {
         try {
             const bodyData = request.body as any;
+            
+            // US 4.1.14 & 4.1.15: Validate category exists
+            if (!bodyData.categoryId) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Category ID is required'
+                });
+            }
+            
+            if (!mongoose.Types.ObjectId.isValid(bodyData.categoryId)) {
+                return reply.code(400).send({
+                    success: false,
+                    error: 'Invalid category ID format'
+                });
+            }
+            
+            const ComplementaryTaskCategory = mongoose.model('ComplementaryTaskCategory');
+            const categoryExists = await ComplementaryTaskCategory.findOne({
+                _id: bodyData.categoryId,
+                isDeleted: false
+            });
+            
+            if (!categoryExists) {
+                return reply.code(404).send({
+                    success: false,
+                    error: 'Complementary task category not found or is deleted'
+                });
+            }
             
             // Validate vessel visit execution exists (ONLY IF PROVIDED)
             if (bodyData.vesselVisitExecutionId && bodyData.vesselVisitExecutionId.trim() !== '') {
@@ -259,10 +303,69 @@ export class ComplementaryTaskService {
             const task = new ComplementaryTask(bodyData);
             const savedTask = await task.save();
             
+            // Populate category before returning
+            await savedTask.populate('categoryId');
+            await savedTask.populate('vesselVisitExecutionId');
+            
+            // ✅ US 4.1.15: If task suspends cargo operations, mark ongoing operations as delayed
+            let delayedOperations = 0;
+            if (savedTask.suspendCargoOperations && savedTask.status === TaskStatus.Ongoing) {
+                request.log.info({
+                    message: 'Task suspends cargo operations, checking for ongoing operations...',
+                    taskId: savedTask.taskId,
+                    suspendCargoOperations: savedTask.suspendCargoOperations,
+                    status: savedTask.status
+                });
+
+                const ongoingOperations = await OperationExecution.find({
+                    executionStatus: { $in: [ExecutionStatus.Started, ExecutionStatus.InProgress, 'Started', 'InProgress'] },
+                    isDeleted: false,
+                    actualEndTime: { $exists: false }  // Still in progress
+                });
+                
+                request.log.info({
+                    message: 'Found ongoing operations',
+                    count: ongoingOperations.length,
+                    operations: ongoingOperations.map(op => ({ 
+                        id: op._id, 
+                        status: op.executionStatus,
+                        actualStartTime: op.actualStartTime,
+                        actualEndTime: op.actualEndTime 
+                    }))
+                });
+                
+                if (ongoingOperations.length > 0) {
+                    // Mark all ongoing operations as delayed
+                    for (const operation of ongoingOperations) {
+                        operation.executionStatus = ExecutionStatus.Delayed;
+                        
+                        // Add change log
+                        if (!operation.changeLogs) {
+                            operation.changeLogs = [];
+                        }
+                        operation.changeLogs.push({
+                            changedAt: new Date(),
+                            changedBy: 'System',
+                            changeReason: `Operation delayed due to complementary task ${savedTask.taskId} (${(savedTask as any).category?.name || 'Unknown Category'}) suspending cargo operations`
+                        });
+                        
+                        await operation.save();
+                        delayedOperations++;
+                    }
+                    
+                    request.log.info({
+                        taskId: savedTask.taskId,
+                        delayedOperations,
+                        message: 'Ongoing operations marked as delayed due to blocking complementary task'
+                    });
+                }
+            }
+            
             return reply.code(201).send({
                 success: true,
                 data: savedTask,
-                message: 'Complementary task created successfully'
+                message: 'Complementary task created successfully',
+                warning: delayedOperations > 0 ? `${delayedOperations} ongoing operation(s) have been marked as delayed due to this task suspending cargo operations` : undefined
             });
         } catch (error) {
             request.log.error(error);
@@ -310,7 +413,9 @@ export class ComplementaryTaskService {
                 id,
                 { $set: updateData },
                 { new: true, runValidators: true }
-            ).populate('vesselVisitExecutionId');
+            )
+                .populate('vesselVisitExecutionId')
+                .populate('categoryId');  // US 4.1.14 & 4.1.15: Populate category
             
             return reply.code(200).send({
                 success: true,
@@ -359,7 +464,9 @@ export class ComplementaryTaskService {
                     } 
                 },
                 { new: true, runValidators: true }
-            ).populate('vesselVisitExecutionId');
+            )
+                .populate('vesselVisitExecutionId')
+                .populate('categoryId');  // US 4.1.14 & 4.1.15: Populate category
             
             return reply.code(200).send({
                 success: true,
@@ -407,7 +514,9 @@ export class ComplementaryTaskService {
                     } 
                 },
                 { new: true, runValidators: true }
-            ).populate('vesselVisitExecutionId');
+            )
+                .populate('vesselVisitExecutionId')
+                .populate('categoryId');  // US 4.1.14 & 4.1.15: Populate category
             
             return reply.code(200).send({
                 success: true,
@@ -553,7 +662,9 @@ export class ComplementaryTaskService {
                     $unset: { deletedAt: 1 }
                 },
                 { new: true }
-            ).populate('vesselVisitExecutionId');
+            )
+                .populate('vesselVisitExecutionId')
+                .populate('categoryId');  // US 4.1.14 & 4.1.15: Populate category
             
             return reply.code(200).send({
                 success: true,

@@ -4,6 +4,7 @@ import { IOperationPlan } from "./OperationPlan";
 
 export enum ExecutionStatus {
     Started = 'Started',
+    InProgress = 'InProgress',
     Completed = 'Completed',
     Delayed = 'Delayed',
     Cancelled = 'Cancelled'

@@ -1,5 +1,6 @@
 /**
  * US 4.1.15 - Complementary Tasks Management Page
+ * US 4.1.14 & 4.1.15 Integration - Now uses dynamic categories
  * Manage complementary tasks performed during vessel visits
  * (e.g., maintenance, inspections, refueling, safety checks)
  */
@@ -12,6 +13,10 @@ import complementaryTaskService, {
   UpdateComplementaryTaskDto,
   ComplementaryTaskFilters,
 } from '@/services/api/complementaryTaskService';
+import { 
+  complementaryTaskCategoryService,
+  ComplementaryTaskCategory 
+} from '@/services/api/complementaryTaskCategoryService';
 import vesselVisitExecutionService from '@/services/api/vesselVisitExecutionService';
 import './ComplementaryTasksPage.css';
 
@@ -35,6 +40,7 @@ const ComplementaryTasksPage: React.FC = () => {
   const [tasks, setTasks] = useState<ComplementaryTask[]>([]);
   const [ongoingImpactingTasks, setOngoingImpactingTasks] = useState<ComplementaryTask[]>([]);
   const [vesselVisitExecutions, setVesselVisitExecutions] = useState<any[]>([]);
+  const [categories, setCategories] = useState<ComplementaryTaskCategory[]>([]);  // US 4.1.14 & 4.1.15
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -48,7 +54,7 @@ const ComplementaryTasksPage: React.FC = () => {
   // Form state
   const [formData, setFormData] = useState<CreateComplementaryTaskDto>({
     vesselVisitExecutionId: '',
-    category: 'Maintenance',
+    categoryId: '',  // US 4.1.14 & 4.1.15: Changed from category string to categoryId
     description: '',
     responsibleTeam: '',
     startTime: new Date().toISOString().slice(0, 16),
@@ -61,6 +67,7 @@ const ComplementaryTasksPage: React.FC = () => {
     loadTasks();
     loadOngoingImpactingTasks();
     loadVesselVisitExecutions();
+    loadCategories();  // US 4.1.14 & 4.1.15: Load categories
   }, []);
 
   const loadTasks = async (applyFilters = false) => {
@@ -95,6 +102,20 @@ const ComplementaryTasksPage: React.FC = () => {
     }
   };
 
+  // US 4.1.14 & 4.1.15: Load categories from catalog
+  const loadCategories = async () => {
+    try {
+      const data = await complementaryTaskCategoryService.getAllCategories();
+      setCategories(data);
+      // Set default category if available
+      if (data.length > 0 && !formData.categoryId) {
+        setFormData(prev => ({ ...prev, categoryId: data[0].id }));
+      }
+    } catch (err: any) {
+      console.error('Error loading categories:', err);
+    }
+  };
+
   const handleSearch = () => {
     loadTasks(true);
   };
@@ -108,7 +129,7 @@ const ComplementaryTasksPage: React.FC = () => {
     setEditingTask(null);
     setFormData({
       vesselVisitExecutionId: '',
-      category: 'Maintenance',
+      categoryId: categories.length > 0 ? categories[0].id : '',  // US 4.1.14 & 4.1.15
       description: '',
       responsibleTeam: '',
       startTime: new Date().toISOString().slice(0, 16),
@@ -122,7 +143,7 @@ const ComplementaryTasksPage: React.FC = () => {
     setEditingTask(task);
     setFormData({
       vesselVisitExecutionId: task.vesselVisitExecutionId,
-      category: task.category,
+      categoryId: task.categoryId,  // US 4.1.14 & 4.1.15
       description: task.description,
       responsibleTeam: task.responsibleTeam,
       startTime: new Date(task.startTime).toISOString().slice(0, 16),
@@ -142,7 +163,7 @@ const ComplementaryTasksPage: React.FC = () => {
       if (editingTask) {
         // Update
         const updateDto: UpdateComplementaryTaskDto = {
-          category: formData.category,
+          categoryId: formData.categoryId,  // US 4.1.14 & 4.1.15
           description: formData.description,
           responsibleTeam: formData.responsibleTeam,
           startTime: formData.startTime,
@@ -154,8 +175,14 @@ const ComplementaryTasksPage: React.FC = () => {
         setSuccessMessage('Task updated successfully!');
       } else {
         // Create
-        await complementaryTaskService.createTask(formData);
-        setSuccessMessage('Task created successfully!');
+        const response = await complementaryTaskService.createTask(formData);
+        
+        // Check if there's a warning about delayed operations
+        if ((response as any).warning) {
+          setSuccessMessage(`Task created successfully! ⚠️ ${(response as any).warning}`);
+        } else {
+          setSuccessMessage('Task created successfully!');
+        }
       }
 
       setShowForm(false);
@@ -222,16 +249,60 @@ const ComplementaryTasksPage: React.FC = () => {
     }
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'Maintenance': return '🔧';
-      case 'Inspection': return '🔍';
-      case 'Safety': return '⚠️';
-      case 'Refueling': return '⛽';
-      case 'Cleaning': return '🧹';
-      case 'Repair': return '🛠️';
-      case 'Regulatory': return '📋';
-      default: return '📦';
+  const getCategoryIcon = (category?: ComplementaryTask['category'] | string) => {
+    // Extract category name safely
+    let categoryName = '';
+    if (typeof category === 'string') {
+      categoryName = category;
+    } else if (category && typeof category === 'object' && 'name' in category) {
+      categoryName = category.name || '';
+    }
+    
+    // Try to match by name patterns
+    if (categoryName.toLowerCase().includes('maintenance')) return '🔧';
+    if (categoryName.toLowerCase().includes('inspection')) return '🔍';
+    if (categoryName.toLowerCase().includes('safety') || categoryName.toLowerCase().includes('security')) return '⚠️';
+    if (categoryName.toLowerCase().includes('fuel') || categoryName.toLowerCase().includes('refuel')) return '⛽';
+    if (categoryName.toLowerCase().includes('clean')) return '🧹';
+    if (categoryName.toLowerCase().includes('repair')) return '🛠️';
+    if (categoryName.toLowerCase().includes('regulatory') || categoryName.toLowerCase().includes('customs')) return '📋';
+    if (categoryName.toLowerCase().includes('hull')) return '🚢';
+    if (categoryName.toLowerCase().includes('equipment')) return '⚙️';
+    if (categoryName.toLowerCase().includes('waste')) return '♻️';
+    
+    return '📦';  // Default icon
+  };
+
+  const getCategoryDisplay = (task: ComplementaryTask): string => {
+    try {
+      // Try to access category object first
+      const cat = task.category || (task as any).categoryId;
+      
+      if (cat && typeof cat === 'object') {
+        // Extract only the fields we need, being defensive
+        const code = cat.code || cat.Code || '';
+        const name = cat.name || cat.Name || '';
+        
+        if (code && name) {
+          return `${code} - ${name}`;
+        }
+        if (code) return code;
+        if (name) return name;
+        
+        // If object but no recognizable fields, return a safe message
+        return 'Category (invalid format)';
+      }
+      
+      // If it's a string ID
+      if (typeof cat === 'string') {
+        return `Category ID: ${cat.substring(0, 8)}...`;
+      }
+      
+      // Absolute fallback
+      return 'Unknown Category';
+    } catch (error) {
+      console.error('Error in getCategoryDisplay:', error, task);
+      return 'Error displaying category';
     }
   };
 
@@ -259,14 +330,25 @@ const ComplementaryTasksPage: React.FC = () => {
       {/* Ongoing Impacting Tasks Alert */}
       {ongoingImpactingTasks.length > 0 && (
         <div className="alert alert-warning">
-          <strong>⚠️ {ongoingImpactingTasks.length} Ongoing Task(s) Currently Impacting Cargo Operations</strong>
+          <div style={{ marginBottom: '0.5rem' }}>
+            <strong>⚠️ {ongoingImpactingTasks.length} Ongoing Task(s) Currently Impacting Cargo Operations</strong>
+          </div>
+          <div style={{ fontSize: '0.9rem', marginBottom: '0.75rem', padding: '0.5rem', backgroundColor: 'rgba(255, 193, 7, 0.1)', borderRadius: '4px' }}>
+            🚫 <strong>CARGO OPERATIONS BLOCKED:</strong> New cargo operations cannot be started while these tasks are ongoing. 
+            Complete or cancel the tasks below to resume normal operations.
+          </div>
           <ul>
-            {ongoingImpactingTasks.map((task) => (
-              <li key={task.id}>
-                {getCategoryIcon(task.category)} <strong>{task.category}</strong> - {task.description}
-                <small> (Started: {formatDateTime(task.startTime)})</small>
-              </li>
-            ))}
+            {ongoingImpactingTasks.map((task) => {
+              const categoryText = getCategoryDisplay(task);
+              // Extra safety: ensure it's a string
+              const safeCategory = typeof categoryText === 'string' ? categoryText : JSON.stringify(categoryText);
+              return (
+                <li key={task.id}>
+                  {getCategoryIcon(task.category)} <strong>{safeCategory}</strong> - {task.description}
+                  <small> (Started: {formatDateTime(task.startTime)})</small>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -306,18 +388,15 @@ const ComplementaryTasksPage: React.FC = () => {
           <div className="filter-group">
             <label>Category</label>
             <select
-              value={filters.category || ''}
-              onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+              value={filters.categoryId || ''}
+              onChange={(e) => setFilters({ ...filters, categoryId: e.target.value })}
             >
               <option value="">All Categories</option>
-              <option value="Maintenance">Maintenance</option>
-              <option value="Inspection">Inspection</option>
-              <option value="Safety">Safety</option>
-              <option value="Refueling">Refueling</option>
-              <option value="Cleaning">Cleaning</option>
-              <option value="Repair">Repair</option>
-              <option value="Regulatory">Regulatory</option>
-              <option value="Other">Other</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.code} - {cat.name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -405,7 +484,7 @@ const ComplementaryTasksPage: React.FC = () => {
                     <td>{task.taskId}</td>
                     <td>
                       <span className="category-badge">
-                        {getCategoryIcon(task.category)} {task.category}
+                        {getCategoryIcon(task.category)} {String(getCategoryDisplay(task))}
                       </span>
                     </td>
                     <td>{task.description}</td>
@@ -507,18 +586,22 @@ const ComplementaryTasksPage: React.FC = () => {
                   <label>Category *</label>
                   <select
                     required
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    value={formData.categoryId}
+                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                   >
-                    <option value="Maintenance">Maintenance</option>
-                    <option value="Inspection">Inspection</option>
-                    <option value="Safety">Safety</option>
-                    <option value="Refueling">Refueling</option>
-                    <option value="Cleaning">Cleaning</option>
-                    <option value="Repair">Repair</option>
-                    <option value="Regulatory">Regulatory</option>
-                    <option value="Other">Other</option>
+                    <option value="">Select Category</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.code} - {cat.name}
+                        {cat.defaultDurationMinutes && ` (≈${cat.defaultDurationMinutes}min)`}
+                      </option>
+                    ))}
                   </select>
+                  {categories.length === 0 && (
+                    <small style={{ color: 'orange' }}>
+                      ⚠️ No categories available. Please create categories first in the Category Management page.
+                    </small>
+                  )}
                 </div>
 
                 <div className="form-group">
@@ -569,8 +652,14 @@ const ComplementaryTasksPage: React.FC = () => {
                       checked={formData.suspendCargoOperations}
                       onChange={(e) => setFormData({ ...formData, suspendCargoOperations: e.target.checked })}
                     />
-                    <strong>Suspend Cargo Operations</strong> (blocks ongoing cargo activities)
+                    <strong>Suspend Cargo Operations</strong>
                   </label>
+                  <small style={{ display: 'block', marginTop: '0.5rem', marginLeft: '1.5rem', color: '#999', lineHeight: '1.4' }}>
+                    ⚠️ <strong>Important:</strong> When enabled, this will:
+                    <br/>• Block creation of new cargo operations while task is ongoing
+                    <br/>• Mark any currently running operations as "Delayed"
+                    <br/>• Resume normal operations only after task is completed or cancelled
+                  </small>
                 </div>
 
                 <div className="form-group full-width">
@@ -610,9 +699,15 @@ const ComplementaryTasksPage: React.FC = () => {
                 <h3>General Information</h3>
                 <div className="detail-grid">
                   <div><strong>Task ID:</strong> {selectedTask.taskId || 'N/A'}</div>
-                  <div><strong>Category:</strong> {getCategoryIcon(selectedTask.category)} {selectedTask.category}</div>
+                  <div><strong>Category:</strong> {getCategoryIcon(selectedTask.category)} {String(getCategoryDisplay(selectedTask))}</div>
                   <div><strong>Status:</strong> <span className={`badge ${getStatusBadgeClass(selectedTask.status)}`}>{selectedTask.status}</span></div>
                   <div><strong>Responsible Team:</strong> {selectedTask.responsibleTeam || 'N/A'}</div>
+                  {selectedTask.category && typeof selectedTask.category === 'object' && selectedTask.category.description && (
+                    <div className="full-width"><strong>Category Description:</strong> {selectedTask.category.description}</div>
+                  )}
+                  {selectedTask.category && typeof selectedTask.category === 'object' && selectedTask.category.expectedImpact && (
+                    <div className="full-width"><strong>Expected Impact:</strong> {selectedTask.category.expectedImpact}</div>
+                  )}
                 </div>
               </div>
 
@@ -658,9 +753,23 @@ const ComplementaryTasksPage: React.FC = () => {
                 <h3>Operational Impact</h3>
                 <div className="impact-badge">
                   {selectedTask.suspendCargoOperations ? (
-                    <span className="badge badge-danger">⚠️ Suspends Cargo Operations</span>
+                    <>
+                      <span className="badge badge-danger">⚠️ Suspends Cargo Operations</span>
+                      <div style={{ marginTop: '0.75rem', fontSize: '0.9rem', padding: '0.75rem', backgroundColor: 'rgba(255, 0, 0, 0.1)', borderRadius: '4px', border: '1px solid rgba(255, 0, 0, 0.3)' }}>
+                        <strong>🚫 Blocking Effect:</strong> While this task is <strong>Ongoing</strong>, the system will <strong>prevent</strong> the creation of new cargo operations. 
+                        Any attempt to start loading or unloading operations will be rejected with an error message listing this task as the blocker.
+                        <div style={{ marginTop: '0.5rem', fontStyle: 'italic' }}>
+                          💡 To resume cargo operations, this task must be completed or cancelled.
+                        </div>
+                      </div>
+                    </>
                   ) : (
-                    <span className="badge badge-info">✓ Runs in Parallel with Cargo Operations</span>
+                    <>
+                      <span className="badge badge-info">✓ Runs in Parallel with Cargo Operations</span>
+                      <div style={{ marginTop: '0.75rem', fontSize: '0.9rem', padding: '0.75rem', backgroundColor: 'rgba(76, 175, 80, 0.1)', borderRadius: '4px' }}>
+                        ℹ️ This task does not block cargo operations. Loading and unloading can proceed normally while this task is active.
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
