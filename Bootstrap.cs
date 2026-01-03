@@ -147,54 +147,266 @@ namespace PortManagement.Infrastructure
                     Content = @"# Privacy Policy - Port Management System
 
 ## 1. Introduction
-This Privacy Policy describes how we collect, use, and protect your personal information when using the Port Management System.
 
-## 2. Information We Collect
-We collect the following types of information:
-- User identification and contact details (name, email)
-- Authentication information (Auth0 user ID)
-- Role and access permissions
-- Activity logs and system usage data
-- IP addresses for security purposes
+This Privacy Policy explains how the Port Management System collects, uses, stores, and protects personal data in accordance with the **General Data Protection Regulation (GDPR)** - Regulation (EU) 2016/679.
 
-## 3. How We Use Your Information
-Your information is used to:
-- Provide access to the Port Management System
-- Manage user accounts and permissions
-- Monitor system security and prevent unauthorized access
-- Improve system functionality and user experience
-- Comply with legal obligations
+**Data Controller:** Port Authority  
+**Contact:** Your Port Authority administrator or Data Protection Officer
 
-## 4. Data Sharing
-We do not sell, rent, or share your personal information with third parties except:
-- When required by law or legal process
-- To protect the rights, property, or safety of the Port Management System
-- With your explicit consent
+---
 
-## 5. Data Security
-We implement appropriate technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction.
+## 2. Personal Data We Collect (GDPR Article 13 & 14)
 
-## 6. Your Rights
-Under GDPR, you have the right to:
-- Access your personal data
-- Correct inaccurate data
-- Request deletion of your data
-- Object to data processing
-- Data portability
+### 2.1 Data Collected Directly from System Users
 
-To exercise these rights, contact your system administrator.
+When you register or use the Port Management System, we collect:
 
-## 7. Data Retention
-We retain your personal information for as long as necessary to provide services and comply with legal obligations.
+- **Identity Data:** Full name, email address, user ID
+- **Authentication Data:** External Identity Provider user ID (Auth0, Google, Microsoft, Facebook), encrypted credentials
+- **Role & Permission Data:** System roles (Administrator, Port Operations Supervisor, Logistics Operator, etc.)
+- **Staff Operational Data** (for operational personnel):
+  - Employee number (número mecanográfico)
+  - Professional qualifications and certifications (e.g., STS crane operator, truck driver licenses)
+  - Weekly availability windows and shift schedules for operational planning
+- **Activity Logs:** 
+  - Login timestamps (successful and failed login attempts)
+  - Actions performed within the system
+  - Pages accessed and user interactions
+  - All significant system interactions for audit and diagnostic purposes
+- **Technical Data:** IP address, browser type, device information, session information
+- **Communication Data:** Messages, notifications, system feedback
 
-## 8. Changes to This Policy
-We may update this Privacy Policy from time to time. You will be notified of any significant changes and required to accept the new policy.
+**Legal Basis:** Performance of contract, legitimate interests (system security and functionality), legal obligation (qualification verification for safety operations)
 
-## 9. Contact
-For questions about this Privacy Policy, contact your Port Authority administrator.
+**Source:** Directly from you during registration and system use, or from your employer (HR department) for staff operational data
 
-**Effective Date:** " + DateTime.UtcNow.ToString("yyyy-MM-dd") + @"
-**Last Updated:** " + DateTime.UtcNow.ToString("yyyy-MM-dd"),
+### 2.2 Data About Non-User Individuals (GDPR Article 14)
+
+The system also processes personal data about individuals who are **not registered users**, including:
+
+#### Vessel Crew Members
+
+**Data Minimization Principle Applied:**
+
+- **For Normal Vessel Visits:**
+  - **Data Collected:** Captain's name, total number of crew members
+  - **Limited Processing:** Only aggregate crew count is recorded for operational planning
+  
+- **For Vessels Carrying Hazardous Materials (HAZMAT):**
+  - **Additional Data Required:** Full name, date of birth, nationality, passport/ID number, crew position, embarkation/disembarkation dates
+  - **Safety Officers:** Specific identification of designated safety officers responsible for hazardous cargo
+  - **Purpose:** Enhanced safety protocols, emergency response coordination, ISPS Code compliance
+
+**Source:** Vessel operators, shipping agents, vessel manifests  
+**Legal Basis:** Legal obligation (IMO conventions, ISPS Code, maritime safety regulations), legitimate interests (port safety and security)  
+**Retention:** Crew data is retained for **7 years** after the vessel visit for regulatory compliance
+
+#### Shipping Agent Representatives
+- **Data Collected:** Name, citizen card/ID number, nationality, email, phone number, company affiliation
+- **Authorization Documents:** Credentials and authorization documents submitted to Port Authority to validate authority to represent specific vessels
+- **Source:** Shipping agent organizations, port authority registration systems
+- **Purpose:** Verification of legal authority to act on behalf of vessels, operational coordination
+- **Legal Basis:** Legal obligation (port authority regulations), contract performance
+- **Retention:** Active during authorization period, archived for **5 years** after authorization expires
+
+#### Other Third-Party Contacts
+- **Data Collected:** Name, email, phone number, company affiliation
+- **Source:** Vessel operators, logistics companies, service providers
+- **Purpose:** Communication regarding vessel operations, cargo handling, port services
+- **Legal Basis:** Legitimate interests (business operations and service delivery)
+
+---
+
+## 3. How We Use Your Personal Data
+
+We process your personal data for the following purposes:
+
+### 3.1 For System Users
+- **Account Management:** Creating and managing user accounts
+- **Access Control:** Verifying identity and managing role-based permissions
+- **System Operations:** Providing port management services (vessel scheduling, cargo tracking, etc.)
+- **Security & Fraud Prevention:** Monitoring system access, detecting unauthorized activities
+- **Legal Compliance:** Meeting regulatory and legal obligations
+- **System Improvement:** Analyzing usage patterns to enhance functionality
+
+### 3.2 For Non-User Data Subjects
+- **Maritime Compliance:** Meeting ISPS Code, IMO regulations, customs requirements
+- **Port Operations:** Coordinating vessel arrivals, departures, and cargo operations
+- **Safety & Security:** Emergency response, security screening, incident management
+- **Record Keeping:** Maintaining audit trails as required by law
+
+**Automated Decision-Making:** We do not use personal data for automated decision-making or profiling.
+
+---
+
+## 4. Data Sharing and Recipients
+
+Your personal data may be shared with:
+
+- **Port Authority Personnel:** Staff members with appropriate roles and permissions
+- **Maritime Authorities:** Customs, coast guard, immigration, security agencies (when legally required)
+- **Vessel Operators & Agents:** For operational coordination (limited to necessary data)
+- **IT Service Providers:** 
+  - Cloud hosting providers (disaster recovery and business continuity)
+  - External Identity and Access Management (IAM) providers: Auth0, Google, Microsoft, Facebook
+  - All providers operate under data processing agreements compliant with GDPR Article 28
+- **Legal Authorities:** When required by law, court order, or to protect legal rights
+
+**International Transfers:** Data may be transferred to third countries (e.g., USA for IAM providers) under Standard Contractual Clauses (GDPR Article 46) or other appropriate safeguards.
+
+We do **not** sell, rent, or share your data with third parties for marketing purposes.
+
+---
+
+## 5. Data Retention Periods
+
+| Data Type | Retention Period | Legal Basis |
+|-----------|------------------|-------------|
+| User Accounts (Active) | Duration of employment/contract | Contract performance |
+| User Accounts (Inactive) | 3 years after last login | Legitimate interests |
+| Activity Logs | 2 years | Security and audit requirements |
+| Vessel Crew Data (Normal Visits) | 7 years after vessel departure | Maritime regulations |
+| Vessel Crew Data (HAZMAT Visits) | 10 years after vessel departure | Enhanced maritime safety regulations |
+| Vessel Visit Records | 10 years | Legal obligation |
+| Shipping Agent Authorizations | 5 years after expiration | Port authority regulations |
+| Privacy Policy Acceptance | Indefinitely | GDPR compliance evidence |
+| System Audit Logs | 2 years | Security and compliance requirements |
+
+After retention periods expire, data is securely deleted or anonymized.
+
+---
+
+## 6. Your Rights Under GDPR
+
+You have the following rights regarding your personal data:
+
+### 6.1 Right of Access (Article 15)
+Request a copy of all personal data we hold about you.
+
+### 6.2 Right to Rectification (Article 16)
+Request correction of inaccurate or incomplete data.
+
+### 6.3 Right to Erasure / ""Right to be Forgotten"" (Article 17)
+Request deletion of your data when:
+- No longer necessary for the purpose collected
+- You withdraw consent (where consent was the legal basis)
+- You object to processing and there are no overriding legitimate grounds
+- Data was unlawfully processed
+
+**Note:** This right may be limited by legal obligations (e.g., regulatory retention requirements).
+
+### 6.4 Right to Restriction of Processing (Article 18)
+Request temporary suspension of data processing in certain circumstances.
+
+### 6.5 Right to Data Portability (Article 20)
+Receive your data in a structured, commonly used, machine-readable format.
+
+### 6.6 Right to Object (Article 21)
+Object to data processing based on legitimate interests or direct marketing.
+
+### 6.7 Right to Withdraw Consent
+Where processing is based on consent, you may withdraw it at any time.
+
+### 6.8 Right to Lodge a Complaint
+You have the right to lodge a complaint with your local supervisory authority (Data Protection Authority).
+
+**To Exercise Your Rights:** Contact your system administrator or the Port Authority Data Protection Officer.
+
+---
+
+## 7. Data Security Measures
+ (encrypted storage)
+- **Access Controls:** 
+  - Role-based permissions with principle of least privilege
+  - Multi-factor authentication for user access
+  - Certificate-based authentication for administrative infrastructure access (no passwords for admin access)
+- **Audit Trails:** 
+  - Comprehensive logging of all data access and modifications
+  - Recording of successful and failed login attempts
+  - Traceability of all significant user interactions for compliance and forensic analysis
+- **Business Continuity:**
+  - Automated cloud backups for disaster recovery
+  - Geographic redundancy for critical data
+  - Tested recovery procedures to ensure data availability
+- **Regular Security Reviews:** Vulnerability assessments, penetration testing, security audits
+- **Staff Training:** GDPR and datand similar technologies for:
+- **Session Management:** Maintaining your login session across pages
+- **Authentication:** Verifying your identity via external IAM providers (Auth0, Google, Microsoft, Facebook)
+- **Security:** Protecting against CSRF (Cross-Site Request Forgery) attacks and session hijacking
+- **Language Preferences:** Storing your selected interface language (Portuguese/English)
+
+**Strictly Necessary Cookies Only:** We do **not** use cookies for advertising, marketing, or third-party tracking purposes.
+
+**Cookie Consent:** As these cookies are essential for the functioning of the system, they do not require explicit consent under the ePrivacy Directive
+---
+
+## 8. Cookies and Tracking Technologies
+
+The system uses essential cookies for:
+- **Session Management:** Maintaining your login session
+- **Authentication:** Verifying your identity via Auth0
+- **Security:** Protecting against CSRF attacks
+
+We do **not** use cookies for a (GDPR, ePrivacy, maritime regulations)
+- New system features that affect data processing
+- Improvements to data protection practices
+
+When we make **significant changes**, you will be notified upon your next login and **required to accept the updated policy** before continuing to use the system.
+
+**Version Control and Traceability:**
+- All versions are tracked with version numbers and effective dates
+- Previous versions are archived and remain accessible for audit purposes
+- Acceptance records are maintained indefinitely to demonstrate GDPR compliance
+
+**Language Availability:** This Privacy Policy is available in **Portuguese** and **English** to ensure clarity and accessibility for all data subjects in the international port environmentnot knowingly collect data from children.
+
+---
+
+## 10. Changes to This Privacy Policy
+
+We may update this Privacy Policy to reflect:
+- Changes in legal requirements
+- New system features
+- Improvements to data protection practices
+
+When we make **significant changes**, you will be notified upon your next login and **required to accept the updated policy** before continuing to use the system.
+
+**Version Control:** All previous versions are archived and accessible through the system.
+
+---
+
+## 11. Contact Information
+
+**For Privacy Questions or to Exercise Your Rights:**
+
+- **Port Authority Data Protection Officer**
+- **Email:** Contact your system administrator
+- **Address:** Port Authority Headquarters
+
+**For Technical Support:**
+- **System Administrator:** Available through the Port Management System
+
+**Supervisory Authority:** [Your local Data Protection Authority]
+
+---
+
+## 12. Legal Framework
+
+This Privacy Policy complies with:
+- **GDPR** (Regulation EU 2016/679)
+- **ePrivacy Directive** (2002/58/EC)
+- **Maritime Safety Regulations** (ISPS Code, IMO conventions)
+- **National data protection laws** (as applicable)
+
+---
+
+**Effective Date:** " + DateTime.UtcNow.ToString("yyyy-MM-dd") + @"  
+**Last Updated:** " + DateTime.UtcNow.ToString("yyyy-MM-dd") + @"  
+**Version:** 1.0
+
+---
+
+**By using the Port Management System, you acknowledge that you have read, understood, and agree to this Privacy Policy.**",
                     EffectiveDate = DateTime.UtcNow
                 };
 
