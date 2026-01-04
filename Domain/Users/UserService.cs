@@ -219,23 +219,10 @@ namespace PortManagement.Domain.Users
             {
                 Console.WriteLine($"[UserService] Existing user found: {user.Email}");
                 
-                // Update profile if email or name changed
-                bool profileChanged = false;
-                if (!string.IsNullOrWhiteSpace(email) && user.Email != email)
-                {
-                    profileChanged = true;
-                    Console.WriteLine($"[UserService] Updating email from {user.Email} to {email}");
-                }
-                if (!string.IsNullOrWhiteSpace(name) && user.Name != name)
-                {
-                    profileChanged = true;
-                    Console.WriteLine($"[UserService] Updating name from {user.Name} to {name}");
-                }
-                
-                if (profileChanged)
-                {
-                    user.UpdateProfile(email, name);
-                }
+                // ⚠️ GDPR COMPLIANCE: Do NOT overwrite user profile data from Auth0
+                // User data may have been modified through GDPR rectification requests
+                // Only update last login timestamp
+                Console.WriteLine($"[UserService] Preserving existing user data (may have been modified via GDPR)");
                 
                 // Update last login
                 user.UpdateLastLogin();

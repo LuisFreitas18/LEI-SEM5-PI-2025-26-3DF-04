@@ -124,6 +124,13 @@ namespace PortManagement.Domain.Users
             TotalLogins++;
         }
 
+        public void ResetLoginStatistics()
+        {
+            LastLoginDate = null;
+            TotalLogins = 0;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
         private static List<UserRole> NormalizeRoles(IEnumerable<UserRole> roles)
         {
             return roles?
