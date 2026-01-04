@@ -1,8 +1,123 @@
-# Deployment Files
+# 🚀 Deployment Documentation - Port Management System
 
-This directory contains files and scripts for automated deployment of the Port Management System to the DEI VM.
+This directory contains all deployment files, scripts, and documentation for the Port Management System across multiple VMs.
 
-## 📁 Files
+---
+
+## 📊 Architecture Overview
+
+The system is deployed across **2 Virtual Machines**:
+
+| VM | Services | Documentation |
+|----|----------|---------------|
+| **10.9.51.206** | Backend .NET, Frontend React, PostgreSQL | [DEPLOYMENT_VM.md](../DEPLOYMENT_VM.md) |
+| **vs922.dei.isep.ipp.pt** | Prolog Server, OEM Backend, MongoDB | [vs922/](./vs922/) |
+
+See [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) for complete architecture details.
+
+---
+
+## 📁 Directory Structure
+
+```
+deployment/
+├── README.md                           # This file
+├── ARCHITECTURE_OVERVIEW.md            # Complete architecture documentation
+├── ARCHITECTURE_DIAGRAMS.md            # Visual diagrams
+│
+├── vs922/                              # VM vs922 deployment
+│   ├── README.md                       # vs922 overview
+│   ├── DEPLOYMENT_GUIDE_VS922.md       # Complete deployment guide
+│   ├── QUICK_START_VS922.md            # Quick start guide
+│   ├── EXECUTIVE_SUMMARY.md            # Executive summary
+│   ├── DEPLOYMENT_CHECKLIST.md         # Step-by-step checklist
+│   ├── QUICK_COMMANDS.md               # Quick reference commands
+│   ├── deploy-to-vs922.ps1             # Automated deployment script
+│   ├── setup-vm-vs922.sh               # VM setup script
+│   ├── setup-prolog-service.sh         # Prolog service setup
+│   ├── setup-oem-service.sh            # OEM service setup
+│   └── setup-nginx-proxies.sh          # Nginx configuration
+│
+├── portmanagement.service              # Systemd service (.NET)
+├── setup-vm.sh                         # VM 10.9.51.206 setup
+├── configure-network-security.sh       # Network security (US2)
+├── nginx-portmanagement.conf           # Nginx config with IP whitelist
+├── allowed-networks.conf               # Dynamic IP whitelist (US3)
+├── reload-allowed-networks.sh          # Reload network config (US3)
+├── show-allowed-networks.sh            # Show active whitelist (US3)
+└── setup-dynamic-network-config.sh     # Setup US3 infrastructure
+```
+
+---
+
+## 🚀 Quick Start
+
+### Deploy to VM vs922 (Prolog + OEM Backend)
+
+```powershell
+cd deployment\vs922
+.\deploy-to-vs922.ps1
+```
+
+See [vs922/README.md](./vs922/README.md) for details.
+
+### Deploy to VM 10.9.51.206 (Backend .NET + Frontend)
+
+See [../DEPLOYMENT_VM.md](../DEPLOYMENT_VM.md)
+
+---
+
+## 📚 Documentation Index
+
+### Main Documentation
+- [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) - Complete system architecture
+- [ARCHITECTURE_DIAGRAMS.md](./ARCHITECTURE_DIAGRAMS.md) - Visual diagrams
+
+### VM vs922 (Prolog + OEM)
+- [vs922/EXECUTIVE_SUMMARY.md](./vs922/EXECUTIVE_SUMMARY.md) - Quick overview
+- [vs922/DEPLOYMENT_GUIDE_VS922.md](./vs922/DEPLOYMENT_GUIDE_VS922.md) - Complete guide
+- [vs922/QUICK_START_VS922.md](./vs922/QUICK_START_VS922.md) - Quick start
+- [vs922/DEPLOYMENT_CHECKLIST.md](./vs922/DEPLOYMENT_CHECKLIST.md) - Checklist
+- [vs922/QUICK_COMMANDS.md](./vs922/QUICK_COMMANDS.md) - Command reference
+
+### VM 10.9.51.206 (Backend + Frontend)
+- [../DEPLOYMENT_VM.md](../DEPLOYMENT_VM.md) - Complete deployment guide
+- [../DEPLOYMENT_ARCHITECTURE.md](../DEPLOYMENT_ARCHITECTURE.md) - Architecture details
+
+---
+
+## 🎯 Compliance with Evaluation Criteria
+
+> **Criterion:** "All server applications run on external machines (e.g. cloud, VM). Client applications run without the need for an IDE and are obtained from a server."
+
+### ✅ Compliance Status
+
+| Requirement | Status | Evidence |
+|-------------|--------|----------|
+| All servers on external VMs | ✅ | 4 services across 2 VMs |
+| Client without IDE | ✅ | Browser-only access |
+| Client from server | ✅ | http://10.9.51.206:3000 |
+
+### Services Distribution
+
+**VM 10.9.51.206:**
+- ✅ Backend .NET Core (port 5000)
+- ✅ Frontend React SPA (port 3000)
+- ✅ PostgreSQL Database
+
+**VM vs922.dei.isep.ipp.pt:**
+- ✅ Prolog Server (port 8080)
+- ✅ OEM Backend (port 5100)
+- ✅ MongoDB Database
+
+**Client:**
+- ✅ Web application accessed via http://10.9.51.206:3000
+- ✅ No local installation required
+- ✅ No IDE needed
+
+---
+
+## 📁 Legacy Files (VM 10.9.51.206)
 
 ### `portmanagement.service`
 Systemd service file for managing the .NET application on the VM.

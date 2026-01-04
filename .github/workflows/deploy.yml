@@ -18,6 +18,9 @@ env:
   VITE_AUTH0_AUDIENCE: https://port-management-api
   VITE_AUTH0_REDIRECT_URI: http://10.9.51.206
   VITE_API_BASE_URL: http://10.9.51.206:5000
+  # New services on vs922
+  VITE_PLANNING_API_BASE_URL: http://vs922.dei.isep.ipp.pt:8080
+  VITE_OEM_API_BASE_URL: http://vs922.dei.isep.ipp.pt:5100
 
 jobs:
   build-test-deploy:
