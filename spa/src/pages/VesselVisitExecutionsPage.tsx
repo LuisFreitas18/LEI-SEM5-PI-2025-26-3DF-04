@@ -342,16 +342,16 @@ const VesselVisitExecutionsPage: React.FC = () => {
     // Try to find dock by ID (matches .NET GUID docks)
     let dock = docks.find(d => d.id === mappedDockId);
     
-    // If not found, try to match by code (e.g., DOCK-ALPHA-1)
+    // If not found, try to match by dockName (e.g., DOCK-ALPHA-1)
     if (!dock) {
-      dock = docks.find(d => d.code === mappedDockId);
+      dock = docks.find(d => d.dockName === mappedDockId);
     }
     
     // If not found, try case-insensitive partial match
     if (!dock) {
       const dockIdUpper = mappedDockId.toUpperCase();
       dock = docks.find(d => 
-        d.code?.toUpperCase() === dockIdUpper || 
+        d.dockName?.toUpperCase() === dockIdUpper || 
         d.dockName?.toUpperCase().includes(dockIdUpper)
       );
     }
