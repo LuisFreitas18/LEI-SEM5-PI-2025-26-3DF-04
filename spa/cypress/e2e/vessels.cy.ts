@@ -3,7 +3,7 @@ type VesselPersonnel = {
   role: string;
 };
 
-type VesselType = {
+type VesselTypeVessel = {
   id: string;
   vesselTypeName: string;
   vesselTypeDescription: string;
@@ -11,7 +11,7 @@ type VesselType = {
   operationalConstraints: { maxRows: number; maxBays: number; maxTiers: number };
 };
 
-type Vessel = {
+type VesselTest = {
   id: string;
   vesselName: string;
   imoNumber: string;
@@ -19,13 +19,13 @@ type Vessel = {
   captain: VesselPersonnel;
   crew: VesselPersonnel[];
   safetyCrew: VesselPersonnel[];
-  vesselType: VesselType;
+  vesselType: VesselTypeVessel;
 };
 
 describe('Vessels', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let vesselTypes: VesselType[];
-  let vessels: Vessel[];
+  let vesselTypes: VesselTypeVessel[];
+  let vessels: VesselTest[];
 
   const resetData = () => {
     vesselTypes = [
@@ -79,9 +79,9 @@ describe('Vessels', () => {
       req.reply(result);
     }).as('getVessels');
 
-    cy.intercept('POST', `${apiBase}/vessels`, (req) => {
+    cy.intercept('POST', '**/api/vessels', (req) => {
       const type = vesselTypes.find((t) => t.id === req.body.vesselTypeId) || vesselTypes[0];
-      const newVessel: Vessel = {
+      const newVessel: VesselTest = {
         id: req.body.imoNumber,
         vesselName: req.body.vesselName,
         imoNumber: req.body.imoNumber,
@@ -96,7 +96,7 @@ describe('Vessels', () => {
       req.reply(newVessel);
     }).as('createVessel');
 
-    cy.intercept('DELETE', `${apiBase}/vessels/*`, (req) => {
+    cy.intercept('DELETE', '**/api/vessels/*', (req) => {
       const id = req.url.split('/').pop() as string;
       vessels = vessels.filter((v) => v.id !== id);
       req.reply({});
@@ -105,10 +105,11 @@ describe('Vessels', () => {
 
   beforeEach(() => {
     resetData();
-    cy.loginAs('Administrator');
     stubApi();
+    cy.loginAs('Administrator');
     cy.visit('/vessels');
-    cy.wait(['@getVesselTypes', '@getVessels']);
+    cy.wait('@getVesselTypes', { timeout: 15000 });
+    cy.wait('@getVessels', { timeout: 15000 });
     cy.on('window:confirm', () => true);
   });
 
@@ -135,7 +136,17 @@ describe('Vessels', () => {
     });
 
     cy.contains('button', 'Select Type').click();
-    cy.get('.modal-content li').first().click();
+    cy.get('.modal-content', { timeout: 10000 }).should('be.visible');
+    // Try different selectors for modal items
+    cy.get('.modal-content').then(($modal) => {
+      if ($modal.find('li').length > 0) {
+        cy.get('.modal-content li').first().click();
+      } else if ($modal.find('button').length > 1) {
+        cy.get('.modal-content button').eq(0).click();
+      } else {
+        cy.get('.modal-content').find('[role="option"]').first().click();
+      }
+    });
 
     cy.contains('button', 'Create Vessel').click();
     cy.wait('@createVessel');

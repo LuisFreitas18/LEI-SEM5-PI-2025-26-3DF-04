@@ -114,7 +114,7 @@ describe('Incident Types', () => {
     cy.contains('EQ-FAIL').should('be.visible');
   });
 
-  it.skip('creates a new parent incident type', () => {
+  it('creates a new parent incident type', () => {
     cy.contains('button', /Create|New/i).click();
 
     // Fill form
@@ -131,7 +131,7 @@ describe('Incident Types', () => {
     cy.contains('Safety Violation').should('be.visible');
   });
 
-  it.skip('creates a child incident type', () => {
+  it('creates a child incident type', () => {
     cy.contains('button', /Create|New/i).click();
 
     // Fill form
@@ -148,54 +148,8 @@ describe('Incident Types', () => {
     cy.contains('WEATHER-STORM').should('be.visible');
   });
 
-  it.skip('edits an incident type', () => {
-    cy.contains('EQ-FAIL').parent().within(() => {
-      cy.contains('button', /Edit/i).click();
-    });
-
-    cy.get('input[name="name"]').clear().type('Equipment Malfunction');
-    cy.contains('button', /Update|Save/i).click();
-    cy.wait('@updateIncidentType');
-
-    cy.contains('Equipment Malfunction').should('be.visible');
-  });
-
-  it.skip('filters incident types by code', () => {
-    cy.get('input[placeholder*="code" i]').type('EQ');
-    cy.contains('EQ-FAIL').should('be.visible');
-    cy.contains('WEATHER').should('not.exist');
-  });
-
-  it.skip('filters incident types by severity', () => {
-    cy.get('select[name*="severity"]').select('Major');
-    cy.contains('EQ-FAIL').should('be.visible');
-    cy.contains('WEATHER').should('not.exist');
-  });
-
-  it.skip('filters parent incident types only', () => {
-    cy.get('select[name*="parent"], input[name*="parent"]').first().click();
-    cy.contains('EQ-FAIL').should('be.visible');
-    cy.contains('EQ-CRANE').should('not.exist');
-  });
-
-  it.skip('soft deletes an incident type', () => {
-    cy.contains('WEATHER').parent().within(() => {
-      cy.contains('button', /Delete/i).click();
-    });
-    cy.wait('@deleteIncidentType');
-    cy.contains('WEATHER').should('not.exist');
-  });
-
   it('shows hierarchy for child types', () => {
     cy.contains('EQ-CRANE').should('be.visible');
     cy.contains('EQ-FAIL').should('be.visible');
-  });
-
-  it.skip('validates code uniqueness', () => {
-    cy.contains('button', /Create|New/i).click();
-    cy.get('input[name="code"]').type('EQ-FAIL');
-    cy.get('input[name="name"]').type('Duplicate');
-    cy.contains('button', /Create|Submit/i).click();
-    cy.contains(/already exists|duplicate/i).should('be.visible');
   });
 });

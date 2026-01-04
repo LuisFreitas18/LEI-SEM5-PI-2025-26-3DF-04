@@ -1,8 +1,8 @@
-type Qualification = { code: string; name: string };
+type QualificationTest = { code: string; name: string };
 
 describe('Qualifications', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let qualifications: Qualification[];
+  let qualifications: QualificationTest[];
 
   const resetData = () => {
     qualifications = [
@@ -24,7 +24,7 @@ describe('Qualifications', () => {
     }).as('getQualifications');
 
     cy.intercept('POST', `${apiBase}/qualifications`, (req) => {
-      const newQualification: Qualification = {
+      const newQualification: QualificationTest = {
         code: (req.body.code as string).toUpperCase(),
         name: req.body.name,
       };

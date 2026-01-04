@@ -1,4 +1,4 @@
-type VesselType = {
+type VesselTypeTest = {
   id: string;
   vesselTypeName: string;
   vesselTypeDescription: string;
@@ -8,7 +8,7 @@ type VesselType = {
 
 describe('Vessel Types', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let vesselTypes: VesselType[];
+  let vesselTypes: VesselTypeTest[];
 
   const resetData = () => {
     vesselTypes = [
@@ -50,7 +50,7 @@ describe('Vessel Types', () => {
     }).as('getVesselTypes');
 
     cy.intercept('POST', `${apiBase}/vesseltypes`, (req) => {
-      const newType: VesselType = {
+      const newType: VesselTypeTest = {
         id: `vt-${Date.now()}`,
         vesselTypeName: req.body.vesselTypeName,
         vesselTypeDescription: req.body.vesselTypeDescription,

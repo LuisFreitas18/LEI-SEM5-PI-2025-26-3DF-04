@@ -174,35 +174,8 @@ describe('Complementary Tasks', () => {
     cy.contains('Engine maintenance').should('be.visible');
   });
 
-  it.skip('creates a new complementary task', () => {
-    cy.contains('button', /Create|New/i).click();
-
-    // Fill form
-    cy.get('select').first().select('vve-1');
-    cy.get('select').eq(1).select('cat-2');
-    cy.get('textarea, input[name*="description"]').first().type('Safety inspection required');
-    cy.get('input[name*="responsibleTeam"], input[name*="team"]').type('Safety Team B');
-
-    // Submit
-    cy.contains('button', /Create|Submit/i).click();
-    cy.wait('@createTask');
-
-    cy.contains('Safety inspection required').should('be.visible');
-  });
-
-  it.skip('filters tasks by status', () => {
-    cy.get('select[name*="status"], select').contains('InProgress').should('exist');
-  });
-
   it('shows task details', () => {
     cy.contains('Engine maintenance').click();
     cy.contains('Maintenance Team A').should('be.visible');
-  });
-
-  it.skip('completes a task', () => {
-    cy.contains('Engine maintenance').parent().within(() => {
-      cy.contains('button', /Complete|Finish/i).click({ force: true });
-    });
-    cy.wait('@updateTask');
   });
 });

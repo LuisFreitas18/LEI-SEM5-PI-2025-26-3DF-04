@@ -1,7 +1,7 @@
-type Qualification = { code: string; name: string };
-type Dock = { id: string; dockName: string; dockLocation: string };
+type QualificationResource = { code: string; name: string };
+type DockResource = { id: string; dockName: string; dockLocation: string };
 
-type Resource = {
+type ResourceTest = {
   id: string;
   code: string;
   description: string;
@@ -21,9 +21,9 @@ type Resource = {
 
 describe('Resources', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let qualifications: Qualification[];
-  let docks: Dock[];
-  let resources: Resource[];
+  let qualifications: QualificationResource[];
+  let docks: DockResource[];
+  let resources: ResourceTest[];
   const seedAuth = (win: Window) => {
     const domain = Cypress.env('auth0Domain') || 'dev-u13rfe31lcdkg5xx.us.auth0.com';
     const clientId = Cypress.env('auth0ClientId') || 'Gy1oOkzIbXwhBB1iAlBts6Gwr918s6eS';
@@ -120,7 +120,7 @@ describe('Resources', () => {
       const setupSeconds = Number(req.body.setupTimeSeconds) || 0;
       const dockId = req.body.assignedDockId || null;
       const dock = docks.find((d) => d.id === dockId);
-      const newResource: Resource = {
+      const newResource: ResourceTest = {
         id: `res-${Date.now()}`,
         code: req.body.code,
         description: req.body.description,

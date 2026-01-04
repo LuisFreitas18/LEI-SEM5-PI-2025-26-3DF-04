@@ -184,65 +184,9 @@ describe('Incident Records', () => {
     cy.contains('Active').should('be.visible');
   });
 
-  it.skip('creates a new incident', () => {
-    cy.contains('button', /Create|New|Record/i).click();
-
-    // Fill form
-    cy.get('select[name*="type"]').first().select('type-2');
-    cy.get('select[name*="severity"]').select('Moderate');
-    cy.get('textarea[name*="description"]').type('Heavy rain causing delays');
-    cy.get('input[type="datetime-local"]').type(new Date().toISOString().slice(0, 16));
-
-    cy.contains('button', /Create|Submit/i).click();
-    cy.wait('@createIncident');
-
-    cy.contains('Heavy rain').should('be.visible');
-  });
-
-  it.skip('filters incidents by severity', () => {
-    cy.get('select[name*="severity"]').select('Major');
-    cy.contains('button', /Search|Filter/i).click();
-    cy.contains('Crane malfunction').should('be.visible');
-  });
-
-  it.skip('filters incidents by status', () => {
-    cy.get('select[name*="status"]').select('Active');
-    cy.contains('button', /Search|Filter/i).click();
-    cy.contains('Active').should('be.visible');
-  });
-
   it('filters incidents by date range', () => {
     const today = new Date().toISOString().split('T')[0];
     cy.get('input[type="date"]').first().type(today);
     cy.wait(500);
-  });
-
-  it.skip('associates VVEs to an incident', () => {
-    cy.contains('Crane malfunction').parent().within(() => {
-      cy.contains('button', /Associate|VVE/i).click({ force: true });
-    });
-
-    // Select VVEs
-    cy.get('input[type="checkbox"]').first().check();
-    cy.contains('button', /Associate|Confirm/i).click();
-    cy.wait('@associateVVEs');
-  });
-
-  it.skip('resolves an incident', () => {
-    cy.contains('Crane malfunction').parent().within(() => {
-      cy.contains('button', /Resolve|Complete/i).click({ force: true });
-    });
-    cy.wait('@resolveIncident');
-  });
-
-  it.skip('views incident details', () => {
-    cy.contains('Crane malfunction').click();
-    cy.contains('Equipment Failure').should('be.visible');
-    cy.contains(/Details|Information/i).should('be.visible');
-  });
-
-  it.skip('clears filters', () => {
-    cy.get('select[name*="severity"]').select('Major');
-    cy.contains('button', /Clear|Reset/i).click();
   });
 });

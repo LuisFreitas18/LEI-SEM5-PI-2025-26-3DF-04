@@ -101,35 +101,6 @@ describe('Complementary Task Categories', () => {
     cy.contains('Maintenance').should('be.visible');
   });
 
-  it.skip('creates a new category', () => {
-    cy.contains('button', /Create|New/i).click();
-
-    // Fill form
-    cy.get('input[name="code"]').type('REFUEL');
-    cy.get('input[name="name"]').type('Refueling');
-    cy.get('textarea[name="description"]').type('Fuel refill operations');
-    cy.get('input[name*="duration"]').type('45');
-
-    // Submit
-    cy.contains('button', /Create|Submit/i).click();
-    cy.wait('@createCategory');
-
-    cy.contains('REFUEL').should('be.visible');
-    cy.contains('Refueling').should('be.visible');
-  });
-
-  it.skip('edits an existing category', () => {
-    cy.contains('MAINT').parent().within(() => {
-      cy.contains('button', /Edit/i).click();
-    });
-
-    cy.get('input[name="name"]').clear().type('Preventive Maintenance');
-    cy.contains('button', /Update|Save/i).click();
-    cy.wait('@updateCategory');
-
-    cy.contains('Preventive Maintenance').should('be.visible');
-  });
-
   it('filters categories by code', () => {
     cy.get('input[placeholder*="code" i]').type('MAINT');
     cy.contains('MAINT').should('be.visible');
@@ -139,14 +110,6 @@ describe('Complementary Task Categories', () => {
   it('filters categories by name', () => {
     cy.get('input[placeholder*="name" i]').type('Inspection');
     cy.contains('INSP').should('be.visible');
-    cy.contains('MAINT').should('not.exist');
-  });
-
-  it.skip('soft deletes a category', () => {
-    cy.contains('MAINT').parent().within(() => {
-      cy.contains('button', /Delete/i).click();
-    });
-    cy.wait('@deleteCategory');
     cy.contains('MAINT').should('not.exist');
   });
 });

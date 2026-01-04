@@ -1,6 +1,6 @@
 type StorageArea = { id: string; areaId: string };
 
-type Dock = {
+type DockTest = {
   id: string;
   dockName: string;
   dockLocation: string;
@@ -12,7 +12,7 @@ type Dock = {
 
 describe('Docks', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let docks: Dock[];
+  let docks: DockTest[];
   let storageAreas: StorageArea[];
 
   const resetData = () => {
@@ -41,7 +41,7 @@ describe('Docks', () => {
     cy.intercept('GET', `${apiBase}/storageareas*`, storageAreas).as('getStorageAreas');
 
     cy.intercept('POST', `${apiBase}/docks`, (req) => {
-      const newDock: Dock = {
+      const newDock: DockTest = {
         id: `dock-${Date.now()}`,
         dockName: req.body.dockName,
         dockLocation: req.body.dockLocation,

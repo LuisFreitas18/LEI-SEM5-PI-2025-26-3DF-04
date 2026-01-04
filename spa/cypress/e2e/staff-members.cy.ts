@@ -1,5 +1,5 @@
-type Qualification = { code: string; name: string };
-type StaffMember = {
+type QualificationStaff = { code: string; name: string };
+type StaffMemberTest = {
   id: string;
   shortName: string;
   email: string;
@@ -9,13 +9,13 @@ type StaffMember = {
   startHour: string;
   endHour: string;
   status: string;
-  qualifications: Qualification[];
+  qualifications: QualificationStaff[];
 };
 
 describe('Staff Members', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
-  let staffMembers: StaffMember[];
-  let qualifications: Qualification[];
+  let staffMembers: StaffMemberTest[];
+  let qualifications: QualificationStaff[];
 
   const resetData = () => {
     qualifications = [
@@ -58,7 +58,7 @@ describe('Staff Members', () => {
     cy.intercept('GET', `${apiBase}/qualifications*`, qualifications).as('getQualifications');
 
     cy.intercept('POST', `${apiBase}/staffmembers`, (req) => {
-      const newMember: StaffMember = {
+      const newMember: StaffMemberTest = {
         id: `staff-${Date.now()}`,
         shortName: req.body.shortName,
         email: req.body.email,

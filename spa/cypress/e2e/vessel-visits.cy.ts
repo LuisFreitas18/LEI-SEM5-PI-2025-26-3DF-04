@@ -1,7 +1,7 @@
-type Vessel = { id: string; vesselName: string };
-type StaffMember = { id: string; shortName: string };
-type Resource = { id: string; code: string; typeName: string };
-type Dock = { id: string; dockName: string; dockLocation: string };
+type VesselSimple = { id: string; vesselName: string };
+type StaffMemberVisit = { id: string; shortName: string };
+type ResourceVisit = { id: string; code: string; typeName: string };
+type DockVisit = { id: string; dockName: string; dockLocation: string };
 
 type VesselVisit = {
   id: string;
@@ -16,10 +16,10 @@ type VesselVisit = {
 describe('Vessel Visits', () => {
   const apiBase = Cypress.env('apiUrl') || 'http://localhost:5000/api';
   let visits: VesselVisit[];
-  let vessels: Vessel[];
-  let staff: StaffMember[];
-  let resources: Resource[];
-  let docks: Dock[];
+  let vessels: VesselSimple[];
+  let staff: StaffMemberVisit[];
+  let resources: ResourceVisit[];
+  let docks: DockVisit[];
 
   const resetData = () => {
     vessels = [
