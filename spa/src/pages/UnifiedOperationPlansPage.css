@@ -489,6 +489,10 @@ body.dark-mode .staff-badge {
   animation: slideUp 0.3s ease-out;
 }
 
+body.dark-mode .modal-content {
+  background-color: #2a2b2e !important;
+}
+
 @keyframes slideUp {
   from {
     opacity: 0;
@@ -516,6 +520,11 @@ body.dark-mode .staff-badge {
 
 .modal-body {
   padding: 1.5rem;
+}
+
+body.dark-mode .modal-body {
+  background-color: #2a2b2e !important;
+  color: #ffffff !important;
 }
 
 .modal-footer {
@@ -655,6 +664,25 @@ body.dark-mode .staff-badge {
    US 4.1.4 - Edit Operation Plan Styles
    ============================================ */
 
+/* Force label colors for edit modal - Override all other rules */
+.modal-large .form-group label,
+.edit-form .form-group label,
+.modal-large .time-windows-grid label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #000000 !important;
+  font-size: 0.95rem;
+}
+
+body.dark-mode .modal-large .form-group label,
+body.dark-mode .edit-form .form-group label,
+body.dark-mode .modal-large .time-windows-grid label,
+:root[data-theme="dark"] .modal-large .form-group label,
+:root[data-theme="dark"] .edit-form .form-group label {
+  color: #000000 !important;
+}
+
 .btn-edit {
   background: #17a2b8;
   color: white;
@@ -729,6 +757,7 @@ body.dark-mode .info-grid strong {
 
 body.dark-mode .form-section {
   border-bottom-color: #3a3b3e;
+  background-color: #2a2b2e !important;
 }
 
 .form-section:last-child {
@@ -738,12 +767,12 @@ body.dark-mode .form-section {
 .form-section h3 {
   margin-top: 0;
   margin-bottom: 1rem;
-  color: #495057;
+  color: #000;
   font-size: 1.1rem;
 }
 
 body.dark-mode .form-section h3 {
-  color: #f0f0f0;
+  color: #ffffff !important;
 }
 
 .form-group {
@@ -754,12 +783,14 @@ body.dark-mode .form-section h3 {
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #495057;
+  color: #000 !important;
   font-size: 0.95rem;
 }
 
-body.dark-mode .form-group label {
-  color: #e8e8e8;
+body.dark-mode .form-group label,
+:root[data-theme="dark"] .form-group label,
+.modal-content body.dark-mode .form-group label {
+  color: #ffffff !important;
 }
 
 .form-group input[type="datetime-local"],
@@ -771,6 +802,7 @@ body.dark-mode .form-group label {
   border-radius: 4px;
   font-size: 0.95rem;
   transition: border-color 0.2s;
+  color: #000000 !important;
 }
 
 .form-group input:focus,

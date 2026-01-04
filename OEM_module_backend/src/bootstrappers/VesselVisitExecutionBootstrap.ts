@@ -31,8 +31,8 @@ export const bootstrapVesselVisitExecutions = async () => {
         // Sample data for bootstrap
         const sampleVesselVisitExecutions = [
             {
-                vesselVisitId: '1a43bfa0-4b95-4183-a066-9b70784efb73',
-                visitId: 'VV-001',
+                vesselVisitId: 'VV-2025-001',
+                visitId: 'VISIT-001',
                 vesselId: 'VESSEL-001',
                 visitExecutionId: 'VVE-001',
                 executionStatus: 'InProgress',
@@ -42,7 +42,7 @@ export const bootstrapVesselVisitExecutions = async () => {
                 plannedDeparture: new Date('2025-12-15T18:00:00Z'),
                 actualArrivalTime: new Date('2025-12-15T10:00:00Z'), // On time
                 berthingTime: new Date('2025-12-15T11:00:00Z'),
-                dockId: '111707eec4123b8f38ea36c1',
+                dockId: 'DOCK-ALPHA-1',
                 // No actualDeparture yet - still in progress
                 logs: [
                     {
@@ -64,8 +64,8 @@ export const bootstrapVesselVisitExecutions = async () => {
                 operationExecutions: [existingOperationExecutions[0]._id, existingOperationExecutions[3]._id, existingOperationExecutions[4]._id]
             },
             {
-                vesselVisitId: 'd91a88f3-a743-45f4-900f-19e9f71416f4',
-                visitId: 'VV-002',
+                vesselVisitId: 'VV-2025-002',
+                visitId: 'VISIT-002',
                 vesselId: 'VESSEL-002',
                 visitExecutionId: 'VVE-002',
                 executionStatus: 'Completed',
@@ -76,7 +76,7 @@ export const bootstrapVesselVisitExecutions = async () => {
                 actualArrivalTime: new Date('2025-11-20T08:30:00Z'),
                 actualDeparture: new Date('2025-11-20T16:45:00Z'),
                 berthingTime: new Date('2025-11-20T09:00:00Z'),
-                dockId: '111707eec4123b8f38ea36c5',
+                dockId: 'DOCK-BETA-2',
                 // NO hard-coded metrics - they will be calculated dynamically!
                 note: {
                     type: 'Warning',
@@ -102,8 +102,8 @@ export const bootstrapVesselVisitExecutions = async () => {
                 operationExecutions: [existingOperationExecutions[1]._id, existingOperationExecutions[2]._id]
             },
             {
-                vesselVisitId: '894707eec7629b8f38ea36c6',
-                visitId: 'VV-003',
+                vesselVisitId: 'VV-2025-003',
+                visitId: 'VISIT-003',
                 vesselId: 'VESSEL-003',
                 visitExecutionId: 'VVE-003',
                 executionStatus: 'Delayed',
@@ -114,7 +114,7 @@ export const bootstrapVesselVisitExecutions = async () => {
                 berthingTime: new Date('2025-11-21T11:45:00Z'), // Additional 90min wait for berth
                 plannedDeparture: new Date('2025-11-21T16:00:00Z'),
                 actualDeparture: new Date('2025-11-21T18:30:00Z'), // 150 min late (2h 30min) - cascading delays
-                dockId: '111707eec4123b8f38ea36c3',
+                dockId: 'DOCK-GAMMA-3',
                 incidentRecords: [
                     existingIncidentRecords[0]._id
                 ],

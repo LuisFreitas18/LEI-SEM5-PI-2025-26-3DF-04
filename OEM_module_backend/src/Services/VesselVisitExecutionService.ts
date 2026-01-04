@@ -49,16 +49,16 @@ function calculatePerformanceMetrics(execution: any): any {
     }
     
     // 6. Operation Delays (sum of delays from operation executions)
+    let totalOpDelay = 0;
     if (execution.operationExecutions && execution.operationExecutions.length > 0) {
-        let totalOpDelay = 0;
         execution.operationExecutions.forEach((op: any) => {
             if (op.executionStatus === 'Delayed' && op.actualStartTime && op.plannedStartTime) {
                 const opDelay = Math.round((new Date(op.actualStartTime).getTime() - new Date(op.plannedStartTime).getTime()) / (1000 * 60));
                 totalOpDelay += opDelay;
             }
         });
-        metrics.operationDelays = totalOpDelay;
     }
+    metrics.operationDelays = totalOpDelay;
     
     // 7. Efficiency Score (0-100%)
     // Based on: minimal delays, completed operations, no incidents

@@ -366,7 +366,7 @@ const ComplementaryTasksPage: React.FC = () => {
               <option value="">All Vessel Visits</option>
               {vesselVisitExecutions.map((vve) => (
                 <option key={vve.id} value={vve.id}>
-                  {vve.vesselName || vve.vesselId || 'Unknown'} - {String(vve.vesselVisitId || vve.visitId || vve.id)}
+                  {vve.vesselName || vve.vesselId || 'Unknown'}{vve.visitId ? ` - ${vve.visitId}` : ''}
                 </option>
               ))}
             </select>
@@ -576,7 +576,7 @@ const ComplementaryTasksPage: React.FC = () => {
                     <option value="">Select Vessel Visit</option>
                     {vesselVisitExecutions.map((vve) => (
                       <option key={vve.id} value={vve.id}>
-                        {vve.vesselName || vve.vesselId || 'Unknown'} - {String(vve.vesselVisitId || vve.visitId || vve.id)}
+                        {vve.vesselName || vve.vesselId || 'Unknown'}{vve.visitId ? ` - ${vve.visitId}` : ''}
                       </option>
                     ))}
                   </select>
@@ -719,7 +719,6 @@ const ComplementaryTasksPage: React.FC = () => {
                       <div><strong>Visit ID:</strong> {(selectedTask.vesselVisitExecutionId as any).visitId || 'N/A'}</div>
                       <div><strong>Vessel ID:</strong> {(selectedTask.vesselVisitExecutionId as any).vesselId || 'N/A'}</div>
                       <div><strong>Execution ID:</strong> {(selectedTask.vesselVisitExecutionId as any).visitExecutionId || 'N/A'}</div>
-                      <div><strong>Dock ID:</strong> {(selectedTask.vesselVisitExecutionId as any).dockId || 'N/A'}</div>
                       {(selectedTask.vesselVisitExecutionId as any).plannedArrival && (
                         <div><strong>Planned Arrival:</strong> {formatDateTime((selectedTask.vesselVisitExecutionId as any).plannedArrival)}</div>
                       )}

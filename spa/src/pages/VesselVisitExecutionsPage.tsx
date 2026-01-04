@@ -286,7 +286,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
     }
   };
   const formatDuration = (minutes?: number) => {
-    if (!minutes && minutes !== 0) return 'N/A';
+    if (minutes === undefined || minutes === null) return 'N/A';
     const hours = Math.floor(minutes / 60);
     const mins = Math.floor(minutes % 60);
     return `${hours}h ${mins}m`;
@@ -328,16 +328,40 @@ const VesselVisitExecutionsPage: React.FC = () => {
       return '⏳ Loading...';
     }
     
+    // Mapping of old MongoDB ObjectIds to dock codes for legacy data
+    const legacyDockMapping: Record<string, string> = {
+      '111707eec4123b8f38ea36c1': 'DOCK-ALPHA-1',
+      '111707eec4123b8f38ea36c5': 'DOCK-BETA-2',
+      '111707eec4123b8f38ea36c3': 'DOCK-GAMMA-3',
+      'b2403efb-32e5-4b49-8e5f-99f554d4a5ce': 'DOCK-ALPHA-1'
+    };
+    
+    // Check if it's a legacy ID and map it
+    const mappedDockId = legacyDockMapping[dockId] || dockId;
+    
     // Try to find dock by ID (matches .NET GUID docks)
-    const dock = docks.find(d => d.id === dockId);
+    let dock = docks.find(d => d.id === mappedDockId);
+    
+    // If not found, try to match by code (e.g., DOCK-ALPHA-1)
+    if (!dock) {
+      dock = docks.find(d => d.code === mappedDockId);
+    }
+    
+    // If not found, try case-insensitive partial match
+    if (!dock) {
+      const dockIdUpper = mappedDockId.toUpperCase();
+      dock = docks.find(d => 
+        d.code?.toUpperCase() === dockIdUpper || 
+        d.dockName?.toUpperCase().includes(dockIdUpper)
+      );
+    }
     
     if (dock) {
       return dock.dockName;
     }
     
-    // Fallback: Dock ID is from different system (MongoDB ObjectId vs .NET GUID)
-    // Show generic dock label instead of confusing ID
-    return `🚢 Dock`;
+    // Fallback: Show the dock ID if dock not found in loaded docks
+    return mappedDockId;
   };
 
   const getStatusBadgeClass = (status: string) => {

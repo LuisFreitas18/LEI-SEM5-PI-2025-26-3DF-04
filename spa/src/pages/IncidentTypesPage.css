@@ -240,8 +240,14 @@
 
 .form-group label {
   font-weight: 600;
-  color: var(--text-primary);
+  color: #000 !important;
   font-size: 0.95rem;
+}
+
+body.dark-mode .form-group label,
+:root[data-theme="dark"] .form-group label,
+.modal-content body.dark-mode .form-group label {
+  color: #000 !important;
 }
 
 .form-group input,
@@ -389,7 +395,7 @@
 .type-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #ffffff !important;
 }
 
 .type-code {
