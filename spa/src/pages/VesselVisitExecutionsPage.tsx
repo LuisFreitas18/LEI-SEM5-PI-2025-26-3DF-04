@@ -309,7 +309,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
         updateData.actualDockId = newDockId;
       }
       
-      const updated = await vesselVisitExecutionService.updateBerthingDetails(
+      await vesselVisitExecutionService.updateBerthingDetails(
         selectedVVEForUpdate.id,
         updateData
       );
