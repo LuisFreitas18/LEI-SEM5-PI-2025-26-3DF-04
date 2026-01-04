@@ -310,7 +310,44 @@ Where processing is based on consent, you may withdraw it at any time.
 ### 6.8 Right to Lodge a Complaint
 You have the right to lodge a complaint with your local supervisory authority (Data Protection Authority).
 
-**To Exercise Your Rights:** Contact your system administrator or the Port Authority Data Protection Officer.
+### 6.9 How to Exercise Your Rights
+
+**For System Users (Registered Accounts):**
+- Log in to your account and navigate to **Privacy & Data Rights**
+- Use the self-service portal to:
+  - Request access to your personal data (download in JSON/CSV/XML format)
+  - Request rectification of specific fields (email, name, etc.)
+  - Request erasure of specific data fields (name, system usage statistics)
+- Your request will be reviewed by an administrator and processed within **30 days** (as required by GDPR Article 12)
+
+**For Non-System Users (No Account):**
+If your personal data may have been collected through other channels (e.g., visitor logs, contact forms, business correspondence), you can exercise your GDPR rights by:
+
+1. **Email Request:** Send an email to the Port Authority Data Protection Officer:
+   - **Email:** dpo@portauthority.com
+   - **Subject:** GDPR Data Rights Request
+   - **Include:**
+     - Your full name
+     - Contact details (email, phone)
+     - Description of your relationship with the Port Authority
+     - Specific right you wish to exercise (access, rectification, erasure, etc.)
+     - Any relevant dates or reference numbers
+
+2. **Written Request:** Send a signed letter to:
+   - **Data Protection Officer**
+   - **Port Authority Headquarters**
+   - [Port Address]
+   - [City, Postal Code]
+
+3. **In-Person Request:** Visit the Port Authority administration office during business hours
+
+**Identity Verification:** For security purposes, we may request proof of identity before processing your request.
+
+**Response Time:** We will respond to your request within **30 days** (extendable to 60 days for complex requests, with explanation).
+
+**Free of Charge:** Exercising your rights is generally free, unless requests are manifestly unfounded, excessive, or repetitive.
+
+**To Exercise Your Rights:** Contact your system administrator or the Port Authority Data Protection Officer using the methods described above.
 
 ---
 
@@ -377,16 +414,25 @@ When we make **significant changes**, you will be notified upon your next login 
 
 ## 11. Contact Information
 
-**For Privacy Questions or to Exercise Your Rights:**
+**Data Protection Officer (DPO):**
+- **Name:** Port Authority Data Protection Officer
+- **Email:** dpo@portauthority.com
+- **Phone:** +351 XXX XXX XXX
+- **Address:** Port Authority Headquarters, [Port Address], [City, Postal Code]
 
-- **Port Authority Data Protection Officer**
-- **Email:** Contact your system administrator
-- **Address:** Port Authority Headquarters
+**For GDPR Rights Requests:**
+- **System Users:** Use the ""Privacy & Data Rights"" portal in your account
+- **Non-System Users:** Contact the DPO via email (dpo@portauthority.com) or written letter
 
 **For Technical Support:**
 - **System Administrator:** Available through the Port Management System
+- **Email:** support@portauthority.com
 
-**Supervisory Authority:** [Your local Data Protection Authority]
+**Supervisory Authority:**
+- **Portuguese Data Protection Authority (CNPD)**
+- **Website:** www.cnpd.pt
+- **Email:** geral@cnpd.pt
+- **Phone:** +351 213 928 400
 
 ---
 

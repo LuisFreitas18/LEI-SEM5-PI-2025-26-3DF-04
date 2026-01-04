@@ -15,7 +15,6 @@ const DataRightsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'request' | 'history'>('request');
 
   // Request form state
-  const [requestType, setRequestType] = useState<'Access' | 'Rectification' | 'Erasure'>('Access');
   const [exportFormat, setExportFormat] = useState<'JSON' | 'PDF'>('JSON');
   const [details, setDetails] = useState('');
 
