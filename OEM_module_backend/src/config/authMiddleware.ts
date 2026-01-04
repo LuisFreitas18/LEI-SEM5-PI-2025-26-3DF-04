@@ -44,6 +44,114 @@ const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || 'dev-u13rfe31lcdkg5xx.us.auth0.
 const AUTH0_AUDIENCE = process.env.AUTH0_AUDIENCE || 'https://port-management-api';
 const DOTNET_API_URL = process.env.DOTNET_API_URL || 'http://localhost:5000';
 
+// UserInfo cache to reduce Auth0 API calls and avoid rate limiting
+interface CachedUserInfo {
+  data: Auth0UserInfo;
+  timestamp: number;
+  token: string; // Store token hash to invalidate cache on token change
+}
+
+class UserInfoCache {
+  private cache = new Map<string, CachedUserInfo>();
+  private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  private readonly MAX_CACHE_SIZE = 1000;
+
+  private getTokenHash(token: string): string {
+    // Simple hash to avoid storing full tokens
+    return token.substring(0, 20) + token.substring(token.length - 20);
+  }
+
+  get(token: string): Auth0UserInfo | null {
+    const tokenHash = this.getTokenHash(token);
+    const cached = this.cache.get(tokenHash);
+    
+    if (!cached) return null;
+    
+    const isExpired = Date.now() - cached.timestamp > this.CACHE_DURATION;
+    if (isExpired) {
+      this.cache.delete(tokenHash);
+      return null;
+    }
+    
+    return cached.data;
+  }
+
+  set(token: string, data: Auth0UserInfo): void {
+    const tokenHash = this.getTokenHash(token);
+    
+    // Prevent memory leak by limiting cache size
+    if (this.cache.size >= this.MAX_CACHE_SIZE) {
+      const firstKey = this.cache.keys().next().value;
+      this.cache.delete(firstKey);
+    }
+    
+    this.cache.set(tokenHash, {
+      data,
+      timestamp: Date.now(),
+      token: tokenHash
+    });
+  }
+
+  clear(): void {
+    this.cache.clear();
+  }
+}
+
+const userInfoCache = new UserInfoCache();
+
+// Rate limit handling with exponential backoff
+async function callAuth0WithRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 2,
+  baseDelay = 1000
+): Promise<T> {
+  let lastError: any;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      
+      // Check if it's a rate limit error (429)
+      if (error.response?.status === 429) {
+        const resetTime = error.response.headers['x-ratelimit-reset'];
+        const remainingRetries = maxRetries - attempt;
+        
+        if (remainingRetries > 0) {
+          let waitTime: number;
+          
+          if (resetTime) {
+            // Wait until rate limit resets
+            waitTime = Math.max(
+              (parseInt(resetTime) * 1000 - Date.now()),
+              0
+            );
+          } else {
+            // Exponential backoff: 1s, 2s, 4s...
+            waitTime = baseDelay * Math.pow(2, attempt);
+          }
+          
+          // Cap wait time at 30 seconds
+          waitTime = Math.min(waitTime, 30000);
+          
+          console.warn(
+            `⚠️ Auth0 rate limit hit (429). Waiting ${waitTime}ms before retry ${attempt + 1}/${maxRetries}...`
+          );
+          
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+          continue;
+        }
+      }
+      
+      // For other errors or no retries left, throw
+      throw error;
+    }
+  }
+  
+  throw lastError;
+}
+
 export const authorize = (allowedRoles: string[]) => {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     try {
@@ -89,21 +197,50 @@ export const authorize = (allowedRoles: string[]) => {
         return reply.status(401).send({ message: 'Authentication failed: Invalid token issuer.' });
       }
 
-      // Validate token with Auth0 userinfo endpoint
-      let auth0User: Auth0UserInfo;
-      try {
-        const userInfoResponse = await axios.get<Auth0UserInfo>(
-          `https://${AUTH0_DOMAIN}/userinfo`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
+      // Check cache first to avoid rate limiting
+      let auth0User: Auth0UserInfo | null = userInfoCache.get(token);
+      
+      if (auth0User) {
+        console.log('✨ Using cached Auth0 user info for:', auth0User.sub);
+      } else {
+        // Validate token with Auth0 userinfo endpoint with retry logic
+        try {
+          auth0User = await callAuth0WithRetry(async () => {
+            const userInfoResponse = await axios.get<Auth0UserInfo>(
+              `https://${AUTH0_DOMAIN}/userinfo`,
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`
+                },
+                timeout: 5000 // 5 second timeout
+              }
+            );
+            return userInfoResponse.data;
+          });
+          
+          // Cache the successful response
+          userInfoCache.set(token, auth0User);
+        } catch (error: any) {
+          // Log detailed error information
+          if (error.response?.status === 429) {
+            console.error('❌ Auth0 rate limit exceeded (429). Consider upgrading Auth0 plan or reducing requests.');
+            console.error('   Rate limit info:', {
+              limit: error.response.headers['x-ratelimit-limit'],
+              remaining: error.response.headers['x-ratelimit-remaining'],
+              reset: new Date(parseInt(error.response.headers['x-ratelimit-reset']) * 1000).toISOString()
+            });
+            return reply.status(503).send({ 
+              message: 'Service temporarily unavailable. Auth0 rate limit exceeded. Please try again in a few moments.',
+              retryAfter: error.response.headers['x-ratelimit-reset']
+            });
           }
-        );
-        auth0User = userInfoResponse.data;
-      } catch (error) {
-        console.error('Authorization error: Auth0 token validation failed', error);
-        return reply.status(401).send({ message: 'Authentication failed: Invalid or expired token.' });
+          
+          console.error('Authorization error: Auth0 token validation failed', 
+            error.response?.status, 
+            error.response?.data || error.message
+          );
+          return reply.status(401).send({ message: 'Authentication failed: Invalid or expired token.' });
+        }
       }
 
       // Extract userId from Auth0 response
