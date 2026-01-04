@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useDataRightsNotifications } from '../hooks/useDataRightsNotifications';
-import dataRightsService, { DataRightsRequest, CreateDataRightsRequestDto } from '../services/api/dataRightsService';
+import dataRightsService, { DataRightsRequest, CreateDataRightsRequestDto, UserPersonalData } from '../services/api/dataRightsService';
 import './DataRightsPage.css';
 
 const DataRightsPage: React.FC = () => {
@@ -18,6 +18,13 @@ const DataRightsPage: React.FC = () => {
   const [requestType, setRequestType] = useState<'Access' | 'Rectification' | 'Erasure'>('Access');
   const [exportFormat, setExportFormat] = useState<'JSON' | 'PDF'>('JSON');
   const [details, setDetails] = useState('');
+
+  // Data selection modal state
+  const [showDataModal, setShowDataModal] = useState(false);
+  const [modalMode, setModalMode] = useState<'rectify' | 'delete' | null>(null);
+  const [userData, setUserData] = useState<UserPersonalData | null>(null);
+  const [selectedFields, setSelectedFields] = useState<{[key: string]: boolean}>({});
+  const [fieldValues, setFieldValues] = useState<{[key: string]: string}>({});
 
   useEffect(() => {
     // Load requests on mount
@@ -55,8 +62,15 @@ const DataRightsPage: React.FC = () => {
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validation for Access requests
     if (requestType === 'Access' && !exportFormat) {
       setError('Please select an export format');
+      return;
+    }
+
+    // Validation for Rectification and Erasure requests
+    if ((requestType === 'Rectification' || requestType === 'Erasure') && !details.trim()) {
+      setError(`Please specify which ${requestType === 'Rectification' ? 'data fields need correction' : 'data you want deleted'}`);
       return;
     }
 
@@ -136,6 +150,111 @@ const DataRightsPage: React.FC = () => {
     }
   };
 
+  const handleOpenDataModal = async (mode: 'rectify' | 'delete') => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await dataRightsService.exportMyData('JSON');
+      setUserData(data);
+      setModalMode(mode);
+      setSelectedFields({});
+      setFieldValues({
+        email: data.userInfo.email,
+        name: data.userInfo.name
+      });
+      setShowDataModal(true);
+    } catch (err: any) {
+      console.error('Error loading user data:', err);
+      setError('Failed to load your data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFieldToggle = (fieldKey: string) => {
+    setSelectedFields(prev => ({
+      ...prev,
+      [fieldKey]: !prev[fieldKey]
+    }));
+  };
+
+  const handleFieldValueChange = (fieldKey: string, value: string) => {
+    setFieldValues(prev => ({
+      ...prev,
+      [fieldKey]: value
+    }));
+  };
+
+  const handleSubmitDataSelection = async () => {
+    const selectedFieldKeys = Object.keys(selectedFields).filter(key => selectedFields[key]);
+    
+    if (selectedFieldKeys.length === 0) {
+      setError('Please select at least one field');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      let detailsText = '';
+      if (modalMode === 'rectify') {
+        detailsText = 'SPECIFIC FIELDS TO CORRECT:\n\n';
+        selectedFieldKeys.forEach(key => {
+          const currentValue = getFieldCurrentValue(key);
+          const newValue = fieldValues[key] || currentValue;
+          detailsText += `• ${getFieldLabel(key)}:\n  Current: "${currentValue}"\n  Correct to: "${newValue}"\n\n`;
+        });
+      } else {
+        detailsText = 'SPECIFIC FIELDS TO DELETE:\n\n';
+        selectedFieldKeys.forEach(key => {
+          detailsText += `• ${getFieldLabel(key)}: ${getFieldCurrentValue(key)}\n`;
+        });
+      }
+
+      const dto: CreateDataRightsRequestDto = {
+        requestType: modalMode === 'rectify' ? 'Rectification' : 'Erasure',
+        details: detailsText,
+        exportFormat: undefined
+      };
+
+      const response = await dataRightsService.createRequest(dto);
+      setSuccess(`✅ Your ${modalMode === 'rectify' ? 'Rectification' : 'Erasure'} request has been submitted successfully. Request ID: ${response.data.id}`);
+      setShowDataModal(false);
+      setModalMode(null);
+      setUserData(null);
+      
+      // Reload history
+      await loadRequests();
+    } catch (err: any) {
+      console.error('Error submitting request:', err);
+      setError(err.response?.data?.message || err.message || 'Failed to submit request');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getFieldLabel = (fieldKey: string): string => {
+    const labels: {[key: string]: string} = {
+      'email': 'Email Address',
+      'name': 'Full Name',
+      'privacyAcceptances': 'Privacy Policy Acceptances',
+      'systemUsage': 'System Usage Statistics'
+    };
+    return labels[fieldKey] || fieldKey;
+  };
+
+  const getFieldCurrentValue = (fieldKey: string): string => {
+    if (!userData) return '';
+    switch(fieldKey) {
+      case 'email': return userData.userInfo.email;
+      case 'name': return userData.userInfo.name;
+      case 'privacyAcceptances': return `${userData.privacyAcceptances.length} acceptance(s)`;
+      case 'systemUsage': return `${userData.systemUsage.totalLogins} logins`;
+      default: return '';
+    }
+  };
+
   return (
     <div className="data-rights-page">
       <div className="page-header">
@@ -207,68 +326,31 @@ const DataRightsPage: React.FC = () => {
           </div>
 
           <form onSubmit={handleSubmitRequest} className="request-form">
-            <div className="form-group">
-              <label>Select Your Request Type:</label>
-              <div className="radio-group">
-                <label className="radio-option">
-                  <input
-                    type="radio"
-                    value="Access"
-                    checked={requestType === 'Access'}
-                    onChange={(e) => setRequestType(e.target.value as any)}
-                  />
-                  <span>📥 Access - Download my personal data</span>
-                </label>
-                <label className="radio-option">
-                  <input
-                    type="radio"
-                    value="Rectification"
-                    checked={requestType === 'Rectification'}
-                    onChange={(e) => setRequestType(e.target.value as any)}
-                  />
-                  <span>✏️ Rectification - Correct my data</span>
-                </label>
-                <label className="radio-option">
-                  <input
-                    type="radio"
-                    value="Erasure"
-                    checked={requestType === 'Erasure'}
-                    onChange={(e) => setRequestType(e.target.value as any)}
-                  />
-                  <span>🗑️ Erasure - Delete my data</span>
-                </label>
-              </div>
+            <div className="info-note" style={{marginBottom: '1.5rem', background: '#e3f2fd', padding: '1rem', borderRadius: '0.5rem', borderLeft: '4px solid #2196f3'}}>
+              ℹ️ <strong>How it works:</strong> First, request access to download your personal data. Once completed, you can then request specific corrections or deletions using the buttons next to your download.
             </div>
 
-            {requestType === 'Access' && (
-              <div className="form-group">
-                <label>Export Format:</label>
-                <select
-                  value={exportFormat}
-                  onChange={(e) => setExportFormat(e.target.value as any)}
-                  className="form-select"
-                >
-                  <option value="JSON">JSON (Machine-readable)</option>
-                  <option value="PDF">PDF (Human-readable) - Coming Soon</option>
-                </select>
-                <small className="form-hint">
-                  ℹ️ Your data export will be generated when an administrator completes your request
-                </small>
-              </div>
-            )}
+            <div className="form-group">
+              <label>Export Format:</label>
+              <select
+                value={exportFormat}
+                onChange={(e) => setExportFormat(e.target.value as any)}
+                className="form-select"
+              >
+                <option value="JSON">JSON (Machine-readable)</option>
+                <option value="PDF">PDF (Human-readable) - Coming Soon</option>
+              </select>
+              <small className="form-hint">
+                ℹ️ Your data export will be generated when an administrator completes your request
+              </small>
+            </div>
 
             <div className="form-group">
               <label>Additional Details (Optional):</label>
               <textarea
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                placeholder={
-                  requestType === 'Rectification'
-                    ? 'Describe what data needs to be corrected and the correct values...'
-                    : requestType === 'Erasure'
-                    ? 'Specify which data you want deleted and the reason...'
-                    : 'Add any additional information about your request...'
-                }
+                placeholder="Any additional information about your access request..."
                 rows={4}
                 className="form-textarea"
                 maxLength={2000}
@@ -277,7 +359,7 @@ const DataRightsPage: React.FC = () => {
             </div>
 
             <button type="submit" disabled={loading} className="btn btn-submit">
-              {loading ? 'Submitting...' : `Submit ${requestType} Request`}
+              {loading ? 'Submitting...' : '📥 Submit Access Request'}
             </button>
           </form>
         </div>
@@ -323,7 +405,7 @@ const DataRightsPage: React.FC = () => {
                       <p><strong>Completed:</strong> {formatDate(request.completionDate)}</p>
                     )}
                     
-                    {/* Download button for completed Access requests */}
+                    {/* Data management buttons for completed Access requests */}
                     {request.status === 'Completed' && request.requestType === 'Access' && (
                       <div className="download-section">
                         <button 
@@ -333,6 +415,20 @@ const DataRightsPage: React.FC = () => {
                         >
                           📥 Download My Data ({request.exportFormat || 'JSON'})
                         </button>
+                        <button 
+                          onClick={() => handleOpenDataModal('rectify')}
+                          className="btn-rectify"
+                          disabled={loading}
+                        >
+                          ✏️ Rectify Specific Fields
+                        </button>
+                        <button 
+                          onClick={() => handleOpenDataModal('delete')}
+                          className="btn-delete"
+                          disabled={loading}
+                        >
+                          🗑️ Delete Specific Fields
+                        </button>
                       </div>
                     )}
                   </div>
@@ -340,6 +436,129 @@ const DataRightsPage: React.FC = () => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Data Selection Modal */}
+      {showDataModal && userData && (
+        <div className="modal-overlay" onClick={() => setShowDataModal(false)}>
+          <div className="modal-content data-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>
+                {modalMode === 'rectify' ? '✏️ Select Fields to Rectify' : '🗑️ Select Fields to Delete'}
+              </h2>
+              <button className="modal-close" onClick={() => setShowDataModal(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="modal-info">
+                <p>
+                  {modalMode === 'rectify' 
+                    ? '✅ Select the fields you want to correct and provide the new values:'
+                    : '⚠️ Select the fields you want to delete. Note: Some fields cannot be deleted due to legal requirements.'}
+                </p>
+              </div>
+
+              <div className="fields-selection">
+                <h3>Your Personal Data:</h3>
+                
+                {/* Email Field */}
+                <div className={`field-item ${!selectedFields['email'] && modalMode === 'delete' ? 'disabled-field' : ''}`}>
+                  <label className="field-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedFields['email'] || false}
+                      onChange={() => handleFieldToggle('email')}
+                      disabled={modalMode === 'delete'} 
+                    />
+                    <div className="field-info">
+                      <strong>Email Address</strong>
+                      <span className="current-value">{userData.userInfo.email}</span>
+                      {modalMode === 'delete' && <span className="cannot-delete-badge">❌ Cannot delete (required for login)</span>}
+                    </div>
+                  </label>
+                  {modalMode === 'rectify' && selectedFields['email'] && (
+                    <input
+                      type="email"
+                      className="field-input"
+                      value={fieldValues['email'] || userData.userInfo.email}
+                      onChange={(e) => handleFieldValueChange('email', e.target.value)}
+                      placeholder="New email address"
+                    />
+                  )}
+                </div>
+
+                {/* Name Field */}
+                <div className="field-item">
+                  <label className="field-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedFields['name'] || false}
+                      onChange={() => handleFieldToggle('name')}
+                    />
+                    <div className="field-info">
+                      <strong>Full Name</strong>
+                      <span className="current-value">{userData.userInfo.name}</span>
+                    </div>
+                  </label>
+                  {modalMode === 'rectify' && selectedFields['name'] && (
+                    <input
+                      type="text"
+                      className="field-input"
+                      value={fieldValues['name'] || userData.userInfo.name}
+                      onChange={(e) => handleFieldValueChange('name', e.target.value)}
+                      placeholder="New name"
+                    />
+                  )}
+                </div>
+
+                {/* Privacy Acceptances */}
+                {modalMode === 'delete' && (
+                  <div className="field-item disabled-field">
+                    <label className="field-checkbox">
+                      <input
+                        type="checkbox"
+                        disabled
+                      />
+                      <div className="field-info">
+                        <strong>Privacy Policy Acceptances</strong>
+                        <span className="current-value">{userData.privacyAcceptances.length} acceptance(s)</span>
+                        <span className="cannot-delete-badge">❌ Cannot delete (legal requirement - 6 years)</span>
+                      </div>
+                    </label>
+                  </div>
+                )}
+
+                {/* System Usage */}
+                {modalMode === 'delete' && (
+                  <div className="field-item">
+                    <label className="field-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={selectedFields['systemUsage'] || false}
+                        onChange={() => handleFieldToggle('systemUsage')}
+                      />
+                      <div className="field-info">
+                        <strong>System Usage Statistics</strong>
+                        <span className="current-value">{userData.systemUsage.totalLogins} logins</span>
+                      </div>
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn-cancel" onClick={() => setShowDataModal(false)}>
+                Cancel
+              </button>
+              <button 
+                className={modalMode === 'rectify' ? 'btn-submit-rectify' : 'btn-submit-delete'}
+                onClick={handleSubmitDataSelection}
+                disabled={Object.values(selectedFields).every(v => !v)}
+              >
+                {modalMode === 'rectify' ? 'Submit Rectification Request' : 'Submit Deletion Request'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -187,6 +187,89 @@
   font-size: 1.5rem;
 }
 
+/* Data Fields Info Sections */
+.data-fields-info {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  margin-bottom: 1.5rem;
+  border-left: 4px solid #3498db;
+}
+
+.data-fields-info h4 {
+  margin: 0 0 1rem 0;
+  color: #2c3e50;
+  font-size: 1.1rem;
+}
+
+.data-fields-info h5 {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+  color: #2c3e50;
+}
+
+.fields-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.fields-list li {
+  padding: 0.5rem 0;
+  padding-left: 1.5rem;
+  position: relative;
+  color: #555;
+}
+
+.data-fields-info .note {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+/* Erasure-specific styling */
+.erasure-info {
+  border-left-color: #e74c3c;
+}
+
+.erasure-sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.can-delete {
+  background: #d1fae5;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 2px solid #10b981;
+}
+
+.cannot-delete {
+  background: #fee2e2;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 2px solid #ef4444;
+}
+
+.can-delete h5 {
+  color: #065f46;
+}
+
+.cannot-delete h5 {
+  color: #991b1b;
+}
+
+@media (max-width: 768px) {
+  .erasure-sections {
+    grid-template-columns: 1fr;
+  }
+}
+
 .request-form {
   background: white;
   padding: 2rem;
@@ -436,11 +519,14 @@
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid #e0e0e0;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.btn-download {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+.btn-download,
+.btn-rectify,
+.btn-delete {
   padding: 0.75rem 1.5rem;
   border: none;
   border-radius: 0.5rem;
@@ -451,18 +537,197 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.btn-download {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
 .btn-download:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
-.btn-download:active:not(:disabled) {
+.btn-rectify {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+}
+
+.btn-rectify:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.4);
+}
+
+.btn-delete {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+}
+
+.btn-delete:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(239, 68, 68, 0.4);
+}
+
+.btn-download:active:not(:disabled),
+.btn-rectify:active:not(:disabled),
+.btn-delete:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.btn-download:disabled {
+.btn-download:disabled,
+.btn-rectify:disabled,
+.btn-delete:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Data Selection Modal */
+.data-modal {
+  max-width: 700px;
+  max-height: 85vh;
+}
+
+.modal-info {
+  background: #f0f9ff;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-left: 4px solid #3b82f6;
+}
+
+.fields-selection h3 {
+  margin: 0 0 1rem 0;
+  color: #2c3e50;
+  font-size: 1.1rem;
+}
+
+.field-item {
+  border: 2px solid #e5e7eb;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  transition: all 0.2s;
+}
+
+.field-item:hover {
+  border-color: #3b82f6;
+  background: #f9fafb;
+}
+
+.field-item.disabled-field {
+  opacity: 0.6;
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.field-item.disabled-field:hover {
+  border-color: #d1d5db;
+  background: #f3f4f6;
+}
+
+.field-checkbox {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  cursor: pointer;
+  width: 100%;
+}
+
+.field-checkbox input[type="checkbox"] {
+  margin-top: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.field-checkbox input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
+.field-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field-info strong {
+  color: #1f2937;
+  font-size: 1rem;
+}
+
+.current-value {
+  color: #6b7280;
+  font-size: 0.9rem;
+  font-family: monospace;
+  background: #f3f4f6;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  display: inline-block;
+}
+
+.cannot-delete-badge {
+  color: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fee2e2;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  display: inline-block;
+  margin-top: 0.25rem;
+}
+
+.field-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #3b82f6;
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+  transition: border-color 0.2s;
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: #1d4ed8;
+}
+
+.btn-submit-rectify,
+.btn-submit-delete {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-submit-rectify {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  color: white;
+}
+
+.btn-submit-rectify:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.btn-submit-delete {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+}
+
+.btn-submit-delete:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.btn-submit-rectify:disabled,
+.btn-submit-delete:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 @media (max-width: 768px) {

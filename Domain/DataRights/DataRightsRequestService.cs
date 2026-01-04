@@ -245,11 +245,211 @@ namespace PortManagement.Domain.DataRights
                     // Don't modify response message - export will be available via retry or manual request
                 }
             }
+            // If Rectification request, apply the changes to user data
+            else if (request.RequestType == DataRightsRequestType.Rectification)
+            {
+                try
+                {
+                    Console.WriteLine($"[DataRightsService] Applying rectification changes for request {requestId}");
+                    await ApplyRectificationChangesAsync(request);
+                    Console.WriteLine($"[DataRightsService] Rectification applied successfully");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[DataRightsService] Error applying rectification: {ex.Message}");
+                    // Continue - admin can manually apply changes
+                }
+            }
+            // If Erasure request, delete the requested data fields
+            else if (request.RequestType == DataRightsRequestType.Erasure)
+            {
+                try
+                {
+                    Console.WriteLine($"[DataRightsService] Applying erasure changes for request {requestId}");
+                    await ApplyErasureChangesAsync(request);
+                    Console.WriteLine($"[DataRightsService] Erasure applied successfully");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[DataRightsService] Error applying erasure: {ex.Message}");
+                    // Continue - admin can manually apply changes
+                }
+            }
 
             request.MarkAsCompleted(responseMessage);
             await _unitOfWork.CommitAsync();
 
             return ToDto(request);
+        }
+
+        private async Task ApplyRectificationChangesAsync(DataRightsRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Details))
+                return;
+
+            var user = await _userRepo.GetByExternalUserIdAsync(request.UserExternalId);
+            if (user == null)
+            {
+                Console.WriteLine($"[DataRightsService] User not found for rectification: {request.UserExternalId}");
+                return;
+            }
+
+            Console.WriteLine($"[DataRightsService] Parsing rectification details:\n{request.Details}");
+
+            // Parse structured details from modal submission
+            // Format: "SPECIFIC FIELDS TO CORRECT:\n\n• Email Address:\n  Current: \"old@example.com\"\n  Correct to: \"new@example.com\"\n\n• Full Name:\n  Current: \"Old Name\"\n  Correct to: \"New Name\""
+            
+            string newEmail = null;
+            string newName = null;
+
+            var lines = request.Details.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i].Trim();
+                
+                // Check if this is an Email Address field (must start with bullet)
+                if (line.StartsWith("•") && line.Contains("Email"))
+                {
+                    Console.WriteLine($"[DataRightsService] Found Email field at line {i}");
+                    // Find the "Correct to:" line
+                    for (int j = i + 1; j < Math.Min(i + 5, lines.Length); j++)
+                    {
+                        var checkLine = lines[j].Trim();
+                        if (checkLine.Contains("Correct to:"))
+                        {
+                            Console.WriteLine($"[DataRightsService] Found 'Correct to:' at line {j}: {checkLine}");
+                            // Extract value between quotes
+                            var startIdx = checkLine.IndexOf('"');
+                            if (startIdx >= 0)
+                            {
+                                var endIdx = checkLine.IndexOf('"', startIdx + 1);
+                                if (endIdx > startIdx)
+                                {
+                                    newEmail = checkLine.Substring(startIdx + 1, endIdx - startIdx - 1);
+                                    Console.WriteLine($"[DataRightsService] ✅ Parsed new email: {newEmail}");
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"[DataRightsService] ❌ Could not find closing quote for email");
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine($"[DataRightsService] ❌ Could not find opening quote for email");
+                            }
+                            break;
+                        }
+                    }
+                }
+                
+                // Check if this is a Full Name field (must start with bullet)
+                if (line.StartsWith("•") && line.Contains("Full Name"))
+                {
+                    Console.WriteLine($"[DataRightsService] Found Full Name field at line {i}");
+                    // Find the "Correct to:" line
+                    for (int j = i + 1; j < Math.Min(i + 5, lines.Length); j++)
+                    {
+                        var checkLine = lines[j].Trim();
+                        if (checkLine.Contains("Correct to:"))
+                        {
+                            Console.WriteLine($"[DataRightsService] Found 'Correct to:' at line {j}: {checkLine}");
+                            // Extract value between quotes
+                            var startIdx = checkLine.IndexOf('"');
+                            if (startIdx >= 0)
+                            {
+                                var endIdx = checkLine.IndexOf('"', startIdx + 1);
+                                if (endIdx > startIdx)
+                                {
+                                    newName = checkLine.Substring(startIdx + 1, endIdx - startIdx - 1);
+                                    Console.WriteLine($"[DataRightsService] ✅ Parsed new name: {newName}");
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"[DataRightsService] ❌ Could not find closing quote for name");
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine($"[DataRightsService] ❌ Could not find opening quote for name");
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Apply changes
+            if (!string.IsNullOrWhiteSpace(newEmail) || !string.IsNullOrWhiteSpace(newName))
+            {
+                Console.WriteLine($"[DataRightsService] Applying changes - Email: '{newEmail ?? "(unchanged)"}', Name: '{newName ?? "(unchanged)"}'");
+                user.UpdateProfile(newEmail, newName);
+                Console.WriteLine($"[DataRightsService] ✅ Successfully updated user profile");
+            }
+            else
+            {
+                Console.WriteLine($"[DataRightsService] ❌ No parseable changes found in rectification request");
+            }
+        }
+
+        private async Task ApplyErasureChangesAsync(DataRightsRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Details))
+                return;
+
+            var user = await _userRepo.GetByExternalUserIdAsync(request.UserExternalId);
+            if (user == null)
+            {
+                Console.WriteLine($"[DataRightsService] User not found for erasure: {request.UserExternalId}");
+                return;
+            }
+
+            Console.WriteLine($"[DataRightsService] Parsing erasure details:\n{request.Details}");
+
+            // Parse structured details from modal submission
+            // Format: "SPECIFIC FIELDS TO DELETE:\n\n• Full Name: Auth0 User\n• System Usage Statistics: 2 logins\n"
+            
+            bool deleteName = false;
+            bool deleteSystemUsage = false;
+
+            var lines = request.Details.Split('\n');
+            foreach (var line in lines)
+            {
+                var trimmed = line.Trim();
+                
+                // Check if this is a Full Name deletion request
+                if (trimmed.StartsWith("•") && trimmed.Contains("Full Name"))
+                {
+                    deleteName = true;
+                    Console.WriteLine($"[DataRightsService] ✅ Marked for deletion: Full Name");
+                }
+                
+                // Check if this is a System Usage deletion request
+                if (trimmed.StartsWith("•") && (trimmed.Contains("System Usage") || trimmed.Contains("logins")))
+                {
+                    deleteSystemUsage = true;
+                    Console.WriteLine($"[DataRightsService] ✅ Marked for deletion: System Usage");
+                }
+            }
+
+            // Apply deletions
+            if (deleteName)
+            {
+                Console.WriteLine($"[DataRightsService] Deleting name (current: '{user.Name}')");
+                user.UpdateProfile(null, "[Deleted by user request]");
+                Console.WriteLine($"[DataRightsService] ✅ Name deleted (new value: '{user.Name}')");
+            }
+
+            if (deleteSystemUsage)
+            {
+                Console.WriteLine($"[DataRightsService] Resetting login stats (current: {user.TotalLogins} logins)");
+                user.ResetLoginStatistics();
+                Console.WriteLine($"[DataRightsService] ✅ Login stats reset (new: {user.TotalLogins} logins)");
+            }
+
+            if (!deleteName && !deleteSystemUsage)
+            {
+                Console.WriteLine($"[DataRightsService] ❌ No parseable deletion requests found");
+            }
         }
 
         public async Task<DataRightsRequestDto> RejectRequestAsync(Guid requestId, string reason)
