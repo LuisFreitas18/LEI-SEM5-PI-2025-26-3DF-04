@@ -269,13 +269,11 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     const loadInternalUser = async () => {
       try {
         // First, ensure user exists in database (creates if first login)
-        await httpClient.post('/api/users/ensure-user', {}, { suppressErrorLog: true });
+        await httpClient.post('/api/users/ensure-user', {});
         
         // Then load user data with roles
         const user = await httpClient.get<{ roles?: string[] }>(
-          `/api/users/${encodeURIComponent(sub)}`,
-          undefined,
-          { suppressErrorLog: true }
+          `/api/users/${encodeURIComponent(sub)}`
         );
         if (!cancelled) {
           setInternalRoles(user?.roles || null);

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DataRightsRequest } from '../types/dataRights';
-import dataRightsService from '../services/api/dataRightsService';
+import dataRightsService, { DataRightsRequest } from '../services/api/dataRightsService';
 import './AdminDataRightsPage.css';
 
 const AdminDataRightsPage: React.FC = () => {
