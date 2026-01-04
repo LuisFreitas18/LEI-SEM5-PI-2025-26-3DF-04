@@ -73,7 +73,7 @@ const Header = () => {
                 <li><Link to="/users">{t('nav.users', 'Users')}</Link></li>
               </>
             )}
-            
+
             {(hasRole('PortAuthorityOfficer')) && (
               <>
                 <li><Link to="/vessel-types">{t('nav.vesselTypes')}</Link></li>
@@ -86,10 +86,11 @@ const Header = () => {
                 <li><Link to="/dock-rebalancing">{t('nav.dockRebalancing', 'Rebalancing')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
                 <li><Link to="/complementary-task-categories">{t('nav.complementaryTaskCategories', 'Task Categories')}</Link></li>
+                <li><Link to="/incident-types">{t('nav.incidentTypes', 'Incident Types')}</Link></li>                
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
-            
+
             {(hasRole('LogisticsOperator')) && (
               <>
                 <li><Link to="/qualifications">{t('nav.qualifications')}</Link></li>
@@ -98,11 +99,11 @@ const Header = () => {
                 <li><Link to="/operation-plans">{t('nav.operationPlans', 'Operation Plans')}</Link></li>
                 <li><Link to="/vessel-visit-executions">{t('nav.vesselVisitExecutions', 'VV Executions')}</Link></li>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
-                <li><Link to="/incidents">{t('nav.incidents', 'Incidents')}</Link></li>
+                <li><Link to="/incident-records">{t('nav.incidentRecords', 'Incident Records')}</Link></li>
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
-            
+
             {(hasRole('PortOperationsSupervisor')) && (
               <>
                 <li><Link to="/complementary-tasks">{t('nav.complementaryTasks', 'Complementary Tasks')}</Link></li>
@@ -110,7 +111,7 @@ const Header = () => {
                 <li><Link to="/port-3d-view">{t('nav.port3DView', '3D View')}</Link></li>
               </>
             )}
-            
+
             {(hasRole('ShippingAgentRepresentative')) && (
               <>
                 <li><Link to="/vessel-visits">{t('nav.vesselVisits', 'Vessel Visits')}</Link></li>
@@ -129,7 +130,7 @@ const Header = () => {
                   <span className="notification-badge">{notificationCount}</span>
                 )}
               </Link>
-              
+
               {/* Badge da role do utilizador com botão de logout integrado */}
               <div className="user-role-container">
                 <span className="user-role-badge">
@@ -138,8 +139,8 @@ const Header = () => {
                     {user.profile.preferred_username || user.profile.name}
                   </span>
                 </span>
-                <button 
-                  className="logout-emoji-btn" 
+                <button
+                  className="logout-emoji-btn"
                   onClick={() => logout()}
                   title={t('nav.logout', 'Logout')}
                 >
@@ -148,23 +149,23 @@ const Header = () => {
               </div>
             </>
           ) : (
-            <button 
-              className="control-btn login-btn" 
+            <button
+              className="control-btn login-btn"
               onClick={() => login()}
               title={t('nav.login', 'Login')}
             >
               🔐 {t('nav.login', 'Login')}
             </button>
           )}
-          <button 
-            className="control-btn language-btn" 
+          <button
+            className="control-btn language-btn"
             onClick={toggleLanguage}
             title={i18n.language === 'en' ? 'Switch to Portuguese' : 'Mudar para Inglês'}
           >
             {i18n.language === 'en' ? '🇺🇸 English' : '🇵🇹 Português'}
           </button>
-          <button 
-            className="control-btn theme-btn" 
+          <button
+            className="control-btn theme-btn"
             onClick={toggleTheme}
             title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
           >
