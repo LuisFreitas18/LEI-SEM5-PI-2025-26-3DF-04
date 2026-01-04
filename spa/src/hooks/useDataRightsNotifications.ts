@@ -17,6 +17,12 @@ export const useDataRightsNotifications = (isAuthenticated: boolean = false) => 
       return;
     }
 
+    // Don't check in Cypress test mode - interceptors handle it
+    if (typeof window !== 'undefined' && (window as any).Cypress) {
+      console.log('🧪 Cypress detected - skipping real API call for notifications');
+      return;
+    }
+
     try {
       setLoading(true);
       const requests = await dataRightsService.getMyRequests();

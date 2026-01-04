@@ -92,9 +92,12 @@ function createMockJWT(userProfile: { username: string; roles: string[] }): stri
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const payload = btoa(
     JSON.stringify({
-      sub: 'auth0|123456',
+      sub: 'auth0|123456', // ✅ Claim necessária para DataRightsController.GetUserExternalId()
       preferred_username: userProfile.username,
+      email: userProfile.username,
+      name: userProfile.username,
       'https://port-management/roles': userProfile.roles,
+      iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 3600, // Expires in 1 hour
     })
   );

@@ -41,3 +41,28 @@ Cypress.on('uncaught:exception', (err, runnable) => {
   }
   return true;
 });
+
+// Global interceptor for DataRights endpoints to prevent 401 loops
+beforeEach(() => {
+  // Intercept DataRights endpoints and return empty/mock data by default
+  cy.intercept('GET', '**/api/DataRights/my-requests', {
+    statusCode: 200,
+    body: {
+      success: true,
+      data: [],
+      message: 'No requests found',
+    },
+  }).as('getMyRequestsGlobal');
+
+  // Debug interceptor for DataRights endpoints
+  cy.intercept('**/DataRights/**', (req) => {
+    console.log('🔍 DataRights Request:', {
+      url: req.url,
+      method: req.method,
+      headers: {
+        authorization: req.headers.authorization ? '✅ Present' : '❌ Missing',
+        contentType: req.headers['content-type'],
+      },
+    });
+  });
+});

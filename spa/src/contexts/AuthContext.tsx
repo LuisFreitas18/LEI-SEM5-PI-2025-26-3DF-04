@@ -59,6 +59,8 @@ const oidcConfig: AuthProviderProps = {
   loadUserInfo: true,
 
   onSigninCallback: (user) => {
+    console.log('🎯 onSigninCallback triggered', { state: user?.state });
+    
     const storedRedirect = (() => {
       try {
         return sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
@@ -67,29 +69,44 @@ const oidcConfig: AuthProviderProps = {
       }
     })();
 
+    console.log('📍 Stored redirect:', storedRedirect);
+    
     const requestedUrl = (typeof user?.state === 'string' && user.state) || storedRedirect;
-    let safeUrl = window.location.origin + '/';
+    let targetPath = '/';
 
     if (requestedUrl) {
       try {
         const candidate = new URL(requestedUrl, window.location.origin);
         // Prevent open redirect by ensuring same origin
         if (candidate.origin === window.location.origin) {
-          safeUrl = candidate.href;
+          // Extract just the path and search, not full URL
+          targetPath = candidate.pathname + candidate.search + candidate.hash;
+          console.log('✅ Will redirect to:', targetPath);
+        } else {
+          console.warn('⚠️ Invalid origin, redirecting to home');
         }
-      } catch {
+      } catch (e) {
+        console.warn('⚠️ Invalid URL, redirecting to home:', e);
         // Ignore malformed URLs and fall back to home
       }
+    } else {
+      console.log('ℹ️ No saved URL, redirecting to home');
     }
 
-    try {
-      sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
-    } catch {
-      // non-blocking cleanup
-    }
+    // DON'T remove from sessionStorage yet - let LoginPage read it first
+    // sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
 
-    // Force navigation so routes like /activate?token=... resume after login
-    window.location.replace(safeUrl);
+    // Remove OAuth params from current URL but DON'T navigate yet
+    // Let the LoginPage handle the actual navigation
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('code');
+    cleanUrl.searchParams.delete('state');
+    cleanUrl.searchParams.delete('session_state');
+
+    console.log('🔄 Cleaning URL, auth process complete');
+    
+    // Replace URL in history without reloading to clean up OAuth params
+    window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
   },
 };
 
@@ -372,20 +389,24 @@ const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     isAuthenticated: auth.isAuthenticated,
     isLoading: auth.isLoading,
     login: async () => {
-      console.log('Login called, using OIDC redirect...');
+      console.log('🔑 Login called, using OIDC redirect...');
       try {
         // Preserve the current route (e.g., /activate?token=...) so we can resume after IAM login
         const currentUrl = window.location.href;
+        console.log('💾 Saving current URL for post-login redirect:', currentUrl);
+        
         try {
           sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, currentUrl);
-        } catch {
+        } catch (e) {
+          console.warn('⚠️ Failed to save to sessionStorage:', e);
           // ignore storage issues; state parameter still carries the URL
         }
 
         // Use the proper OIDC flow which handles state management
+        console.log('🚀 Starting OIDC signin redirect...');
         await auth.signinRedirect({ state: currentUrl });
       } catch (error) {
-        console.error('Error during redirect:', error);
+        console.error('❌ Error during redirect:', error);
       }
     },
     logout: () => {

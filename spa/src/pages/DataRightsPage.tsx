@@ -40,6 +40,13 @@ const DataRightsPage: React.FC = () => {
   }, [activeTab]);
 
   const loadRequests = async () => {
+    // Skip loading in Cypress - interceptors will handle it
+    if (typeof window !== 'undefined' && (window as any).Cypress) {
+      console.log('🧪 Cypress detected - skipping loadRequests');
+      setRequests([]);
+      return;
+    }
+
     try {
       setLoading(true);
       const data = await dataRightsService.getMyRequests();

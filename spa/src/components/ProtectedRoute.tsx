@@ -11,21 +11,31 @@ interface ProtectedRouteProps {
  * Redirects to login if user is not authenticated
  */
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
   useEffect(() => {
-    // If not loading and not authenticated, redirect to login
+    // If not loading and not authenticated, trigger login
     if (!isLoading && !isAuthenticated) {
-      console.log('❌ Not authenticated - redirecting to /login');
-      // 🔥 Guardar a página atual para voltar depois do login
+      console.log('❌ Not authenticated, current path:', location.pathname + location.search);
+      
+      // Guardar a URL completa para retornar depois do login
+      const returnUrl = location.pathname + location.search + location.hash;
+      try {
+        sessionStorage.setItem('postLoginRedirect', window.location.href);
+        console.log('💾 Saved return URL:', window.location.href);
+      } catch (e) {
+        console.warn('⚠️ Failed to save return URL:', e);
+      }
+      
+      // Navegar para /login (que vai iniciar o fluxo OAuth)
       navigate('/login', { 
         replace: true, 
-        state: { from: location } 
+        state: { from: returnUrl } 
       });
     }
-  }, [isLoading, isAuthenticated, navigate, location]);
+  }, [isLoading, isAuthenticated, navigate, location, login]);
 
   // Show loading while checking authentication
   if (isLoading) {
