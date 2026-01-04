@@ -581,7 +581,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
               <div className="stat-icon">⚡</div>
               <div className="stat-content">
                 <div className="stat-label">Avg. Efficiency</div>
-                <div className="stat-value">{statistics.averageEfficiency.toFixed(1)}%</div>
+                <div className="stat-value">{statistics?.averageEfficiency?.toFixed(1) || 0}%</div>
               </div>
             </div>
 
@@ -694,7 +694,7 @@ const VesselVisitExecutionsPage: React.FC = () => {
                       ) : 'N/A'}
                     </td>
                     <td>
-                      {execution.incidents.length > 0 ? (
+                      {execution.incidents?.length > 0 ? (
                         <span className="badge badge-warning">{execution.incidents.length}</span>
                       ) : (
                         <span className="text-muted">0</span>

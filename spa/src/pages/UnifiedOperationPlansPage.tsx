@@ -462,13 +462,13 @@ const UnifiedOperationPlansPage: React.FC = () => {
 
             {/* Search Results Table */}
             <div className="results-card">
-              <h2>📊 Search Results ({operationPlans.length})</h2>
+              <h2>📊 Search Results ({operationPlans?.length || 0})</h2>
               {searchLoading ? (
                 <div className="loading-spinner">
                   <div className="spinner"></div>
                   <p>Loading operation plans...</p>
                 </div>
-              ) : operationPlans.length === 0 ? (
+              ) : operationPlans?.length === 0 ? (
                 <div className="empty-state">
                   <p>No operation plans found. Try adjusting your search filters.</p>
                 </div>
@@ -491,7 +491,7 @@ const UnifiedOperationPlansPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {operationPlans.map((plan) => (
+                      {operationPlans?.map((plan) => (
                         <tr key={plan.id}>
                           <td>{plan.vesselVisitId}</td>
                           <td>{plan.visitId}</td>

@@ -599,13 +599,13 @@ const IncidentRecordsPage: React.FC = () => {
                   return (
                     <tr key={incident.id} className={rowClass}>
                       <td>
-                        <span className={`status-badge status-${incident.incidentStatus.toLowerCase()}`}>
+                        <span className={`status-badge status-${incident.incidentStatus?.toLowerCase() || ''}`}>
                           {incident.incidentStatus === IncidentStatus.Active && '🔴 '}
                           {incident.incidentStatus}
                         </span>
                       </td>
                       <td>
-                        <span className={`severity-badge severity-${incident.severityLevel.toLowerCase()}`}>
+                        <span className={`severity-badge severity-${incident.severityLevel?.toLowerCase() || ''}`}>
                           {incident.severityLevel}
                         </span>
                       </td>
