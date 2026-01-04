@@ -123,6 +123,11 @@ describe('Staff Members', () => {
     });
     cy.wait('@deleteStaffMember');
     cy.wait('@getStaffMembers');
-    cy.contains('Bob Crane').should('not.exist');
+    
+    // Verify element is removed from DOM
+    cy.get('.staff-card').should(($cards) => {
+      const texts = $cards.map((i, el) => Cypress.$(el).text()).get();
+      expect(texts.join('')).not.to.include('Bob Crane');
+    });
   });
 });

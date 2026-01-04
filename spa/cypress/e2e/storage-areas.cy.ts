@@ -108,6 +108,11 @@ describe('Storage Areas', () => {
     });
     cy.wait('@deleteStorageArea');
     cy.wait('@getStorageAreas');
-    cy.contains('AREA-002').should('not.exist');
+    
+    // Verify element is removed from table
+    cy.get('tr').should(($rows) => {
+      const texts = $rows.map((i, el) => Cypress.$(el).text()).get();
+      expect(texts.join('')).not.to.include('AREA-002');
+    });
   });
 });
