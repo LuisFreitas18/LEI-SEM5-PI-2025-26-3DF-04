@@ -67,6 +67,13 @@ const VesselVisitExecutionsPage: React.FC = () => {
   const [noteText, setNoteText] = useState('');
   const [success, setSuccess] = useState<string | null>(null);
 
+  // US 4.1.8: Update Berth Details state
+  const [showBerthUpdateModal, setShowBerthUpdateModal] = useState(false);
+  const [selectedVVEForUpdate, setSelectedVVEForUpdate] = useState<VesselVisitExecution | null>(null);
+  const [newBerthTime, setNewBerthTime] = useState('');
+  const [newDockId, setNewDockId] = useState('');
+  const [updatingBerth, setUpdatingBerth] = useState(false);
+
   // Computed: selected vessel visit details
   const selectedVesselVisit = vesselVisits.find(vv => vv.visitId === selectedVVN);
   
@@ -263,6 +270,72 @@ const VesselVisitExecutionsPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // US 4.1.8: Open update berth modal
+  const handleOpenBerthUpdate = (execution: VesselVisitExecution) => {
+    setSelectedVVEForUpdate(execution);
+    setNewBerthTime(execution.berthingTime || '');
+    setNewDockId(execution.dockId || '');
+    setShowBerthUpdateModal(true);
+    setError(null);
+    setSuccess(null);
+  };
+
+  // US 4.1.8: Handle berth details update
+  const handleUpdateBerthDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedVVEForUpdate) return;
+    
+    if (!newBerthTime && !newDockId) {
+      setError('Please provide at least berth time or dock ID');
+      return;
+    }
+    
+    try {
+      setUpdatingBerth(true);
+      setError(null);
+      setSuccess(null);
+      
+      const updateData: any = {
+        author: user?.profile?.sub || user?.profile?.email || 'LogisticsOperator'
+      };
+      
+      if (newBerthTime) {
+        updateData.actualBerthTime = new Date(newBerthTime).toISOString();
+      }
+      
+      if (newDockId) {
+        updateData.actualDockId = newDockId;
+      }
+      
+      const updated = await vesselVisitExecutionService.updateBerthingDetails(
+        selectedVVEForUpdate.id,
+        updateData
+      );
+      
+      setSuccess(`✓ Berth details updated successfully!`);
+      
+      // Refresh list
+      await loadExecutions();
+      
+      // Close modal after short delay
+      setTimeout(() => {
+        setShowBerthUpdateModal(false);
+        setSelectedVVEForUpdate(null);
+        setNewBerthTime('');
+        setNewDockId('');
+        setSuccess(null);
+      }, 1500);
+      
+    } catch (err: any) {
+      console.error('Error updating berth details:', err);
+      setError(err.response?.data?.error || 'Failed to update berth details');
+    } finally {
+      setUpdatingBerth(false);
+    }
+  };
+
   const handleDelete = async (executionId: string, vesselVisitId: string) => {
     if (!window.confirm(`Are you sure you want to delete VVE for ${vesselVisitId}?`)) {
       return;
@@ -647,6 +720,17 @@ const VesselVisitExecutionsPage: React.FC = () => {
                         >
                           👁️ Details
                         </button>
+                        {execution.status === 'InProgress' && (
+                          <button
+                            className="btn btn-sm btn-warning"
+                            onClick={() => handleOpenBerthUpdate(execution)}
+                            disabled={loading}
+                            style={{ minWidth: '110px' }}
+                            title="US 4.1.8 - Update actual berth time and dock"
+                          >
+                            🛥️ Update Berth
+                          </button>
+                        )}
                         <button
                           className="btn btn-sm btn-danger"
                           onClick={() => handleDelete(execution.id, execution.vesselVisitId)}
@@ -752,8 +836,25 @@ const VesselVisitExecutionsPage: React.FC = () => {
                   <div><strong>Berthing Time:</strong> {selectedExecution.berthingTime ? new Date(selectedExecution.berthingTime).toLocaleString() : 'N/A'}</div>
                   <div><strong>Planned Departure:</strong> {selectedExecution.plannedDeparture ? new Date(selectedExecution.plannedDeparture).toLocaleString() : 'N/A'}</div>
                   <div><strong>Actual Departure:</strong> {selectedExecution.actualDeparture ? new Date(selectedExecution.actualDeparture).toLocaleString() : 'N/A'}</div>
+                  <div><strong>Dock:</strong> {formatDockId(selectedExecution.dockId)}</div>
                 </div>
               </div>
+
+              {/* US 4.1.8: Display dock discrepancy warning */}
+              {selectedExecution.operations && selectedExecution.operations.some(op => op.notes?.includes('Dock discrepancy') || op.notes?.includes('WARNING')) && (
+                <div className="detail-section">
+                  <div className="warning-alert">
+                    <h3>⚠️ Dock Discrepancy Detected</h3>
+                    {selectedExecution.operations
+                      .filter(op => op.notes?.includes('Dock discrepancy') || op.notes?.includes('WARNING'))
+                      .map((op, idx) => (
+                        <div key={idx} className="warning-message">
+                          <strong>{new Date(op.actualStart).toLocaleString()}:</strong> {op.notes}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               <div className="detail-section">
                 <h3>📊 Performance Metrics</h3>
@@ -1057,6 +1158,97 @@ const VesselVisitExecutionsPage: React.FC = () => {
             )}
           </form>
         )}
+      </div>
+    )}
+
+    {/* US 4.1.8: Update Berth Details Modal */}
+    {showBerthUpdateModal && selectedVVEForUpdate && (
+      <div className="modal-overlay" onClick={() => setShowBerthUpdateModal(false)}>
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header">
+            <h2>🛥️ Update Berthing Details</h2>
+            <button className="close-btn" onClick={() => setShowBerthUpdateModal(false)}>×</button>
+          </div>
+
+          <div className="modal-body">
+            <div className="info-banner">
+              <strong>VVE:</strong> {formatVisitId(selectedVVEForUpdate)} | 
+              <strong> Vessel:</strong> {selectedVVEForUpdate.vesselName} | 
+              <strong> Status:</strong> {selectedVVEForUpdate.status}
+            </div>
+
+            {error && <div className="error-message">{error}</div>}
+            {success && <div className="success-message">{success}</div>}
+
+            <form onSubmit={handleUpdateBerthDetails}>
+              <div className="form-group">
+                <label htmlFor="berth-time">
+                  Actual Berth Time
+                </label>
+                <input
+                  type="datetime-local"
+                  id="berth-time"
+                  value={newBerthTime}
+                  onChange={(e) => setNewBerthTime(e.target.value)}
+                  disabled={updatingBerth}
+                />
+                <small className="help-text">
+                  When the vessel actually berthed/docked
+                </small>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="dock-select">
+                  Actual Dock Used
+                </label>
+                <select
+                  id="dock-select"
+                  value={newDockId}
+                  onChange={(e) => setNewDockId(e.target.value)}
+                  disabled={updatingBerth || loadingDocks}
+                >
+                  <option value="">-- Select Dock --</option>
+                  {docks.map((dock) => (
+                    <option key={dock.id} value={dock.id}>
+                      {dock.dockName} - {dock.dockLocation}
+                    </option>
+                  ))}
+                </select>
+                <small className="help-text">
+                  {loadingDocks ? 'Loading docks...' : 'If different from planned, a warning will be recorded'}
+                </small>
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBerthUpdateModal(false);
+                    setError(null);
+                  }}
+                  className="btn btn-secondary"
+                  disabled={updatingBerth}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={updatingBerth || (!newBerthTime && !newDockId)}
+                >
+                  {updatingBerth ? (
+                    <>
+                      <span className="spinner-small"></span>
+                      Updating...
+                    </>
+                  ) : (
+                    '✓ Update Berth Details'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
     )}
     </div>

@@ -318,6 +318,51 @@ class VesselVisitExecutionService {
   async deleteExecution(id: string): Promise<void> {
     await oemClient.delete(`/vessel-visit-executions/${id}`);
   }
+
+  /**
+   * US 4.1.8 - Update berthing details (actual berth time and dock)
+   * For in-progress VVEs only
+   * Automatically detects and logs dock discrepancies
+   */
+  async updateBerthingDetails(id: string, data: {
+    actualBerthTime?: string;
+    actualDockId?: string;
+    author?: string;
+  }): Promise<VesselVisitExecution> {
+    const response = await oemClient.patch<{ success: boolean; data: any }>(
+      `/vessel-visit-executions/${id}/berthing`,
+      data
+    );
+    
+    const vve = response.data.data;
+    
+    // Transform to frontend interface
+    return {
+      id: vve._id || vve.id,
+      visitExecutionId: vve.visitExecutionId,
+      vesselVisitId: vve.vesselVisitId,
+      operationPlanId: vve.operationPlanId || '',
+      vesselName: vve.vesselId || vve.vesselName,
+      dockId: vve.actualDockId || vve.dockId,
+      plannedArrival: vve.plannedArrival,
+      plannedDeparture: vve.plannedDeparture,
+      actualArrival: vve.actualArrivalTime || vve.actualArrival,
+      actualDeparture: vve.actualDeparture,
+      berthingTime: vve.actualBerthTime || vve.berthingTime,
+      status: vve.executionStatus || vve.status || 'InProgress',
+      operations: (vve.logs || []).map((log: any) => ({
+        operationType: 'Note',
+        containerCount: 0,
+        actualStart: log.timestamp,
+        actualEnd: log.timestamp,
+        notes: log.message,
+        assignedResourceId: log.author
+      })),
+      incidents: vve.incidentRecords || [],
+      createdAt: vve.createdAt,
+      updatedAt: vve.updatedAt
+    };
+  }
 }
 
 export default new VesselVisitExecutionService();
